@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 using Flurl;
+using Mnema.API;
 using Mnema.API.Content;
 using Mnema.Common;
 using Mnema.Common.Extensions;
@@ -92,6 +93,7 @@ public class NyaaRepository(
                     ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat) ?? DateTime.UtcNow,
                     DownloadUrl =  item.Link,
                     Provider = Provider.Nyaa,
+                    ProviderInfo = BuildProviderInfo(item),
                 });
                 continue;
             }
@@ -123,12 +125,50 @@ public class NyaaRepository(
                         DownloadUrl =  item.Link,
                         Provider = Provider.Nyaa,
                         IsGroupedRelease = true,
+                        ProviderInfo = BuildProviderInfo(item),
                     };
                 })
                 .WhereNotNull());
         }
 
         return releases;
+    }
+
+    private static MetadataBag BuildProviderInfo(Item item)
+    {
+        var info = new MetadataBag();
+        info.SetKey(ReleaseInfoKeys.Description, item.Description ?? string.Empty);
+        info.SetKey(ReleaseInfoKeys.Category, item.Category ?? string.Empty);
+        info.SetKey(ReleaseInfoKeys.SizeBytes, ParseSizeToBytes(item.Size).ToString());
+        info.SetKey(ReleaseInfoKeys.Seeders, item.Seeders);
+        info.SetKey(ReleaseInfoKeys.Leechers, item.Leechers);
+        info.SetKey(ReleaseInfoKeys.Trusted, string.Equals(item.Trusted, "yes", StringComparison.OrdinalIgnoreCase));
+        info.SetKey(ReleaseInfoKeys.Remake, string.Equals(item.Remake, "yes", StringComparison.OrdinalIgnoreCase));
+        return info;
+    }
+
+    /// <summary>
+    ///     Nyaa sizes look like "1.4 GiB", parse them to bytes
+    /// </summary>
+    internal static long ParseSizeToBytes(string? size)
+    {
+        if (string.IsNullOrWhiteSpace(size)) return 0;
+
+        var parts = size.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !double.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var amount))
+            return 0;
+
+        var multiplier = parts[1].ToUpperInvariant() switch
+        {
+            "KIB" or "KB" => 1024L,
+            "MIB" or "MB" => 1024L * 1024,
+            "GIB" or "GB" => 1024L * 1024 * 1024,
+            "TIB" or "TB" => 1024L * 1024 * 1024 * 1024,
+            _ => 1L,
+        };
+
+        return (long)(amount * multiplier);
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)

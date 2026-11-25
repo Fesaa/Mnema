@@ -1,5 +1,6 @@
 using System;
 using Mnema.Common;
+using Mnema.Models.Enums;
 
 namespace Mnema.API;
 
@@ -31,4 +32,7 @@ public static class ServerSettingKeys
 
     public static readonly IMetadataKey<string> Password =
         MetadataKeys.String("password");
+
+    public static readonly IMetadataKey<ReleaseTieBreak> ReleaseTieBreak =
+        MetadataKeys.Enum<ReleaseTieBreak>("releaseTieBreak", Mnema.Models.Enums.ReleaseTieBreak.Seeders);
 }

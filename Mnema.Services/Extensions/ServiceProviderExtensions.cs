@@ -13,6 +13,7 @@ using Mnema.Common.Extensions;
 using Mnema.Models.Entities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
+using Mnema.Services.ReleaseFiltering;
 using Mnema.Services.Scheduled;
 using Mnema.Services.Store;
 
@@ -48,6 +49,8 @@ public static class ServiceProviderExtensions
         services.AddScoped<ICalendarService, CalendarService>();
         services.AddScoped<IProviderSettingsService, ProviderSettingsService>();
         services.AddScoped<IGroupedReleaseDetector, GroupedReleaseDetector>();
+        services.AddSingleton<ReleaseFilterPipelineCache>();
+        services.AddScoped<IReleaseFilterEngine, ReleaseFilterEngine>();
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IImportScanService, ImportScanService>();
         services.AddScoped<IEpubMetadataService, EpubMetadataService>();

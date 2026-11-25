@@ -1,5 +1,7 @@
 using System;
 using Microsoft.EntityFrameworkCore;
+using Mnema.API.Repositories;
+using Mnema.Common;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Enums;
 
@@ -56,6 +58,13 @@ public class ContentRelease: IEntityDate, IDatabaseEntity
     /// Is this release part of a group. I.e. <see cref="ReleaseId"/> is not unique
     /// </summary>
     public bool IsGroupedRelease { get; set; }
+
+    /// <summary>
+    ///     Extra provider specific data about the release (I.e. seeders for torrents),
+    ///     see <see cref="ReleaseInfoKeys"/>
+    /// </summary>
+    [JsonColumn]
+    public MetadataBag ProviderInfo { get; set; } = new();
 
     public DateTime CreatedUtc { get; set; }
     public DateTime LastModifiedUtc { get; set; }

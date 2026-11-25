@@ -550,6 +550,18 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         if (searchService != null)
             provider.GetService(typeof(ISearchService)).Returns(searchService);
 
+        var filterEngine = Substitute.For<IReleaseFilterEngine>();
+        filterEngine.EvaluateAsync(Arg.Any<ReleaseContext>(), Arg.Any<CancellationToken>())
+            .Returns(new ReleaseEvaluation(false, null, 0, null));
+        provider.GetService(typeof(IReleaseFilterEngine)).Returns(filterEngine);
+
+        var settingsService = Substitute.For<ISettingsService>();
+        settingsService.GetSettingAsync(Arg.Any<IMetadataKey<ReleaseTieBreak>>(), Arg.Any<CancellationToken>())
+            .Returns(ReleaseTieBreak.Seeders);
+        provider.GetService(typeof(ISettingsService)).Returns(settingsService);
+
+        provider.GetService(typeof(IUnitOfWork)).Returns(unitOfWork ?? Substitute.For<IUnitOfWork>());
+
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(provider);
 

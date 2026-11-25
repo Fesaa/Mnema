@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
+using Mnema.Services.ReleaseFiltering;
 
 namespace Mnema.Services.Scheduled;
 
@@ -141,9 +142,15 @@ internal class MonitoredSeriesScheduler(
     {
         var downloadService = scope.ServiceProvider.GetRequiredService<IDownloadService>();
         var connectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
+        var filterEngine = scope.ServiceProvider.GetRequiredService<IReleaseFilterEngine>();
+        var settingsService = scope.ServiceProvider.GetRequiredService<ISettingsService>();
+        var decisionUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        var tieBreak = await settingsService.GetSettingAsync(ServerSettingKeys.ReleaseTieBreak, cancellationToken);
 
         HashSet<string> actedOnIds = [];
         HashSet<string> startedContent = [];
+        var decisions = new List<ReleaseDecision>();
 
         var processedDownloads = 0;
         var failedDownloads = 0;
@@ -152,12 +159,67 @@ internal class MonitoredSeriesScheduler(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
 
-        var remainingSeries = new List<MonitoredSeries>(monitoredReleases);
+        var nowUtc = DateTime.UtcNow;
+        var candidatesBySeries = new Dictionary<Guid, List<ReleaseCandidate<ContentRelease>>>();
 
         foreach (var release in releases)
         {
-            var match = await FindMatch(scope, remainingSeries, release, normalizedTitlesById, cancellationToken);
-            if (match == null) continue;
+            var matches = await FindAllMatches(scope, monitoredReleases, release, normalizedTitlesById, cancellationToken);
+            if (matches.Count == 0) continue;
+
+            // Prefer a series that has no candidates yet (preserves one release per series),
+            // otherwise let the releases compete on the first matching series
+            var match = matches.FirstOrDefault(m => !candidatesBySeries.ContainsKey(m.Id)) ?? matches[0];
+
+            var evaluation = await filterEngine.EvaluateAsync(BuildReleaseContext(release, nowUtc), cancellationToken);
+
+            if (evaluation.Rejected)
+            {
+                logger.LogInformation("Release {ReleaseName} ({ReleaseId}) rejected by filter: {Reason}",
+                    release.ReleaseName, release.ReleaseId, evaluation.Reason);
+
+                decisions.Add(new ReleaseDecision
+                {
+                    Provider = release.Provider,
+                    ReleaseId = release.ReleaseId,
+                    Status = ReleaseDecisionStatus.Rejected,
+                    Score = evaluation.Score,
+                    Reason = evaluation.Reason ?? string.Empty,
+                    RuleId = evaluation.RejectedByRuleId,
+                });
+                actedOnIds.Add(release.ReleaseId);
+                continue;
+            }
+
+            if (!candidatesBySeries.TryGetValue(match.Id, out var candidates))
+            {
+                candidates = [];
+                candidatesBySeries[match.Id] = candidates;
+            }
+
+            candidates.Add(new ReleaseCandidate<ContentRelease>(
+                release, evaluation, release.ProviderInfo.GetKey(ReleaseInfoKeys.Seeders), release.ReleaseDate));
+        }
+
+        foreach (var (seriesId, candidates) in candidatesBySeries)
+        {
+            var match = monitoredReleases.First(m => m.Id == seriesId);
+            var best = ReleaseFilterPipeline.SelectBest(candidates, tieBreak)!;
+
+            foreach (var candidate in candidates.Where(c => !ReferenceEquals(c, best)))
+            {
+                decisions.Add(new ReleaseDecision
+                {
+                    Provider = candidate.Item.Provider,
+                    ReleaseId = candidate.Item.ReleaseId,
+                    Status = ReleaseDecisionStatus.Ignored,
+                    Score = candidate.Evaluation.Score,
+                    Reason = $"Not selected: another release for '{match.Title}' scored higher or won the tie-break ({tieBreak})",
+                });
+                actedOnIds.Add(candidate.Item.ReleaseId);
+            }
+
+            var release = best.Item;
 
             try
             {
@@ -180,16 +242,43 @@ internal class MonitoredSeriesScheduler(
                             DownloadUrl = release.DownloadUrl,
                             StartImmediately = true,
                         });
+
+                        decisions.Add(new ReleaseDecision
+                        {
+                            Provider = release.Provider,
+                            ReleaseId = release.ReleaseId,
+                            Status = ReleaseDecisionStatus.Selected,
+                            Score = best.Evaluation.Score,
+                            Reason = $"Selected for '{match.Title}' with score {best.Evaluation.Score}",
+                        });
                     }
                     else
                     {
                         logger.LogDebug("Content {Title} - {Id} is already being downloaded, not starting new download",
                             release.ContentName.OrNonEmpty(match.Title), release.ContentId ?? release.ReleaseId);
+
+                        decisions.Add(new ReleaseDecision
+                        {
+                            Provider = release.Provider,
+                            ReleaseId = release.ReleaseId,
+                            Status = ReleaseDecisionStatus.Ignored,
+                            Score = best.Evaluation.Score,
+                            Reason = "Content is already being downloaded or imported",
+                        });
                     }
                 }
                 else
                 {
                     logger.LogDebug("Skipping release {@Release}", release);
+
+                    decisions.Add(new ReleaseDecision
+                    {
+                        Provider = release.Provider,
+                        ReleaseId = release.ReleaseId,
+                        Status = ReleaseDecisionStatus.Ignored,
+                        Score = best.Evaluation.Score,
+                        Reason = "Content was already started this run",
+                    });
                 }
 
                 if (!string.IsNullOrEmpty(release.ContentId))
@@ -197,9 +286,7 @@ internal class MonitoredSeriesScheduler(
                     startedContent.Add(release.ContentId);
                 }
 
-                remainingSeries.Remove(match);
                 actedOnIds.Add(release.ReleaseId);
-
                 processedDownloads++;
             }
             catch (Exception e)
@@ -212,6 +299,8 @@ internal class MonitoredSeriesScheduler(
 
         }
 
+        decisionUnitOfWork.ReleaseDecisionRepository.AddRange(decisions);
+
         // This will include all releases, while only one per content is used.
         // This is correct as we don't want to start a new download for these. They'll have been downloaded already
         return new ProcessResult(
@@ -221,12 +310,41 @@ internal class MonitoredSeriesScheduler(
         );
     }
 
+    private static ReleaseContext BuildReleaseContext(ContentRelease release, DateTime nowUtc)
+    {
+        var info = release.ProviderInfo;
+
+        return new ReleaseContext
+        {
+            Provider = release.Provider,
+            Title = release.ReleaseName.OrNonEmpty(release.ContentName),
+            Description = info.GetKey(ReleaseInfoKeys.Description),
+            Category = info.GetKey(ReleaseInfoKeys.Category),
+            SizeBytes = long.TryParse(info.GetKey(ReleaseInfoKeys.SizeBytes), out var size) ? size : null,
+            Seeders = info.GetKey(ReleaseInfoKeys.Seeders),
+            Leechers = info.GetKey(ReleaseInfoKeys.Leechers),
+            AgeHours = Math.Max(0, (nowUtc - release.ReleaseDate).TotalHours),
+            Trusted = info.GetKey(ReleaseInfoKeys.Trusted),
+            ReleaseDateUtc = release.ReleaseDate,
+        };
+    }
+
     public static async Task<MonitoredSeries?> FindMatch(
+        IServiceScope scope, List<MonitoredSeries> monitoredReleases, ContentRelease release,
+        IReadOnlyDictionary<Guid, List<string>> normalizedTitlesById, CancellationToken ct)
+    {
+        var matches = await FindAllMatches(scope, monitoredReleases, release, normalizedTitlesById, ct);
+        return matches.FirstOrDefault();
+    }
+
+    public static async Task<List<MonitoredSeries>> FindAllMatches(
         IServiceScope scope, List<MonitoredSeries> monitoredReleases, ContentRelease release,
         IReadOnlyDictionary<Guid, List<string>> normalizedTitlesById, CancellationToken ct)
     {
         var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();
         var scannerService = scope.ServiceProvider.GetRequiredService<IScannerService>();
+
+        var matches = new List<MonitoredSeries>();
 
         foreach (var monitoredRelease in monitoredReleases.Where(m => m.Provider == release.Provider))
         {
@@ -240,9 +358,10 @@ internal class MonitoredSeriesScheduler(
                     .FirstOrDefault(c => c.ExternalId == release.ReleaseId);
 
                 if (chapter?.Status == MonitoredChapterStatus.NotMonitored)
-                    return null;
+                    return [];
 
-                return monitoredRelease;
+                matches.Add(monitoredRelease);
+                continue;
             }
 
             var normalizedTitles = normalizedTitlesById[monitoredRelease.Id];
@@ -287,9 +406,9 @@ internal class MonitoredSeriesScheduler(
             if (shouldSkipDownload)
                 continue;
 
-            return monitoredRelease;
+            matches.Add(monitoredRelease);
         }
 
-        return null;
+        return matches;
     }
 }

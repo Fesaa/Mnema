@@ -26,6 +26,8 @@ public class UnitOfWork(ILogger<UnitOfWork> logger, MnemaDataContext ctx, IMappe
     public IMetadataProviderSettingsRepository MetadataProviderSettingsRepository { get; } = new MetadataProviderSettingsRepository(ctx, mapper);
     public IImportScanRepository ImportScanRepository { get; } = new ImportScanRepository(ctx, mapper);
     public IDroppedContentRepository DroppedContentRepository { get; } = new DroppedContentRepository(ctx);
+    public IReleaseFilterRuleRepository ReleaseFilterRuleRepository { get; } = new ReleaseFilterRuleRepository(ctx, mapper);
+    public IReleaseDecisionRepository ReleaseDecisionRepository { get; } = new ReleaseDecisionRepository(ctx, mapper);
 
     public async Task<bool> CommitAsync(CancellationToken cancellationToken = default)
     {

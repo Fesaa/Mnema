@@ -45,6 +45,8 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<DirectoryImportResult> DirectoryImportResults { get; set; }
     public DbSet<ImportError> ImportErrors { get; set; }
     public DbSet<DroppedContent> DroppedContent { get; set; }
+    public DbSet<ReleaseFilterRule> ReleaseFilterRules { get; set; }
+    public DbSet<ReleaseDecision> ReleaseDecisions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

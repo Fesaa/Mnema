@@ -21,6 +21,8 @@ public interface IUnitOfWork
     IMetadataProviderSettingsRepository MetadataProviderSettingsRepository { get; }
     IImportScanRepository ImportScanRepository { get; }
     IDroppedContentRepository DroppedContentRepository { get; }
+    IReleaseFilterRuleRepository ReleaseFilterRuleRepository { get; }
+    IReleaseDecisionRepository ReleaseDecisionRepository { get; }
 
     Task<bool> CommitAsync(CancellationToken cancellationToken = default);
     bool HasChanges();

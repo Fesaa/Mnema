@@ -38,6 +38,8 @@ public class AutoMapperProfiles : Profile
         CreateMap<MonitoredChapter, MonitoredChapterOptionDto>();
         CreateMap<Cover, CoverDto>();
         CreateMap<AuthKey, AuthKeyDto>();
+        CreateMap<ReleaseFilterRule, ReleaseFilterRuleDto>();
+        CreateMap<ReleaseDecision, ReleaseDecisionDto>();
         CreateMap<MetadataProviderSettings, MetadataProviderSettingsV2Dto>();
         CreateMap<ImportScan, ImportScanDto>();
         CreateMap<DirectoryImportResult, DirectoryImportResultDto>();
