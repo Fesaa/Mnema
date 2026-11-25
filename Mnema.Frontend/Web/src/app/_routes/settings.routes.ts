@@ -37,6 +37,11 @@ export const routes: Routes = [
         loadComponent: () => import('@mnema/settings/settings/_components/release-browser/release-browser.component')
           .then(m => m.ReleaseBrowserComponent)
       },
+      {
+        path: 'release-filters',
+        loadComponent: () => import('@mnema/settings/settings/_components/release-filters/release-filters-settings.component')
+          .then(m => m.ReleaseFiltersSettingsComponent)
+      },
     ]
   },
 ];

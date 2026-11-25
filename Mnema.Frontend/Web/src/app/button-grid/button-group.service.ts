@@ -205,6 +205,12 @@ export class ButtonGroupService {
           icon: 'fa fa-box-open',
           navUrl: '/settings/releases',
         },
+        {
+          title: translate('button-groups.settings.release-filters'),
+          icon: 'fa fa-filter',
+          navUrl: '/settings/release-filters',
+          tags: ['filter', 'rules', 'nyaa'],
+        },
       ],
     };
   });

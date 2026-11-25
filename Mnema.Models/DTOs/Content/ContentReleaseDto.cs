@@ -1,5 +1,6 @@
 using System;
 using Mnema.Models.Entities.Interfaces;
+using Mnema.Models.Enums;
 
 namespace Mnema.Models.DTOs.Content;
 
@@ -9,6 +10,8 @@ public class ContentReleaseDto: IDatabaseEntity, IEntityDate
     /// The id in the database, not required when loading from a provider
     /// </summary>
     public Guid Id { get; set; }
+
+    public required Provider Provider { get; set; }
 
     /// <summary>
     /// The id that uniquely defines this content release (I.e. chapter id). Used to match duplicates

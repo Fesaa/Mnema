@@ -1,4 +1,5 @@
 using System;
+using Mnema.Models.Enums;
 
 namespace Mnema.Models.DTOs;
 
@@ -12,6 +13,7 @@ public class ServerSettingsDto
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }
     public int ImageConversionQuality { get; set; }
+    public ReleaseTieBreak ReleaseTieBreak { get; set; }
 }
 
 public class UpdateServerSettingsDto
@@ -20,4 +22,5 @@ public class UpdateServerSettingsDto
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }
     public int ImageConversionQuality { get; set; }
+    public ReleaseTieBreak ReleaseTieBreak { get; set; }
 }

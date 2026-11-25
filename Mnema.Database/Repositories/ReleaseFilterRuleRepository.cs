@@ -3,8 +3,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using Mnema.API;
+using Mnema.Common;
+using Mnema.Database.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -21,5 +24,15 @@ public class ReleaseFilterRuleRepository(MnemaDataContext ctx, IMapper mapper)
             .OrderBy(r => r.Order)
             .ThenBy(r => r.CreatedUtc)
             .ToListAsync(ct);
+    }
+
+    public async Task<PagedList<ReleaseFilterRuleDto>> GetAllDtosPagedOrdered(PaginationParams paginationParams, CancellationToken ct = default)
+    {
+        var paged = await ctx.ReleaseFilterRules
+            .OrderBy(r => r.Order)
+            .ThenBy(r => r.CreatedUtc)
+            .AsPagedList(paginationParams, ct);
+
+        return paged.Map(rule => mapper.Map<ReleaseFilterRuleDto>(rule));
     }
 }

@@ -13,7 +13,7 @@
           $implicit: control,
           containerClass: inline()
             ? 'col pt-4'
-            : ((double() && !control.forceSingle && control.fieldType !== FormType.Array)
+            : ((double() && !control.forceSingle && control.fieldType !== FormType.Array && control.fieldType !== FormType.FieldRow)
                 ? 'col-md-6'
                 : 'col-md-12') + ' col-sm-12 pt-4'
         }"

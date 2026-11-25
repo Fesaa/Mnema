@@ -1,0 +1,64 @@
+<div *transloco="let t; prefix: 'settings.release-filters'">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h2 fw-bold mb-0">{{ t('title') }}</h2>
+    <button type="button" class="btn btn-primary" (click)="edit(null)">
+      <i class="fa fa-plus me-2"></i>{{ t('add') }}
+    </button>
+  </div>
+
+  <p class="text-muted small">{{ t('drag-hint') }}</p>
+
+  <app-item-list
+    [pageLoader]="pageLoader()"
+    [trackByIdFunc]="trackBy"
+    [reloader]="pageReloader"
+    [dragAble]="true"
+    [pageSize]="1000"
+    (onDrop)="onDrop($event)"
+    (currentItems)="currentItems.set($event)"
+  >
+    <ng-template #row let-item>
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <i class="fa fa-grip-vertical text-muted"></i>
+        <div class="d-flex flex-column" style="min-width: 16rem;">
+          <span class="fw-semibold" [class.text-muted]="!item.enabled">{{ item.name || t('unnamed') }}</span>
+          <small class="text-muted">{{ describeRule(item) }}</small>
+        </div>
+
+        <div class="d-flex flex-wrap gap-1 flex-grow-1">
+          <app-badge [colour]="item.action === 0 ? 'error' : 'primary'">
+            {{ item.action === 0 ? t('action-reject') : t('action-score', {score: item.score}) }}
+          </app-badge>
+          <app-badge colour="secondary">{{ item.provider !== null && item.provider !== undefined ? (item.provider | providerName) : t('all-providers') }}</app-badge>
+          @if (!item.enabled) {
+            <app-badge colour="warning">{{ t('disabled') }}</app-badge>
+          }
+        </div>
+
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <button
+            type="button"
+            class="btn"
+            [attr.aria-label]="item.enabled ? t('disable-alt') : t('enable-alt')"
+            (click)="toggleEnabled(item)"
+          >
+            <i class="fa fa-lg fa-toggle-{{item.enabled ? 'on' : 'off'}}"></i>
+          </button>
+          <button type="button" class="btn btn-small" [attr.aria-label]="t('edit-alt')" (click)="edit(item)">
+            <i class="fa fa-edit"></i>
+          </button>
+          <button type="button" class="btn btn-small text-danger" [attr.aria-label]="t('delete-alt')" (click)="remove(item)">
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #empty>
+      <div class="py-5 text-center text-muted">
+        <h5 class="mb-1">{{ t('empty.title') }}</h5>
+        <p class="mb-0">{{ t('empty.description') }}</p>
+      </div>
+    </ng-template>
+  </app-item-list>
+</div>

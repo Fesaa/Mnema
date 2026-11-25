@@ -7,7 +7,9 @@ import {ContentReleaseDto} from "@mnema/settings/settings/_components/release-br
 import {DatePipe} from "@angular/common";
 import {DefaultValuePipe} from "@mnema/_pipes/default-value.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
+import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {debounce, form, FormField} from "@angular/forms/signals";
+import {ReleaseDecisionsModalComponent} from "@mnema/settings/settings/_components/release-browser/release-decisions-modal.component";
 
 @Component({
   selector: 'app-release-browser',
@@ -51,6 +53,12 @@ export class ReleaseBrowserComponent {
 
   toggle() {
     this.imported.update(x => !x);
+  }
+
+  showDecisions(release: ContentReleaseDto) {
+    const [_, component] = this.modalService.open(ReleaseDecisionsModalComponent, DefaultModalOptions);
+    component.provider.set(release.provider);
+    component.releaseId.set(release.releaseId);
   }
 
   async delete(release: ContentReleaseDto) {

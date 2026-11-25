@@ -329,7 +329,9 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMax(100)
                         .Build(),
                     ForceSingle = true,
-                }
+                },
+                FormFieldDefinitions.EnumDropDown<ReleaseTieBreak>(
+                    nameof(UpdateServerSettingsDto.ReleaseTieBreak).ToCamelCase(), "release-tie-break-pipe"),
             ]
         });
     }

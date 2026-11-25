@@ -19,7 +19,7 @@ public class ReleaseFilterController(IUnitOfWork unitOfWork, IReleaseFilterEngin
     [HttpGet]
     public async Task<ActionResult<PagedList<ReleaseFilterRuleDto>>> GetRules([FromQuery] PaginationParams paginationParams)
     {
-        return Ok(await unitOfWork.ReleaseFilterRuleRepository.GetAllDtosPaged(paginationParams, HttpContext.RequestAborted));
+        return Ok(await unitOfWork.ReleaseFilterRuleRepository.GetAllDtosPagedOrdered(paginationParams, HttpContext.RequestAborted));
     }
 
     [HttpGet("{id:guid}")]

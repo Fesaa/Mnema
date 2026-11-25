@@ -38,7 +38,7 @@ internal sealed class ReleaseFilterEngine(
     {
         return new FormDefinition
         {
-            Key = "release-filter-rule",
+            Key = "settings.release-filters.edit",
             Controls =
             [
                 new TextFieldDefinition
@@ -68,19 +68,9 @@ internal sealed class ReleaseFilterEngine(
                         {
                             Field = nameof(ReleaseFilterRuleDto.Score).ToCamelCase(),
                         },
-                    ]
-                },
-                new FormFieldRow
-                {
-                    Controls =
-                    [
                         new SwitchFieldDefinition
                         {
                             Field = nameof(ReleaseFilterRuleDto.Enabled).ToCamelCase(),
-                        },
-                        new IntegerFieldDefinition
-                        {
-                            Field = nameof(ReleaseFilterRuleDto.Order).ToCamelCase(),
                         },
                     ]
                 },

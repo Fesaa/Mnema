@@ -38,6 +38,9 @@
 
       <td class="table-cell">
         <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-small" [attr.aria-label]="t('decisions-alt')" (click)="showDecisions(item)">
+            <i class="fa fa-clipboard-list"></i>
+          </button>
           <button type="button" class="btn btn-small text-danger" (click)="delete(item)">
             <i class="fa fa-trash"></i>
           </button>

@@ -71,6 +71,7 @@
       "download-clients": "Download Clients",
       "logout": "Logout",
       "releases": "Releases",
+      "release-filters": "Release Filters",
       "auth-keys": "Auth Keys",
       "provider-settings": "Provider Settings"
     }
@@ -281,6 +282,32 @@
     "Kagane": "Kagane",
     "MadoKami": "Madokami",
     "Comix": "Comix"
+  },
+  "release-filter-field-pipe": {
+    "Title": "Release title",
+    "Description": "Description",
+    "Category": "Category",
+    "SizeBytes": "Size",
+    "Seeders": "Seeders",
+    "AgeHours": "Age (hours)",
+    "Trusted": "Trusted upload"
+  },
+  "release-filter-operator-pipe": {
+    "Contains": "contains",
+    "NotContains": "does not contain",
+    "Equals": "equals",
+    "NotEquals": "does not equal",
+    "Regex": "matches regex",
+    "GreaterThan": "is greater than",
+    "LessThan": "is less than"
+  },
+  "release-filter-action-pipe": {
+    "Reject": "Reject",
+    "Score": "Score"
+  },
+  "release-tie-break-pipe": {
+    "Seeders": "Most seeders",
+    "Newest": "Newest release"
   },
 
   "content-format-pipe": {
@@ -889,6 +916,8 @@
       "imageConversionLossless-tooltip": "Should images be converted lossless. Default: false",
       "imageConversionQuality-title": "Image Conversion Quality",
       "imageConversionQuality-tooltip": "At which quality are images converted. Default: 80",
+      "releaseTieBreak-title": "Release tie-break",
+      "releaseTieBreak-tooltip": "When multiple releases match with the same filter score, prefer the one with the most seeders or the newest one. Default: most seeders",
       "save": "Save",
       "toasts": {
         "save": {
@@ -1036,7 +1065,57 @@
       "confirm-delete": "Are you sure you want to remove {{id}}?",
       "content": "RSS grabbed",
       "imported": "Imported (QBIT)",
-      "search-placeholder": "Search..."
+      "search-placeholder": "Search...",
+      "decisions-alt": "Show filter decisions",
+      "decisions": {
+        "title": "Filter decisions",
+        "close-alt": "Close",
+        "empty": "No decisions recorded for this release.",
+        "score": "score {{score}}",
+        "status": {
+          "Rejected": "Rejected",
+          "Selected": "Selected",
+          "Ignored": "Ignored"
+        }
+      }
+    },
+    "release-filters": {
+      "title": "Release Filters",
+      "add": "Add rule",
+      "edit": {
+        "title": "Release filter rule",
+        "close": "{{common.close}}",
+        "save": "{{common.save}}",
+        "name-title": "Name",
+        "name-tooltip": "Friendly name, used in the decision log",
+        "field-title": "Field",
+        "field-tooltip": "The release attribute to test",
+        "operator-title": "Operator",
+        "operator-tooltip": "How to compare the field with the value",
+        "value-title": "Value",
+        "value-tooltip": "Text, number or boolean to compare against (regex for the regex operator)",
+        "action-title": "Action",
+        "action-tooltip": "Reject blocks the release, Score adds points used to pick the best release",
+        "score-title": "Score",
+        "score-tooltip": "Points added when this is a Score rule (negative to penalize)",
+        "enabled-title": "Enabled",
+        "enabled-tooltip": "Disabled rules are not evaluated"
+      },
+      "confirm-delete": "Are you sure you want to delete the rule '{{name}}'?",
+      "unnamed": "Unnamed rule",
+      "action-reject": "Reject",
+      "action-score": "Score {{score}}",
+      "all-providers": "All providers",
+      "disabled": "Disabled",
+      "drag-hint": "Drag rules to reorder them. Rules are evaluated top to bottom, the first matching reject rule wins.",
+      "disable-alt": "Disable rule",
+      "enable-alt": "Enable rule",
+      "edit-alt": "Edit rule",
+      "delete-alt": "Delete rule",
+      "empty": {
+        "title": "No rules yet",
+        "description": "Add a rule to reject or score releases before they are downloaded."
+      }
     },
     "auth-keys": {
       "title": "Auth Keys",

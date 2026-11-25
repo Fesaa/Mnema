@@ -115,6 +115,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             AutoDisableProviderAfter = bag.GetKey(ServerSettingKeys.AutoDisableProviderAfter),
             ImageConversionLossless = bag.GetKey(ServerSettingKeys.ImageConversionLossless),
             ImageConversionQuality = bag.GetKey(ServerSettingKeys.ImageConversionQuality),
+            ReleaseTieBreak = bag.GetKey(ServerSettingKeys.ReleaseTieBreak),
         };
     }
 
@@ -126,6 +127,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.AutoDisableProviderAfter, dto.AutoDisableProviderAfter);
         bag.SetKey(ServerSettingKeys.ImageConversionLossless, dto.ImageConversionLossless);
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
+        bag.SetKey(ServerSettingKeys.ReleaseTieBreak, dto.ReleaseTieBreak);
 
         await SaveBagAsync(bag, ct);
     }
