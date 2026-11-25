@@ -63,7 +63,7 @@ internal sealed class ReleaseFilterEngine(
                 {
                     Controls =
                     [
-                        FormFieldDefinitions.EnumDropDown<ReleaseFilterAction>(nameof(ReleaseFilterRuleDto.Action).ToCamelCase(), "release-filter-action-pipe"),
+                        FormFieldDefinitions.EnumButtonGroup<ReleaseFilterAction>(nameof(ReleaseFilterRuleDto.Action).ToCamelCase(), "release-filter-action-pipe"),
                         new IntegerFieldDefinition
                         {
                             Field = nameof(ReleaseFilterRuleDto.Score).ToCamelCase(),

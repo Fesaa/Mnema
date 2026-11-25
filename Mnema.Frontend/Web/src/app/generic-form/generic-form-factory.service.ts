@@ -437,6 +437,7 @@ export class GenericFormFactoryService extends LoggingService {
       case FormType.CheckBox:
         return this.transFormValue(value, ValueType.Boolean);
       case FormType.DropDown:
+      case FormType.EnumButtons:
         return this.transFormValue(value, control.valueType);
       case FormType.MultiSelect:
       case FormType.MultiText:
