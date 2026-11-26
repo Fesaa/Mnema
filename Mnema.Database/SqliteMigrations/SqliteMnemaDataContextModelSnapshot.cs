@@ -362,6 +362,9 @@ namespace Mnema.Database.SqliteMigrations
                     b.Property<DateTime>("LastModifiedUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("MangaBakaCollectionId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MangaBakaId")
                         .IsRequired()
                         .HasColumnType("TEXT");

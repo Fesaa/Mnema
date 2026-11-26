@@ -369,6 +369,9 @@ namespace Mnema.Database.Migrations
                     b.Property<DateTime>("LastModifiedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("MangaBakaCollectionId")
+                        .HasColumnType("text");
+
                     b.Property<string>("MangaBakaId")
                         .IsRequired()
                         .HasColumnType("text");
