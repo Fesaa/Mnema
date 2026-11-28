@@ -126,14 +126,14 @@ public partial class QBitContentManagerTest
         ];
 
         var filteredFiles = services.QBitContentManager.FilterFilesToDownload(CreateDownloadRequestDto(), string.Empty,
-            seriesFiles, mSeries, services.ToResolvedSeries(), CancellationToken.None);
+            seriesFiles, mSeries, services.ToResolvedSeries(), CancellationToken.None).ToDownload;
 
         Assert.Single(filteredFiles);
 
         mSeries.Chapters[0].Status = MonitoredChapterStatus.NotMonitored;
 
         filteredFiles = services.QBitContentManager.FilterFilesToDownload(CreateDownloadRequestDto(), string.Empty,
-            seriesFiles, mSeries, services.ToResolvedSeries(), CancellationToken.None);
+            seriesFiles, mSeries, services.ToResolvedSeries(), CancellationToken.None).ToDownload;
 
         Assert.Empty(filteredFiles);
     }
@@ -551,6 +551,88 @@ public partial class QBitContentManagerTest
 
         var externalDownload = await ctx.ExternalDownloads.SingleAsync();
         Assert.Equal(ContentState.Waiting, externalDownload.State);
+    }
+
+    [Fact]
+    public async Task DownloadTorrent_StartImmediately_VolumeAlreadyOnDisk_SkipsWithoutMissingMetadataHalt()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+
+        var series = CreateMonitoredSeries();
+        series.Chapters = [CreateMonitoredChapter(series, "10", string.Empty, MonitoredChapterStatus.Missing, 10, "Vol 10")];
+        unitOfWork.MonitoredSeriesRepository.Add(series);
+        await unitOfWork.CommitAsync();
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.MonitoredSeriesId, series.Id);
+        var request = CreateDownloadRequestDto(metadata);
+        request.StartImmediately = true;
+
+        services.ScannerService.ParseTorrentFile(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ParsedTorrentInfo("1 GB", [
+                new TorrentFile("Spice And Wolf Vol. 10.cbz", "Spice And Wolf Vol. 10.cbz", 1024),
+            ]));
+        services.ScannerService
+            .ScanDirectory(Arg.Any<string>(), Arg.Any<ContentFormat>(), Arg.Any<Format>(), Arg.Any<CancellationToken>())
+            .Returns([new OnDiskContent { Volume = "10", Chapter = string.Empty }]);
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        await services.QBitContentManager.DownloadTorrent(request, CancellationToken.None);
+
+        Assert.True(request.StartImmediately);
+        await services.QBitClient.DidNotReceiveWithAnyArgs().AddTorrentsAsync(null!, default);
+        await services.QBitClient.DidNotReceiveWithAnyArgs().ResumeTorrentsAsync(null!, default);
+        Assert.Equal(0, await ctx.ExternalDownloads.CountAsync());
+    }
+
+    [Fact]
+    public async Task DownloadTorrent_StartImmediately_UnmatchedNewVolume_HaltsAsMissingMetadata()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+
+        var series = CreateMonitoredSeries();
+        series.Chapters = [CreateMonitoredChapter(series, "1", string.Empty, MonitoredChapterStatus.Missing, 1, "Vol 1")];
+        unitOfWork.MonitoredSeriesRepository.Add(series);
+        await unitOfWork.CommitAsync();
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.MonitoredSeriesId, series.Id);
+        metadata.SetKey(RequestConstants.IgnoreNonMatchedVolumes, true);
+        var request = CreateDownloadRequestDto(metadata);
+        request.StartImmediately = true;
+
+        services.ScannerService.ParseTorrentFile(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ParsedTorrentInfo("1 GB", [
+                new TorrentFile("Spice And Wolf Vol. 2.cbz", "Spice And Wolf Vol. 2.cbz", 1024),
+            ]));
+        services.ScannerService
+            .ScanDirectory(Arg.Any<string>(), Arg.Any<ContentFormat>(), Arg.Any<Format>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns([
+                new TorrentContent
+                {
+                    Index = 0,
+                    Name = "Spice And Wolf Vol. 2.cbz",
+                    Priority = TorrentContentPriority.Minimal
+                }
+            ]);
+
+        await services.QBitContentManager.DownloadTorrent(request, CancellationToken.None);
+
+        Assert.False(request.StartImmediately);
+        await services.QBitClient.Received()
+            .AddTorrentsAsync(Arg.Is<AddTorrentUrlsRequest>(r => r.Paused), Arg.Any<CancellationToken>());
+        await services.QBitClient.DidNotReceiveWithAnyArgs().ResumeTorrentsAsync(null!, default);
+
+        var externalDownload = await ctx.ExternalDownloads.SingleAsync();
+        Assert.Equal(ContentState.Waiting, externalDownload.State);
+        Assert.All(externalDownload.Files, f => Assert.False(f.Selected));
     }
 
     #endregion
