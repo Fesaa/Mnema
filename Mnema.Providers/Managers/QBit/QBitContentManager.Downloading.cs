@@ -56,13 +56,13 @@ internal partial class QBitContentManager
 
         var normalizedTitles = GetNormalizedTitles(title, series);
         var seriesFiles = ParseSeriesFiles(request, torrentInfo.Files, normalizedTitles, services.ParserService);
-        var toDownload = FilterFilesToDownload(request, title, seriesFiles, mSeries, services, ct);
+        var (toDownload, unmatchedNewFiles) = FilterFilesToDownload(request, title, seriesFiles, mSeries, services, ct);
 
         var hasNoDownloadsBecauseMissingMetadata = false;
         if (toDownload.Count == 0 && request.StartImmediately)
         {
-            var hasVolumes = seriesFiles.Any(f => !string.IsNullOrEmpty(f.ParseResult.VolumeMarker) && !services.ParserService.IsLooseLeafVolume(f.ParseResult.VolumeMarker));
-            if (hasVolumes && mSeries is { Chapters.Count: > 0 })
+            var hasUnmatchedVolumes = unmatchedNewFiles.Any(f => !string.IsNullOrEmpty(services.ParserService.EmptyIfLooseLeafVolume(f.ParseResult.VolumeMarker)));
+            if (hasUnmatchedVolumes)
             {
                 logger.LogDebug("[{Title}/{Id}] No files to download, likely because upstream metadata is missing. Halting removing to allow for upstream correction", title, request.Id);
                 request.StartImmediately = false;
@@ -134,7 +134,7 @@ internal partial class QBitContentManager
 
     #region Helper Methods
 
-    internal static ResolvedServices ResolveServices(IServiceProvider sp) => new(
+    private static ResolvedServices ResolveServices(IServiceProvider sp) => new(
         sp.GetRequiredService<IMetadataResolver>(),
         sp.GetRequiredService<IParserService>(),
         sp.GetRequiredService<IScannerService>(),
@@ -151,7 +151,7 @@ internal partial class QBitContentManager
         IMessageService MessageService,
         IUnitOfWork UnitOfWork);
 
-    internal static string? ResolveTitle(DownloadRequestDto request, Series? series, IParserService parser)
+    internal static string ResolveTitle(DownloadRequestDto request, Series? series, IParserService parser)
     {
         var cFormat = request.Metadata.GetKey(RequestConstants.ContentFormatKey);
         return request.Metadata.GetKey(RequestConstants.TitleOverride)
@@ -177,7 +177,7 @@ internal partial class QBitContentManager
             .ToList();
     }
 
-    internal List<ParsedTorrentFile> FilterFilesToDownload(DownloadRequestDto request, string title, List<ParsedTorrentFile> seriesFiles, MonitoredSeries? mSeries, ResolvedServices services, CancellationToken ct)
+    internal FileFilterResult FilterFilesToDownload(DownloadRequestDto request, string title, List<ParsedTorrentFile> seriesFiles, MonitoredSeries? mSeries, ResolvedServices services, CancellationToken ct)
     {
         var downloadDir = Path.Join(request.BaseDir, title);
         var existingContent = services.ScannerService.ScanDirectory(
@@ -186,30 +186,42 @@ internal partial class QBitContentManager
 
         var ignoreNonMatched = request.GetKey(RequestConstants.IgnoreNonMatchedVolumes);
         var allowChapters = request.GetKey(RequestConstants.AllowChapterDownloads);
+        var parserService = services.ParserService;
 
-        return seriesFiles
-            .WhereIf(mSeries != null, pair => ShouldDownloadMonitoredFile(pair, mSeries!, ignoreNonMatched, title, request.Id, services.ParserService))
-            .Where(pair => IsFileNew(pair, existingContent, title, request.Id, services.ParserService))
-            .WhereIf(!allowChapters, pair => !string.IsNullOrEmpty(pair.ParseResult.VolumeMarker))
-            .ToList();
-    }
+        var toDownload = new List<ParsedTorrentFile>();
+        var unmatchedNewFiles = new List<ParsedTorrentFile>();
 
-    internal bool ShouldDownloadMonitoredFile(ParsedTorrentFile pair, MonitoredSeries mSeries, bool ignoreNonMatched, string title, string requestId, IParserService parserService)
-    {
-        var mChapter = parserService.FindMatch(mSeries.Chapters, pair.ParseResult);
-        if (mChapter?.Status == MonitoredChapterStatus.NotMonitored)
+        foreach (var pair in seriesFiles)
         {
-            logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter not monitored", title, requestId, pair.File.FileName);
-            return false;
+            if (!IsFileNew(pair, existingContent, title, request.Id, parserService))
+            {
+                continue;
+            }
+
+            if (mSeries != null)
+            {
+                var mChapter = parserService.FindMatch(mSeries.Chapters, pair.ParseResult);
+                if (mChapter?.Status == MonitoredChapterStatus.NotMonitored)
+                {
+                    logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter not monitored", title, request.Id, pair.File.FileName);
+                    continue;
+                }
+
+                if (mChapter == null && ignoreNonMatched && mSeries.Chapters.Count > 0)
+                {
+                    logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Unmatched chapter", title, request.Id, pair.File.FileName);
+                    unmatchedNewFiles.Add(pair);
+                    continue;
+                }
+            }
+
+            if (!allowChapters && string.IsNullOrEmpty(pair.ParseResult.VolumeMarker))
+                continue;
+
+            toDownload.Add(pair);
         }
 
-        if (mChapter == null && ignoreNonMatched && mSeries.Chapters.Count > 0)
-        {
-            logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Unmatched chapter", title, requestId, pair.File.FileName);
-            return false;
-        }
-
-        return true;
+        return new FileFilterResult(toDownload, unmatchedNewFiles);
     }
 
     internal bool IsFileNew(ParsedTorrentFile pair, List<OnDiskContent> existingContent, string title, string requestId, IParserService parserService)
@@ -354,6 +366,8 @@ internal partial class QBitContentManager
     }
 
     internal record ParsedTorrentFile(TorrentFile File, ParseResult ParseResult);
+
+    internal record FileFilterResult(List<ParsedTorrentFile> ToDownload, List<ParsedTorrentFile> UnmatchedNewFiles);
 
     #endregion
 }
