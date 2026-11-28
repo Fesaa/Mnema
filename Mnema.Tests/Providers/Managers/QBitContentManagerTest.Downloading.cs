@@ -661,4 +661,57 @@ public partial class QBitContentManagerTest
         await services.QBitClient.DidNotReceiveWithAnyArgs().AddTorrentsAsync(null!, default);
     }
 
+    #region CleanupTorrent
+
+    [Fact]
+    public async Task CleanupTorrent_GroupedDownload_CleansFinishedRowButKeepsWaitingRow()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork);
+
+        var finished = CreateExternalDownload(ContentState.Downloading);
+        var waiting = CreateExternalDownload(ContentState.Waiting);
+        unitOfWork.ExternalDownloadRepository.Add(finished);
+        unitOfWork.ExternalDownloadRepository.Add(waiting);
+        await unitOfWork.CommitAsync();
+
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([new TorrentInfo { Hash = SpiceAndWolfHash, State = TorrentState.Uploading, Progress = 1.0 }]);
+
+        await services.QBitContentManager.CleanupTorrent(SpiceAndWolfHash, CancellationToken.None);
+
+        var remaining = await ctx.ExternalDownloads.SingleAsync();
+        Assert.Equal(waiting.Id, remaining.Id);
+        Assert.Equal(ContentState.Waiting, remaining.State);
+
+        await services.CleanupService.Received(1)
+            .CleanupAsync(Arg.Is<ExternalDownloadContent>(c => c.DownloadInfo.Id == finished.Id.ToString()), Arg.Any<CancellationToken>());
+        await services.CleanupService.DidNotReceive()
+            .CleanupAsync(Arg.Is<ExternalDownloadContent>(c => c.DownloadInfo.Id == waiting.Id.ToString()), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CleanupTorrent_AllRowsWaiting_KeepsEverything()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork);
+
+        var waiting = CreateExternalDownload(ContentState.Waiting);
+        unitOfWork.ExternalDownloadRepository.Add(waiting);
+        await unitOfWork.CommitAsync();
+
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([new TorrentInfo { Hash = SpiceAndWolfHash, State = TorrentState.Uploading, Progress = 1.0 }]);
+
+        await services.QBitContentManager.CleanupTorrent(SpiceAndWolfHash, CancellationToken.None);
+
+        var remaining = await ctx.ExternalDownloads.SingleAsync();
+        Assert.Equal(waiting.Id, remaining.Id);
+        Assert.Equal(ContentState.Waiting, remaining.State);
+
+        await services.CleanupService.DidNotReceiveWithAnyArgs().CleanupAsync(null!, default);
+    }
+
+    #endregion
+
 }
