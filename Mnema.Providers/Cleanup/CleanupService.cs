@@ -2,6 +2,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Providers.Managers.Publication;
 using Mnema.Providers.Managers.QBit;
@@ -13,10 +15,18 @@ namespace Mnema.Providers.Cleanup;
 /// </summary>
 internal class CleanupService(
     RawFileCleanupService rawFileCleanupService,
-    PublicationCleanupService publicationCleanupService
+    PublicationCleanupService publicationCleanupService,
+    DownloadMetrics downloadMetrics
     ): ICleanupService
 {
-    public async Task CleanupAsync(IContent content, CancellationToken cancellationToken = default)
+    public Task CleanupAsync(IContent content, CancellationToken cancellationToken = default)
+    {
+        return MnemaMetrics.TimeAsync(
+            () => CleanupContentAsync(content, cancellationToken),
+            (ex, elapsed) => downloadMetrics.RecordCleanup(content.Request.Provider, ex, elapsed));
+    }
+
+    private async Task CleanupContentAsync(IContent content, CancellationToken cancellationToken)
     {
         switch (content)
         {

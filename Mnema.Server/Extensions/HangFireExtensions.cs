@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.External;
 using Mnema.Models.Internal;
 using Mnema.Server.Helpers;
+using Mnema.Server.Metrics;
 
 namespace Mnema.Server.Extensions;
 
@@ -18,9 +19,10 @@ public static class HangFireExtensions
         {
             var psql = configuration.GetConnectionString(ConfigurationKeys.PostgresConnectionKey);
 
-            services.AddHangfire(config =>
+            services.AddHangfire((sp, config) =>
             {
                 config.UseFilter(new ExceptionJobFilter());
+                config.UseFilter(new MetricsJobFilter(sp.GetRequiredService<JobMetrics>()));
 
                 if (!string.IsNullOrEmpty(psql))
                 {

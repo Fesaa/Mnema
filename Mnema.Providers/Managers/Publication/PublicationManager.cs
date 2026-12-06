@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO.Abstractions;
 using System.Linq;
 using System.Threading;
@@ -10,7 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -20,6 +23,7 @@ namespace Mnema.Providers.Managers.Publication;
 internal partial class PublicationManager : IPublicationManager, IAsyncDisposable
 {
     private readonly ApplicationConfiguration _configuration;
+    private readonly DownloadMetrics _downloadMetrics;
 
     private readonly ConcurrentDictionary<string, IPublication> _content = new();
 
@@ -35,13 +39,15 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         ILogger<PublicationManager> logger,
         IServiceScopeFactory scopeFactory,
         IFileSystem fileSystem,
-        ApplicationConfiguration configuration
+        ApplicationConfiguration configuration,
+        DownloadMetrics downloadMetrics
     )
     {
         _logger = logger;
         _fileSystem = fileSystem;
         _scopeFactory = scopeFactory;
         _configuration = configuration;
+        _downloadMetrics = downloadMetrics;
 
         var channelOptions = new BoundedChannelOptions(100)
         {
@@ -243,11 +249,17 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
     /// </summary>
     private async Task ProcessLoadInfoAsync(IPublication publication)
     {
+        var started = Stopwatch.GetTimestamp();
+
         try
         {
             _logger.LogTrace("Starting load info for {Id} - {Title}", publication.Id, publication.Title);
 
             await publication.LoadMetadataAsync(CancellationTokenSource.CreateLinkedTokenSource(_cts.Token));
+
+            _downloadMetrics.RecordMetadataLoad(publication.Request.Provider,
+                publication.State == ContentState.Cancel ? MnemaMetrics.Failed : MnemaMetrics.Success,
+                Stopwatch.GetElapsedTime(started));
 
             if (publication.State == ContentState.Ready)
             {
@@ -257,6 +269,9 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         }
         catch (Exception ex)
         {
+            _downloadMetrics.RecordMetadataLoad(publication.Request.Provider, MnemaMetrics.OutcomeOf(ex),
+                Stopwatch.GetElapsedTime(started));
+
             _logger.LogError(ex, "Unhandled exceptions while loading metadata {Title}", publication.Title);
 
             await StopDownload(new StopRequestDto

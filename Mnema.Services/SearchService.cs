@@ -7,8 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
@@ -17,9 +19,10 @@ using Mnema.Models.Enums;
 namespace Mnema.Services;
 
 internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory serviceScopeFactory,
-    IConnectionService connectionService, IUnitOfWork unitOfWork, ISettingsService settingsService) : ISearchService
+    IConnectionService connectionService, IUnitOfWork unitOfWork, ISettingsService settingsService,
+    SearchMetrics searchMetrics, ReleaseMetrics releaseMetrics) : ISearchService
 {
-    public Task<PagedList<SearchResult>> Search(SearchRequest searchRequest, PaginationParams paginationParams,
+    public async Task<PagedList<SearchResult>> Search(SearchRequest searchRequest, PaginationParams paginationParams,
         CancellationToken cancellationToken)
     {
         using var scope = serviceScopeFactory.CreateScope();
@@ -31,12 +34,14 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
             throw new BadRequestException($"Unsupported provider {searchRequest.Provider}");
         }
 
-        return repository.Search(searchRequest, paginationParams, cancellationToken);
+        return await MnemaMetrics.TimeAsync(
+            () => repository.Search(searchRequest, paginationParams, cancellationToken),
+            (ex, elapsed) => searchMetrics.RecordSearch(searchRequest.Provider, ex, elapsed));
     }
 
     public async Task<List<ContentRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken)
     {
-        var scope = serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
 
         List<ContentRelease> releases = [];
 
@@ -53,7 +58,9 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
 
             try
             {
-                var recentlyUpdated = await GetRecentlyUpdated(provider, repository, cancellationToken);
+                var recentlyUpdated = await MnemaMetrics.TimeAsync(
+                    () => GetRecentlyUpdated(provider, repository, cancellationToken),
+                    (ex, elapsed) => releaseMetrics.RecordFetch(provider, ex, elapsed));
 
                 releases.AddRange(recentlyUpdated);
                 providerSettings.Settings.SetKey(ProviderSettings.ConsecutiveFailures, 0);
@@ -72,6 +79,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
                 {
                     providerSettings.Settings.SetKey(ProviderSettings.Disable, true);
                     errorMessage += $" for {disableAfter} consecutive failures, disabling provider";
+                    releaseMetrics.RecordProviderDisabled(provider);
 
                     connectionService.CommunicateProviderEnabledSwitch(provider);
                     BackgroundJob.Schedule(() => EnableProvider(provider, CancellationToken.None), TimeSpan.FromHours(2));
