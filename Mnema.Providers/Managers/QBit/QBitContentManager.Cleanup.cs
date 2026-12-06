@@ -45,6 +45,13 @@ internal partial class QBitContentManager
                     continue;
                 }
 
+                // Clean-up is queued on hash, so grouped downloads may be cleaned up while not every part has finished
+                if (externalDownload.State == ContentState.Waiting)
+                {
+                    logger.LogDebug("[{Title}/{Id}] Skipping cleanup as the download is still waiting", externalDownload.Title, externalDownload.ExternalId);
+                    continue;
+                }
+
                 var sw = Stopwatch.StartNew();
 
                 try
