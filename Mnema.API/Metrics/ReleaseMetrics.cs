@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.Metrics;
+using Mnema.Common.Metrics;
+using Mnema.Models.Enums;
+
+namespace Mnema.API.Metrics;
+
+public sealed class ReleaseMetrics
+{
+    public const string ResultNew = "new";
+    public const string ResultKnown = "known";
+
+    public const string DownloadStarted = "started";
+    public const string DownloadFailed = "failed";
+
+    private readonly Histogram<double> _fetchDuration;
+    private readonly Counter<long> _found;
+    private readonly Counter<long> _downloads;
+    private readonly Counter<long> _providerDisabled;
+
+    public ReleaseMetrics(IMeterFactory meterFactory)
+    {
+        var meter = meterFactory.Create(MnemaMetrics.MeterName);
+
+        _fetchDuration = meter.CreateHistogram("mnema.releases.fetch.duration", unit: "s",
+            description: "Duration of fetching recently updated releases from a provider, by provider and outcome",
+            advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = MnemaMetrics.RequestBuckets });
+
+        _found = meter.CreateCounter<long>("mnema.releases.found", unit: "{release}",
+            description: "Releases returned by the monitored series watcher, by provider and whether they were new");
+
+        _downloads = meter.CreateCounter<long>("mnema.releases.downloads", unit: "{download}",
+            description: "Downloads the monitored series watcher tried to start, by provider and outcome");
+
+        _providerDisabled = meter.CreateCounter<long>("mnema.provider.auto_disabled", unit: "{event}",
+            description: "Times a provider was disabled after too many consecutive failures");
+    }
+
+    public void RecordFetch(Provider provider, Exception? exception, TimeSpan duration)
+    {
+        _fetchDuration.Record(duration.TotalSeconds,
+            MnemaMetrics.Tag("provider", provider), MnemaMetrics.Outcome(exception));
+    }
+
+    public void RecordFound(Provider provider, string result, int count)
+    {
+        _found.Add(count, MnemaMetrics.Tag("provider", provider), new KeyValuePair<string, object?>("result", result));
+    }
+
+    public void RecordDownload(Provider provider, string outcome)
+    {
+        _downloads.Add(1, MnemaMetrics.Tag("provider", provider), MnemaMetrics.Outcome(outcome));
+    }
+
+    public void RecordProviderDisabled(Provider provider)
+    {
+        _providerDisabled.Add(1, MnemaMetrics.Tag("provider", provider));
+    }
+}

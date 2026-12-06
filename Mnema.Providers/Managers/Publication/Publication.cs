@@ -12,8 +12,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Extensions;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
@@ -46,6 +48,9 @@ internal partial class Publication(
     private readonly IRepository _repository = scope.ServiceProvider.GetRequiredKeyedService<IRepository>(provider);
     private readonly ISettingsService _settingsService = scope.ServiceProvider.GetRequiredService<ISettingsService>();
     private readonly IUnitOfWork _unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+    private readonly DownloadMetrics _downloadMetrics = scope.ServiceProvider.GetRequiredService<DownloadMetrics>();
+    private long _downloadStarted;
 
     private int _failedDownloadsTracker;
 
@@ -196,6 +201,12 @@ internal partial class Publication(
             return;
 
         _logger.LogTrace("[{Title}/{Id}] Stopping download", Title, Id);
+
+        if (_downloadStarted != 0 && State == ContentState.Downloading)
+        {
+            _downloadMetrics.RecordDownload(provider, reason == null ? MnemaMetrics.Cancelled : MnemaMetrics.Failed,
+                Stopwatch.GetElapsedTime(_downloadStarted));
+        }
 
         await _tokenSource.CancelAsync();
 

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Database.ManualMigrations;
+using Mnema.Server.Extensions;
 using Mnema.Server.Logging;
 using NetVips;
 using Serilog;
@@ -110,6 +111,11 @@ public class Program
                     var port = ctx.Configuration.GetValue<int?>("Kestrel:Port") ?? 8080;
 
                     options.ListenAnyIP(port, lo => lo.Protocols = HttpProtocols.Http1);
+
+                    if (ctx.Configuration.MetricsPort is { } metricsPort)
+                    {
+                        options.ListenAnyIP(metricsPort, lo => lo.Protocols = HttpProtocols.Http1);
+                    }
                 });
                 builder.UseStartup<Startup>();
             });
