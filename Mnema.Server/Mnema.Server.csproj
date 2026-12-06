@@ -4,7 +4,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>disable</ImplicitUsings>
-        <AssemblyVersion>0.1.24</AssemblyVersion>
+        <AssemblyVersion>0.1.25</AssemblyVersion>
         <AssemblyName>Mnema</AssemblyName>
     </PropertyGroup>
 
@@ -28,6 +28,8 @@
         <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.14" />
         <PackageReference Include="NeoSmart.Caching.Sqlite" Version="9.0.3" />
         <PackageReference Include="NeoSmart.Caching.Sqlite.AspNetCore" Version="9.0.3" />
+        <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.21.0-beta.1" />
+        <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
         <PackageReference Include="Scalar.AspNetCore" Version="2.18.3" />
         <PackageReference Include="Serilog" Version="4.4.0" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0"/>

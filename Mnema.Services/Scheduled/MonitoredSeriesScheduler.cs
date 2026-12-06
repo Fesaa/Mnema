@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
@@ -27,7 +28,8 @@ internal class MonitoredSeriesScheduler(
     IServiceScopeFactory scopeFactory,
     IRecurringJobManagerV2 recurringJobManager,
     IWebHostEnvironment environment,
-    IUnitOfWork unitOfWork
+    IUnitOfWork unitOfWork,
+    ReleaseMetrics releaseMetrics
 ) : IScheduled
 {
     private const string WatcherJobId = "monitored-releases.rss";
@@ -88,6 +90,7 @@ internal class MonitoredSeriesScheduler(
         }
 
         var newReleases = await FilterProcessedReleases(unitOfWork, releases, cancellationToken);
+        RecordFoundReleases(releases, newReleases);
 
         var result = await ProcessMonitoredReleases(scope, newReleases, entities, cancellationToken);
         unitOfWork.ContentReleaseRepository.AddRange(result.Releases);
@@ -122,6 +125,19 @@ internal class MonitoredSeriesScheduler(
         var enabledProviders = providerSettings.Where(ps => ps.IsEnabled).Select(ps => ps.Provider).ToList();
 
         return providers.Where(enabledProviders.Contains).ToList();
+    }
+
+    private void RecordFoundReleases(List<ContentRelease> releases, List<ContentRelease> newReleases)
+    {
+        foreach (var group in newReleases.GroupBy(r => r.Provider))
+        {
+            releaseMetrics.RecordFound(group.Key, ReleaseMetrics.ResultNew, group.Count());
+        }
+
+        foreach (var group in releases.Except(newReleases).GroupBy(r => r.Provider))
+        {
+            releaseMetrics.RecordFound(group.Key, ReleaseMetrics.ResultKnown, group.Count());
+        }
     }
 
     private static async Task<List<ContentRelease>> FilterProcessedReleases(IUnitOfWork unitOfWork,
@@ -251,6 +267,7 @@ internal class MonitoredSeriesScheduler(
                             Score = best.Evaluation.Score,
                             Reason = $"Selected for '{match.Title}' with score {best.Evaluation.Score}",
                         });
+                        releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadStarted);
                     }
                     else
                     {
@@ -293,6 +310,7 @@ internal class MonitoredSeriesScheduler(
             {
                 logger.LogError(e, "Error downloading content {Title} - {MonitoredSeriesId}", match.Title, match.Id);
                 failedDownloads++;
+                releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadFailed);
 
                 connectionService.CommunicateException($"Error starting automatic download {match.Title} - {match.Id} - {match.Provider}", e);
             }

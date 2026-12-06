@@ -1,9 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
+using Mnema.API.Metrics;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.User;
@@ -13,12 +15,25 @@ namespace Mnema.Services;
 
 internal sealed record ImageConversionSettings(bool Lossless, int Quality);
 
-public class ImageService(ILogger<ImageService> logger, ISettingsService settingsService): IImageService
+public class ImageService(ILogger<ImageService> logger, ISettingsService settingsService, DownloadMetrics downloadMetrics): IImageService
 {
 
     private const int WebpMaxDimension = 16383;
 
     public async Task ConvertAndSave(Stream stream, ImageFormat format, string filePath, string originalFormat, CancellationToken cancellationToken = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            await ConvertAndSaveInternal(stream, format, filePath, originalFormat, cancellationToken);
+        }
+        finally
+        {
+            downloadMetrics.RecordImageConversion(format, Stopwatch.GetElapsedTime(started));
+        }
+    }
+
+    private async Task ConvertAndSaveInternal(Stream stream, ImageFormat format, string filePath, string originalFormat, CancellationToken cancellationToken)
     {
         if (stream.CanSeek)
             stream.Position = 0;
@@ -67,6 +82,20 @@ public class ImageService(ILogger<ImageService> logger, ISettingsService setting
 
     public async Task Convert(Stream stream, ImageFormat format, Stream outputStream, string originalFormat,
         CancellationToken cancellationToken = default)
+    {
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            await ConvertInternal(stream, format, outputStream, originalFormat, cancellationToken);
+        }
+        finally
+        {
+            downloadMetrics.RecordImageConversion(format, Stopwatch.GetElapsedTime(started));
+        }
+    }
+
+    private async Task ConvertInternal(Stream stream, ImageFormat format, Stream outputStream, string originalFormat,
+        CancellationToken cancellationToken)
     {
         if (stream.CanSeek)
             stream.Position = 0;

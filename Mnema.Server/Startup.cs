@@ -48,6 +48,8 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddMnemaTelemetry(configuration);
+
         services.AddTransient<AutomaticRateLimitRetryHandler>();
         services.AddTransient<ConnectResetRetryHandler>();
         services.ConfigureHttpClientDefaults(http =>
@@ -143,6 +145,8 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
         {
             logger.LogCritical("Authentication has been disabled, Mnema is not secured. You must setup 3rd party authentication if or use OIDC");
         }
+
+        app.UseMnemaMetricsPort(configuration);
 
         app.UseResponseCompression();
         app.UseForwardedHeaders();

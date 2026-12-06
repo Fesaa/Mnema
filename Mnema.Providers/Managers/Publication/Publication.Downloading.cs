@@ -11,9 +11,11 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content;
+using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
 using Mnema.Models.Publication;
@@ -52,6 +54,7 @@ internal partial class Publication
         }
 
         State = ContentState.Downloading;
+        _downloadStarted = Stopwatch.GetTimestamp();
 
         _tokenSource = tokenSource;
 
@@ -132,6 +135,7 @@ internal partial class Publication
         if (_tokenSource.IsCancellationRequested) return;
 
         _logger.LogInformation("[{Title}/{Id}] Downloaded all chapters in {Elapsed}", Title, Id, sw.Elapsed.ToReadableString());
+        _downloadMetrics.RecordDownload(provider, MnemaMetrics.Success, Stopwatch.GetElapsedTime(_downloadStarted));
 
         State = ContentState.Cleanup;
         await _messageService.StateUpdate(Id, ContentState.Cleanup);
@@ -211,6 +215,11 @@ internal partial class Publication
 
         _logger.LogTrace("[{Title}/{Id}] Finished downloading chapter {Chapter} in {Elapsed}", Title, Id, chapter.ChapterMarker, sw.Elapsed.ToReadableString());
 
+        if (!_tokenSource.IsCancellationRequested)
+        {
+            _downloadMetrics.RecordChapter(provider, sw.Elapsed);
+        }
+
         if (urls.Count < 5) await Task.Delay(TimeSpan.FromSeconds(1));
 
         _speedTracker!.ClearIntermediate();
@@ -256,6 +265,7 @@ internal partial class Publication
             if (!lease.IsAcquired)
             {
                 _logger.LogWarning("[{Title}/{Id}] Failed to acquire rate limiter lease for {Url}", Title, Id, task.Url);
+                _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageNoLease);
                 if (!isRetry) failedTasks.Add(task);
                 continue;
             }
@@ -278,6 +288,7 @@ internal partial class Publication
                 await _ioHandler.HandleIoWork(Title, Id, work, _tokenSource);
 
                 _speedTracker!.IncrementIntermediate();
+                _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageSuccess);
             }
             catch (OperationCanceledException)
             {
@@ -287,10 +298,15 @@ internal partial class Publication
             {
                 if (_tokenSource.IsCancellationRequested) return failedTasks;
 
-                if (isRetry) throw;
+                if (isRetry)
+                {
+                    _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageFailed);
+                    throw;
+                }
 
                 _logger.LogWarning("[{Title}/{Id}] Task {Idx} on {Url} for {Chapter} has failed failed for the first time, retrying later: {Message}",
                     Title, Id, task.Idx, url, ctx.Chapter, ex.Message);
+                _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageRetried);
                 failedTasks.Add(task);
             }
         }

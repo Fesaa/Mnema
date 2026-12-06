@@ -17,6 +17,7 @@ using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using Mnema.Services.Scheduled;
+using Mnema.Tests.Common;
 using NSubstitute;
 using Xunit.Abstractions;
 
@@ -523,7 +524,8 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
             scopeFactory,
             Substitute.For<IRecurringJobManagerV2>(),
             Substitute.For<IWebHostEnvironment>(),
-            unitOfWork);
+            unitOfWork,
+            TestMetrics.Release());
     }
 
     private static IServiceScope CreateScope(

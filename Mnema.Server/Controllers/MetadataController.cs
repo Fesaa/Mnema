@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Content;
 using Mnema.API.Metadata;
+using Mnema.API.Metrics;
 using Mnema.Common;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.External;
 using Mnema.Models.Enums;
@@ -13,7 +15,7 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Server.Controllers;
 
-public class MetadataController(IServiceProvider serviceProvider): BaseApiController
+public class MetadataController(IServiceProvider serviceProvider, SearchMetrics searchMetrics): BaseApiController
 {
 
     [HttpGet("get-series")]
@@ -65,7 +67,9 @@ public class MetadataController(IServiceProvider serviceProvider): BaseApiContro
         if (metadataService == null)
             return NotFound();
 
-        return Ok(await metadataService.Search(new MetadataSearchDto(query), pagingParams, HttpContext.RequestAborted));
+        return Ok(await MnemaMetrics.TimeAsync(
+            () => metadataService.Search(new MetadataSearchDto(query), pagingParams, HttpContext.RequestAborted),
+            (ex, elapsed) => searchMetrics.RecordMetadataSearch(provider, ex, elapsed)));
     }
 
 

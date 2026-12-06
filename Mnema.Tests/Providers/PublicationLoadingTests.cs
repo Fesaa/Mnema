@@ -15,6 +15,7 @@ using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Providers.Managers.Publication;
 using Mnema.Services;
+using Mnema.Tests.Common;
 using NSubstitute;
 
 namespace Mnema.Tests.Providers;
@@ -39,6 +40,7 @@ public class PublicationLoadingTests
     {
         var col = new ServiceCollection();
         col.AddSingleton(new ApplicationConfiguration());
+        col.AddSingleton(TestMetrics.Download());
         col.AddScoped<ILogger<Publication>>(_ => Substitute.For<ILogger<Publication>>());
         col.AddScoped<IConnectionService>(_ => Substitute.For<IConnectionService>());
         col.AddScoped<IFileSystem>(_ => Substitute.For<IFileSystem>());
