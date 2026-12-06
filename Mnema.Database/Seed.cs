@@ -40,41 +40,6 @@ public static class Seed
         await SeedProviderSettings(ctx);
         await RemoveDeprecatedProviders(ctx);
         await SeedPreferences(ctx);
-        await SeedReleaseFilterRules(ctx);
-    }
-
-    private static readonly IList<ReleaseFilterRule> DefaultReleaseFilterRules =
-    [
-        new()
-        {
-            Id = Guid.NewGuid(), Name = "Reject Scans", Provider = Provider.Nyaa,
-            Field = ReleaseFilterField.Title, Operator = ReleaseFilterOperator.Contains, Value = "(scans)",
-            Action = ReleaseFilterAction.Reject, Order = 0, Enabled = true,
-        },
-        new()
-        {
-            Id = Guid.NewGuid(), Name = "Reject MTL", Provider = Provider.Nyaa,
-            Field = ReleaseFilterField.Title, Operator = ReleaseFilterOperator.Contains, Value = "(MTL)",
-            Action = ReleaseFilterAction.Reject, Order = 0, Enabled = true,
-        },
-        new()
-        {
-            Id = Guid.NewGuid(), Name = "Prefer well seeded", Provider = Provider.Nyaa,
-            Field = ReleaseFilterField.Seeders, Operator = ReleaseFilterOperator.GreaterThan, Value = "20",
-            Action = ReleaseFilterAction.Score, Score = 2, Order = 3, Enabled = true,
-        },
-    ];
-
-    private static async Task SeedReleaseFilterRules(MnemaDataContext ctx)
-    {
-        var existing = await ctx.ReleaseFilterRules.Select(r => r.Name).ToListAsync();
-
-        foreach (var rule in DefaultReleaseFilterRules.Where(r => !existing.Contains(r.Name)))
-        {
-            ctx.ReleaseFilterRules.Add(rule);
-        }
-
-        await ctx.SaveChangesAsync();
     }
 
     private static async Task SeedMetadataProviderSettings(MnemaDataContext ctx)
