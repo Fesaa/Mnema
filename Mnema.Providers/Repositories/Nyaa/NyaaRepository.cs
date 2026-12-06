@@ -142,7 +142,6 @@ public class NyaaRepository(
         info.SetKey(ReleaseInfoKeys.SizeBytes, ParseSizeToBytes(item.Size).ToString());
         info.SetKey(ReleaseInfoKeys.Seeders, item.Seeders);
         info.SetKey(ReleaseInfoKeys.Leechers, item.Leechers);
-        info.SetKey(ReleaseInfoKeys.Trusted, string.Equals(item.Trusted, "yes", StringComparison.OrdinalIgnoreCase));
         info.SetKey(ReleaseInfoKeys.Remake, string.Equals(item.Remake, "yes", StringComparison.OrdinalIgnoreCase));
         return info;
     }

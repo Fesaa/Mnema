@@ -12,9 +12,4 @@ public enum FormFieldType
     CommaSeparatedValues = 7,
     CheckBox = 8,
     FieldRow = 9,
-    /// <summary>
-    ///     Enum rendered as a segmented button group (rounded rectangle split into all options),
-    ///     for small enums where a dropdown is overkill
-    /// </summary>
-    EnumButtons = 10,
 }

@@ -1,0 +1,71 @@
+<div class="editor d-flex flex-column gap-3" *transloco="let t; prefix: 'settings.release-filters.editor'">
+
+  <div class="d-flex flex-column gap-1">
+    <label class="editor-label" for="rule-name">{{ t('name-label') }}</label>
+    <input id="rule-name" type="text" class="form-control" [value]="draft().name" [placeholder]="t('name-placeholder')"
+           (input)="setName($any($event.target).value)">
+  </div>
+
+  <div class="d-flex flex-column gap-1">
+    <span class="editor-label">{{ t('if-label') }}</span>
+    <div class="condition d-flex flex-wrap gap-2">
+      <select class="form-select" [attr.aria-label]="t('field-label')" (change)="setField($any($event.target).value)">
+        @for (info of fields(); track info.field) {
+          <option [value]="info.field" [selected]="info.field === draft().field">{{ info.field | releaseFilterField }}</option>
+        }
+      </select>
+
+      <select class="form-select" [attr.aria-label]="t('operator-label')" (change)="setOperator($any($event.target).value)">
+        @for (operator of operators(); track operator) {
+          <option [value]="operator" [selected]="operator === draft().operator">{{ operator | releaseFilterOperator }}</option>
+        }
+      </select>
+
+      @switch (fieldType()) {
+        @case (ReleaseFilterFieldType.Number) {
+          <input type="number" class="form-control" [attr.aria-label]="t('value-label')" [value]="draft().value"
+                 (input)="setValue($any($event.target).value)">
+        }
+        @default {
+          <input type="text" class="form-control" [attr.aria-label]="t('value-label')" [value]="draft().value"
+                 [placeholder]="t('value-placeholder')" (input)="setValue($any($event.target).value)">
+        }
+      }
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-4">
+    <div class="d-flex flex-column gap-1">
+      <span class="editor-label">{{ t('then-label') }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <div class="segmented" role="group" [attr.aria-label]="t('action-label')">
+          @for (action of actions; track action) {
+            <button type="button" class="segment" [class.active]="draft().action === action" (click)="setAction(action)">
+              {{ action | releaseFilterAction }}
+            </button>
+          }
+        </div>
+
+        @if (draft().action === ReleaseFilterAction.Score) {
+          <input type="number" class="form-control score-input" [attr.aria-label]="t('score-label')" [value]="draft().score"
+                 (input)="setScore($any($event.target).value)">
+        }
+      </div>
+    </div>
+
+    <div class="d-flex flex-column gap-1">
+      <label class="editor-label" for="rule-provider">{{ t('provider-label') }}</label>
+      <select id="rule-provider" class="form-select" (change)="setProvider($any($event.target).value)">
+        <option value="" [selected]="draft().provider == null">{{ t('all-providers') }}</option>
+        @for (provider of providers; track provider) {
+          <option [value]="provider" [selected]="draft().provider === provider">{{ provider | providerName }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-end gap-2">
+    <button type="button" class="btn btn-secondary" (click)="cancelled.emit()">{{ t('cancel') }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="!valid()" (click)="save()">{{ t('save') }}</button>
+  </div>
+</div>

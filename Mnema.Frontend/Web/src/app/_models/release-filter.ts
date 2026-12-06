@@ -7,7 +7,11 @@ export enum ReleaseFilterField {
   SizeBytes = 3,
   Seeders = 4,
   AgeHours = 5,
-  Trusted = 6,
+}
+
+export enum ReleaseFilterFieldType {
+  Text = 0,
+  Number = 1,
 }
 
 export enum ReleaseFilterOperator {
@@ -52,7 +56,7 @@ export type ReleaseFilterRulePatch = Partial<Omit<ReleaseFilterRule, 'id' | 'cre
 
 export interface ReleaseFilterFieldInfo {
   field: ReleaseFilterField;
-  type: number;
+  type: ReleaseFilterFieldType;
   operators: ReleaseFilterOperator[];
 }
 
@@ -65,22 +69,4 @@ export interface ReleaseDecision {
   reason: string;
   ruleId?: string | null;
   createdUtc: string;
-}
-
-const OPERATOR_TEXT: Record<ReleaseFilterOperator, string> = {
-  [ReleaseFilterOperator.Contains]: 'contains',
-  [ReleaseFilterOperator.NotContains]: 'does not contain',
-  [ReleaseFilterOperator.Equals]: 'equals',
-  [ReleaseFilterOperator.NotEquals]: 'does not equal',
-  [ReleaseFilterOperator.Regex]: 'matches regex',
-  [ReleaseFilterOperator.GreaterThan]: '>',
-  [ReleaseFilterOperator.LessThan]: '<',
-};
-
-export function describeRule(rule: Pick<ReleaseFilterRule, 'field' | 'operator' | 'value' | 'action' | 'score'>): string {
-  const action = rule.action === ReleaseFilterAction.Reject ? 'Reject' : 'Score';
-  const score = rule.action === ReleaseFilterAction.Score
-    ? ` (${rule.score >= 0 ? '+' : ''}${rule.score} pts)`
-    : '';
-  return `${action} if ${ReleaseFilterField[rule.field]} ${OPERATOR_TEXT[rule.operator]} '${rule.value}'${score}`;
 }

@@ -1,0 +1,9 @@
+<ng-container *transloco="let t; prefix: 'settings.releases.decisions'">
+  <div class="modal-header">
+    <h5 class="modal-title">{{ t('title') }}</h5>
+    <button type="button" class="btn-close" [attr.aria-label]="t('close-alt')" (click)="close()"></button>
+  </div>
+  <div class="modal-body">
+    <app-release-decisions [provider]="provider()" [releaseId]="releaseId()" />
+  </div>
+</ng-container>

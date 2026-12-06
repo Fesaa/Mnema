@@ -16,7 +16,6 @@ public static class ReleaseInfoKeys
     public static readonly IMetadataKey<string> SizeBytes = MetadataKeys.String("sizeBytes");
     public static readonly IMetadataKey<int?> Seeders = MetadataKeys.OptionalInt("seeders");
     public static readonly IMetadataKey<int?> Leechers = MetadataKeys.OptionalInt("leechers");
-    public static readonly IMetadataKey<bool> Trusted = MetadataKeys.Bool("trusted");
     public static readonly IMetadataKey<bool> Remake = MetadataKeys.Bool("remake");
 }
 
@@ -33,7 +32,6 @@ public sealed record ReleaseContext
     public int? Seeders { get; init; }
     public int? Leechers { get; init; }
     public double? AgeHours { get; init; }
-    public bool? Trusted { get; init; }
     public DateTime ReleaseDateUtc { get; init; }
 }
 

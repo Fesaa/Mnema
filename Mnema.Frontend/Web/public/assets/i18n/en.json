@@ -291,10 +291,9 @@
     "Title": "Release title",
     "Description": "Description",
     "Category": "Category",
-    "SizeBytes": "Size",
+    "SizeBytes": "Size (bytes)",
     "Seeders": "Seeders",
-    "AgeHours": "Age (hours)",
-    "Trusted": "Trusted upload"
+    "AgeHours": "Age (hours)"
   },
   "release-filter-operator-pipe": {
     "Contains": "contains",
@@ -308,6 +307,14 @@
   "release-filter-action-pipe": {
     "Reject": "Reject",
     "Score": "Score"
+  },
+  "release-decision-status-pipe": {
+    "Rejected": "Rejected",
+    "Selected": "Selected",
+    "Ignored": "Ignored"
+  },
+  "release-filter-rule-summary-pipe": {
+    "condition": "{{field}} {{operator}} '{{value}}'"
   },
   "release-tie-break-pipe": {
     "Seeders": "Most seeders",
@@ -1075,50 +1082,38 @@
         "title": "Filter decisions",
         "close-alt": "Close",
         "empty": "No decisions recorded for this release.",
-        "score": "score {{score}}",
-        "status": {
-          "Rejected": "Rejected",
-          "Selected": "Selected",
-          "Ignored": "Ignored"
-        }
+        "score": "score {{score}}"
       }
     },
     "release-filters": {
       "title": "Release Filters",
       "add": "Add rule",
-      "edit": {
-        "title": "Release filter rule",
-        "close": "{{common.close}}",
-        "save": "{{common.save}}",
-        "name-title": "Name",
-        "name-tooltip": "Friendly name, used in the decision log",
-        "field-title": "Field",
-        "field-tooltip": "The release attribute to test",
-        "operator-title": "Operator",
-        "operator-tooltip": "How to compare the field with the value",
-        "value-title": "Value",
-        "value-tooltip": "Text, number or boolean to compare against (regex for the regex operator)",
-        "action-title": "Action",
-        "action-tooltip": "Reject blocks the release, Score adds points used to pick the best release",
-        "score-title": "Score",
-        "score-tooltip": "Points added when this is a Score rule (negative to penalize)",
-        "enabled-title": "Enabled",
-        "enabled-tooltip": "Disabled rules are not evaluated"
-      },
       "confirm-delete": "Are you sure you want to delete the rule '{{name}}'?",
       "unnamed": "Unnamed rule",
-      "action-reject": "Reject",
-      "action-score": "Score {{score}}",
       "all-providers": "All providers",
-      "disabled": "Disabled",
-      "drag-hint": "Drag rules to reorder them. Rules are evaluated top to bottom, the first matching reject rule wins.",
+      "drag-alt": "Drag to reorder",
       "disable-alt": "Disable rule",
       "enable-alt": "Enable rule",
-      "edit-alt": "Edit rule",
       "delete-alt": "Delete rule",
       "empty": {
         "title": "No rules yet",
         "description": "Add a rule to reject or score releases before they are downloaded."
+      },
+      "editor": {
+        "name-label": "Name",
+        "name-placeholder": "Shown in the decision log",
+        "if-label": "If",
+        "field-label": "Field",
+        "operator-label": "Operator",
+        "value-label": "Value",
+        "value-placeholder": "Text to compare against",
+        "then-label": "Then",
+        "action-label": "Action",
+        "score-label": "Points (negative to penalize)",
+        "provider-label": "Applies to",
+        "all-providers": "All providers",
+        "save": "{{common.save}}",
+        "cancel": "{{common.cancel}}"
       }
     },
     "auth-keys": {

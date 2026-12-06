@@ -121,16 +121,6 @@ public sealed record MultiSelectFieldDefinition<T>(FieldValueType FieldValueType
     public override FieldValueType ValueType { get; } = FieldValueType;
 }
 
-/// <summary>
-///     Select-like field rendered as a segmented button group instead of a dropdown, for small enums
-/// </summary>
-public sealed record EnumButtonGroupFieldDefinition<T>(FieldValueType FieldValueType = FieldValueType.String) : SelectFieldDefinition<T>
-{
-    public override FormFieldType FieldType => FormFieldType.EnumButtons;
-
-    public override FieldValueType ValueType { get; } = FieldValueType;
-}
-
 public sealed record ArrayFieldDefinition : FormFieldDefinition
 {
     public override FormFieldType FieldType => FormFieldType.Array;

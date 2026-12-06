@@ -15,14 +15,12 @@ public enum ReleaseFilterField
     SizeBytes = 3,
     Seeders = 4,
     AgeHours = 5,
-    Trusted = 6,
 }
 
 public enum ReleaseFilterFieldType
 {
     Text = 0,
     Number = 1,
-    Boolean = 2,
 }
 
 public static class ReleaseFilterFieldExtensions
@@ -35,7 +33,6 @@ public static class ReleaseFilterFieldExtensions
         ReleaseFilterField.SizeBytes => ReleaseFilterFieldType.Number,
         ReleaseFilterField.Seeders => ReleaseFilterFieldType.Number,
         ReleaseFilterField.AgeHours => ReleaseFilterFieldType.Number,
-        ReleaseFilterField.Trusted => ReleaseFilterFieldType.Boolean,
         _ => ReleaseFilterFieldType.Text,
     };
 
@@ -47,8 +44,6 @@ public static class ReleaseFilterFieldExtensions
         ReleaseFilterFieldType.Number =>
             [ReleaseFilterOperator.Equals, ReleaseFilterOperator.NotEquals, ReleaseFilterOperator.GreaterThan,
                 ReleaseFilterOperator.LessThan],
-        ReleaseFilterFieldType.Boolean =>
-            [ReleaseFilterOperator.Equals, ReleaseFilterOperator.NotEquals],
         _ => [],
     };
 

@@ -1,0 +1,44 @@
+.editor-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.condition > * {
+  flex: 1 1 12rem;
+}
+
+.score-input {
+  width: 6rem;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.segment {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0.5rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  & + .segment {
+    border-left: 1px solid var(--surface-border);
+  }
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &.active {
+    background: var(--primary-color);
+    color: var(--text-light);
+  }
+}

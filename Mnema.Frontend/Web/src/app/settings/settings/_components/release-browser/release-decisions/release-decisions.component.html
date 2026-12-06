@@ -1,0 +1,14 @@
+<div class="decisions d-flex flex-column gap-2" *transloco="let t; prefix: 'settings.releases.decisions'">
+  @if (loaded() && decisions().length === 0) {
+    <span class="muted">{{ t('empty') }}</span>
+  }
+
+  @for (decision of decisions(); track decision.id) {
+    <div class="decision d-flex align-items-center gap-2 flex-wrap">
+      <app-badge [colour]="colour(decision.status)">{{ decision.status | releaseDecisionStatus }}</app-badge>
+      <app-badge colour="secondary">{{ t('score', {score: decision.score}) }}</app-badge>
+      <span>{{ decision.reason }}</span>
+      <small class="muted ms-auto">{{ decision.createdUtc | date:'short' }}</small>
+    </div>
+  }
+</div>

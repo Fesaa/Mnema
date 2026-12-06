@@ -39,6 +39,10 @@ public class AutoMapperProfiles : Profile
         CreateMap<Cover, CoverDto>();
         CreateMap<AuthKey, AuthKeyDto>();
         CreateMap<ReleaseFilterRule, ReleaseFilterRuleDto>();
+        CreateMap<ReleaseFilterRuleDto, ReleaseFilterRule>()
+            .ForMember(r => r.Id, o => o.Ignore())
+            .ForMember(r => r.CreatedUtc, o => o.Ignore())
+            .ForMember(r => r.LastModifiedUtc, o => o.Ignore());
         CreateMap<ReleaseDecision, ReleaseDecisionDto>();
         CreateMap<MetadataProviderSettings, MetadataProviderSettingsV2Dto>();
         CreateMap<ImportScan, ImportScanDto>();

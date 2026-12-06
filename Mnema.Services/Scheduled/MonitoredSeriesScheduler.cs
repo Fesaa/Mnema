@@ -324,7 +324,6 @@ internal class MonitoredSeriesScheduler(
             Seeders = info.GetKey(ReleaseInfoKeys.Seeders),
             Leechers = info.GetKey(ReleaseInfoKeys.Leechers),
             AgeHours = Math.Max(0, (nowUtc - release.ReleaseDate).TotalHours),
-            Trusted = info.GetKey(ReleaseInfoKeys.Trusted),
             ReleaseDateUtc = release.ReleaseDate,
         };
     }

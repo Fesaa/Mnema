@@ -13,7 +13,7 @@ namespace Mnema.Tests.Services;
 public class ReleaseFilterPipelineTests
 {
     private static ReleaseContext Ctx(string title, int? seeders = 10, long? sizeBytes = null, double? ageHours = 1,
-        bool? trusted = false, string description = "", string category = "")
+        string description = "", string category = "")
     {
         return new ReleaseContext
         {
@@ -24,7 +24,6 @@ public class ReleaseFilterPipelineTests
             SizeBytes = sizeBytes,
             Seeders = seeders,
             AgeHours = ageHours,
-            Trusted = trusted,
             ReleaseDateUtc = DateTime.UtcNow.AddHours(-(ageHours ?? 0)),
         };
     }
@@ -65,11 +64,11 @@ public class ReleaseFilterPipelineTests
     public void RejectRule_StopsScoreAccumulation()
     {
         var pipeline = ReleaseFilterPipeline.Build([
-            Rule(ReleaseFilterField.Trusted, ReleaseFilterOperator.Equals, "true", ReleaseFilterAction.Score, score: 5, order: 0),
+            Rule(ReleaseFilterField.Seeders, ReleaseFilterOperator.GreaterThan, "5", ReleaseFilterAction.Score, score: 5, order: 0),
             Rule(ReleaseFilterField.Title, ReleaseFilterOperator.Contains, "raw", ReleaseFilterAction.Reject, order: 1),
         ]);
 
-        var result = pipeline.Evaluate(Ctx("[G] Series raw", trusted: true));
+        var result = pipeline.Evaluate(Ctx("[G] Series raw"));
 
         Assert.True(result.Rejected);
         Assert.Equal(5, result.Score);
@@ -79,12 +78,12 @@ public class ReleaseFilterPipelineTests
     public void ScoreRules_Accumulate()
     {
         var pipeline = ReleaseFilterPipeline.Build([
-            Rule(ReleaseFilterField.Trusted, ReleaseFilterOperator.Equals, "true", ReleaseFilterAction.Score, score: 5),
+            Rule(ReleaseFilterField.Title, ReleaseFilterOperator.Contains, "series", ReleaseFilterAction.Score, score: 5),
             Rule(ReleaseFilterField.Seeders, ReleaseFilterOperator.GreaterThan, "50", ReleaseFilterAction.Score, score: 3),
             Rule(ReleaseFilterField.Title, ReleaseFilterOperator.Contains, "official", ReleaseFilterAction.Score, score: -2),
         ]);
 
-        var result = pipeline.Evaluate(Ctx("[G] Series ch 1", seeders: 100, trusted: true));
+        var result = pipeline.Evaluate(Ctx("[G] Series ch 1", seeders: 100));
 
         Assert.False(result.Rejected);
         Assert.Equal(8, result.Score);

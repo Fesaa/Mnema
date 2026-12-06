@@ -105,7 +105,6 @@ public sealed class ReleaseFilterPipeline
         {
             ReleaseFilterFieldType.Text => CompileTextMatcher(field, op, value),
             ReleaseFilterFieldType.Number => CompileNumberMatcher(field, op, value),
-            ReleaseFilterFieldType.Boolean => CompileBoolMatcher(field, op, value),
             _ => _ => false,
         };
     }
@@ -161,23 +160,6 @@ public sealed class ReleaseFilterPipeline
         };
     }
 
-    private static Func<ReleaseContext, bool> CompileBoolMatcher(ReleaseFilterField field, ReleaseFilterOperator op, string value)
-    {
-        if (!bool.TryParse(value, out var expected))
-            return _ => false;
-
-        return ctx =>
-        {
-            var input = GetBool(field, ctx);
-            return op switch
-            {
-                ReleaseFilterOperator.Equals => input.HasValue && input.Value == expected,
-                ReleaseFilterOperator.NotEquals => !input.HasValue || input.Value != expected,
-                _ => false,
-            };
-        };
-    }
-
     private static string? GetText(ReleaseFilterField field, ReleaseContext ctx) => field switch
     {
         ReleaseFilterField.Title => ctx.Title,
@@ -191,12 +173,6 @@ public sealed class ReleaseFilterPipeline
         ReleaseFilterField.SizeBytes => ctx.SizeBytes,
         ReleaseFilterField.Seeders => ctx.Seeders,
         ReleaseFilterField.AgeHours => ctx.AgeHours,
-        _ => null,
-    };
-
-    private static bool? GetBool(ReleaseFilterField field, ReleaseContext ctx) => field switch
-    {
-        ReleaseFilterField.Trusted => ctx.Trusted,
         _ => null,
     };
 }

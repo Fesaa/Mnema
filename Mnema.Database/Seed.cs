@@ -59,12 +59,6 @@ public static class Seed
         },
         new()
         {
-            Id = Guid.NewGuid(), Name = "Prefer trusted uploads", Provider = Provider.Nyaa,
-            Field = ReleaseFilterField.Trusted, Operator = ReleaseFilterOperator.Equals, Value = "true",
-            Action = ReleaseFilterAction.Score, Score = 5, Order = 2, Enabled = true,
-        },
-        new()
-        {
             Id = Guid.NewGuid(), Name = "Prefer well seeded", Provider = Provider.Nyaa,
             Field = ReleaseFilterField.Seeders, Operator = ReleaseFilterOperator.GreaterThan, Value = "20",
             Action = ReleaseFilterAction.Score, Score = 2, Order = 3, Enabled = true,

@@ -1,8 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {environment} from "@env/environment";
 import {HttpClient, HttpParams} from "@angular/common/http";
-import {FormDefinition} from "@mnema/generic-form/form";
-import {Observable, of, tap} from "rxjs";
+import {Observable} from "rxjs";
 import {PagedList} from "@mnema/_models/paged-list";
 import {Provider} from "@mnema/_models/page";
 import {
@@ -20,7 +19,6 @@ export class ReleaseFilterService {
   baseUrl = environment.apiUrl + 'ReleaseFilter/';
 
   private readonly httpClient = inject(HttpClient);
-  private formCache: FormDefinition | undefined;
 
   all(pageNumber: number, pageSize: number): Observable<PagedList<ReleaseFilterRule>> {
     return this.httpClient.get<PagedList<ReleaseFilterRule>>(this.baseUrl + `?pageNumber=${pageNumber}&pageSize=${pageSize}`);
@@ -44,14 +42,6 @@ export class ReleaseFilterService {
 
   delete(id: string) {
     return this.httpClient.delete(this.baseUrl + id);
-  }
-
-  form(): Observable<FormDefinition> {
-    if (!!this.formCache) return of(this.formCache);
-
-    return this.httpClient.get<FormDefinition>(this.baseUrl + 'form').pipe(
-      tap(form => this.formCache = form)
-    );
   }
 
   fields(): Observable<ReleaseFilterFieldInfo[]> {

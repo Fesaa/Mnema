@@ -45,28 +45,6 @@ public static class FormFieldDefinitions
         };
     }
 
-    public static EnumButtonGroupFieldDefinition<TEnum> EnumButtonGroup<TEnum>(string field, string translationPrefix, bool forceEditMode = true)
-        where TEnum : struct, Enum
-    {
-        return EnumButtonGroup(field, translationPrefix, Enum.GetValues<TEnum>(), forceEditMode);
-    }
-
-    public static EnumButtonGroupFieldDefinition<TEnum> EnumButtonGroup<TEnum>(string field, string translationPrefix, IEnumerable<TEnum> options, bool forceEditMode = true)
-        where TEnum : struct, Enum
-    {
-        return new EnumButtonGroupFieldDefinition<TEnum>(FieldValueType.Integer)
-        {
-            Field = field,
-            ForceEditMode = forceEditMode,
-            Options = options
-                .Select(f => new SelectOption<TEnum>(f.ToString(), f)
-                {
-                    TranslationPrefix = translationPrefix
-                })
-                .ToList(),
-        };
-    }
-
     public static MultiSelectFieldDefinition<TEnum> EnumMultiSelect<TEnum>(string field, string translationPrefix,
         bool forceEditMode = true)
         where TEnum : struct, Enum
