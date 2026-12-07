@@ -15,7 +15,6 @@ export type FormControlDefinition = {
   fieldType: FormType;
   valueType: ValueType;
   disabled: boolean;
-  forceEditMode: boolean;
   inline: boolean;
   hideText: boolean;
   wikiLink?: string;
@@ -44,6 +43,7 @@ export enum FormType {
   CommaSeparatedValues = 7,
   CheckBox = 8,
   FieldRow = 9,
+  TextArea = 10,
 }
 
 export enum ValueType {

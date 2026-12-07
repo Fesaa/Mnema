@@ -1,100 +1,82 @@
-<div class="chapter-row" *transloco="let t; prefix: 'monitored-series-detail'">
-  <div class="d-flex gap-2 align-items-start">
+<div class="chapter-row d-flex align-items-center gap-3" *transloco="let t; prefix: 'series.detail'">
 
-    @if (selectable() && series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available && chapter().filePath) {
-      <div class="flex-shrink-0 pt-1">
+  @if (selectable()) {
+    <div class="select-cell flex-shrink-0">
+      @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available && chapter().filePath) {
         <input
           type="checkbox"
           class="form-check-input"
           [checked]="selected()"
           (change)="selectedChange.emit(chapter())"
           [attr.aria-label]="t('select-chapter', {title: chapter().title})">
+      }
+    </div>
+  }
+
+  <div class="chapter-thumb-wrap flex-shrink-0">
+    @if (coverUrl(); as url) {
+      <img [src]="url" [alt]="chapter().title" class="chapter-thumb" loading="lazy" (error)="coverError.emit(chapter().id)">
+    } @else {
+      <div class="chapter-thumb-placeholder">
+        <i class="fa fa-file" aria-hidden="true"></i>
       </div>
     }
-
-    <div class="chapter-thumb-wrap flex-shrink-0">
-      @if (coverUrl(); as url) {
-        <img [src]="url" [alt]="chapter().title" class="chapter-thumb" loading="lazy" (error)="coverError.emit(chapter().id)">
-      } @else {
-        <div class="chapter-thumb-placeholder">
-          <i class="fa fa-file"></i>
-        </div>
-      }
-    </div>
-
-    <div class="flex-grow-1 min-w-0">
-      <div class="d-flex justify-content-between">
-        <div class="chapter-labels mb-1">
-          @if (chapter().volume || chapter().chapter) {
-            @if (chapter().volume) {
-              <span class="text-muted small">{{t('volume-label', {volume: chapter().volume})}}</span>
-            }
-            @if (chapter().chapter) {
-              <span class="text-muted small">{{t('chapter-label', {chapter: chapter().chapter})}}</span>
-            }
-          }
-        </div>
-        @if (chapter().filePath) {
-          <div class="d-flex align-items-center gap-2">
-            @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available) {
-              <button
-                type="button"
-                class="btn btn-link p-0 border-0 lh-1 text-primary text-decoration-none d-inline-flex align-items-center"
-                [ngbTooltip]="t('update-cover')"
-                [attr.aria-label]="t('update-cover')"
-                [disabled]="coverUpdateInProgress()"
-                (click)="updateCover.emit(chapter())">
-                <i class="fa fa-image"></i>
-              </button>
-            }
-            <button
-              type="button"
-              class="btn btn-link p-0 border-0 lh-1 text-primary text-decoration-none d-inline-flex align-items-center"
-              [ngbTooltip]="t('edit-metadata')"
-              [attr.aria-label]="t('edit-metadata')"
-              (click)="editFile.emit(chapter())">
-              <i class="fa fa-pencil"></i>
-            </button>
-          </div>
-        }
-      </div>
-
-      <p class="chapter-title mb-1">{{ chapter().title }}</p>
-
-      @if (chapter().summary) {
-        <p class="chapter-summary small mb-1">{{ chapter().summary }}</p>
-      }
-
-      <div class="chapter-meta d-flex flex-wrap gap-2">
-        @if (chapter().releaseDate) {
-          <small class="text-muted">
-            <i class="fa fa-calendar"></i>
-            {{ chapter().releaseDate | utcToLocalTime:'shortDate' }}
-          </small>
-        }
-        @if (chapter().filePath) {
-          <small class="text-muted">
-            <i class="fa fa-folder"></i> {{ chapter().filePath }}
-          </small>
-        }
-      </div>
-
-    </div>
   </div>
 
-  <div class="chapter-row-footer d-flex align-items-center justify-content-between mt-2 pt-2">
-    <div>
-      @if (chapter().refUrl) {
-        <a [href]="chapter().refUrl" target="_blank" class="chapter-source-link small">
-          <i class="fa fa-external-link-alt"></i> {{t('source-label')}}
-        </a>
+  <div class="chapter-labels flex-shrink-0">
+    @if (chapter().volume) {
+      <span>{{t('volume-label', {volume: chapter().volume})}}</span>
+    }
+    @if (chapter().chapter) {
+      <span>{{t('chapter-label', {chapter: chapter().chapter})}}</span>
+    }
+  </div>
+
+  <div class="chapter-body flex-grow-1">
+    <div class="chapter-title text-truncate" [title]="chapter().title">{{ chapter().title }}</div>
+
+    @if (chapter().summary) {
+      <div class="chapter-sub">{{ chapter().summary }}</div>
+    }
+
+    @if (chapter().filePath) {
+      <div class="chapter-sub text-truncate" [title]="chapter().filePath">
+        <i class="fa fa-folder" aria-hidden="true"></i> {{ chapter().filePath }}
+      </div>
+    }
+  </div>
+
+  <span class="chapter-date flex-shrink-0">
+    @if (chapter().releaseDate) {
+      {{ chapter().releaseDate | utcToLocalTime:'shortDate' }}
+    }
+  </span>
+
+  <button type="button" class="status flex-shrink-0" [ngClass]="getStatusClass(chapter().status)"
+          (click)="setStatus.emit(chapter())">
+    {{ chapter().status | monitoredChapterStatus }}
+  </button>
+
+  <div class="chapter-actions d-flex align-items-center gap-3 flex-shrink-0">
+    @if (chapter().refUrl) {
+      <a [href]="chapter().refUrl" target="_blank" rel="noreferrer nofollow noopener" class="icon-action"
+         [ngbTooltip]="t('source-label')" [attr.aria-label]="t('source-label')">
+        <i class="fa fa-external-link-alt" aria-hidden="true"></i>
+      </a>
+    }
+
+    @if (chapter().filePath) {
+      @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available) {
+        <button type="button" class="icon-action" [ngbTooltip]="t('update-cover')" [attr.aria-label]="t('update-cover')"
+                [disabled]="coverUpdateInProgress()" (click)="updateCover.emit(chapter())">
+          <i class="fa fa-image" aria-hidden="true"></i>
+        </button>
       }
-    </div>
-    <span
-      class="badge clickable"
-      (click)="setStatus.emit(chapter())"
-      [ngClass]="getStatusClass(chapter().status)">
-      {{ chapter().status | monitoredChapterStatus }}
-    </span>
+
+      <button type="button" class="icon-action" [ngbTooltip]="t('edit-metadata')" [attr.aria-label]="t('edit-metadata')"
+              (click)="editFile.emit(chapter())">
+        <i class="fa fa-pencil" aria-hidden="true"></i>
+      </button>
+    }
   </div>
 </div>

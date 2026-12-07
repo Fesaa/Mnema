@@ -41,10 +41,30 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
             .AsPagedList(paginationParams, cancellationToken);
     }
 
-    public Task<PagedList<DirectoryImportResultDto>> GetDirectoryImportsPaged(Guid scanId, PaginationParams paginationParams, CancellationToken cancellationToken)
+    public Task<ImportScanShallowDto?> GetShallowScan(Guid id, CancellationToken cancellationToken)
     {
-        return ctx.DirectoryImportResults
-            .Where(d => d.ImportScanId == scanId)
+        return ctx.ImportScans
+            .Where(s => s.Id == id)
+            .ProjectTo<ImportScanShallowDto>(mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<PagedList<DirectoryImportResultDto>> GetDirectoryImportsPaged(Guid scanId, DirectoryImportStatus? status, string? search, PaginationParams paginationParams, CancellationToken cancellationToken)
+    {
+        var query = ctx.DirectoryImportResults.Where(d => d.ImportScanId == scanId);
+
+        if (status != null)
+        {
+            query = query.Where(d => d.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(d => d.ParsedSeriesName.ToLower().Contains(term) || d.Directory.ToLower().Contains(term));
+        }
+
+        return query
             .ProjectTo<DirectoryImportResultDto>(mapper.ConfigurationProvider)
             .OrderBy(x => x.Status)
             .ThenBy(x => x.QueuePosition)

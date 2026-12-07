@@ -12,4 +12,5 @@ public enum FormFieldType
     CommaSeparatedValues = 7,
     CheckBox = 8,
     FieldRow = 9,
+    TextArea = 10,
 }

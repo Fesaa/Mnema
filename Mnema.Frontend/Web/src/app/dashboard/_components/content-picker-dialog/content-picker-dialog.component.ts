@@ -143,7 +143,7 @@ export class ContentPickerDialogComponent implements OnInit {
     const ids = this.selection();
 
     if (ids.length === 0) {
-      this.toastService.warningLoco('dashboard.content-picker.toasts.no-changes');
+      this.toastService.warningLoco('downloads.active.content-picker.toasts.no-changes');
       return;
     }
 
@@ -151,7 +151,7 @@ export class ContentPickerDialogComponent implements OnInit {
     this.contentService.setFilter(this.info().provider, this.info().id, ids).pipe(
       tap(() => {
         this.toastService.successLoco(
-          'dashboard.content-picker.toasts.success',
+          'downloads.active.content-picker.toasts.success',
           {},
           { amount: ids.length, title: this.info().name }
         );

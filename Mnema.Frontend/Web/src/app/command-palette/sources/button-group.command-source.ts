@@ -1,24 +1,22 @@
 import {inject, Injectable} from '@angular/core';
-import {translate} from '@jsverse/transloco';
 import {Observable, of} from 'rxjs';
 import {
   Button,
   ButtonGroup,
   ButtonGroupKey,
   ButtonGroupService
-} from '@mnema/button-grid/button-group.service';
+} from '@mnema/_services/button-group.service';
 import {CommandGroup, CommandItem} from '../command.model';
 import {CommandSource} from '../command-source';
 import {commandQueryTokens, scoreCommandText} from '../command-score';
 
-const NAVIGATION_GROUP_KEY = 'navigation';
 const MAX_RESULTS_PER_GROUP = 8;
 
 const GROUP_KEYS: Record<ButtonGroupKey, string> = {
-  [ButtonGroupKey.Actions]: 'actions',
-  [ButtonGroupKey.Pages]: 'pages',
+  [ButtonGroupKey.Navigation]: 'navigation',
+  [ButtonGroupKey.Search]: 'search',
+  [ButtonGroupKey.Add]: 'add',
   [ButtonGroupKey.Settings]: 'settings',
-  [ButtonGroupKey.Any]: 'any',
 };
 
 @Injectable()
@@ -34,28 +32,10 @@ export class ButtonGroupCommandSource implements CommandSource {
   search(query: string): Observable<CommandGroup[]> {
     const tokens = commandQueryTokens(query);
 
-    const groups: CommandGroup[] = [
-      this.navigationGroup(tokens),
-      ...this.buttonGroupService.dashboardGroups().map((group, index) =>
-        this.toCommandGroup(group, 20 + index * 10, tokens)),
-    ];
+    const groups: CommandGroup[] = this.buttonGroupService.allGroups().map((group, index) =>
+      this.toCommandGroup(group, 10 + index * 10, tokens));
 
     return of(groups.filter(group => group.items.length > 0));
-  }
-
-  private navigationGroup(tokens: string[]): CommandGroup {
-    return this.toGroup(NAVIGATION_GROUP_KEY, translate('nav-bar.navigation'), 10, tokens, [
-      {
-        title: translate('nav-bar.home'),
-        icon: 'fa fa-home',
-        navUrl: '/home',
-      },
-      {
-        title: translate('button-groups.settings.title'),
-        icon: 'fa fa-cogs',
-        navUrl: '/settings/preferences',
-      },
-    ]);
   }
 
   private toCommandGroup(group: ButtonGroup, order: number, tokens: string[]): CommandGroup {

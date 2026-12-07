@@ -35,7 +35,6 @@ public abstract record FormFieldDefinition
 
     public bool Advanced { get; init; }
 
-    public bool ForceEditMode { get; init; } = false;
 
     public bool ForceSingle { get; init; }
 
@@ -55,6 +54,15 @@ public abstract record FormFieldDefinition
 public sealed record TextFieldDefinition : FormFieldDefinition
 {
     public override FormFieldType FieldType => FormFieldType.Text;
+
+    public override FieldValueType ValueType => FieldValueType.String;
+
+    public string DefaultValue { get; init; } = string.Empty;
+}
+
+public sealed record TextAreaFieldDefinition : FormFieldDefinition
+{
+    public override FormFieldType FieldType => FormFieldType.TextArea;
 
     public override FieldValueType ValueType => FieldValueType.String;
 

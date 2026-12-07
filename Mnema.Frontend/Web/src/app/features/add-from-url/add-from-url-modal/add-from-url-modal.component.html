@@ -1,4 +1,4 @@
-<ng-container *transloco="let t; prefix: 'add-from-url'">
+<ng-container *transloco="let t; prefix: 'downloads.add-from-url'">
   <div class="modal-container">
 
     <div class="modal-header">
@@ -27,7 +27,7 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="close()">
+        <button type="button" class="btn btn-outline-secondary" (click)="close()">
           {{ t('cancel') }}
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="loading() || form.invalid">

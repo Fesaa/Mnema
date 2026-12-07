@@ -5,7 +5,7 @@ Mnema is a (very) opinionated self-hosted automation tool to acquire media. With
 Automate downloads from various sources with a ton of download options, enrich the content with metadata for seamless ingestion into Kavita while keeping
 up to date with notifications.
 
-![overview_monitored_series_screen.png](overview_monitored_series_screen.png)
+![overview_monitored_series.png](overview_monitored_series.png)
 
 ## Requirements
 

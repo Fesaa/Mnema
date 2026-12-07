@@ -3,18 +3,18 @@ import {UpdateServerSettings} from '../../../../_models/config';
 import {FormGroup} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {SettingsService} from "../../../../_services/settings.service";
-import {debounceTime, distinctUntilChanged, filter, skip, switchMap, tap} from "rxjs";
+import {finalize, tap} from "rxjs";
 import {FormDefinition} from "@mnema/generic-form/form";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
-import {AuthKeysComponent} from "@mnema/settings/settings/_components/auth-keys/auth-keys.component";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
 @Component({
   selector: 'app-server-settings',
   imports: [
     TranslocoDirective,
     GenericFormComponent,
-    AuthKeysComponent,
+    SaveBarComponent,
   ],
   templateUrl: './server-settings.component.html',
   styleUrl: './server-settings.component.scss',
@@ -26,19 +26,27 @@ export class ServerSettingsComponent implements OnInit {
   private readonly formService = inject(FormService);
 
   protected serverSettingsFormDefinition = signal<FormDefinition | undefined>(undefined);
-  protected serverSettingsForm = new FormGroup({});
+  protected serverSettingsForm = signal(new FormGroup({}));
+  protected saving = signal(false);
 
   ngOnInit() {
     this.formService.serverSettingsForm().pipe(
       tap(d => this.serverSettingsFormDefinition.set(d)),
     ).subscribe();
+  }
 
-    this.serverSettingsForm.valueChanges.pipe(
-      debounceTime(300),
-      filter(() => this.serverSettingsForm.valid),
-      distinctUntilChanged(),
-      skip(1),
-      switchMap(() => this.settingsService.updateConfig(this.serverSettingsForm.getRawValue() as UpdateServerSettings)),
+  protected save() {
+    const form = this.serverSettingsForm();
+    if (form.invalid) return;
+
+    this.saving.set(true);
+    this.settingsService.updateConfig(form.getRawValue() as UpdateServerSettings).pipe(
+      tap(() => form.markAsPristine()),
+      finalize(() => this.saving.set(false)),
     ).subscribe();
+  }
+
+  protected discard() {
+    this.serverSettingsForm.set(new FormGroup({}));
   }
 }

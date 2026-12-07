@@ -1,0 +1,9 @@
+<div class="downloads-page" *transloco="let t; prefix: 'downloads.page'">
+  <nav class="nav nav-tabs" [attr.aria-label]="t('tabs-alt')">
+    <a class="nav-link" routerLink="/active-downloads" routerLinkActive="active"
+       [routerLinkActiveOptions]="{exact: true}">{{ t('active-label') }}</a>
+    <a class="nav-link" routerLink="/active-downloads/history" routerLinkActive="active">{{ t('history-label') }}</a>
+  </nav>
+
+  <router-outlet />
+</div>

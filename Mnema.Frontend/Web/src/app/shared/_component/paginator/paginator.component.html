@@ -20,7 +20,7 @@
 }
 
 @if (totalPages() > 1) {
-  <div class="pagination-container" *transloco="let t; prefix: 'paginator'">
+  <div class="pagination-container" *transloco="let t; prefix: 'components.paginator'">
     @if (!simplePagination()) {
       <div class="pagination-info">
         <span class="pagination-text">

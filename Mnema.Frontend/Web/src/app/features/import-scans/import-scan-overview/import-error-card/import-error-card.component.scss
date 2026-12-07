@@ -1,0 +1,7 @@
+.stack-trace {
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}

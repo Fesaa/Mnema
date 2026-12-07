@@ -1,4 +1,4 @@
-<ng-container *transloco="let t; prefix: 'dashboard.marker-editor'">
+<ng-container *transloco="let t; prefix: 'downloads.active.marker-editor'">
   <div class="modal-container">
 
     <div class="modal-header">
@@ -77,7 +77,7 @@
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" (click)="close()">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">
         {{ t('cancel') }}
       </button>
       <button type="button" class="btn btn-primary" (click)="submit()" [disabled]="loading() || submitting()">

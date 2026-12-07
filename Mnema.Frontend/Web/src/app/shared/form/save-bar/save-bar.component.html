@@ -1,0 +1,31 @@
+@if (visible()) {
+  @if (!inline()) {
+    <div class="save-bar-spacer" aria-hidden="true"></div>
+  }
+  <div class="save-bar d-flex align-items-center gap-3 flex-wrap px-4 py-3" [class.inline]="inline()" role="region"
+       *transloco="let t; prefix: 'components.save-bar'" [attr.aria-label]="t('region-alt')">
+    <span class="flex-grow-1" aria-live="polite">
+      @if (pendingImport()) {
+        {{ t('pending-import-label') }}
+      } @else if (changes() === 0) {
+        {{ t('no-changes-label') }}
+      } @else if (changes() === 1) {
+        {{ t('one-change-label') }}
+      } @else {
+        {{ t('changes-label', {count: changes()}) }}
+      }
+      @if (errors() === 1) {
+        <span class="mx-1 dot-separator"></span>{{ t('one-error-label') }}
+      } @else if (errors() > 1) {
+        <span class="mx-1 dot-separator"></span>{{ t('errors-label', {count: errors()}) }}
+      }
+    </span>
+
+    <button type="button" class="btn discard-btn" [disabled]="saving()" (click)="discard.emit()">
+      {{ t('discard-label') }}
+    </button>
+    <button type="button" class="btn save-btn" [disabled]="saving() || errors() > 0" (click)="save.emit()">
+      {{ saveLabel() ?? t('save-label') }}
+    </button>
+  </div>
+}

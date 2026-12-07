@@ -37,16 +37,16 @@
 
     </div>
 
-    <div class="modal-footer">
-      @let formGroupValue = formGroup();
-
-      <button class="btn btn-secondary" (click)="close()">
-        {{t(('close'))}}
-      </button>
-      <button class="btn btn-primary" (click)="save()" [disabled]="!(formGroupValue && formGroupValue.valid)">
-        {{t('save')}}
-      </button>
-    </div>
+    @if (formGroup(); as formGroup) {
+      <app-save-bar
+        [form]="formGroup"
+        [inline]="true"
+        [alwaysVisible]="true"
+        [saveLabel]="t('save')"
+        (save)="save()"
+        (discard)="close()"
+      />
+    }
 
   </div>
 

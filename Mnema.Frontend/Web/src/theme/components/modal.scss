@@ -68,3 +68,15 @@
 .scrollable-modal {
   overflow-y: auto;
 }
+
+.modal-footer {
+  padding: 0.875rem 1.5rem;
+  gap: 0.5rem;
+  border-top: 1px solid var(--surface-border);
+  background-color: var(--surface-card);
+  color: var(--text-secondary);
+
+  > * {
+    margin: 0;
+  }
+}

@@ -12,6 +12,7 @@ using Mnema.API.Services;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
+using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 
 namespace Mnema.Server.Controllers;
@@ -45,10 +46,9 @@ public class ImportScanController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ImportScanDto?>> GetById(Guid id)
+    public async Task<ActionResult<ImportScanShallowDto?>> GetById(Guid id)
     {
-        var scan = await unitOfWork.ImportScanRepository.GetDtoById(id,
-            ImportScanIncludes.DirectoryImports | ImportScanIncludes.ImportErrors, HttpContext.RequestAborted);
+        var scan = await unitOfWork.ImportScanRepository.GetShallowScan(id, HttpContext.RequestAborted);
         if (scan == null) return NotFound();
 
         return Ok(scan);
@@ -56,9 +56,9 @@ public class ImportScanController(
 
     [HttpGet("{id:guid}/directories")]
     public async Task<PagedList<DirectoryImportResultDto>> GetDirectoryImports(Guid id,
-        [FromQuery] PaginationParams paginationParams)
+        [FromQuery] PaginationParams paginationParams, [FromQuery] DirectoryImportStatus? status, [FromQuery] string? search)
     {
-        return await unitOfWork.ImportScanRepository.GetDirectoryImportsPaged(id, paginationParams, HttpContext.RequestAborted);
+        return await unitOfWork.ImportScanRepository.GetDirectoryImportsPaged(id, status, search, paginationParams, HttpContext.RequestAborted);
     }
 
     [HttpGet("{id:guid}/errors")]
@@ -88,6 +88,14 @@ public class ImportScanController(
     public async Task<IActionResult> Skip(Guid id)
     {
         await importScanService.SkipDirectoryImport(id, HttpContext.RequestAborted);
+
+        return Ok();
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    public async Task<IActionResult> Restore(Guid id)
+    {
+        await importScanService.RestoreDirectoryImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }

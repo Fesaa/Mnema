@@ -12,13 +12,13 @@ export class ContentFormatPipe implements PipeTransform {
   transform(value: ContentFormat): string {
     switch (value) {
       case ContentFormat.Manga:
-        return this.transLoco.translate('content-format-pipe.Manga')
+        return this.transLoco.translate('pipes.content-format-pipe.Manga')
       case ContentFormat.LightNovel:
-        return this.transLoco.translate('content-format-pipe.LightNovel')
+        return this.transLoco.translate('pipes.content-format-pipe.LightNovel')
       case ContentFormat.Book:
-        return this.transLoco.translate('content-format-pipe.Book')
+        return this.transLoco.translate('pipes.content-format-pipe.Book')
       case ContentFormat.Comic:
-        return this.transLoco.translate('content-format-pipe.Comic')
+        return this.transLoco.translate('pipes.content-format-pipe.Comic')
     }
   }
 

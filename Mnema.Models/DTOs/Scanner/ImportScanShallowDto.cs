@@ -11,6 +11,9 @@ public class ImportScanShallowDto : IDatabaseEntity
     public required ImportScanStatus Status { get; set; }
 
     public int DirectoryImportResultCount { get; set; }
+    public int QueuedCount { get; set; }
+    public int ImportedCount { get; set; }
+    public int RejectedCount { get; set; }
     public int ImportErrorCount { get; set; }
 
     public DateTime StartedUtc { get; set; }

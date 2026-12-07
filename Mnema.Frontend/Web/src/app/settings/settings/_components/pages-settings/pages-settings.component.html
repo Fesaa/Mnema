@@ -1,11 +1,10 @@
 <div *transloco="let t; prefix: 'settings.pages'">
   <div class="d-flex justify-content-between align-items-start gap-3 mb-3 flex-wrap">
     <div>
-      <h2 class="h2 fw-bold mb-1">{{ t('title') }}</h2>
-      <p class="text-muted mb-0">{{ t('description') }}</p>
+      <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
     </div>
 
-    <button type="button" class="btn btn-primary" (click)="edit(null)">
+    <button type="button" class="btn btn-outline-primary" (click)="edit(null)">
       <i class="fa fa-plus me-2"></i>{{ t('add') }}
     </button>
   </div>
@@ -32,35 +31,20 @@
           {{ item.title }}
         </a>
 
-        <div class="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            class="btn btn-small"
-            [attr.aria-label]="t('edit-alt')"
-            (click)="edit(item)"
-          >
-            <i class="fa fa-edit"></i>
-          </button>
+        <div class="d-flex align-items-center gap-3">
+          <button type="button" class="btn-text" (click)="edit(item)">{{ t('edit-label') }}</button>
 
           <button
             type="button"
-            class="btn btn-small"
+            class="btn-text"
             [ngbTooltip]="t('edit-defaults-tooltip')"
-            [attr.aria-label]="t('edit-defaults-alt')"
             (click)="editDefaults(item)"
             [disabled]="item.modifiers.length === 0"
           >
-            <i class="fa fa-pencil-alt"></i>
+            {{ t('edit-defaults-label') }}
           </button>
 
-          <button
-            type="button"
-            class="btn btn-small text-danger"
-            [attr.aria-label]="t('delete-alt')"
-            (click)="remove(item)"
-          >
-            <i class="fa fa-trash"></i>
-          </button>
+          <button type="button" class="btn-text danger" (click)="remove(item)">{{ t('delete-label') }}</button>
         </div>
       </div>
     </ng-template>

@@ -10,15 +10,15 @@ export class ImportErrorTypePipe implements PipeTransform {
   transform(value: ImportErrorType): string {
     switch (value) {
       case ImportErrorType.UnknownDirectory:
-        return translate('import-error-type-pipe.unknown-directory');
+        return translate('pipes.import-error-type-pipe.unknown-directory');
       case ImportErrorType.GenericException:
-        return translate('import-error-type-pipe.generic-exception');
+        return translate('pipes.import-error-type-pipe.generic-exception');
       case ImportErrorType.MixedContentFormats:
-        return translate('import-error-type-pipe.mixed-content-formats');
+        return translate('pipes.import-error-type-pipe.mixed-content-formats');
       case ImportErrorType.FailedToParseContentFormat:
-        return translate('import-error-type-pipe.failed-to-parse-content-format');
+        return translate('pipes.import-error-type-pipe.failed-to-parse-content-format');
       case ImportErrorType.FailedToParseSeries:
-        return translate('import-error-type-pipe.failed-to-parse-series');
+        return translate('pipes.import-error-type-pipe.failed-to-parse-series');
 
     }
   }

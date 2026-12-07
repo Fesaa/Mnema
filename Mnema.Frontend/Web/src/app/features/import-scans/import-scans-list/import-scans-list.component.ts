@@ -1,20 +1,19 @@
 import {Component, EventEmitter, inject} from '@angular/core';
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
-import {TableComponent} from "@mnema/shared/_component/table/table.component";
-import {ImportScan} from "@mnema/features/import-scans/models";
+import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
+import {ImportScan, ImportScanStatus} from "@mnema/features/import-scans/models";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {ImportScanStatusPipe} from "@mnema/features/import-scans/import-scan-status.pipe";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {RouterLink} from "@angular/router";
 import {ModalService} from "@mnema/_services/modal.service";
 import {EMPTY, filter, switchMap, tap} from "rxjs";
-import {Dir} from "@angular/cdk/bidi";
 import {EventType, SignalRService} from "@mnema/_services/signal-r.service";
 
 @Component({
   selector: 'app-import-scans-list',
   imports: [
-    TableComponent,
+    ItemListComponent,
     TranslocoDirective,
     ImportScanStatusPipe,
     UtcToLocalTimePipe,
@@ -46,15 +45,26 @@ export class ImportScansListComponent {
     return item.id;
   }
 
+  protected folderName(path: string): string {
+    const parts = path.split(/[\\/]/).filter(p => p.length > 0);
+    return parts.length > 0 ? parts[parts.length - 1] : path;
+  }
+
+  protected isRunning(scan: ImportScan): boolean {
+    return scan.status === ImportScanStatus.Queued || scan.status === ImportScanStatus.Started;
+  }
+
   delete(id: string) {
     this.modalService.confirm$({
-      question: translate('import-scans-list.confirm-delete', {id: id}),
+      question: translate('import.scans-list.confirm-delete', {id: id}),
     }).pipe(
       filter(b => b),
       switchMap(() => this.importScansService.delete(id)),
       tap(() => this.reloader.emit())
     ).subscribe();
   }
+
+  protected readonly ImportScanStatus = ImportScanStatus;
 
   protected newScan() {
     this.modalService.getDirectory$('', {

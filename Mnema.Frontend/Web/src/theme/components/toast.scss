@@ -1,0 +1,50 @@
+// The toast container lives inside the CDK overlay container, which must sit above the sticky nav bar
+.cdk-overlay-container {
+  z-index: 1090;
+}
+
+.toast-container {
+  &.toast-top-right {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  .ngx-retoast {
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.875rem 1rem 0.875rem 3.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background-position: 1rem center;
+    background-size: 1.25rem;
+    box-shadow: 0 0.25rem 0.75rem var(--shadow-dark);
+    font-family: 'Spectral', serif;
+    font-size: 0.9375rem;
+    opacity: 1;
+
+    &.toast-success {
+      background-color: var(--success-color);
+    }
+
+    &.toast-error {
+      background-color: var(--error-color);
+    }
+
+    &.toast-info {
+      background-color: var(--secondary-color);
+    }
+
+    &.toast-warning {
+      background-color: var(--warning-color);
+      color: var(--text-primary);
+    }
+  }
+
+  .toast-title {
+    font-weight: 700;
+  }
+
+  .toast-progress {
+    height: 3px;
+  }
+}

@@ -1,0 +1,42 @@
+.group-title {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--secondary-color);
+}
+
+.btn-icon {
+  width: 2.625rem;
+  height: calc(1.5em + 1rem + 2px);
+  padding: 0;
+  justify-content: center;
+}
+
+.array-field {
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+}
+
+.array-toggle {
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+}
+
+.array-count,
+.array-help {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.array-item-body {
+  min-width: 0;
+}
+
+.group-card {
+  padding: 1.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.625rem;
+  background-color: var(--surface-card);
+}

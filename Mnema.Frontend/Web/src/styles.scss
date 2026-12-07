@@ -3,10 +3,14 @@
 @use './theme/themes/default.scss';
 @use './theme/shared.scss';
 
-@use './theme/components/table.scss';
 @use './theme/components/input.scss';
 @use './theme/components/modal.scss';
+@use './theme/components/offcanvas.scss';
+@use './theme/components/settings.scss';
 @use './theme/components/command-palette.scss';
+@use './theme/components/toast.scss';
+@use './theme/components/tabs.scss';
+@use './theme/components/detail-card.scss';
 
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';

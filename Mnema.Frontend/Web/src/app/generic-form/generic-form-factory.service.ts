@@ -446,6 +446,7 @@ export class GenericFormFactoryService extends LoggingService {
         }
         return Array.isArray(value) ? value.map(v => this.transFormValue(v, control.valueType)) : [this.transFormValue(value, control.valueType)];
       case FormType.Text:
+      case FormType.TextArea:
       case FormType.Directory:
         return this.transFormValue(value, ValueType.String);
       case FormType.FieldRow:

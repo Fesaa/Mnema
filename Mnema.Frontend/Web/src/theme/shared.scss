@@ -23,7 +23,7 @@
 }
 
 a {
-  color: var(--primary-color) !important;
+  color: var(--primary-color);
   text-decoration: none;
 }
 
@@ -32,7 +32,6 @@ a {
 }
 
 a:hover {
-  color: var(--secundairy-color);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -198,6 +197,75 @@ a:hover {
   }
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--primary-color);
+  --bs-btn-border-color: var(--primary-color);
+  --bs-btn-hover-color: var(--text-light);
+  --bs-btn-hover-bg: var(--primary-color);
+  --bs-btn-hover-border-color: var(--primary-color);
+  --bs-btn-active-color: var(--text-light);
+  --bs-btn-active-bg: var(--primary-color-light);
+  --bs-btn-active-border-color: var(--primary-color-light);
+  --bs-btn-disabled-color: var(--primary-color);
+  --bs-btn-disabled-border-color: var(--primary-color);
+  --bs-btn-focus-shadow-rgb: 126, 58, 89;
+
+  border: 1px solid var(--primary-color);
+  background-color: transparent;
+  color: var(--primary-color);
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-color);
+    color: var(--text-light);
+  }
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--secondary-color);
+  --bs-btn-border-color: var(--secondary-color);
+  --bs-btn-hover-color: var(--text-light);
+  --bs-btn-hover-bg: var(--secondary-color);
+  --bs-btn-hover-border-color: var(--secondary-color);
+  --bs-btn-active-color: var(--text-light);
+  --bs-btn-active-bg: var(--secondary-color-light);
+  --bs-btn-active-border-color: var(--secondary-color-light);
+  --bs-btn-disabled-color: var(--secondary-color);
+  --bs-btn-disabled-border-color: var(--secondary-color);
+  --bs-btn-focus-shadow-rgb: 58, 124, 124;
+
+  border: 1px solid var(--secondary-color);
+  background-color: transparent;
+  color: var(--secondary-color);
+
+  &:hover:not(:disabled) {
+    background-color: var(--secondary-color);
+    color: var(--text-light);
+  }
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--error-color);
+  --bs-btn-border-color: var(--error-color);
+  --bs-btn-hover-color: var(--text-light);
+  --bs-btn-hover-bg: var(--error-color);
+  --bs-btn-hover-border-color: var(--error-color);
+  --bs-btn-active-color: var(--text-light);
+  --bs-btn-active-bg: var(--error-color-light);
+  --bs-btn-active-border-color: var(--error-color-light);
+  --bs-btn-disabled-color: var(--error-color);
+  --bs-btn-disabled-border-color: var(--error-color);
+  --bs-btn-focus-shadow-rgb: 165, 66, 66;
+
+  border: 1px solid var(--error-color);
+  background-color: transparent;
+  color: var(--error-color);
+
+  &:hover:not(:disabled) {
+    background-color: var(--error-color);
+    color: var(--text-light);
+  }
+}
+
 .btn-small {
   padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
@@ -210,6 +278,28 @@ a:hover {
 
   & > .pi {
     font-size: 0.75rem;
+  }
+}
+
+.btn-text {
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--primary-color);
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &.danger {
+    color: var(--error-color);
   }
 }
 
@@ -286,18 +376,6 @@ a:hover {
   background-color: var(--secondary-color-lighter);
 }
 
-.nav-pills .nav-link.active {
-  background-color: var(--secondary-color-lighter);
-}
-
-.nav-link {
-  color: var(--primary-color);
-}
-
-.nav-link:hover {
-  color: var(--primary-color);
-}
-
-.nav-link.active {
-  color: var(--secondary-color) !important;
+.min-w-0 {
+  min-width: 0;
 }

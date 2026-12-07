@@ -1,0 +1,44 @@
+<div *transloco="let t; prefix: 'settings.connections'">
+  <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap px-3 mb-3">
+    <h3 class="settings-section-title mb-0">{{ t('title') }}</h3>
+
+    <div ngbDropdown class="d-inline-block">
+      <button type="button" class="btn btn-outline-primary" ngbDropdownToggle>
+        <i class="fa fa-plus me-2"></i>{{ t('add') }}
+      </button>
+
+      <div ngbDropdownMenu>
+        @for (type of ConnectionTypes; track type) {
+          <button type="button" ngbDropdownItem (click)="edit(null, type)">
+            {{ type | connectionType }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <app-item-list
+    [pageLoader]="pageLoader()"
+    [trackByIdFunc]="trackBy"
+    [reloader]="pageReloader"
+  >
+    <ng-template #row let-item>
+      <div class="d-flex align-items-center gap-3">
+        <span class="item-name fw-semibold">{{ item.name }}</span>
+        <span class="pill">{{ item.type | connectionType }}</span>
+
+        <div class="d-flex align-items-center gap-3 ms-auto">
+          <button type="button" class="btn-text" (click)="edit(item)">{{ t('edit-label') }}</button>
+          <button type="button" class="btn-text danger" (click)="remove(item)">{{ t('delete-label') }}</button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #empty>
+      <div class="py-5 text-center text-muted">
+        <h5 class="mb-1">{{ t('empty.title') }}</h5>
+        <p class="mb-0" [innerHtml]="t('empty.description')"></p>
+      </div>
+    </ng-template>
+  </app-item-list>
+</div>

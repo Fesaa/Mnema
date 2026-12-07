@@ -10,17 +10,12 @@ import {
   ReactiveFormsModule
 } from "@angular/forms";
 import {GENERIC_METADATA_FIELD, GenericFormFactoryService} from "./generic-form-factory.service";
-import {SettingsSwitchComponent} from "../shared/form/settings-switch/settings-switch.component";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
-import {SettingsItemComponent} from "../shared/form/settings-item/settings-item.component";
-import {DefaultValuePipe} from "../_pipes/default-value.pipe";
-import {form} from "@angular/forms/signals";
 import {TypeaheadComponent} from "../type-ahead/typeahead.component";
 import {ModalService} from "../_services/modal.service";
 import {filter, tap} from "rxjs";
-import {
-  SettingMultiTextFieldComponent
-} from "@mnema/shared/form/setting-multi-text-field/setting-multi-text-field.component";
+import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
+import {PillInputComponent} from "@mnema/shared/form/pill-input/pill-input.component";
 import {Breakpoint, UtilityService} from "@mnema/_services/utility.service";
 import {WikiLinkComponent} from "@mnema/shared/_component/wiki-link/wiki-link.component";
 import {NgTemplateOutlet} from "@angular/common";
@@ -29,12 +24,10 @@ import {NgTemplateOutlet} from "@angular/common";
   selector: 'app-generic-form',
   imports: [
     ReactiveFormsModule,
-    SettingsSwitchComponent,
     TranslocoDirective,
-    SettingsItemComponent,
-    DefaultValuePipe,
     TypeaheadComponent,
-    SettingMultiTextFieldComponent,
+    FormFieldComponent,
+    PillInputComponent,
     WikiLinkComponent,
     NgTemplateOutlet,
   ],
@@ -116,16 +109,20 @@ export class GenericFormComponent<T> {
   }
 
   protected addArrayItem(control: FormControlDefinition): void {
-    this.getFormArray(control).push(
+    const array = this.getFormArray(control);
+    array.push(
       this.genericFormFactoryService.createArrayItem(
         control,
         this.formGroupBuilder()
       )
     );
+    array.markAsDirty();
   }
 
   protected removeArrayItem(control: FormControlDefinition, index: number) {
-    this.getFormArray(control).removeAt(index);
+    const array = this.getFormArray(control);
+    array.removeAt(index);
+    array.markAsDirty();
   }
 
   protected getFormGroup(control: FormControlDefinition) {
@@ -161,15 +158,23 @@ export class GenericFormComponent<T> {
     const formValue = options.map(option => option.value);
 
     formControl.setValue(formValue);
+    formControl.markAsDirty();
+  }
+
+  protected patchPills(values: string[], formControl: FormControl) {
+    formControl.setValue(values);
+    formControl.markAsDirty();
   }
 
   protected readonly FormType = FormType;
-  protected readonly form = form;
 
   protected pickDirectory(formControl: FormControl) {
     this.modalService.getDirectory$('', {copy: true, filter: true, create: true, showFiles: false}).pipe(
       filter(directory => !!directory),
-      tap(directory => formControl.setValue(directory)),
+      tap(directory => {
+        formControl.setValue(directory);
+        formControl.markAsDirty();
+      }),
     ).subscribe();
   }
 

@@ -70,7 +70,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withXhr(), withInterceptors([errorHandlerInterceptor])),
 
     provideRetoast({
-      positionClass: 'toast-bottom-right',
+      positionClass: 'toast-top-right',
       preventDuplicates: true,
       duration: 5000
     }),

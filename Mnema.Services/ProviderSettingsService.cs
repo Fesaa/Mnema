@@ -39,7 +39,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
 
         return new FormDefinition
         {
-            Key = "provider-settings",
+            Key = "settings.provider-settings-form",
             DescriptionKey = "description",
             Controls = [
                 new SwitchFieldDefinition

@@ -1,0 +1,30 @@
+.nav-tabs {
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--surface-border);
+
+  .nav-link {
+    margin-bottom: -1px;
+    padding: 0.625rem 1rem;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: transparent transparent var(--surface-border);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    &.active {
+      border-color: transparent transparent var(--primary-color);
+      background: none;
+      color: var(--primary-color);
+      font-weight: 600;
+    }
+  }
+}

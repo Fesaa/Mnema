@@ -10,27 +10,27 @@ export class PersonRolePipe implements PipeTransform {
   transform(value: PersonRole): string {
     switch (value) {
       case PersonRole.Writer:
-        return translate('person-role-pipe.writer');
+        return translate('pipes.person-role-pipe.writer');
       case PersonRole.Penciller:
-        return translate('person-role-pipe.penciller');
+        return translate('pipes.person-role-pipe.penciller');
       case PersonRole.Inker:
-        return translate('person-role-pipe.inker');
+        return translate('pipes.person-role-pipe.inker');
       case PersonRole.Colorist:
-        return translate('person-role-pipe.colorist');
+        return translate('pipes.person-role-pipe.colorist');
       case PersonRole.Letterer:
-        return translate('person-role-pipe.letterer');
+        return translate('pipes.person-role-pipe.letterer');
       case PersonRole.CoverArtist:
-        return translate('person-role-pipe.cover-artist');
+        return translate('pipes.person-role-pipe.cover-artist');
       case PersonRole.Editor:
-        return translate('person-role-pipe.editor');
+        return translate('pipes.person-role-pipe.editor');
       case PersonRole.Translator:
-        return translate('person-role-pipe.translator');
+        return translate('pipes.person-role-pipe.translator');
       case PersonRole.Publisher:
-        return translate('person-role-pipe.publisher');
+        return translate('pipes.person-role-pipe.publisher');
       case PersonRole.Imprint:
-        return translate('person-role-pipe.imprint');
+        return translate('pipes.person-role-pipe.imprint');
       case PersonRole.Character:
-        return translate('person-role-pipe.character');
+        return translate('pipes.person-role-pipe.character');
     }
   }
 

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.field-help {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.field-error {
+  font-size: 0.8125rem;
+  color: var(--error-color);
+}
+
+.changed-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background-color: var(--warning-color);
+}

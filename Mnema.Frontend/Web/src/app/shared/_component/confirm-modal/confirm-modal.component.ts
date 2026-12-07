@@ -19,7 +19,7 @@ export class ConfirmModalComponent {
 
   private readonly modal = inject(NgbActiveModal);
 
-  title = model<string>(translate('confirm-modal.title'));
+  title = model<string>(translate('components.confirm-modal.title'));
   question = model.required<string>();
   bodyTemplate = model<TemplateRef<any> | null>(null);
   templateData = model<any>();

@@ -3,6 +3,7 @@ import {ToastService} from "@mnema/_services/toast.service";
 import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {MonitoredSeries, MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
@@ -15,7 +16,8 @@ import {Router} from "@angular/router";
   imports: [
     ReactiveFormsModule,
     TranslocoDirective,
-    GenericFormComponent
+    GenericFormComponent,
+    SaveBarComponent,
   ],
   templateUrl: './edit-monitored-series-modal.component.html',
   styleUrl: './edit-monitored-series-modal.component.scss',
@@ -84,13 +86,13 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
     action$.pipe(
       tap(() => this.saving.set(false)),
       tap(ms => {
-        const toast = this.toastService.successLoco(`monitored-series.toasts.${kind}.success`, {name: seriesValue.title});
+        const toast = this.toastService.successLoco(`series.list.toasts.${kind}.success`, {name: seriesValue.title});
         toast.onTap.subscribe(() => this.router.navigateByUrl('/monitored-series-detail/' + ms.id).catch(console.error));
 
         this.modal.close(ms);
       }),
       catchError(err => {
-        this.toastService.errorLoco(`monitored-series.toasts.${kind}.error`, {name: seriesValue.title}, {msg: err.error.message});
+        this.toastService.errorLoco(`series.list.toasts.${kind}.error`, {name: seriesValue.title}, {msg: err.error.message});
         this.modal.close();
 
         return EMPTY;

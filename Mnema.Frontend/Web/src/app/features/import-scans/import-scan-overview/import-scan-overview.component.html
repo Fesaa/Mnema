@@ -1,102 +1,166 @@
+<div *transloco="let t; prefix:'import.scan-overview'">
 
-<div class="d-flex flex-column" *transloco="let t; prefix:'import-scan-overview'">
+  <a routerLink="/import-scans" class="small fw-semibold">
+    <i class="fa fa-arrow-left me-1"></i>{{ t('back') }}
+  </a>
 
-  <div class="d-flex">
-    INFO
+  <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
+    <h2 class="settings-page-title mb-0">{{ folderName() }}</h2>
+    <span class="pill" [class.warning]="isRunning()" [class.success]="current().status === ImportScanStatus.Finished" [class.danger]="current().status === ImportScanStatus.Failed">
+      @if (isRunning()) {
+        <i class="fa fa-spinner fa-spin me-1"></i>
+      }
+      {{ current().status | importScanStatus }}
+    </span>
   </div>
 
-  <div class="row mt-5">
+  <div class="small text-muted mt-1 text-break">
+    <i class="fa fa-folder me-1"></i>{{ current().rootDir }}
+    <span class="mx-1 dot-separator"></span>
+    {{ t('started', {date: (current().startedUtc | utcToLocalTime)}) }}
+    @if (duration(); as duration) {
+      <span class="mx-1 dot-separator"></span>
+      {{ t('took', {duration: duration}) }}
+    }
+  </div>
 
-    <div class="col-3">
-
-      <div class="row mb-2">
-        <ul class="nav nav-tabs col-12">
-          <li class="nav-item col-6">
-            <button
-              type="button"
-              class="nav-link w-100"
-              [class.active]="mode() === 'directories'"
-              (click)="mode.set('directories')">
-              {{ t('directories') }}
-            </button>
-          </li>
-          <li class="nav-item col-6">
-            <button
-              type="button"
-              class="nav-link w-100"
-              [class.active]="mode() === 'errors'"
-              (click)="mode.set('errors')">
-              {{ t('errors') }}
-            </button>
-          </li>
-        </ul>
+  <div class="row g-3 mt-2">
+    <div class="col-6 col-md">
+      <div class="stat-card px-3 py-2">
+        <div class="stat-value">{{ current().directoryImportResultCount }}</div>
+        <div class="stat-label">{{ t('stat-found') }}</div>
       </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="stat-card px-3 py-2">
+        <div class="stat-value text-warning-emphasis">{{ current().queuedCount }}</div>
+        <div class="stat-label">{{ t('stat-to-review') }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="stat-card px-3 py-2">
+        <div class="stat-value text-success">{{ current().importedCount }}</div>
+        <div class="stat-label">{{ t('stat-imported') }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md">
+      <div class="stat-card px-3 py-2">
+        <div class="stat-value text-secondary">{{ current().rejectedCount }}</div>
+        <div class="stat-label">{{ t('stat-rejected') }}</div>
+      </div>
+    </div>
+    <div class="col-12 col-md">
+      <div class="stat-card px-3 py-2">
+        <div class="stat-value text-danger">{{ current().importErrorCount }}</div>
+        <div class="stat-label">{{ t('stat-errors') }}</div>
+      </div>
+    </div>
+  </div>
 
-      <app-paginator
-        [pageLoader]="pageLoader"
-        [noResultsKey]="null"
-        [simplePagination]="true"
-        [reloader]="reloader"
-        (currentItems)="setCurrentItems($event)"
-      >
+  @if (current().directoryImportResultCount > 0) {
+    <div class="progress-track rounded-pill d-flex mt-3">
+      <div class="h-100 bg-success" [style.width.%]="importedPercent()"></div>
+      <div class="h-100" style="background: var(--primary-color-lighter)" [style.width.%]="rejectedPercent()"></div>
+    </div>
+    <div class="small text-muted mt-1">
+      {{ t('resolved', {resolved: resolvedCount(), total: current().directoryImportResultCount}) }}
+    </div>
+  }
 
-        <ng-template let-items #items>
+  <ul class="nav nav-tabs mt-4 mb-3">
+    <li class="nav-item">
+      <button type="button" class="nav-link" [class.active]="tab() === 'series'" (click)="tab.set('series')">
+        {{ t('series') }}
+        <span class="tab-count">{{ current().queuedCount }}</span>
+      </button>
+    </li>
+    @if (current().importErrorCount > 0) {
+      <li class="nav-item">
+        <button type="button" class="nav-link" [class.active]="tab() === 'errors'" (click)="tab.set('errors')">
+          {{ t('errors') }}
+          <span class="tab-count">{{ current().importErrorCount }}</span>
+        </button>
+      </li>
+    }
+  </ul>
 
-          <div id="items">
-            @for (item of items; track item.id) {
-              @if (mode() === 'errors') {
-                <div class="card p-2 mb-2 item-card clickable"
-                     (click)="selectItem(item)"
-                     [class.active]="selectedItem()?.id == item.id">
-                  <span class="text-muted">
-                    <i class="fa fa-exclamation-triangle"></i>
-                    {{item.message}}
-                  </span>
-                </div>
-              } @else if (mode() === 'directories') {
-                <div class="card p-2 mb-2 item-card clickable"
-                     (click)="selectItem(item)"
-                     [class.active]="selectedItem()?.id == item.id"
-                     [class.rejected]="item.status === DirectoryImportStatus.Rejected"
-                     [class.imported]="item.status === DirectoryImportStatus.Imported"
-                >
-                  <span class="text-muted">
-                    <i class="fa fa-folder"></i>
-                    @if (item.parsedSeriesName) {
-                      {{item.parsedSeriesName}}
-                    } @else {
-                      {{item.directory}}
-                    }
-                  </span>
-                </div>
-              }
+  <div class="row g-4 align-items-start">
+
+    <div class="col-12 col-lg-4">
+      <div class="master-list">
+
+        @if (tab() === 'series') {
+          <div class="d-flex flex-wrap gap-1 p-2 border-bottom">
+            @for (f of filters; track f.key) {
+              <button type="button" class="filter-chip rounded-pill" [class.active]="statusFilter() === f.value" (click)="statusFilter.set(f.value)">
+                {{ t(f.key) }}
+              </button>
             }
           </div>
-
-        </ng-template>
-
-        <ng-template #empty>
-          <div class="alert alert-warning" role="alert">
-            {{ t('empty') }}
+          <div class="p-2">
+            <input type="search" class="form-control form-control-sm" [placeholder]="t('filter-placeholder')" (input)="setSearch($any($event.target).value)">
           </div>
-        </ng-template>
+        }
 
-      </app-paginator>
+        <app-paginator
+          [pageLoader]="pageLoader()"
+          [noResultsKey]="null"
+          [simplePagination]="true"
+          [reloader]="reloader"
+          (currentItems)="setCurrentItems($event)"
+        >
+          <ng-template let-items #items>
+            @for (item of items; track item.id) {
+              @if (tab() === 'errors') {
+                <button type="button" class="master-item d-flex align-items-center gap-2 px-3 py-2" [class.selected]="selectedItem()?.id === item.id" (click)="selectedItem.set(item)">
+                  <i class="fa fa-triangle-exclamation text-danger flex-shrink-0"></i>
+                  <span class="flex-grow-1 min-w-0">
+                    <span class="d-block text-truncate">{{ item.type | importErrorType }}</span>
+                    <span class="d-block small text-muted text-truncate">{{ item.path }}</span>
+                  </span>
+                </button>
+              } @else {
+                <button type="button" class="master-item d-flex align-items-center gap-2 px-3 py-2" [class.selected]="selectedItem()?.id === item.id" (click)="selectedItem.set(item)">
+                  <span class="status-dot"
+                        [class.queued]="item.status === DirectoryImportStatus.Queued"
+                        [class.imported]="item.status === DirectoryImportStatus.Imported"
+                        [class.rejected]="item.status === DirectoryImportStatus.Rejected"></span>
+                  <span class="flex-grow-1 text-truncate">{{ item.parsedSeriesName || item.directory }}</span>
+                  <span class="small text-muted flex-shrink-0"><i class="fa fa-file me-1"></i>{{ item.files.length }}</span>
+                </button>
+              }
+            }
+          </ng-template>
+
+          <ng-template #empty>
+            <div class="p-4 text-center text-muted">
+              @if (tab() === 'series' && statusFilter() === DirectoryImportStatus.Queued && current().directoryImportResultCount > 0 && search() === '') {
+                <i class="fa fa-circle-check fs-3 text-success"></i>
+                <div class="fw-semibold mt-2">{{ t('all-reviewed-title') }}</div>
+                <div class="small">{{ t('all-reviewed-description') }}</div>
+              } @else if (isRunning()) {
+                <i class="fa fa-spinner fa-spin fs-3 text-warning"></i>
+                <div class="fw-semibold mt-2">{{ t('scanning-title') }}</div>
+                <div class="small">{{ t('scanning-description') }}</div>
+              } @else {
+                {{ t('empty') }}
+              }
+            </div>
+          </ng-template>
+        </app-paginator>
+      </div>
     </div>
 
-    <div class="col-9">
+    <div class="col-12 col-lg-8">
       @if (selectedItem(); as item) {
-        @if (mode() === 'directories') {
-          <app-directory-import-scan-result-overview [scan]="scan()" [result]="$any(item)" (decisionResult)="handleCardAction()" />
-        } @else if (mode() === 'errors') {
-          <app-import-error-card [error]="$any(item)" (action)="handleCardAction()" />
+        @if (tab() === 'series') {
+          <app-directory-import-scan-result-overview [scan]="current()" [result]="$any(item)" (decisionResult)="handleCardAction(currentList())" />
+        } @else {
+          <app-import-error-card [error]="$any(item)" (action)="handleCardAction(currentList())" />
         }
       } @else {
-        <div class="alert alert-info" role="alert">
-          {{ t('select-item') }}
-        </div>
+        <div class="text-muted p-4">{{ t('select-item') }}</div>
       }
-
     </div>
 
   </div>

@@ -163,7 +163,7 @@ public class ContentController(
     {
         return Ok(new FormDefinition
         {
-            Key = "download-modal",
+            Key = "downloads.download-modal",
             Controls = [
                 new DirectoryFieldDefinition
                 {

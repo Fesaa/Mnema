@@ -1,4 +1,4 @@
-<ng-container *transloco="let t; prefix: 'series-info-modal'">
+<ng-container *transloco="let t; prefix: 'series.info-modal'">
 
   <div class="modal-container">
 
@@ -16,53 +16,47 @@
             <div class="col-md-4 col-lg-3 mb-3 mb-md-0">
               <img [src]="url"
                    [alt]="series.title"
-                   class="img-fluid rounded shadow-sm series-cover">
+                   class="img-fluid rounded series-cover">
             </div>
           }
           <div [class]="!!coverUrl() ? 'col-md-8 col-lg-9' : 'col-12'">
-            <div class="info-section">
-              @if (series.localizedSeries) {
-                <div class="mb-2">
-                  <span class="text-secondary small">{{t('localized-title')}}</span>
-                  <div class="fw-medium">{{series.localizedSeries}}</div>
-                </div>
+            <div class="info-card">
+            @if (series.localizedSeries) {
+              <div class="mb-2">
+                <span class="text-secondary small">{{t('localized-title')}}</span>
+                <div class="fw-medium">{{series.localizedSeries}}</div>
+              </div>
+            }
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="pill status-{{series.status}}">
+                {{t('status.' + series.status)}}
+              </span>
+              @if (series.translationStatus !== null && series.translationStatus !== undefined) {
+                <span class="pill">{{t('translation-status.' + series.translationStatus)}}</span>
               }
-
-              <div class="d-flex flex-wrap gap-2 mb-3">
-                <span class="badge status-badge status-{{series.status}}">
-                  {{t('status.' + series.status)}}
-                </span>
-                @if (series.translationStatus !== null && series.translationStatus !== undefined) {
-                  <span class="badge translation-status-badge">
-                    {{t('translation-status.' + series.translationStatus)}}
-                  </span>
-                }
-                @if (series.year) {
-                  <span class="badge year-badge">{{series.year}}</span>
-                }
-                @if (series.ageRating !== null && series.ageRating !== undefined) {
-                  <span class="badge age-rating-badge">{{t('age-rating.' + series.ageRating)}}</span>
-                }
-              </div>
-
-              <div class="progress-info">
-                @if (series.highestVolumeNumber) {
-                  <div class="progress-item">
-                    <i class="fa fa-book me-2"></i>
-                    <span>{{t('volumes')}}: <strong>{{series.highestVolumeNumber}}</strong></span>
-                  </div>
-                }
-                @if (series.highestChapterNumber) {
-                  <div class="progress-item">
-                    <i class="fa fa-list me-2"></i>
-                    <span>{{t('chapters')}}: <strong>{{series.highestChapterNumber}}</strong></span>
-                  </div>
-                }
-              </div>
+              @if (series.year) {
+                <span class="pill muted">{{series.year}}</span>
+              }
+              @if (series.ageRating !== null && series.ageRating !== undefined) {
+                <span class="pill muted">{{t('age-rating.' + series.ageRating)}}</span>
+              }
             </div>
+
+            <div class="d-flex flex-wrap gap-4 text-secondary">
+              @if (series.highestVolumeNumber) {
+                <span><i class="fa fa-book me-2"></i>{{t('volumes')}}: <strong>{{series.highestVolumeNumber}}</strong></span>
+              }
+              @if (series.highestChapterNumber) {
+                <span><i class="fa fa-list me-2"></i>{{t('chapters')}}: <strong>{{series.highestChapterNumber}}</strong></span>
+              }
+            </div>
+
+            </div>
+
             @if (series.summary) {
-              <div class="info-section my-4">
-                <h6 class="section-title">{{t('summary')}}</h6>
+              <div class="info-card mt-3">
+                <div class="settings-section-title mb-2">{{t('summary')}}</div>
                 <p class="summary-text">{{series.summary}}</p>
               </div>
             }
@@ -70,110 +64,96 @@
         </div>
 
         @if (series.tags.length > 0) {
-          <div class="info-section mb-4">
-            <h6 class="section-title">{{t('tags-genres')}}</h6>
+          <section class="info-card mb-4">
+            <div class="settings-section-title mb-2">{{t('tags-genres')}}</div>
             <div class="d-flex flex-wrap gap-2">
               @for (tag of series.tags; track tag.id) {
-                <span [class]="tag.isMarkedAsGenre ? 'badge genre-badge' : 'badge tag-badge'">
-              {{tag.value}}
-            </span>
+                <span class="pill" [class.muted]="!tag.isMarkedAsGenre">{{tag.value}}</span>
               }
             </div>
-          </div>
+          </section>
         }
 
         @if (series.people.length > 0) {
-          <div class="info-section mb-4">
-            <h6 class="section-title">{{t('credits')}}</h6>
+          <section class="info-card mb-4">
+            <div class="settings-section-title mb-2">{{t('credits')}}</div>
             <div class="credits-grid">
               @for (person of series.people; track person.name) {
                 <div class="credit-item">
-                  <div class="credit-name">{{person.name}}</div>
-                  <div class="credit-roles">
+                  <div class="fw-semibold">{{person.name}}</div>
+                  <div class="text-secondary small">
                     @for (role of person.roles; track role; let last = $last) {
-                      <span class="text-secondary small">
-                    {{ role | personRole }}@if (!last) {<span>, </span>}
-                  </span>
+                      {{ role | personRole }}@if (!last) {<span>, </span>}
                     }
                   </div>
                 </div>
               }
             </div>
-          </div>
+          </section>
         }
 
         @if (series.links.length > 0 || series.refUrl) {
-          <div class="info-section mb-4">
-            <h6 class="section-title">{{t('external-links')}}</h6>
-            <div class="links-container">
+          <section class="info-card mb-4">
+            <div class="settings-section-title mb-2">{{t('external-links')}}</div>
+            <div class="d-flex flex-column gap-1">
               @if (series.refUrl) {
-                <a [href]="series.refUrl" target="_blank" rel="noopener noreferrer" class="external-link">
+                <a [href]="series.refUrl" target="_blank" rel="noopener noreferrer" class="text-break">
                   <i class="fa fa-external-link-alt me-2"></i>{{t('source-page')}}
                 </a>
               }
               @for (link of series.links; track link) {
-                <a [href]="link" target="_blank" rel="noopener noreferrer" class="external-link">
+                <a [href]="link" target="_blank" rel="noopener noreferrer" class="text-break">
                   <i class="fa fa-link me-2"></i>{{link}}
                 </a>
               }
             </div>
-          </div>
+          </section>
         }
 
         @if (series.chapters.length > 0) {
-          <div class="info-section">
-            <h6 class="section-title">{{t('recent-chapters')}} ({{series.chapters.length}})</h6>
+          <section class="info-card">
+            <div class="settings-section-title mb-2">{{t('recent-chapters')}} ({{series.chapters.length}})</div>
             <div class="chapters-list">
               @for (chapter of series.chapters; track chapter.id) {
-                <div class="chapter-row">
-                  <div class="row align-items-center">
-                    <div class="col-auto d-none d-md-block">
-                      @if (chapter.coverUrl) {
-                        <img [src]="chapter.coverUrl" [alt]="chapter.title" class="chapter-thumb">
-                      } @else {
-                        <div class="chapter-thumb-placeholder">
-                          <i class="fa fa-file"></i>
-                        </div>
-                      }
-                    </div>
-
-                    <div class="col">
-                      <div class="chapter-info">
-                        <h5 class="chapter-title mb-1">
-                          @if (chapter.volumeMarker) {
-                            <span class="text-muted me-2">Vol. {{ chapter.volumeMarker }}</span>
-                          }
-                          @if (chapter.chapterMarker) {
-                            <span class="text-muted me-2">Ch. {{ chapter.chapterMarker }}</span>
-                          }
-                          {{ chapter.title }}
-                        </h5>
-                        @if (chapter.summary) {
-                          <p class="chapter-summary mb-1">{{ chapter.summary }}</p>
-                        }
-                        <div class="chapter-meta">
-                          @if (chapter.releaseDate) {
-                            <small class="text-muted me-3">
-                              <i class="fa fa-calendar"></i> {{ chapter.releaseDate | utcToLocalTime:'shortDate' }}
-                            </small>
-                          }
-                        </div>
+                <div class="chapter-row d-flex align-items-center gap-3 py-2">
+                  <div class="flex-shrink-0 d-none d-md-block">
+                    @if (chapter.coverUrl) {
+                      <img [src]="chapter.coverUrl" [alt]="chapter.title" class="chapter-thumb">
+                    } @else {
+                      <div class="chapter-thumb chapter-thumb-placeholder d-flex align-items-center justify-content-center">
+                        <i class="fa fa-file text-secondary"></i>
                       </div>
-                    </div>
-
-                    <div class="col-auto">
-                      @if (chapter.refUrl) {
-                        <a [href]="chapter.refUrl" target="_blank" class="btn btn-sm" title="View Source">
-                          <i class="fa fa-external-link-alt"></i>
-                        </a>
-                      }
-                    </div>
-
+                    }
                   </div>
+
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="fw-semibold">
+                      @if (chapter.volumeMarker) {
+                        <span class="text-muted me-2">Vol. {{ chapter.volumeMarker }}</span>
+                      }
+                      @if (chapter.chapterMarker) {
+                        <span class="text-muted me-2">Ch. {{ chapter.chapterMarker }}</span>
+                      }
+                      {{ chapter.title }}
+                    </div>
+                    @if (chapter.summary) {
+                      <div class="small text-secondary">{{ chapter.summary }}</div>
+                    }
+                  </div>
+
+                  @if (chapter.releaseDate) {
+                    <small class="text-muted flex-shrink-0">{{ chapter.releaseDate | utcToLocalTime:'shortDate' }}</small>
+                  }
+
+                  @if (chapter.refUrl) {
+                    <a [href]="chapter.refUrl" target="_blank" rel="noopener noreferrer" class="flex-shrink-0" title="View Source">
+                      <i class="fa fa-external-link-alt"></i>
+                    </a>
+                  }
                 </div>
               }
             </div>
-          </div>
+          </section>
         }
 
       } @else {
@@ -185,7 +165,7 @@
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn btn-primary" (click)="close()">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">
         {{t('close')}}
       </button>
     </div>

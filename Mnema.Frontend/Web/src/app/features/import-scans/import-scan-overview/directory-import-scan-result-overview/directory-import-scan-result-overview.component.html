@@ -1,87 +1,148 @@
-<div class="card import-scan-result-card" *transloco="let t; prefix:'directory-import-scan-result-overview'">
+<div class="detail-card" *transloco="let t; prefix:'import.directory-result-overview'">
 
-  <div class="card-body">
-
-    <h5 class="mb-1 text-truncate d-flex justify-content-between align-items-center">
-      <span>{{ result().parsedSeriesName || result().directory }}</span>
-
-      @if (result().monitoredSeriesId; as monitoredSeriesId) {
-        <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-sm ms-2">
-          <i class="fa fa-eye"></i>
-          {{t('monitored-series')}}
-        </a>
-      }
-
-    </h5>
-
-    <div class="text-muted small text-truncate mb-3">
-      <i class="fa fa-folder me-1"></i>{{ result().directory }}
-    </div>
-
-    <div class="mb-3">
-      <div class="text-muted text-uppercase small fw-semibold mb-2">
-        {{ t('metadata-providers') }}
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 mt-2">
-        @if (result().parsedHardcoverId) {
-          <a [href]="'https://hardcover.app/id/series/' + result().parsedHardcoverId" rel="noreferrer nofollow noopener" target="_blank" class="btn btn-sm btn-secondary text-white">
-            <img src="/assets/icons/hardcover.ico" alt="Hardcover" class="logo">
-          </a>
-        } @else {
-          <button class="btn btn-sm btn-primary" (click)="searchHardcover()">
-            <i class="fa fa-link"></i> {{ t('link-hardcover') }}
-          </button>
-        }
-        @if (result().parsedMangaBakaId) {
-          <a [href]="'https://mangabaka.org/' + result().parsedMangaBakaId" rel="noreferrer nofollow noopener" target="_blank" class="btn btn-sm btn-secondary text-white">
-            <img src="/assets/icons/mangabaka.ico" alt="MangaBaka" class="logo">
-          </a>
-        } @else {
-          <button class="btn btn-sm btn-primary" (click)="searchMangabaka()">
-            <i class="fa fa-link"></i> {{ t('link-mangabaka') }}
-          </button>
-        }
+  <div class="detail-head d-flex align-items-start gap-3">
+    <div class="flex-grow-1 min-w-0">
+      <h4 class="mb-1 text-break">{{ result().parsedSeriesName || result().directory }}</h4>
+      <div class="small text-muted text-break">
+        <i class="fa fa-folder me-1"></i>{{ result().directory }}
       </div>
     </div>
 
-    <div>
-      <div class="text-muted text-uppercase small fw-semibold mb-2">
-        {{ t('files') }} ({{ result().files.length }})
-      </div>
-      <ul class="list-group file-list">
-        @for (file of result().files; track file) {
-          <li class="list-group-item small text-truncate">
-            <i class="fa fa-file me-1 text-muted"></i>{{ file }}
-          </li>
-        }
-      </ul>
-    </div>
-
+    <span
+      class="pill flex-shrink-0"
+      [class.warning]="result().status === DirectoryImportStatus.Queued"
+      [class.success]="result().status === DirectoryImportStatus.Imported"
+      [class.muted]="result().status === DirectoryImportStatus.Rejected">
+      {{ statusLabelKey() | transloco }}
+    </span>
   </div>
 
-  @if (!result().monitoredSeriesId) {
-    <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
-      <button type="button" class="btn btn-outline-danger" (click)="reject()" [disabled]="result().status === DirectoryImportStatus.Rejected">
-        <i class="fa fa-xmark me-1"></i>{{ t('reject') }}
-      </button>
-      <button type="button" class="btn btn-outline-secondary" (click)="skip()" [disabled]="result().status === DirectoryImportStatus.Rejected">
-        <i class="fa fa-forward me-1"></i>{{ t('skip') }}
-      </button>
-      <button type="button" class="btn btn-success" (click)="autoAccept()" [disabled]="!canAutoAccept()">
-        <i class="fa fa-bolt me-1"></i>{{ t('auto-accept') }}
-      </button>
-      <button type="button" class="btn btn-primary" (click)="accept()">
-        <i class="fa fa-check me-1"></i>{{ t('accept') }}
-      </button>
+  <div class="detail-section">
+    <div class="settings-section-title mb-2">{{ t('metadata-providers') }}</div>
+
+    <div class="provider-row d-flex align-items-center gap-3 py-2">
+      <span class="provider-logo d-flex align-items-center justify-content-center flex-shrink-0">
+        <img src="/assets/icons/hardcover.ico" alt="Hardcover">
+      </span>
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold">Hardcover</div>
+        <div class="small text-muted">
+          @if (result().parsedHardcoverId) {
+            {{ t('linked-as', {id: result().parsedHardcoverId}) }}
+          }
+        </div>
+      </div>
+      @if (result().parsedHardcoverId) {
+        <span class="pill success"><i class="fa fa-check me-1"></i>{{ t('linked') }}</span>
+        <a class="btn btn-sm btn-outline-secondary" [href]="'https://hardcover.app/id/series/' + result().parsedHardcoverId" rel="noreferrer nofollow noopener" target="_blank">
+          <i class="fa fa-arrow-up-right-from-square me-1"></i>{{ t('view') }}
+        </a>
+        @if (!isImported()) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="searchHardcover()">{{ t('change') }}</button>
+        }
+      } @else {
+        <span class="pill muted">{{ t('not-linked') }}</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="searchHardcover()">
+          <i class="fa fa-link me-1"></i>{{ t('link') }}
+        </button>
+      }
     </div>
-  }
+
+    <div class="provider-row d-flex align-items-center gap-3 py-2">
+      <span class="provider-logo d-flex align-items-center justify-content-center flex-shrink-0">
+        <img src="/assets/icons/mangabaka.ico" alt="MangaBaka">
+      </span>
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold">MangaBaka</div>
+        <div class="small text-muted">
+          @if (result().parsedMangaBakaId) {
+            {{ t('linked-as', {id: result().parsedMangaBakaId}) }}
+          }
+        </div>
+      </div>
+      @if (result().parsedMangaBakaId) {
+        <span class="pill success"><i class="fa fa-check me-1"></i>{{ t('linked') }}</span>
+        <a class="btn btn-sm btn-outline-secondary" [href]="'https://mangabaka.org/' + result().parsedMangaBakaId" rel="noreferrer nofollow noopener" target="_blank">
+          <i class="fa fa-arrow-up-right-from-square me-1"></i>{{ t('view') }}
+        </a>
+        @if (!isImported()) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="searchMangabaka()">{{ t('change') }}</button>
+        }
+      } @else {
+        <span class="pill muted">{{ t('not-linked') }}</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="searchMangabaka()">
+          <i class="fa fa-link me-1"></i>{{ t('link') }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="detail-section">
+    <div class="settings-section-title mb-2">
+      {{ t('files') }} <span class="text-muted fw-normal">({{ result().files.length }})</span>
+    </div>
+
+    <div class="small">
+      @for (file of visibleFiles(); track file) {
+        <div class="file-row d-flex align-items-center gap-2 py-1">
+          <i class="fa fa-file text-muted"></i>
+          <span class="text-break">{{ file }}</span>
+        </div>
+      }
+    </div>
+
+    @if (result().files.length > collapsedFileCount) {
+      <button type="button" class="btn-text mt-1" (click)="showAllFiles.set(!showAllFiles())">
+        {{ showAllFiles() ? t('show-fewer-files') : t('show-all-files', {count: result().files.length}) }}
+      </button>
+    }
+  </div>
+
+  <div class="detail-actions d-flex flex-wrap justify-content-between align-items-center gap-2">
+    @switch (result().status) {
+      @case (DirectoryImportStatus.Imported) {
+        <span></span>
+        @if (result().monitoredSeriesId; as monitoredSeriesId) {
+          <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-primary">
+            <i class="fa fa-eye me-2"></i>{{ t('monitored-series') }}
+          </a>
+        }
+      }
+      @default {
+        <div class="d-flex align-items-center gap-3">
+          @if (result().status === DirectoryImportStatus.Rejected) {
+            <button type="button" class="btn-text" (click)="restore()">
+              <i class="fa fa-rotate-left me-1"></i>{{ t('restore') }}
+            </button>
+          } @else {
+            <button type="button" class="btn-text danger" (click)="reject()">
+              <i class="fa fa-xmark me-1"></i>{{ t('reject') }}
+            </button>
+            <button type="button" class="btn-text text-secondary" (click)="skip()">
+              <i class="fa fa-forward me-1"></i>{{ t('skip') }}
+            </button>
+          }
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <span [ngbTooltip]="canAutoAccept() ? null : t('auto-accept-disabled')">
+            <button type="button" class="btn btn-outline-secondary" (click)="autoAccept()" [disabled]="!canAutoAccept()">
+              <i class="fa fa-bolt me-2"></i>{{ t('auto-accept') }}
+            </button>
+          </span>
+          <button type="button" class="btn btn-primary" (click)="accept()">
+            <i class="fa fa-check me-2"></i>{{ t('accept') }}
+          </button>
+        </div>
+      }
+    }
+  </div>
 
 </div>
 
 <ng-template #searchInfoPreview let-item let-selectedItems="selectedItems">
   <div class="d-flex gap-2 align-items-center" *transloco="let t;">
-    <img [src]="item.value.coverUrl" [alt]="item.label" style="width: 40px; height: 64px;">
+    <img [src]="item.value.coverUrl" [alt]="item.label" style="width: 2.5rem; height: 4rem;">
 
     <div class="d-flex flex-column gap-1">
       <div class="fw-bold">

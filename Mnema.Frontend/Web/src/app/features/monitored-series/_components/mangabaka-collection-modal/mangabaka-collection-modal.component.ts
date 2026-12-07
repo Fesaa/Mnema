@@ -69,11 +69,11 @@ export class MangabakaCollectionModalComponent implements OnInit {
     this.saving.set(true);
 
     this.monitoredSeriesService.update(series).pipe(
-      tap(() => this.toastService.successLoco('mangabaka-collection-modal.toasts.success', {name: series.title})),
+      tap(() => this.toastService.successLoco('series.mangabaka-collection-modal.toasts.success', {name: series.title})),
       switchMap(() => this.monitoredSeriesService.refreshMetadata(series.id)),
       tap(() => this.modal.close(series)),
       catchError(err => {
-        this.toastService.errorLoco('mangabaka-collection-modal.toasts.error', {name: series.title}, {msg: err.error?.message ?? ''});
+        this.toastService.errorLoco('series.mangabaka-collection-modal.toasts.error', {name: series.title}, {msg: err.error?.message ?? ''});
         return of(null);
       }),
       tap(() => this.saving.set(false)),

@@ -56,7 +56,7 @@ export class AppComponent implements OnInit {
   ngOnInit() {
     this.translocoService.events$.pipe(
       takeUntilDestroyed(this.destroyRef$),
-      tap(() => this.titleService.setTitle(translate('application.name')))
+      tap(() => this.titleService.setTitle(translate('app.application.name')))
     ).subscribe();
 
     this.updateVh();

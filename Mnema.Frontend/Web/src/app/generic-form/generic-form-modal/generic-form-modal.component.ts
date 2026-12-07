@@ -6,6 +6,7 @@ import {GenericFormComponent} from "../generic-form.component";
 import {FormDefinition} from "../form";
 import {GenericFormFactoryService} from "../generic-form-factory.service";
 import {NgTemplateOutlet} from "@angular/common";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
 @Component({
   selector: 'app-generic-form-modal',
@@ -13,7 +14,8 @@ import {NgTemplateOutlet} from "@angular/common";
     ReactiveFormsModule,
     TranslocoDirective,
     GenericFormComponent,
-    NgTemplateOutlet
+    NgTemplateOutlet,
+    SaveBarComponent,
   ],
   templateUrl: './generic-form-modal.component.html',
   styleUrl: './generic-form-modal.component.scss',

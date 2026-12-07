@@ -98,12 +98,12 @@ export class DirectorySelectorComponent implements OnInit {
   createNew() {
     this.ioService.create(this.routeStack.items.join('/'), this.newDirName()).subscribe({
       next: () => {
-        this.toastService.successLoco("directory-selector.toasts.create.success", {}, {name: this.newDirName})
+        this.toastService.successLoco("components.directory-selector.toasts.create.success", {}, {name: this.newDirName})
         this.newDirName.set('');
         this.loadChildren(this.routeStack.items.join('/')).subscribe();
       },
       error: (err) => {
-        this.toastService.errorLoco("directory-selector.toasts.create.error", {}, {msg: err.error.message})
+        this.toastService.errorLoco("components.directory-selector.toasts.create.error", {}, {msg: err.error.message})
       }
     });
   }

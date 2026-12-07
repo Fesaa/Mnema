@@ -1,3 +1,22 @@
-<div class="px-sm-2 px-md-5 pb-sm-2 pb-md-5">
-  <router-outlet />
+<div class="settings-layout d-flex flex-wrap gap-4" *transloco="let t; prefix: 'settings'">
+  <nav class="settings-menu d-flex gap-1" [attr.aria-label]="t('settings')">
+    <h2 class="menu-title text-uppercase fw-semibold mb-1 px-3">{{ t('settings') }}</h2>
+
+    @for (button of settingsButtons(); track button.navUrl) {
+      <a class="menu-link d-flex align-items-center px-3 text-decoration-none"
+         [routerLink]="button.navUrl" routerLinkActive="active">
+        {{ button.title }}
+      </a>
+    }
+
+    @let logout = buttonGroupService.logoutButton();
+    <button type="button" class="menu-link logout d-flex align-items-center gap-2 px-3"
+            (click)="buttonGroupService.logout()">
+      {{ logout.title }}
+    </button>
+  </nav>
+
+  <div class="settings-content">
+    <router-outlet />
+  </div>
 </div>

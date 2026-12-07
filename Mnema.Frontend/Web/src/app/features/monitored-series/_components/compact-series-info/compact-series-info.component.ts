@@ -21,7 +21,7 @@ export class CompactSeriesInfoComponent {
 
   buttonClick = output<Series>();
 
-  protected seriesTitle = computed(() => this.series()?.title ?? translate('shared.unknown'));
+  protected seriesTitle = computed(() => this.series()?.title ?? translate('components.shared.unknown'));
 
   protected monitoredSeriesId = computed(() => {
     const series = this.series();

@@ -1,12 +1,15 @@
 <div class="d-flex w-100 flex-grow-1 flex-column" *transloco="let t; prefix: 'settings.integrations'">
-  <h2 class="h2 fw-bold mb-3">{{ t('title') }}</h2>
-  <p class="text-muted mb-0">{{ t('description') }}</p>
+  <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
 
-  <section class="mt-4">
+  <section>
     <app-external-connection-settings />
   </section>
 
   <section class="mt-5">
     <app-download-client-settings />
+  </section>
+
+  <section class="mt-5">
+    <app-auth-keys />
   </section>
 </div>

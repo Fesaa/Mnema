@@ -9,12 +9,12 @@
   overflow: hidden;
 }
 
+.volume-group-header {
+  background: var(--surface-hover);
+}
+
 .volume-group-cover-wrap {
   width: 2.5rem;
-
-  @media (min-width: 48rem) {
-    width: 3.5rem;
-  }
 }
 
 .volume-group-cover,

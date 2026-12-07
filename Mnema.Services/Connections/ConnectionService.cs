@@ -152,7 +152,7 @@ internal class ConnectionService(
                         .WithMinLength(1)
                         .Build()
                 },
-                FormFieldDefinitions.EnumMultiSelect("followedEvents", "external-connections-event-types-pipe", service.SupportedEvents),
+                FormFieldDefinitions.EnumMultiSelect("followedEvents", "pipes.external-connections-event-types-pipe", service.SupportedEvents),
                 ..controls
             ]
         };

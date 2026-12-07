@@ -1,8 +1,9 @@
 import {inject, Service} from '@angular/core';
 import {environment} from "@env/environment";
-import {HttpClient} from "@angular/common/http";
+import {HttpClient, HttpParams} from "@angular/common/http";
 import {
   DirectoryImportResult,
+  DirectoryImportStatus,
   ImportError,
   ImportScan,
   StartScanRequest,
@@ -33,8 +34,16 @@ export class ImportScanService {
       return this.httpClient.get<PagedList<ImportError>>(this.apiUrl + `/${id}/errors?pageNumber=${pageNumber}&pageSize=${pageSize}`);
   }
 
-  getDirectoriesPaged(id: string, pageNumber: number, pageSize: number) {
-    return this.httpClient.get<PagedList<DirectoryImportResult>>(this.apiUrl + `/${id}/directories?pageNumber=${pageNumber}&pageSize=${pageSize}`);
+  getDirectoriesPaged(id: string, pageNumber: number, pageSize: number, status?: DirectoryImportStatus, search?: string) {
+    let params = new HttpParams().set('pageNumber', pageNumber).set('pageSize', pageSize);
+    if (status !== undefined) {
+      params = params.set('status', status);
+    }
+    if (search) {
+      params = params.set('search', search);
+    }
+
+    return this.httpClient.get<PagedList<DirectoryImportResult>>(this.apiUrl + `/${id}/directories`, {params});
   }
 
   delete(id: string) {
@@ -47,6 +56,10 @@ export class ImportScanService {
 
   skipDirectoryImportResult(id: string) {
     return this.httpClient.post(this.apiUrl + `/${id}/skip`, {});
+  }
+
+  restoreDirectoryImportResult(id: string) {
+    return this.httpClient.post(this.apiUrl + `/${id}/restore`, {});
   }
 
   autoAcceptDirectoryImportResult(id: string) {

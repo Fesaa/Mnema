@@ -1,0 +1,45 @@
+<div *transloco="let t; prefix: 'settings.auth-keys'">
+  <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap px-3 mb-3">
+    <h3 class="settings-section-title mb-0">{{ t('title') }}</h3>
+
+    <div class="d-flex justify-content-end mb-3">
+      <button type="button" class="btn btn-outline-primary" (click)="edit(null)">
+        <i class="fa fa-plus me-2"></i>{{ t('add') }}
+      </button>
+    </div>
+  </div>
+
+  <app-item-list
+    [pageLoader]="pageLoader()"
+    [trackByIdFunc]="trackBy"
+    [reloader]="pageReloader"
+  >
+    <ng-template #row let-item>
+      <div class="d-flex align-items-center gap-3">
+        <span class="item-name fw-semibold">{{ item.name }}</span>
+
+        <div class="d-flex flex-wrap gap-2 flex-grow-1">
+          @for (role of item.roles; track role) {
+            <span class="pill">{{ role }}</span>
+          }
+          @if (item.roles.length === 0) {
+            <span class="text-muted">{{ t('no-roles') }}</span>
+          }
+        </div>
+
+        <div class="d-flex align-items-center gap-3 ms-auto">
+          <button type="button" class="btn-text" (click)="copy(item)">{{ t('copy-label') }}</button>
+          <button type="button" class="btn-text" (click)="edit(item)">{{ t('edit-label') }}</button>
+          <button type="button" class="btn-text danger" (click)="remove(item)">{{ t('delete-label') }}</button>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #empty>
+      <div class="py-5 text-center text-muted">
+        <h5 class="mb-1">{{ t('empty.title') }}</h5>
+        <p class="mb-0">{{ t('empty.description') }}</p>
+      </div>
+    </ng-template>
+  </app-item-list>
+</div>
