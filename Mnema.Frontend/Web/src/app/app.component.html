@@ -1,13 +1,13 @@
 <div *transloco="let t;">
   <div class="app-container"
-       [class.with-sidebar]="utilityService.breakPoint() > Breakpoint.Mobile && showNavBar()"
+       [class.with-tab-bar]="utilityService.breakPoint() <= Breakpoint.Mobile && showNavBar()"
        [class.hide-layout]="hideLayout()">
-    <app-nav-header></app-nav-header>
+    @if (!hideLayout()) {
+      <app-nav-header />
+    }
 
     <main class="main-content">
       <router-outlet></router-outlet>
     </main>
   </div>
 </div>
-
-

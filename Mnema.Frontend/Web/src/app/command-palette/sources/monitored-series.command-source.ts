@@ -37,7 +37,7 @@ export class MonitoredSeriesCommandSource implements CommandSource {
   private toGroup(series: MonitoredSeriesLookup[]): CommandGroup {
     return {
       key: GROUP_KEY,
-      title: translate('button-groups.actions.monitored-series'),
+      title: translate('button-groups.navigation.monitored-series'),
       order: GROUP_ORDER,
       items: series.map(s => ({
         id: `${GROUP_KEY}:${s.id}`,

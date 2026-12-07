@@ -45,20 +45,25 @@
   },
 
   "button-groups": {
-    "pages": {
-      "title": "Pages"
-    },
-    "actions": {
-      "title": "Actions",
+    "navigation": {
+      "title": "Navigation",
       "downloads": "Downloads",
-      "subscriptions": "Subscriptions",
+      "series": "Series",
       "monitored-series": "Monitored Series",
       "notifications": "Notifications",
+      "logout": "Log out"
+    },
+    "search": {
+      "title": "Search",
       "search-series": "Search Series",
+      "missing-chapters": "Missing Chapters"
+    },
+    "add": {
+      "title": "Add",
       "add-from-url": "Add from URL",
-      "missing-chapters": "Missing Chapters",
-      "import-scans": "Import Scans",
-      "dropped-content": "Upload files"
+      "upload-files": "Upload files",
+      "manual-add": "Manual add",
+      "import-scan": "Import scan"
     },
     "settings": {
       "title": "Settings",
@@ -67,12 +72,7 @@
       "providers": "Providers",
       "integrations": "Integrations",
       "server": "Server",
-      "connections": "Connections",
-      "download-clients": "Download Clients",
-      "logout": "Logout",
-      "releases": "Releases",
-      "auth-keys": "Auth Keys",
-      "provider-settings": "Provider Settings"
+      "releases": "Releases"
     }
   },
 
@@ -403,12 +403,15 @@
   },
 
   "nav-bar": {
-    "home": "Home",
-    "subscriptions": "Subscriptions",
-    "notifications": "Notifications",
-    "settings": "Settings",
-    "sign-out": "Log out",
-    "navigation": "Navigation"
+    "brand-label": "{{application.name}}",
+    "navigation-alt": "Main navigation",
+    "search-label": "Search",
+    "add-label": "Add",
+    "settings-label": "Settings",
+    "palette-placeholder-label": "Search or jump to...",
+    "palette-shortcut-label": "Shift Shift",
+    "notifications-unread-alt": "Notifications, {{count}} unread",
+    "manage-pages-label": "Manage pages"
   },
 
   "dashboard": {

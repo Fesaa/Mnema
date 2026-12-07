@@ -41,7 +41,7 @@ export class MetadataSearchCommandSource implements CommandSource {
 
     return of([{
       key: GROUP_KEY,
-      title: translate('button-groups.actions.search-series'),
+      title: translate('button-groups.search.search-series'),
       order: GROUP_ORDER,
       items,
     }]);

@@ -1,90 +1,154 @@
-@if (isDesktop()) {
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <h3>Mnema</h3>
-    </div>
+@if (showNav()) {
+  <ng-container *transloco="let t; prefix: 'nav-bar'">
+    @if (isMobile()) {
+      <header class="top-bar d-flex align-items-center gap-2 px-3">
+        <a class="brand text-decoration-none" routerLink="/active-downloads">{{ t('brand-label') }}</a>
+        <span class="flex-grow-1"></span>
+        <ng-container [ngTemplateOutlet]="notificationsTemplate" />
+      </header>
 
-    <nav class="sidebar-nav">
-      <a
-        class="nav-link"
-        routerLink="/home"
-        style="cursor: pointer"
-      >
-        <div class="sub-link-content">
-          <i class="fa fa-home"></i>
-          <span class="ms-2">Home</span>
-        </div>
-      </a>
+      <nav class="tab-bar" [attr.aria-label]="t('navigation-alt')">
+        @for (link of primaryLinks(); track link.navUrl) {
+          <a class="tab d-flex flex-column align-items-center justify-content-center gap-1 text-decoration-none"
+             [routerLink]="link.navUrl" routerLinkActive="active">
+            <i [class]="link.icon" aria-hidden="true"></i>
+            <span>{{ link.title }}</span>
+          </a>
+        }
+        <button type="button" class="tab d-flex flex-column align-items-center justify-content-center gap-1"
+                (click)="openSheet(searchSheet)">
+          <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+          <span>{{ t('search-label') }}</span>
+        </button>
+        <button type="button" class="tab d-flex flex-column align-items-center justify-content-center gap-1"
+                (click)="openSheet(addSheet)">
+          <i class="fa fa-plus" aria-hidden="true"></i>
+          <span>{{ t('add-label') }}</span>
+        </button>
+        <a class="tab d-flex flex-column align-items-center justify-content-center gap-1 text-decoration-none"
+           routerLink="/settings" routerLinkActive="active">
+          <i class="fa fa-gear" aria-hidden="true"></i>
+          <span>{{ t('settings-label') }}</span>
+        </a>
+      </nav>
+    } @else {
+      <header class="top-bar d-flex align-items-center gap-1 px-3">
+        <a class="brand text-decoration-none me-3" routerLink="/active-downloads">{{ t('brand-label') }}</a>
 
-      @for (group of dashboardGroups(); track group.title) {
-        <div class="nav-group">
-          <div class="group-header" (click)="toggleGroup(group.key)">
-            <div class="group-title-content">
-              @if (group.icon) {
-                <i class="{{ group.icon }} me-2"></i>
+        <nav class="d-flex align-items-center gap-1" [attr.aria-label]="t('navigation-alt')">
+          @for (link of primaryLinks(); track link.navUrl) {
+            <a class="nav-item d-flex align-items-center gap-2 text-decoration-none"
+               [routerLink]="link.navUrl" routerLinkActive="active">
+              {{ link.title }}
+              @if (link.badge) {
+                <span class="count">{{ link.badge }}</span>
               }
-              <span>{{ group.title }}</span>
-            </div>
-            <div class="group-header-actions">
-              <i class="fa fa-chevron-right chevron" [class.rotated]="isGroupExpanded(group.key)"></i>
+            </a>
+          }
+
+          <div ngbDropdown>
+            <button type="button" class="nav-item" ngbDropdownToggle>{{ t('search-label') }}</button>
+            <div ngbDropdownMenu class="nav-menu">
+              <ng-container [ngTemplateOutlet]="searchItems" [ngTemplateOutletContext]="{ $implicit: true }" />
             </div>
           </div>
+        </nav>
 
-          @if (isGroupExpanded(group.key)) {
-            <div class="group-content" @expandCollapse>
-              @for (btn of group.buttons; track btn.title) {
-                @if (btn.onClick) {
-                  <button class="nav-link sub-link" (click)="btn.onClick()">
-                    <ng-container *ngTemplateOutlet="buttonTemplate; context: { $implicit: btn }"></ng-container>
-                  </button>
-                } @else if (btn.navUrl) {
-                  <a
-                    class="nav-link sub-link"
-                    [routerLink]="[btn.navUrl]"
-                    [queryParams]="$safeNavigationMigration(btn.navExtras?.queryParams)"
-                    [fragment]="$safeNavigationMigration(btn.navExtras?.fragment)"
-                    [state]="$safeNavigationMigration(btn.navExtras?.state)"
-                    routerLinkActive="active"
-                    [routerLinkActiveOptions]="{ exact: true }"
-                  >
-                    <ng-container *ngTemplateOutlet="buttonTemplate; context: { $implicit: btn }"></ng-container>
-                  </a>
-                }
-              }
-            </div>
-          }
+        <button type="button" class="palette-trigger d-flex align-items-center gap-2 flex-grow-1 mx-3"
+                (click)="openPalette()">
+          <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="flex-grow-1 text-start text-truncate">{{ t('palette-placeholder-label') }}</span>
+          <kbd>{{ t('palette-shortcut-label') }}</kbd>
+        </button>
+
+        <span class="flex-grow-1"></span>
+
+        <div ngbDropdown placement="bottom-end">
+          <button type="button" class="nav-item add-toggle" ngbDropdownToggle>
+            <i class="fa fa-plus me-1" aria-hidden="true"></i>{{ t('add-label') }}
+          </button>
+          <div ngbDropdownMenu class="nav-menu">
+            <ng-container [ngTemplateOutlet]="addItems" [ngTemplateOutletContext]="{ $implicit: true }" />
+          </div>
         </div>
-      }
-    </nav>
-  </aside>
-}
 
-@if (isMobile()) {
-  <div class="mt-4"></div>
+        <ng-container [ngTemplateOutlet]="notificationsTemplate" />
 
-  <button class="mobile-fab" (click)="toggleMobileGrid()">
-    <i class="fas fa-th"></i>
-  </button>
-
-  @if (isMobileGridOpen()) {
-    <app-mobile-grid
-      [title]="'nav-bar.navigation' | transloco"
-      [groups]="mobileButtonGroups()"
-      [columns]="2"
-      (close)="toggleMobileGrid()"
-    />
-  }
-}
-
-
-<ng-template #buttonTemplate let-btn>
-  <div class="sub-link-content">
-    @if (btn.icon) {
-      <i class="{{ btn.icon }} me-2"></i>
+        <a class="nav-item icon-only text-decoration-none" routerLink="/settings" routerLinkActive="active"
+           [attr.aria-label]="t('settings-label')">
+          <i class="fa fa-gear" aria-hidden="true"></i>
+        </a>
+      </header>
     }
-    <span>{{ btn.title }}</span>
-  </div>
-  @if (btn.badge) {
-    <app-badge>{{ btn.badge }}</app-badge>
-  }
-</ng-template>
+
+    <ng-template #notificationsTemplate>
+      @if (notificationsLink(); as link) {
+        <a class="nav-item icon-only position-relative text-decoration-none" [routerLink]="link.navUrl"
+           routerLinkActive="active"
+           [attr.aria-label]="link.badge ? t('notifications-unread-alt', {count: link.badge}) : link.title">
+          <i class="fa fa-bell" aria-hidden="true"></i>
+          @if (link.badge) {
+            <span class="count count-corner">{{ link.badge }}</span>
+          }
+        </a>
+      }
+    </ng-template>
+
+    <ng-template #searchItems let-inDropdown>
+      @for (button of searchButtons(); track $index) {
+        @if ($index === pageCount() && pageCount() > 0) {
+          <div class="dropdown-divider"></div>
+        }
+        <ng-container [ngTemplateOutlet]="menuItem" [ngTemplateOutletContext]="{ $implicit: button, inDropdown }" />
+      }
+      <div class="dropdown-divider"></div>
+      <a class="dropdown-item manage-link" routerLink="/settings/pages" (click)="closeSheet()">
+        {{ t('manage-pages-label') }}
+      </a>
+    </ng-template>
+
+    <ng-template #addItems let-inDropdown>
+      @for (button of addButtons(); track $index) {
+        <ng-container [ngTemplateOutlet]="menuItem" [ngTemplateOutletContext]="{ $implicit: button, inDropdown }" />
+      }
+    </ng-template>
+
+    <ng-template #menuItem let-button let-inDropdown="inDropdown">
+      @if (button.navUrl) {
+        <a class="dropdown-item d-flex align-items-center gap-2" [class.sheet-item]="!inDropdown"
+           [routerLink]="button.navUrl" [queryParams]="button.navExtras?.queryParams"
+           (click)="closeSheet()">
+          <i [class]="button.icon + ' item-icon'" aria-hidden="true"></i>{{ button.title }}
+        </a>
+      } @else {
+        <button type="button" class="dropdown-item d-flex align-items-center gap-2" [class.sheet-item]="!inDropdown"
+                (click)="run(button)">
+          <i [class]="button.icon + ' item-icon'" aria-hidden="true"></i>{{ button.title }}
+        </button>
+      }
+    </ng-template>
+
+    <ng-template #searchSheet>
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5 mb-0">{{ t('search-label') }}</h2>
+      </div>
+      <div class="offcanvas-body pt-0">
+        <button type="button" class="palette-trigger sheet-palette d-flex align-items-center gap-2 w-100 mb-2"
+                (click)="openPalette()">
+          <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
+          <span class="flex-grow-1 text-start">{{ t('palette-placeholder-label') }}</span>
+        </button>
+        <ng-container [ngTemplateOutlet]="searchItems" [ngTemplateOutletContext]="{ $implicit: false }" />
+      </div>
+    </ng-template>
+
+    <ng-template #addSheet>
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5 mb-0">{{ t('add-label') }}</h2>
+      </div>
+      <div class="offcanvas-body pt-0">
+        <ng-container [ngTemplateOutlet]="addItems" [ngTemplateOutletContext]="{ $implicit: false }" />
+      </div>
+    </ng-template>
+  </ng-container>
+}
