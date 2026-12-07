@@ -19,6 +19,8 @@ RUN set -eux; \
     esac; \
     tar xzf "/files/mnema-${RID}.tar.gz" -C /Mnema --strip-components=1
 
+RUN rm -rf /files
+
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
