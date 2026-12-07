@@ -85,7 +85,7 @@
       "search-with-label": "Search with a page",
       "search-metadata": {
         "hardcover": "Search Hardcover",
-        "mangabaka": "Search MangaBaka"
+        "mangabaka": "Search Mangabaka"
       },
       "no-data": "No results",
       "no-data-description": "Try a different word or check the spelling.",
@@ -546,7 +546,7 @@
       "title": "Add from URL",
       "url-label": "Series URL",
       "url-placeholder": "Paste a link to a series",
-      "supported": "Supported: Hardcover, MangaBaka, MangaDex, Dynasty, Webtoons",
+      "supported": "Supported: Hardcover, Mangabaka, MangaDex, Dynasty, Webtoons",
       "lookup": "Look up",
       "looking-up": "Looking up...",
       "cancel": "{{common.cancel}}",
@@ -1023,22 +1023,40 @@
   },
   "import": {
     "scans-list": {
-      "directory": "Scan directory",
-      "status": "Status",
-      "info": "Info",
-      "actions": "Actions",
-      "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
-      "title": "Import Scans",
-      "description": "A quick way to start monitoring existing series. Scan a directory, and then process all found series.",
+      "title": "Import scans",
+      "description": "A quick way to start monitoring existing series. Scan a directory, then process all found series.",
       "start-new": "Start new scan",
+      "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
+      "open-label": "Open",
+      "delete-label": "Delete",
+      "series-count": "Series: {{count}}",
+      "error-count": "Errors: {{count}}",
       "empty": {
         "title": "No scans found",
         "description": "Start a scan above to monitor existing series"
       }
     },
     "scan-overview": {
-      "directories": "Directories",
+      "back": "Import scans",
+      "started": "Started {{date}}",
+      "took": "took {{duration}}",
+      "stat-found": "Found",
+      "stat-to-review": "To review",
+      "stat-imported": "Imported",
+      "stat-rejected": "Rejected",
+      "stat-errors": "Errors",
+      "resolved": "{{resolved}} of {{total}} resolved",
+      "series": "Series",
       "errors": "Errors",
+      "filter-to-review": "To review",
+      "filter-imported": "Imported",
+      "filter-rejected": "Rejected",
+      "filter-all": "All",
+      "filter-placeholder": "Filter...",
+      "all-reviewed-title": "All series reviewed",
+      "all-reviewed-description": "Every series in this scan has been imported or rejected.",
+      "scanning-title": "Scanning...",
+      "scanning-description": "Series appear here as the scan goes.",
       "empty": "No results found",
       "select-item": "Select an item to get started"
     },
@@ -1050,18 +1068,30 @@
       "hide-stack-trace": "Hide stack trace",
       "open-folder": "Open folder",
       "dismiss": "Dismiss",
-      "retry": "Retry"
+      "retry": "Retry",
+      "details": "Details"
     },
     "directory-result-overview": {
       "reject": "Reject",
       "skip": "Skip",
-      "auto-accept": "Auto Accept",
+      "auto-accept": "Auto accept",
       "accept": "Accept",
       "files": "Files",
       "metadata-providers": "Metadata Providers",
-      "link-hardcover": "Link Hardcover",
-      "link-mangabaka": "Link MangaBaka",
-      "monitored-series": "Monitored Series"
+      "monitored-series": "Monitored Series",
+      "restore": "Restore",
+      "linked": "Linked",
+      "not-linked": "Not linked",
+      "linked-as": "Linked as #{{id}}",
+      "view": "View",
+      "change": "Change",
+      "link": "Link",
+      "show-all-files": "Show all {{count}} files",
+      "show-fewer-files": "Show fewer files",
+      "auto-accept-disabled": "Link Hardcover or MangaBaka first",
+      "status-queued": "To review",
+      "status-imported": "Imported",
+      "status-rejected": "Rejected"
     }
   },
   "notifications": {

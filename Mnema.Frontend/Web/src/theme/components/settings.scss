@@ -36,4 +36,19 @@
     background-color: color-mix(in srgb, var(--warning-color) 22%, transparent);
     color: color-mix(in srgb, var(--warning-color) 55%, black);
   }
+
+  &.success {
+    background-color: color-mix(in srgb, var(--success-color) 18%, transparent);
+    color: color-mix(in srgb, var(--success-color) 65%, black);
+  }
+
+  &.danger {
+    background-color: color-mix(in srgb, var(--error-color) 15%, transparent);
+    color: var(--error-color);
+  }
+
+  &.muted {
+    background-color: var(--background-secondary);
+    color: var(--text-secondary);
+  }
 }

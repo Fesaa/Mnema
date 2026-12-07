@@ -44,7 +44,13 @@ public class AutoMapperProfiles : Profile
         CreateMap<ImportError, ImportErrorDto>();
         CreateMap<ImportScan, ImportScanShallowDto>()
             .ForMember(d => d.DirectoryImportResultCount, o
+                => o.MapFrom(s => s.DirectoryImportResults.Count))
+            .ForMember(d => d.QueuedCount, o
                 => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Queued)))
+            .ForMember(d => d.ImportedCount, o
+                => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Imported)))
+            .ForMember(d => d.RejectedCount, o
+                => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Rejected)))
             .ForMember(d => d.ImportErrorCount, o
                 => o.MapFrom(s => s.ImportErrors.Count));
     }

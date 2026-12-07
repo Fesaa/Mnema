@@ -11,7 +11,7 @@ export class MetadataProviderPipe implements PipeTransform {
       case MetadataProvider.Hardcover:
         return "Hardcover";
       case MetadataProvider.Mangabaka:
-        return "MangaBaka";
+        return "Mangabaka";
       case MetadataProvider.Upstream:
         return "Upstream";
     }

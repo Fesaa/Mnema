@@ -1,5 +1,6 @@
-import {Component, computed, inject, input, model, output, TemplateRef, viewChild} from '@angular/core';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {Component, computed, inject, input, model, output, signal, TemplateRef, viewChild} from '@angular/core';
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {
   DirectoryImportResult,
   DirectoryImportStatus,
@@ -28,7 +29,7 @@ import {Provider} from "@mnema/_models/page";
 
 @Component({
   selector: 'app-directory-import-scan-result-overview',
-  imports: [TranslocoDirective, SentenceCasePipe, RouterLink],
+  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgbTooltip, TranslocoPipe],
   templateUrl: './directory-import-scan-result-overview.component.html',
   styleUrl: './directory-import-scan-result-overview.component.scss',
 })
@@ -48,6 +49,33 @@ export class DirectoryImportScanResultOverviewComponent {
   canAutoAccept = computed(() => this.result().parsedHardcoverId != 0 || this.result().parsedMangaBakaId != 0)
 
   decisionResult = output<DirectoryImportStatus>();
+
+  protected readonly collapsedFileCount = 4;
+  protected showAllFiles = signal(false);
+
+  protected readonly visibleFiles = computed(() => {
+    const files = this.result().files;
+    return this.showAllFiles() ? files : files.slice(0, this.collapsedFileCount);
+  });
+
+  protected readonly isImported = computed(() => this.result().status === DirectoryImportStatus.Imported);
+
+  protected readonly statusLabelKey = computed(() => {
+    switch (this.result().status) {
+      case DirectoryImportStatus.Imported:
+        return 'import.directory-result-overview.status-imported';
+      case DirectoryImportStatus.Rejected:
+        return 'import.directory-result-overview.status-rejected';
+      default:
+        return 'import.directory-result-overview.status-queued';
+    }
+  });
+
+  restore() {
+    this.importScanService.restoreDirectoryImportResult(this.result().id).pipe(
+      tap(() => this.decisionResult.emit(DirectoryImportStatus.Queued))
+    ).subscribe();
+  }
 
   reject() {
     this.importScanService.rejectDirectoryImportResult(this.result().id).pipe(

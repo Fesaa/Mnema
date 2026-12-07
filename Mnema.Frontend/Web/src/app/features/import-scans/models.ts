@@ -4,6 +4,9 @@ export interface ImportScan {
   id: string;
   rootDir: string;
   directoryImportResultCount: number;
+  queuedCount: number;
+  importedCount: number;
+  rejectedCount: number;
   importErrorCount: number;
   status: ImportScanStatus;
   startedUtc: string;

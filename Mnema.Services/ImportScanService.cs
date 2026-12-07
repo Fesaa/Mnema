@@ -54,6 +54,27 @@ public class ImportScanService(IUnitOfWork unitOfWork, IMonitoredSeriesService m
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
+    public async Task RestoreDirectoryImport(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        if (result == null)
+        {
+            throw new NotFoundException();
+        }
+
+        if (result.Status != DirectoryImportStatus.Rejected)
+        {
+            throw new BadRequestException();
+        }
+
+        var max = await unitOfWork.ImportScanRepository
+            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Queued, cancellationToken);
+
+        result.Status = DirectoryImportStatus.Queued;
+        result.QueuePosition = max + 1;
+        await unitOfWork.CommitAsync(cancellationToken);
+    }
+
     public async Task UpdateDirectoryImport(Guid id, UpdateDirectoryImportResultDto dto, CancellationToken cancellationToken)
     {
         var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
