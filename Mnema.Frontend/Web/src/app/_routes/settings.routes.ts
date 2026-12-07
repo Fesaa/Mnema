@@ -32,11 +32,6 @@ export const routes: Routes = [
         loadComponent: () => import('@mnema/settings/settings/_components/server-settings/server-settings.component')
           .then(m => m.ServerSettingsComponent)
       },
-      {
-        path: 'releases',
-        loadComponent: () => import('@mnema/settings/settings/_components/release-browser/release-browser.component')
-          .then(m => m.ReleaseBrowserComponent)
-      },
     ]
   },
 ];

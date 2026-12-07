@@ -228,11 +228,6 @@ export class ButtonGroupService {
           navUrl: '/settings/integrations',
           tags: ['discord', 'kavita', 'qbit', 'download clients']
         },
-        {
-          title: translate('button-groups.settings.releases'),
-          icon: 'fa fa-box-open',
-          navUrl: '/settings/releases',
-        },
       ],
     };
   });

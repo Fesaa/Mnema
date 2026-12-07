@@ -1,0 +1,54 @@
+<div *transloco="let t; prefix: 'downloads.history'">
+  <div class="d-flex align-items-center flex-wrap gap-3 my-4">
+    <div class="segmented" role="group" [attr.aria-label]="t('source-alt')">
+      <button type="button" [class.active]="!imported()" [attr.aria-pressed]="!imported()" (click)="setImported(false)">
+        {{ t('content') }}
+      </button>
+      <button type="button" [class.active]="imported()" [attr.aria-pressed]="imported()" (click)="setImported(true)">
+        {{ t('imported') }}
+      </button>
+    </div>
+
+    <input [formField]="queryForm" class="form-control search-input" [placeholder]="t('search-placeholder')"
+           [attr.aria-label]="t('search-placeholder')">
+  </div>
+
+  <app-paginator
+    [pageLoader]="pageLoader()"
+    [successKey]="null"
+    [noResultsKey]="null"
+    [reloader]="pageReloader"
+    [hideOnLoading]="true"
+  >
+    <ng-template #items let-items>
+      @for (group of groupByDay(items); track group.day) {
+        <h3 class="settings-section-title mb-2">{{ dayLabel(group.day) ?? (group.day | date:'longDate') }}</h3>
+
+        <div class="item-list mb-4">
+          @for (release of group.releases; track release.id) {
+            <div class="item-list-row d-flex align-items-center gap-3">
+              <div class="flex-grow-1 min-w-0">
+                <div class="release-name fw-semibold">{{ release.releaseName | defaultValue }}</div>
+                <div class="release-meta">
+                  <i class="fa fa-circle-info" [ngbTooltip]="release.releaseId"></i>
+                  <span class="ms-2">{{ release.contentName | defaultValue }}</span>
+                </div>
+              </div>
+
+              <span class="release-time">{{ release.releaseDate | date:'shortTime' }}</span>
+
+              <button type="button" class="btn-text danger" (click)="delete(release)">{{ t('delete-label') }}</button>
+            </div>
+          }
+        </div>
+      }
+    </ng-template>
+
+    <ng-template #empty>
+      <div class="py-5 text-center text-muted">
+        <h5 class="mb-1">{{ t('no-data') }}</h5>
+        <p class="mb-0">{{ t('no-data-description') }}</p>
+      </div>
+    </ng-template>
+  </app-paginator>
+</div>

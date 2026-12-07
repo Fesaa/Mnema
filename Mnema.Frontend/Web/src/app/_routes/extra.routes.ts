@@ -1,6 +1,8 @@
 import {Routes} from "@angular/router";
 import {NotificationsComponent} from "../notifications/notifications.component";
 import {ActiveDownloadsComponent} from "../dashboard/active-downloads/active-downloads.component";
+import {DownloadsComponent} from "@mnema/dashboard/downloads/downloads.component";
+import {ReleaseHistoryComponent} from "@mnema/dashboard/release-history/release-history.component";
 import {
   MonitoredSeriesManagerComponent
 } from "@mnema/features/monitored-series/manager/monitored-series-manager.component";
@@ -32,7 +34,11 @@ export const routes: Routes = [
   },
   {
     path: 'active-downloads',
-    component: ActiveDownloadsComponent
+    component: DownloadsComponent,
+    children: [
+      {path: '', component: ActiveDownloadsComponent},
+      {path: 'history', component: ReleaseHistoryComponent},
+    ]
   },
   {
     path: 'missing-chapters',

@@ -71,8 +71,7 @@
       "pages": "Pages",
       "providers": "Providers",
       "integrations": "Integrations",
-      "server": "Server",
-      "releases": "Releases"
+      "server": "Server"
     }
   },
 
@@ -412,6 +411,24 @@
     "palette-shortcut-label": "Shift Shift",
     "notifications-unread-alt": "Notifications, {{count}} unread",
     "manage-pages-label": "Manage pages"
+  },
+
+  "downloads": {
+    "tabs-alt": "Downloads views",
+    "active-label": "Active",
+    "history-label": "History",
+    "history": {
+      "source-alt": "Release source",
+      "content": "RSS grabbed",
+      "imported": "Imported (QBIT)",
+      "search-placeholder": "Search...",
+      "today-label": "Today",
+      "yesterday-label": "Yesterday",
+      "delete-label": "Delete",
+      "confirm-delete": "Are you sure you want to remove {{id}}?",
+      "no-data": "No releases yet",
+      "no-data-description": "Releases show up here once they are grabbed from RSS or imported from qBittorrent"
+    }
   },
 
   "dashboard": {
@@ -1027,18 +1044,6 @@
           "summary": "Each type can only be configured once"
         }
       }
-    },
-    "releases": {
-      "title": "Releases",
-      "release-name": "Release Name",
-      "content-name": "Content Name",
-      "release-id": "Content Id",
-      "date": "Date",
-      "actions": "Actions",
-      "confirm-delete": "Are you sure you want to remove {{id}}?",
-      "content": "RSS grabbed",
-      "imported": "Imported (QBIT)",
-      "search-placeholder": "Search..."
     },
     "auth-keys": {
       "title": "Auth Keys",
