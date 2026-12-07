@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libkrb5-3 libgssapi-krb5-2 libjemalloc2 \
