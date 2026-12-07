@@ -432,11 +432,23 @@
   },
 
   "dashboard": {
+    "groups": {
+      "waiting": "Waiting for you",
+      "downloading": "Downloading",
+      "cleanup": "Cleanup",
+      "queued": "Queued",
+      "ready": "Ready"
+    },
+    "expand-alt": "Show details",
+    "collapse-alt": "Hide details",
     "cancel": "{{common.cancel}}",
     "set-filter": "Set Filter",
-    "no-content": {
-      "title": "No content found",
-      "p": "Add content to get started"
+    "empty": {
+      "title": "Nothing is downloading",
+      "description": "Downloads show up here while they run. Search one of your pages or add content by hand to start one.",
+      "search-page-label": "Search {{page}}",
+      "load-default-label": "Load default pages",
+      "manual-add-label": "Add manually"
     },
     "content-picker": {
       "header": "Content Picker",
@@ -476,7 +488,6 @@
         }
       }
     },
-    "load-default": "Load default pages",
     "loading": "{{shared.loading}}",
     "table": {
       "name": "Name",
@@ -487,7 +498,7 @@
         "label": "Actions",
         "browse": "Browse directory",
         "set-content": "Set content",
-        "mark-ready": "Mark ready",
+        "mark-ready": "Mark for download",
         "edit-markers": "Edit volume and chapter markers",
         "stop": "Stop download"
       }

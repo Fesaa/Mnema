@@ -1,38 +1,17 @@
-<div [@dropDown] class="d-flex flex-column align-items-center justify-content-center" *transloco="let t; prefix:'dashboard'">
-  <div class="d-flex flex-column align-items-center justify-content-center">
-    <h1 class="h3 fw-bold text-dark dropdown-item">
-      {{ t('no-content.title') }}
-    </h1>
+<div class="empty-state d-flex flex-column align-items-center text-center py-5"
+     *transloco="let t; prefix: 'dashboard.empty'">
+  <h2 class="h4 fw-bold mb-2">{{ t('title') }}</h2>
+  <p class="empty-description text-muted mb-4">{{ t('description') }}</p>
 
-    <p class="dropdown-item">
-      {{ t('no-content.p') }}
-    </p>
-  </div>
-
-  <ul class="d-flex flex-column align-items-start justify-content-start gap-2 mt-2 list-unstyled">
-    @for (option of options(); track $index) {
-      <li class="d-flex align-items-center text-center gap-2" appUpdateBadge [versions]="option.version ?? ''">
-        <i class="fa fa-angles-right"></i>
-
-        @if (option.action) {
-          <a (click)="option.action()">
-            {{ option.title }}
-          </a>
-        } @else {
-          <a
-            [routerLink]="['/page']"
-            [queryParams]="{ id: option.id }"
-          >
-            {{ option.title }}
-          </a>
-        }
-      </li>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    @for (page of pages(); track page.id) {
+      <a class="btn btn-outline-primary" [routerLink]="['/page']" [queryParams]="{ id: page.id }">
+        {{ t('search-page-label', {page: page.title}) }}
+      </a>
     } @empty {
-      <li class="d-flex align-items-center text-center gap-2">
-        <button class="btn btn-primary" (click)="loadDefault()">
-          {{ t('load-default') }}
-        </button>
-      </li>
+      <button type="button" class="btn btn-outline-primary" (click)="loadDefault()">{{ t('load-default-label') }}</button>
     }
-  </ul>
+
+    <button type="button" class="btn btn-primary" (click)="manualAdd()">{{ t('manual-add-label') }}</button>
+  </div>
 </div>
