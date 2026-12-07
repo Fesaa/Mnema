@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>disable</ImplicitUsings>
         <AssemblyVersion>0.1.26</AssemblyVersion>
@@ -17,28 +17,28 @@
         <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
         <PackageReference Include="Hangfire.InMemory" Version="1.0.0" />
         <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.14" />
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
-        <PackageReference Include="Microsoft.AspNetCore.OutputCaching.StackExchangeRedis" Version="10.0.14" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.14">
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.OutputCaching.StackExchangeRedis" Version="11.0.0" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.Extensions.Caching.Redis" Version="2.3.0"/>
-        <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.14" />
+        <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.0" />
         <PackageReference Include="NeoSmart.Caching.Sqlite" Version="9.0.3" />
         <PackageReference Include="NeoSmart.Caching.Sqlite.AspNetCore" Version="9.0.3" />
         <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.21.0-beta.1" />
         <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-        <PackageReference Include="Scalar.AspNetCore" Version="2.18.3" />
-        <PackageReference Include="Serilog" Version="4.4.0" />
-        <PackageReference Include="Serilog.AspNetCore" Version="10.0.0"/>
-        <PackageReference Include="Serilog.Expressions" Version="5.0.0"/>
-        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
-        <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
+        <PackageReference Include="Scalar.AspNetCore" Version="3.4.3" />
+        <PackageReference Include="Serilog" Version="4.4.2" />
+        <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+        <PackageReference Include="Serilog.Expressions" Version="5.1.1" />
+        <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+        <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
         <PackageReference Include="Serilog.Sinks.Grafana.Loki" Version="9.0.2" />
-        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-        <PackageReference Include="System.IO.Abstractions" Version="22.3.0" />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+        <PackageReference Include="System.IO.Abstractions" Version="23.1.0" />
     </ItemGroup>
 
     <ItemGroup>

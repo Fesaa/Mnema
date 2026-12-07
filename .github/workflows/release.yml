@@ -21,3 +21,4 @@ jobs:
     with:
       config-path: release.yaml
       uses-docker: true
+      dotnet-version: "11.0.x"

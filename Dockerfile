@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libkrb5-3 libgssapi-krb5-2 libjemalloc2 \
@@ -18,6 +18,8 @@ RUN set -eux; \
       *) echo "Unsupported platform: $TARGETPLATFORM" >&2; exit 1 ;; \
     esac; \
     tar xzf "/files/mnema-${RID}.tar.gz" -C /Mnema --strip-components=1
+
+RUN rm -rf /files
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
