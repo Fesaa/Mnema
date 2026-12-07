@@ -4,9 +4,4 @@ After launching Mnema, you'll be greeting with a simple page to pick your passwo
 
 ![initial-setup.png](initial-setup.png)
 
-Thereafter, you'll need to log in. After which you'll be greeted with your dashboard.
-
-Start by browsing through the different setting pages and setup Mnema just how you want it. Head to the Pages page to
-set up where to download content from.
-
-![standard-dashboard.png](standard-dashboard.png)
+After logging in you'll be thrown on the home page, showing your current and past downloads (none). Start by taking a look at the settings to customize Mnema to download *just* how you like it! 

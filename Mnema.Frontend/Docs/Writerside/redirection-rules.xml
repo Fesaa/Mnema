@@ -14,4 +14,8 @@
         <description>Created after removal of "OpenID Connect" from Mnema</description>
         <accepts>OpenId-Connect.html</accepts>
     </rule>
+    <rule id="5bc41913">
+        <description><![CDATA[Created after removal of "<Download-Clients.md>" from Mnema]]></description>
+        <accepts>Download-Clients.html</accepts>
+    </rule>
 </rules>

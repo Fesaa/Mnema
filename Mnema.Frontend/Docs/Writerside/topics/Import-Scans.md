@@ -3,7 +3,7 @@
 You may already have had a library before you set up Mnema, to help you import your existing series Mnema can scan a directory for you.
 After running a scan, you'll see a quick overview pop up on the import scan page. Showing you how many series you need to process.
 
-![import-scans-menu.png](import-scans-menu.png)
+![import_scans_menu.png](import_scans_menu.png)
 
 ## Scanner
 
@@ -24,7 +24,7 @@ The parser for each series is very, again, simple
 
 After a scan has finished, you can open the scan in the UI. And complete the information for all found series.
 
-![import-scan-directory-result.png](import-scan-directory-result.png)
+![import_scan_overview.png](import_scan_overview.png)
 
 ### Actions
 
@@ -37,8 +37,6 @@ After a scan has finished, you can open the scan in the UI. And complete the inf
 
 
 ### Errors
-
-![import-scans-errors.png](import-scans-errors.png)
 
 When a series cannot be imported, an error will appear. 
 

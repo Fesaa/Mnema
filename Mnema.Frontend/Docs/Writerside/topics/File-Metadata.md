@@ -9,4 +9,4 @@ This will open a modal with a few fields you can edit. As well as give you the o
 
 Fields that have changed content since opening the form will be marked to keep track of changes.
 
-![edit-file-metadata.png](edit-file-metadata.png)
+![edit_file_metadata.png](edit_file_metadata.png)

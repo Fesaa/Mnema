@@ -1,20 +1,16 @@
-# Server
+# Providers
 
-There's a few general settings to limit max concurrent downloads. The important part however are the metadata settings. 
+Mnema knows of two different kind of providers: Metadata Providers (Hardcover & Mangabaka) and Content Providers (Mangadex, Nyaa, Webtoons, ...). Both groups have some options you can configure alongside a group of default options.
 
-Generally speaking, metadata from metadata providers should be of higher quality than that of providers (called upstream), 
-however in practise it really depend on which. 
+![metadata_providers.png](metadata_providers.png)
 
-You can decide which metadata to use from where, and in which order to merge items. Items at the top of the list go first, if the first
-one has a summary the others' summary won't be used
-
-![server-settings-metadata-providers.png](server-settings-metadata-providers.png)
+You can configure which metadata to pull from each metadata provider, as well their priority. When downloading metadata is merged in your configured order. `Upstream` is metadata from the content provider.
 
 ## Mangabaka
 
 Mangabaka has a ton of Metadata, not all of it may interest you. Tags & Genres can be configured in [](Preferences.md), the following extra options are available.
 
-![mangabaka-metadata-settings.png](mangabaka-metadata-settings.png)
+![mangabaka_metadata_settings.png](mangabaka_metadata_settings.png)
 
 ### Collection medium
 
