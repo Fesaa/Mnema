@@ -1,6 +1,6 @@
 <div class="scene" *transloco="let t">
-  <h1 class="wordmark">{{ t('setup.welcome') }}</h1>
-  <p class="tagline" [innerHTML]="t('setup.tagline')"></p>
+  <h1 class="wordmark">{{ t('app.setup.welcome') }}</h1>
+  <p class="tagline" [innerHTML]="t('app.setup.tagline')"></p>
 
   <div class="card">
     <form
@@ -20,7 +20,7 @@
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="password">{{ t('setup.passwordLabel') }}</label>
+        <label class="field-label" for="password">{{ t('app.setup.passwordLabel') }}</label>
         <input
           type="password"
           id="password"
@@ -31,11 +31,11 @@
           [class.invalid]="passwordInvalid()"
           (input)="onInput('password', $any($event.target).value)"
         />
-        <p class="hint">{{ t('setup.passwordHint') }}</p>
+        <p class="hint">{{ t('app.setup.passwordHint') }}</p>
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="confirmPassword">{{ t('setup.confirmLabel') }}</label>
+        <label class="field-label" for="confirmPassword">{{ t('app.setup.confirmLabel') }}</label>
         <input
           type="password"
           id="confirmPassword"
@@ -49,10 +49,10 @@
       </div>
 
       <button type="submit" id="submitBtn" [disabled]="isSubmitting()">
-        {{ isSubmitting() ? t('setup.submittingBtn') : t('setup.submitBtn') }}
+        {{ isSubmitting() ? t('app.setup.submittingBtn') : t('app.setup.submitBtn') }}
       </button>
     </form>
   </div>
 
-  <p class="footnote">{{ t('setup.footnote') }}</p>
+  <p class="footnote">{{ t('app.setup.footnote') }}</p>
 </div>

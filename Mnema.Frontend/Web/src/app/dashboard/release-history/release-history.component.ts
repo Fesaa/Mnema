@@ -73,8 +73,8 @@ export class ReleaseHistoryComponent {
     const yesterday = new Date();
     yesterday.setDate(today.getDate() - 1);
 
-    if (day === ReleaseHistoryComponent.isoDay(today)) return translate('downloads.history.today-label');
-    if (day === ReleaseHistoryComponent.isoDay(yesterday)) return translate('downloads.history.yesterday-label');
+    if (day === ReleaseHistoryComponent.isoDay(today)) return translate('downloads.page.history.today-label');
+    if (day === ReleaseHistoryComponent.isoDay(yesterday)) return translate('downloads.page.history.yesterday-label');
     return null;
   }
 
@@ -88,7 +88,7 @@ export class ReleaseHistoryComponent {
 
   protected async delete(release: ContentReleaseDto) {
     if (!await this.modalService.confirm({
-      question: translate('downloads.history.confirm-delete', {id: release.releaseId})
+      question: translate('downloads.page.history.confirm-delete', {id: release.releaseId})
     })) return;
 
     this.releasesService.deleteRelease(release.id).subscribe(() => this.pageReloader.emit());

@@ -1,5 +1,5 @@
 @if (page(); as page) {
-  <div class="" *transloco="let t;prefix:'page'">
+  <div class="" *transloco="let t;prefix:'search.page'">
 
     <div [class.hidden]="!showForm()" class="mx-2">
       <app-search-form
@@ -26,8 +26,8 @@
       @if (pageLoaderValue) {
         <app-paginator
           [pageLoader]="pageLoaderValue"
-          [successKey]="'page.toasts.search-success'"
-          [noResultsKey]="'page.toasts.no-results'"
+          [successKey]="'search.page.toasts.search-success'"
+          [noResultsKey]="'search.page.toasts.no-results'"
           (noResults)="showForm.set(true)"
         >
           <ng-template #items let-results>

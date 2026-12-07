@@ -1,4 +1,4 @@
-<div class="monitored-series-container p-2" *transloco="let t; prefix: 'monitored-series-detail'">
+<div class="monitored-series-container p-2" *transloco="let t; prefix: 'series.detail'">
   @if (series(); as s) {
     <div class="series-header">
       <div class="container-fluid">
@@ -308,7 +308,7 @@
   </div>
 </ng-template>
 
-<ng-template #metadataEditorHeader let-form *transloco="let t; prefix: 'edit-file-metadata'">
+<ng-template #metadataEditorHeader let-form *transloco="let t; prefix: 'series.edit-file-metadata'">
   <div>
     <div class="d-flex justify-content-between align-items-center">
       <span class="mb-0">{{t('modal-description')}}</span>

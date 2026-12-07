@@ -48,7 +48,7 @@ export class ImportScansListComponent {
 
   delete(id: string) {
     this.modalService.confirm$({
-      question: translate('import-scans-list.confirm-delete', {id: id}),
+      question: translate('import.scans-list.confirm-delete', {id: id}),
     }).pipe(
       filter(b => b),
       switchMap(() => this.importScansService.delete(id)),

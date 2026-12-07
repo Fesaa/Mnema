@@ -69,7 +69,7 @@
       @case (FormType.Directory) {
         <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
                         [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <div class="d-flex gap-2" *transloco="let g; prefix: 'generic-form'">
+          <div class="d-flex gap-2" *transloco="let g; prefix: 'components.generic-form'">
             <input class="form-control" type="text" [id]="id" [formControlName]="formControlName"
                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
             <button type="button" class="btn btn-icon btn-outline-secondary flex-shrink-0"
@@ -134,7 +134,7 @@
         @if (!!control.controls) {
           @let isCollapsed = isArrayCollapsed(control);
           @let array = getFormArray(control);
-          <div [formArrayName]="formControlName" class="array-field" *transloco="let g; prefix: 'generic-form'">
+          <div [formArrayName]="formControlName" class="array-field" *transloco="let g; prefix: 'components.generic-form'">
             <div class="d-flex align-items-start gap-2">
               <button type="button" class="array-toggle d-flex align-items-start gap-2 flex-grow-1 text-start p-0"
                       [attr.aria-expanded]="!isCollapsed" (click)="toggleArrayCollapsed(control)">

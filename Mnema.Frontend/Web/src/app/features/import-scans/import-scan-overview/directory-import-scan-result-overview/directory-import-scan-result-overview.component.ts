@@ -146,7 +146,7 @@ export class DirectoryImportScanResultOverviewComponent {
 
   private promptForChoice(results: PagedList<MetadataSearchResult>) {
     if (results.totalCount == 0) {
-      this.toastR.warningLoco('monitored-series-detail.no-results');
+      this.toastR.warningLoco('series.detail.no-results');
       return EMPTY;
     }
 
@@ -154,7 +154,7 @@ export class DirectoryImportScanResultOverviewComponent {
       size: "lg", centered: true
     });
 
-    component.title.set(this.transLoco.translate('monitored-series-detail.select-search-result'));
+    component.title.set(this.transLoco.translate('series.detail.select-search-result'));
     component.inputItems.set(results.items.map(sr => ({label: sr.title, value: sr, url: sr.refUrl ?? undefined})));
     component.itemsBeforeVirtual.set(8);
     component.requireConfirmation.set(true);

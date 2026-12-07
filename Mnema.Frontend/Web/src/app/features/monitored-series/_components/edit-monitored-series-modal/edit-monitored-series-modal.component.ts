@@ -86,13 +86,13 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
     action$.pipe(
       tap(() => this.saving.set(false)),
       tap(ms => {
-        const toast = this.toastService.successLoco(`monitored-series.toasts.${kind}.success`, {name: seriesValue.title});
+        const toast = this.toastService.successLoco(`series.list.toasts.${kind}.success`, {name: seriesValue.title});
         toast.onTap.subscribe(() => this.router.navigateByUrl('/monitored-series-detail/' + ms.id).catch(console.error));
 
         this.modal.close(ms);
       }),
       catchError(err => {
-        this.toastService.errorLoco(`monitored-series.toasts.${kind}.error`, {name: seriesValue.title}, {msg: err.error.message});
+        this.toastService.errorLoco(`series.list.toasts.${kind}.error`, {name: seriesValue.title}, {msg: err.error.message});
         this.modal.close();
 
         return EMPTY;

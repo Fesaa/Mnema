@@ -2,7 +2,7 @@
   <app-loading-spinner [centered]="true" size="large" />
 } @else {
   @if (groups().length > 0) {
-    <div class="pt-3" *transloco="let t; prefix: 'dashboard'">
+    <div class="pt-3" *transloco="let t; prefix: 'downloads.active'">
       <div class="downloads" role="table" [attr.aria-label]="t('table.name')">
         <div class="dl-head" role="row">
           <span role="columnheader">{{ t('table.name') }}</span>

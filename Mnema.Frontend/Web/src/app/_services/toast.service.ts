@@ -45,7 +45,7 @@ export class ToastService {
   }
 
   genericError(msg: string) {
-    return this.errorLoco("shared.toasts.generic-error", {}, {msg: msg});
+    return this.errorLoco("components.shared.toasts.generic-error", {}, {msg: msg});
   }
 
   errorLoco(key: string, titleValues?: any, summaryValues?: any) {

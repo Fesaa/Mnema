@@ -25,9 +25,9 @@ export class InitialSetupComponent {
     const serverError = params.get('error');
 
     if (serverError === 'weak') {
-      this.showError(translate('setup.errors.weak'), true, false);
+      this.showError(translate('app.setup.errors.weak'), true, false);
     } else if (serverError === 'mismatch') {
-      this.showError(translate('setup.errors.mismatch'), false, true);
+      this.showError(translate('app.setup.errors.mismatch'), false, true);
     }
   }
 
@@ -48,13 +48,13 @@ export class InitialSetupComponent {
 
     if (pass.length < 8) {
       event.preventDefault();
-      this.showError(translate('setup.errors.weak'), true, false);
+      this.showError(translate('app.setup.errors.weak'), true, false);
       return;
     }
 
     if (pass !== confirm) {
       event.preventDefault();
-      this.showError(translate('setup.errors.mismatch'), false, true);
+      this.showError(translate('app.setup.errors.mismatch'), false, true);
       return;
     }
 

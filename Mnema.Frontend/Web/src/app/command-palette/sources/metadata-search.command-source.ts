@@ -10,8 +10,8 @@ const GROUP_KEY = 'metadata-search';
 const GROUP_ORDER = 900;
 
 const PROVIDER_SEARCHES = [
-  {provider: MetadataProvider.Hardcover, labelKey: 'command-palette.search-metadata.hardcover'},
-  {provider: MetadataProvider.Mangabaka, labelKey: 'command-palette.search-metadata.mangabaka'},
+  {provider: MetadataProvider.Hardcover, labelKey: 'app.command-palette.search-metadata.hardcover'},
+  {provider: MetadataProvider.Mangabaka, labelKey: 'app.command-palette.search-metadata.mangabaka'},
 ];
 
 @Injectable()
@@ -41,7 +41,7 @@ export class MetadataSearchCommandSource implements CommandSource {
 
     return of([{
       key: GROUP_KEY,
-      title: translate('button-groups.search.search-series'),
+      title: translate('app.button-groups.search.search-series'),
       order: GROUP_ORDER,
       items,
     }]);

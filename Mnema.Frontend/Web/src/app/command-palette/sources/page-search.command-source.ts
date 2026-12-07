@@ -38,7 +38,7 @@ export class PageSearchCommandSource implements CommandSource {
 
     return of([{
       key: GROUP_KEY,
-      title: translate('command-palette.search-with-label'),
+      title: translate('app.command-palette.search-with-label'),
       order: GROUP_ORDER,
       items,
     }]);

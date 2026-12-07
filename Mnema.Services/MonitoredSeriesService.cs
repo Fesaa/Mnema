@@ -243,7 +243,7 @@ public class MonitoredSeriesService(
     {
         return new FormDefinition
         {
-            Key = "edit-monitored-series-modal",
+            Key = "series.edit-modal",
             Controls =
             [
                 new TextFieldDefinition
@@ -269,9 +269,9 @@ public class MonitoredSeriesService(
                     Field = "baseDir",
                     Validators = FormValidatorsBuilder.Required,
                 },
-                FormFieldDefinitions.EnumDropDown("provider", "provider-name-pipe", IMonitoredSeriesService.SupportedProviders, false),
-                FormFieldDefinitions.EnumDropDown<Format>("format", "format-pipe", false),
-                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "content-format-pipe", false),
+                FormFieldDefinitions.EnumDropDown("provider", "pipes.provider-name-pipe", IMonitoredSeriesService.SupportedProviders, false),
+                FormFieldDefinitions.EnumDropDown<Format>("format", "pipes.format-pipe", false),
+                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "pipes.content-format-pipe", false),
                 new TextFieldDefinition
                 {
                     Key = RequestConstants.HardcoverSeriesIdKey.Key,
@@ -311,7 +311,7 @@ public class MonitoredSeriesService(
 
         return new FormDefinition
         {
-            Key = "provider-metadata",
+            Key = "series.provider-metadata",
             Controls = allControls
         };
     }

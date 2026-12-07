@@ -32,11 +32,11 @@ internal class MangaBakaMetadataConfiguration: IConfigurationProvider
                     .WithServerSideValidation("Settings/validate-language-format")
                     .Build()
             },
-            FormFieldDefinitions.EnumMetadataDropDown(MinimumTagWeight, "minimum-tag-weight-pipe") with
+            FormFieldDefinitions.EnumMetadataDropDown(MinimumTagWeight, "pipes.minimum-tag-weight-pipe") with
             {
                 DefaultValue = MangabakaTagWeight.Recurrent
             },
-            FormFieldDefinitions.EnumMetadataDropDown(CollectionMedium, "mangabaka-collection-medium-pipe") with
+            FormFieldDefinitions.EnumMetadataDropDown(CollectionMedium, "pipes.mangabaka-collection-medium-pipe") with
             {
                 DefaultValue = MangabakaCollectionMedium.PreferPhysical
             }

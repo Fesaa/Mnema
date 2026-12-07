@@ -12,9 +12,9 @@ export class FormatPipe implements PipeTransform {
   transform(value: Format): string {
     switch (value) {
       case Format.Archive:
-        return this.transLoco.translate('format-pipe.Archive');
+        return this.transLoco.translate('pipes.format-pipe.Archive');
       case Format.Epub:
-        return this.transLoco.translate('format-pipe.Epub');
+        return this.transLoco.translate('pipes.format-pipe.Epub');
     }
   }
 

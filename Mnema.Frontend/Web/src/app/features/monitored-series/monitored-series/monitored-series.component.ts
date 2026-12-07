@@ -225,7 +225,7 @@ export class MonitoredSeriesComponent implements OnInit {
       size: "lg", centered: true
     });
 
-    component.title.set(this.transLoco.translate('monitored-series-detail.select-status'));
+    component.title.set(this.transLoco.translate('series.detail.select-status'));
     component.inputItems.set(MonitoredChapterStatuses.map(s =>
       ({value: s, label: this.chapterStatusPipe.transform(s)})));
     component.requireConfirmation.set(true);
@@ -278,7 +278,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
     const volume = this.normalizeVolume(chapters[0].volume);
     if (chapters.some(chapter => this.normalizeVolume(chapter.volume) !== volume)) {
-      this.toastR.errorLoco('monitored-series-detail.same-volume-required');
+      this.toastR.errorLoco('series.detail.same-volume-required');
       return;
     }
 
@@ -288,7 +288,7 @@ export class MonitoredSeriesComponent implements OnInit {
     this.monitoredSeriesService.covers(this.series().id).pipe(
       switchMap(covers => {
         if (covers.length === 0) {
-          this.toastR.warningLoco('monitored-series-detail.no-covers');
+          this.toastR.warningLoco('series.detail.no-covers');
           return EMPTY;
         }
 
@@ -315,19 +315,19 @@ export class MonitoredSeriesComponent implements OnInit {
 
   private combineChaptersFor(chapters: MonitoredChapter[]) {
     if (chapters.length < 2) {
-      this.toastR.errorLoco('monitored-series-detail.combine-min-two');
+      this.toastR.errorLoco('series.detail.combine-min-two');
       return;
     }
 
     const volume = chapters[0].volume;
     if (!volume?.trim()) {
-      this.toastR.errorLoco('monitored-series-detail.combine-volume-required');
+      this.toastR.errorLoco('series.detail.combine-volume-required');
       return;
     }
 
     const normalizedVolume = this.normalizeVolume(volume);
     if (chapters.some(chapter => this.normalizeVolume(chapter.volume) !== normalizedVolume)) {
-      this.toastR.errorLoco('monitored-series-detail.combine-same-volume');
+      this.toastR.errorLoco('series.detail.combine-same-volume');
       return;
     }
 
@@ -335,7 +335,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
     this.combineInProgress.set(true);
     this.modalService.confirm$({
-      question: this.transLoco.translate('monitored-series-detail.confirm-combine', {
+      question: this.transLoco.translate('series.detail.confirm-combine', {
         count: chapters.length,
         volume: volume,
       }),
@@ -345,7 +345,7 @@ export class MonitoredSeriesComponent implements OnInit {
       tap(series => {
         this.series.set(series);
         this.clearChapterSelection();
-        this.toastR.successLoco('monitored-series-detail.combined');
+        this.toastR.successLoco('series.detail.combined');
       }),
       finalize(() => this.combineInProgress.set(false)),
     ).subscribe();
@@ -373,11 +373,11 @@ export class MonitoredSeriesComponent implements OnInit {
       size: "lg", centered: true
     });
 
-    component.title.set(this.transLoco.translate('monitored-series-detail.select-cover'));
+    component.title.set(this.transLoco.translate('series.detail.select-cover'));
     component.inputItems.set(covers.map(cover => ({
       label: cover.volume
-        ? this.transLoco.translate('monitored-series-detail.volume-label', {volume: cover.volume})
-        : this.transLoco.translate('monitored-series-detail.no-volume'),
+        ? this.transLoco.translate('series.detail.volume-label', {volume: cover.volume})
+        : this.transLoco.translate('series.detail.no-volume'),
       value: cover,
     })));
     component.itemTemplate.set(this.coverPreviewTemplate());
@@ -400,7 +400,7 @@ export class MonitoredSeriesComponent implements OnInit {
           return next;
         });
         this.clearChapterSelection();
-        this.toastR.successLoco('monitored-series-detail.cover-updated');
+        this.toastR.successLoco('series.detail.cover-updated');
       }),
     );
   }
@@ -466,7 +466,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
   refreshMetadata() {
     this.modalService.confirm$({
-      question: this.transLoco.translate('monitored-series-detail.confirm-refresh-metadata', {name: this.series().title})
+      question: this.transLoco.translate('series.detail.confirm-refresh-metadata', {name: this.series().title})
     }, true).pipe(
       switchMap(() => this.monitoredSeriesService.refreshMetadata(this.series().id))
     ).subscribe();
@@ -476,14 +476,14 @@ export class MonitoredSeriesComponent implements OnInit {
     this.monitoredSeriesService.search(this.series().id).pipe(
       switchMap(results => {
         if (results.totalCount == 0) {
-          this.toastR.warningLoco('monitored-series-detail.no-results');
+          this.toastR.warningLoco('series.detail.no-results');
           return EMPTY;
         }
 
         const [modal, component] = this.modalService.open(ListSelectModalComponent, {
           size: "lg", centered: true
         });
-        component.title.set(this.transLoco.translate('monitored-series-detail.select-search-result'));
+        component.title.set(this.transLoco.translate('series.detail.select-search-result'));
         component.inputItems.set(results.items.map(si => ({label: si.name, value: si, url: si.url})));
         component.itemsBeforeVirtual.set(8);
         component.requireConfirmation.set(true);
@@ -503,7 +503,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
         return this.modalService.onClose$(modal);
       }),
-      tap(() => this.toastR.infoLoco('monitored-series-detail.download-started', {name: this.series().title}))
+      tap(() => this.toastR.infoLoco('series.detail.download-started', {name: this.series().title}))
     ).subscribe();
   }
 
@@ -551,11 +551,11 @@ export class MonitoredSeriesComponent implements OnInit {
 
   delete() {
     this.modalService.confirm$({
-      question: this.transLoco.translate('monitored-series-detail.confirm-delete', {name: this.series().title})
+      question: this.transLoco.translate('series.detail.confirm-delete', {name: this.series().title})
     }, true).pipe(
       switchMap(() => this.monitoredSeriesService.delete(this.series().id)),
       tap(() => {
-        this.toastR.errorLoco('monitored-series-detail.deleted', {name: this.series().title});
+        this.toastR.errorLoco('series.detail.deleted', {name: this.series().title});
         this.router.navigateByUrl('monitored-series').catch(console.error);
       }),
     ).subscribe();
@@ -614,7 +614,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
   private promptForChoice(results: PagedList<MetadataSearchResult>) {
     if (results.totalCount == 0) {
-      this.toastR.warningLoco('monitored-series-detail.no-results');
+      this.toastR.warningLoco('series.detail.no-results');
       return EMPTY;
     }
 
@@ -622,7 +622,7 @@ export class MonitoredSeriesComponent implements OnInit {
       size: "lg", centered: true
     });
 
-    component.title.set(this.transLoco.translate('monitored-series-detail.select-search-result'));
+    component.title.set(this.transLoco.translate('series.detail.select-search-result'));
     component.inputItems.set(results.items.map(sr => ({label: sr.title, value: sr, url: sr.refUrl ?? undefined})));
     component.itemsBeforeVirtual.set(8);
     component.requireConfirmation.set(true);
@@ -675,7 +675,7 @@ export class MonitoredSeriesComponent implements OnInit {
       }),
       switchMap(f => this.monitoredSeriesService.writeFileMetadata(this.series().id, path, f)),
       tap(() => {
-        this.toastR.successLoco('edit-file-metadata.metadata-updated', {}, {path: path});
+        this.toastR.successLoco('series.edit-file-metadata.metadata-updated', {}, {path: path});
         this.selectedChapter.set(null);
       }),
     ).subscribe();

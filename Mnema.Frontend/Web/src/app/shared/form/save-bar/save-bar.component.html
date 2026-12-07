@@ -3,7 +3,7 @@
     <div class="save-bar-spacer" aria-hidden="true"></div>
   }
   <div class="save-bar d-flex align-items-center gap-3 flex-wrap px-4 py-3" [class.inline]="inline()" role="region"
-       *transloco="let t; prefix: 'save-bar'" [attr.aria-label]="t('region-alt')">
+       *transloco="let t; prefix: 'components.save-bar'" [attr.aria-label]="t('region-alt')">
     <span class="flex-grow-1" aria-live="polite">
       @if (pendingImport()) {
         {{ t('pending-import-label') }}

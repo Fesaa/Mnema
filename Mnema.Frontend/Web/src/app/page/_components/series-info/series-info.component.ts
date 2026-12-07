@@ -21,7 +21,7 @@ export class SeriesInfoComponent {
   private readonly modal = inject(NgbActiveModal);
   series = model.required<Series |null>();
 
-  protected seriesTitle = computed(() => this.series()?.title ?? translate('shared.unknown'));
+  protected seriesTitle = computed(() => this.series()?.title ?? translate('components.shared.unknown'));
   protected coverUrl = computed(() => {
     const url = this.series()?.coverUrl;
     if (!url) return null;

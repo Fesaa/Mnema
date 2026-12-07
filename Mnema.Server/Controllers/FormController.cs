@@ -179,10 +179,10 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                 },
                 FormFieldDefinitions.EnumDropDown<ImageFormat>(
                     nameof(Preferences.ImageFormat).ToCamelCase(),
-                    "image-format-pipe") with { GroupKey = "general" },
+                    "pipes.image-format-pipe") with { GroupKey = "general" },
                 FormFieldDefinitions.EnumDropDown<CoverFallbackMethod>(
                     nameof(Preferences.CoverFallbackMethod).ToCamelCase(),
-                    "cover-fallback-method-pipe") with { GroupKey = "general" },
+                    "pipes.cover-fallback-method-pipe") with { GroupKey = "general" },
                 new SwitchFieldDefinition
                 {
                     Field = nameof(Preferences.PinSubscriptionTitles).ToCamelCase(),
@@ -215,7 +215,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         },
                         FormFieldDefinitions.EnumDropDown<AgeRating>(
                             nameof(AgeRatingMappingDto.AgeRating).ToCamelCase(),
-                            "age-rating-pipe") with { HideText = true },
+                            "pipes.age-rating-pipe") with { HideText = true },
                     ],
                 },
                 new ArrayFieldDefinition
@@ -227,7 +227,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                     [
                         FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
                             nameof(MetadataFieldMappingDto.SourceType).ToCamelCase(),
-                            "metadata-field-type-pipe") with { HideText = true },
+                            "pipes.metadata-field-type-pipe") with { HideText = true },
                         new TextFieldDefinition
                         {
                             Field = nameof(MetadataFieldMappingDto.SourceValue).ToCamelCase(),
@@ -237,7 +237,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         },
                         FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
                             nameof(MetadataFieldMappingDto.DestinationType).ToCamelCase(),
-                            "metadata-field-type-pipe") with { HideText = true },
+                            "pipes.metadata-field-type-pipe") with { HideText = true },
                         new TextFieldDefinition
                         {
                             Field = nameof(MetadataFieldMappingDto.DestinationValue).ToCamelCase(),
@@ -261,12 +261,12 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                     Inline = true,
                     WikiLink = WikiLinks.MetadataProvidersMangaBaka,
                     Controls = [
-                        FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "link-filter-mode-pipe") with
+                        FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "pipes.link-filter-mode-pipe") with
                         {
                             ForceEditMode = true,
                             HideText = true,
                         },
-                        FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "link-filter-type-pipe") with
+                        FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "pipes.link-filter-type-pipe") with
                         {
                             ForceEditMode = true,
                             HideText = true,
@@ -340,7 +340,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
     {
         return Ok(new FormDefinition
         {
-            Key = "edit-file-metadata",
+            Key = "series.edit-file-metadata",
             Controls = [
                 new FormFieldRow
                 {
@@ -362,7 +362,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                 new FormFieldRow
                 {
                     Controls = [
-                        FormFieldDefinitions.EnumDropDown<AgeRating>(nameof(FileMetadataDto.AgeRating).ToCamelCase(), "age-rating-pipe"),
+                        FormFieldDefinitions.EnumDropDown<AgeRating>(nameof(FileMetadataDto.AgeRating).ToCamelCase(), "pipes.age-rating-pipe"),
                         new TextFieldDefinition
                         {
                             Field = nameof(FileMetadataDto.Isbn).ToCamelCase(),

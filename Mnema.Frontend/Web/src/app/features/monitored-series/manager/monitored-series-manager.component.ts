@@ -111,7 +111,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     this.calendarService.getCalenderLink().pipe(
       tap(url => this.clipboard.copy(url)),
       tap(() => {
-        this.toastService.successLoco('monitored-series.calendar.link-copied');
+        this.toastService.successLoco('series.list.calendar.link-copied');
       }),
     ).subscribe();
   }

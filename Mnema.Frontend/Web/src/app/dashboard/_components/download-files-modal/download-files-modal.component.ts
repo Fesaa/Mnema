@@ -68,7 +68,7 @@ export class DownloadFilesModalComponent implements OnInit {
     this.submitting.set(true);
     this.contentService.updateDownloadFileMarkers(this.info().provider, this.info().id, files).subscribe({
       next: () => {
-        this.toastService.successLoco('dashboard.marker-editor.toasts.success');
+        this.toastService.successLoco('downloads.active.marker-editor.toasts.success');
         this.modal.close();
       },
       error: err => {
@@ -84,10 +84,10 @@ export class DownloadFilesModalComponent implements OnInit {
 
   chapterLabel(chapter: MonitoredChapterOption): string {
     const volume = chapter.volume
-      ? `${this.transloco.translate('dashboard.marker-editor.volume-short')} ${chapter.volume}`
+      ? `${this.transloco.translate('downloads.active.marker-editor.volume-short')} ${chapter.volume}`
       : '';
     const chapterMarker = chapter.chapter
-      ? `${this.transloco.translate('dashboard.marker-editor.chapter-short')} ${chapter.chapter}`
+      ? `${this.transloco.translate('downloads.active.marker-editor.chapter-short')} ${chapter.chapter}`
       : '';
 
     return [volume, chapterMarker, chapter.title].filter(Boolean).join(' - ');

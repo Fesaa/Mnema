@@ -1,31 +1,98 @@
 {
-  "application": {
-    "name": "Mnema"
-  },
-
-  "login": {
-    "brandName": "Mnema",
-    "passwordLabel": "Password",
-    "errorWrongPassword": "Wrong password. Try again.",
-    "unlockBtn": "Login",
-    "footnote": "Self-hosted with Mnema"
-  },
-
-  "setup": {
-    "welcome": "Hello.",
-    "tagline": "Welcome to <strong>Mnema</strong>. Pick a password.",
-    "passwordLabel": "Password",
-    "passwordHint": "At least 8 characters.",
-    "confirmLabel": "Confirm password",
-    "submitBtn": "Set password",
-    "submittingBtn": "Setting password…",
-    "footnote": "This is only asked once, on first setup.",
-    "errors": {
-      "weak": "Password needs to be at least 8 characters.",
-      "mismatch": "Those passwords don't match."
+  "app": {
+    "application": {
+      "name": "Mnema"
+    },
+    "login": {
+      "brandName": "Mnema",
+      "passwordLabel": "Password",
+      "errorWrongPassword": "Wrong password. Try again.",
+      "unlockBtn": "Login",
+      "footnote": "Self-hosted with Mnema"
+    },
+    "setup": {
+      "welcome": "Hello.",
+      "tagline": "Welcome to <strong>Mnema</strong>. Pick a password.",
+      "passwordLabel": "Password",
+      "passwordHint": "At least 8 characters.",
+      "confirmLabel": "Confirm password",
+      "submitBtn": "Set password",
+      "submittingBtn": "Setting password…",
+      "footnote": "This is only asked once, on first setup.",
+      "errors": {
+        "weak": "Password needs to be at least 8 characters.",
+        "mismatch": "Those passwords don't match."
+      }
+    },
+    "button-groups": {
+      "navigation": {
+        "title": "Navigation",
+        "downloads": "Downloads",
+        "series": "Series",
+        "monitored-series": "Monitored Series",
+        "notifications": "Notifications",
+        "logout": "Log out"
+      },
+      "search": {
+        "title": "Search",
+        "search-series": "Search Series",
+        "missing-chapters": "Missing Chapters"
+      },
+      "add": {
+        "title": "Add",
+        "add-from-url": "Add from URL",
+        "upload-files": "Upload files",
+        "manual-add": "Manual add",
+        "import-scan": "Import scan"
+      },
+      "settings": {
+        "title": "Settings",
+        "preferences": "Preferences",
+        "pages": "Pages",
+        "providers": "Providers",
+        "integrations": "Integrations",
+        "server": "Server"
+      }
+    },
+    "services": {
+      "image": {
+        "failed": {
+          "title": "Error",
+          "summary": "Unable to download image {{url}}:\n{{msg}}"
+        }
+      }
+    },
+    "nav-bar": {
+      "brand-label": "{{app.application.name}}",
+      "navigation-alt": "Main navigation",
+      "search-label": "Search",
+      "add-label": "Add",
+      "settings-label": "Settings",
+      "palette-placeholder-label": "Search or jump to...",
+      "palette-shortcut-label": "Shift Shift",
+      "notifications-unread-alt": "Notifications, {{count}} unread",
+      "manage-pages-label": "Manage pages"
+    },
+    "command-palette": {
+      "title-alt": "Command palette",
+      "placeholder-label": "Search actions, pages, settings and series...",
+      "search-alt": "Search the application",
+      "close-alt": "Close search",
+      "results-list-alt": "Search results",
+      "results-count-alt": "{{count}} results",
+      "start-typing-label": "Start typing to search",
+      "loading-label": "Searching...",
+      "search-with-label": "Search with a page",
+      "search-metadata": {
+        "hardcover": "Search Hardcover",
+        "mangabaka": "Search MangaBaka"
+      },
+      "no-data": "No results",
+      "no-data-description": "Try a different word or check the spelling.",
+      "hint-label": "Enter to open, Esc to close",
+      "shortcut-label": "Double Shift"
     }
   },
-
   "common": {
     "edit": "Edit",
     "close": "Close",
@@ -43,492 +110,960 @@
     "source": "Source",
     "changes": "This content has been modified"
   },
-
-  "button-groups": {
-    "navigation": {
-      "title": "Navigation",
-      "downloads": "Downloads",
-      "series": "Series",
-      "monitored-series": "Monitored Series",
-      "notifications": "Notifications",
-      "logout": "Log out"
+  "components": {
+    "paginator": {
+      "pages": "Page {{currentPage}} of {{totalPages}}",
+      "prev": "Previous",
+      "next": "Next"
     },
-    "search": {
-      "title": "Search",
-      "search-series": "Search Series",
-      "missing-chapters": "Missing Chapters"
-    },
-    "add": {
-      "title": "Add",
-      "add-from-url": "Add from URL",
-      "upload-files": "Upload files",
-      "manual-add": "Manual add",
-      "import-scan": "Import scan"
-    },
-    "settings": {
-      "title": "Settings",
-      "preferences": "Preferences",
-      "pages": "Pages",
-      "providers": "Providers",
-      "integrations": "Integrations",
-      "server": "Server"
-    }
-  },
-
-  "paginator": {
-    "pages": "Page {{currentPage}} of {{totalPages}}",
-    "prev": "Previous",
-    "next": "Next"
-  },
-
-  "typeahead": {
-    "placeholder": "Search...",
-    "aria": {
-      "clear": "Clear selection",
-      "lock": "Lock field",
-      "unlock": "Unlock field",
-      "removeItem": "Remove {{value}}",
-      "results": "Search results"
-    },
-    "button": {
-      "add": "Add \"{{value}}\""
-    },
-    "text": {
-      "noResults": "No results found"
-    }
-  },
-
-  "import-scans-list": {
-    "directory": "Scan directory",
-    "status": "Status",
-    "info": "Info",
-    "actions": "Actions",
-    "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
-    "title": "Import Scans",
-    "description": "A quick way to start monitoring existing series. Scan a directory, and then process all found series.",
-    "start-new": "Start new scan",
-    "empty": {
-      "title": "No scans found",
-      "description": "Start a scan above to monitor existing series"
-    }
-  },
-
-  "import-scan-status-pipe": {
-    "Queued": "Queued",
-    "Started": "Started",
-    "Finished": "Finished",
-    "Failed": "Failed"
-  },
-
-  "import-scan-overview": {
-    "directories": "Directories",
-    "errors": "Errors",
-    "empty": "No results found",
-    "select-item": "Select an item to get started"
-  },
-
-  "import-error-overview": {
-    "error": "Error",
-    "message": "Message",
-    "last-seen": "Last seen",
-    "show-stack-trace": "Show stack trace",
-    "hide-stack-trace": "Hide stack trace",
-    "open-folder": "Open folder",
-    "dismiss": "Dismiss",
-    "retry": "Retry"
-  },
-
-  "import-error-type-pipe": {
-    "unknown-directory": "Directory not found",
-    "generic-exception": "Unexpected error",
-    "mixed-content-formats": "Mixed content formats",
-    "failed-to-parse-content-format": "Failed to parse content format",
-    "failed-to-parse-series": "Failed to parse series"
-  },
-
-  "directory-import-scan-result-overview": {
-    "reject": "Reject",
-    "skip": "Skip",
-    "auto-accept": "Auto Accept",
-    "accept": "Accept",
-    "files": "Files",
-    "metadata-providers": "Metadata Providers",
-    "link-hardcover": "Link Hardcover",
-    "link-mangabaka": "Link MangaBaka",
-    "monitored-series": "Monitored Series"
-  },
-
-  "download-modal": {
-    "title": "Download {{name}}",
-    "close": "{{common.close}}",
-    "cancel": "{{common.cancel}}",
-    "download": "{{shared.download}}",
-    "general": "General",
-    "advanced": "Advanced",
-
-    "dir-title": "Download directory",
-    "dir-tooltip": "",
-    "title-title": "Title override",
-    "title-tooltip": "Leave empty to use the title given by the provider",
-    "start-immediately-title": "Start download immediately",
-    "start-immediately-tooltip": "",
-    "tl-lang-title": "{{provider-metadata.tl-lang-title}}",
-    "tl-lang-tooltip": "{{provider-metadata.tl-lang-tooltip}}",
-    "tl-lang": {
-      "en": "English",
-      "zh": "Chinese",
-      "zh-hk": "Traditional Chinese",
-      "es": "Spanish",
-      "fr": "French",
-      "ja": "Japanese"
-    },
-    "scanlation_group-title": "{{provider-metadata.scanlation_group-title}}",
-    "scanlation_group-tooltip": "{{provider-metadata.scanlation_group-tooltip}}",
-    "download_one_shot-title": "{{provider-metadata.download_one_shot-title}}",
-    "download_one_shot-tooltip": "{{provider-metadata.download_one_shot-tooltip}}",
-    "include_cover-title": "{{provider-metadata.include_cover-title}}",
-    "include_cover-tooltip": "{{provider-metadata.include_cover-tooltip}}",
-    "update_cover-title": "{{provider-metadata.update_cover-title}}",
-    "update_cover-tooltip": "{{provider-metadata.update_cover-tooltip}}",
-    "include_not_matched_tags-title": "{{provider-metadata.include_not_matched_tags-title}}",
-    "include_not_matched_tags-tooltip": "{{provider-metadata.include_not_matched_tags-tooltip}}",
-    "no-sub-dir-title": "{{provider-metadata.no-sub-dir-title}}",
-    "no-sub-dir-tooltip": "{{provider-metadata.no-sub-dir-tooltip}}",
-    "title_override-title": "{{provider-metadata.title_override-title}}",
-    "title_override-tooltip": "{{provider-metadata.title_override-tooltip}}",
-    "allow_non_matching_scanlation_group-title": "{{provider-metadata.allow_non_matching_scanlation_group-title}}",
-    "allow_non_matching_scanlation_group-tooltip": "{{provider-metadata.allow_non_matching_scanlation_group-tooltip}}",
-    "assign_empty_volumes-title": "{{provider-metadata.assign_empty_volumes-title}}",
-    "assign_empty_volumes-tooltip": "{{provider-metadata.assign_empty_volumes-tooltip}}",
-    "skip_volume_without_chapter-title": "{{provider-metadata.skip_volume_without_chapter-title}}",
-    "skip_volume_without_chapter-tooltip": "{{provider-metadata.skip_volume_without_chapter-tooltip}}",
-    "format-title": "{{provider-metadata.format-title}}",
-    "format-tooltip": "{{provider-metadata.format-tooltip}}",
-    "contentFormat-title": "{{provider-metadata.content_format-title}}",
-    "contentFormat-tooltip": "{{provider-metadata.content_format-tooltip}}",
-    "hardcover_series_id-title": "{{provider-metadata.hardcover_series_id-title}}",
-    "hardcover_series_id-tooltip": "{{provider-metadata.hardcover_series_id-tooltip}}",
-    "manga_baka_id-title": "{{provider-metadata.manga_baka_id-title}}",
-    "manga_baka_id-tooltip": "{{provider-metadata.manga_baka_id-tooltip}}",
-    "manga_baka_collection_id-title": "{{provider-metadata.manga_baka_collection_id-title}}",
-    "manga_baka_collection_id-tooltip": "{{provider-metadata.manga_baka_collection_id-title}}",
-    "ignore_non_matched_volumes-title": "{{provider-metadata.ignore_non_matched_volumes-title}}",
-    "ignore_non_matched_volumes-tooltip": "{{provider-metadata.ignore_non_matched_volumes-tooltip}}",
-    "integrity_token-title": "Integrity Token",
-    "integrity_token-tooltip": "Manually copied token"
-  },
-
-  "provider-metadata": {
-    "tl-lang-title": "Language",
-    "tl-lang-tooltip": "Will only download chapters in the selected language",
-    "tl-lang": {
-      "en": "English",
-      "zh": "Chinese",
-      "zh-hk": "Traditional Chinese",
-      "es": "Spanish",
-      "fr": "French",
-      "ja": "Japanese"
-    },
-    "scanlation_group-title": "Scanlation group",
-    "scanlation_group-tooltip": "Prioritise chapters from this group, fallback is controlled in the advanced section",
-    "download_one_shot-title": "Download OneShot",
-    "download_one_shot-tooltip": "A chapter is a OneShot if it has no chapter number",
-    "include_cover-title": "Include cover",
-    "include_cover-tooltip": "Adds a cover image, can be nice to turn off for webtoons",
-    "update_cover-title": "Update cover",
-    "update_cover-tooltip": "Checks if the currently downloaded cover is outdated",
-    "include_not_matched_tags-title": "Add not matched tags to ComicInfo",
-    "include_not_matched_tags-tooltip": "Tags not configured to be a genre, will be added as tags instead",
-    "no-sub-dir-title": "Download into parent",
-    "no-sub-dir-tooltip": "Content will be copied in your selected dir, instead of creating child directory first",
-    "title_override-title": "Override title",
-    "title_override-tooltip": "Set a specific title",
-    "allow_non_matching_scanlation_group-title": "Scanlation group fallback",
-    "allow_non_matching_scanlation_group-tooltip": "Use chapters from different scanlation groups, default to true",
-    "assign_empty_volumes-title": "Assign empty volumes",
-    "assign_empty_volumes-tooltip": "Assign volume 1 to chapters without a volume, if at least one other volume is present",
-    "skip_volume_without_chapter-title": "Skip volumes without chapter",
-    "skip_volume_without_chapter-tooltip": "Do not download chapters that are assigned a volume, but do not have a chapter marker",
-    "format-title": "Format",
-    "format-tooltip": "Which files are valid",
-    "content_format-title": "Content Format",
-    "content_format-tooltip": "Defines which parsing rules to use",
-    "hardcover_series_id-title": "Hardcover series id",
-    "hardcover_series_id-tooltip": "The numerical id, not the slug",
-    "manga_baka_id-title": "Mangabaka id",
-    "manga_baka_id-tooltip": "Series id on mangabaka.org",
-    "manga_baka_collection_id-title": "Mangabaka Collection Id",
-    "manga_baka_collection_id-tooltip": "Collection id, if unset auto picks",
-    "ignore_non_matched_volumes-title": "Ignore non-matched content",
-    "ignore_non_matched_volumes-tooltip": "Don't download content if metadata is loaded and cannot be matched",
-    "forceIndexChapterNumbers-title": "Force index chapter numbers",
-    "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
-    "allow_chapter_downloads-title": "Allow chapter downloads",
-    "allow_chapter_downloads-tooltip": "Enable if you want to download chapters (not linked to volumes)"
-  },
-
-  "refresh-frequency-pipe": {
-    "day": "Day",
-    "week": "Week",
-    "month": "Month"
-  },
-
-  "provider-name-pipe": {
-    "Nyaa": "Nyaa",
-    "Mangadex": "Mangadex",
-    "Dynasty": "Dynasty",
-    "Webtoons": "Webtoon",
-    "Bato": "Bato",
-    "Weebdex": "Weebdex",
-    "AthreaScans": "Athrea Scans",
-    "Kagane": "Kagane",
-    "MadoKami": "Madokami",
-    "Comix": "Comix"
-  },
-
-  "content-format-pipe": {
-    "Manga": "Manga",
-    "LightNovel": "Light novel",
-    "Book": "Book",
-    "Comic": "Comic"
-  },
-  "format-pipe": {
-    "Archive": "Archive",
-    "Epub": "Epub",
-    "Unsupported": "Unsupported"
-  },
-
-  "confirm-modal": {
-    "title": "Confirm your next action",
-    "cancel": "{{common.cancel}}",
-    "confirm": "{{common.confirm}}",
-    "close": "{{common.close}}"
-  },
-
-  "edit-user-modal": {
-    "title": "Edit {{name}}",
-    "new-user-title": "Invite {{name}} to your server",
-    "someone": "someone",
-    "cancel": "{{common.cancel}}",
-    "save": "{{common.save}}",
-    "close": "{{common.close}}",
-    "user-label": "Username",
-    "user-tooltip": "Changing this without the username knowing may lock them out of their account",
-    "email-label": "Email",
-    "email-tooltip": "Used to match on OIDC logins",
-    "role-label": "Roles"
-  },
-
-  "role-pipe": {
-    "manage-pages":  "Manage Pages",
-    "manage-users": "Manage Users",
-    "manage-server-configs":  "Manage Server Configs",
-    "manage-preferences": "Manage Preferences",
-    "manage-subscriptions":  "Manage Subscriptions",
-    "view-all-downloads": "View all downloads"
-  },
-
-  "edit-page-modal": {
-    "title": "Edit page {{name}}",
-    "cancel": "{{common.cancel}}",
-    "save": "{{common.save}}",
-    "close": "{{common.close}}",
-    "general": "General",
-    "modifiers": "Modifiers",
-    "wiki": "Pages form the central way to search and download content with {{application.name}}, each page will be a tab in the navigation bar. And allow you to search content from at least one provider. You'll be able to adjust on which things you can filter while downloading. For more information see the <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://fesaa.github.io/Mnema/\">wiki</a>. ",
-    "wiki-modifiers": "Modifiers are an import part of the search experience, you can configure them to help you narrow down results, apart from name. Each provider has different modifiers it can use to narrow down your search. See the wiki for more information. Read the <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://fesaa.github.io/Mnema/\">wiki</a> carefully to ensure you use the correct keys for the modifiers. Modifiers are always configured with a list of key-value pairs. The key is what the provider will use to search, while the display name is what will be shown on your screen.",
-
-    "title-label": "Title",
-    "title-tooltip": "The title displayed in the navigation bar",
-    "icon-label": "Icon",
-    "icon-tooltip": "Optional icon displayed in the navigation bar",
-    "provider-label": "Provider",
-    "provider-tooltip": "Which provider to search to use this page",
-    "custom-root-dir-label": "Root directory",
-    "custom-root-dir-tooltip": "Base directory to start the dir picker in",
-    "dirs-label": "Directories",
-    "dirs-tooltip": "Optional list of directories to pick from"
-  },
-
-  "shared": {
-    "username": "username",
-    "password": "password",
-    "loading": "loading...",
-    "edit": "Edit",
-    "close": "Close",
-    "cancel": "Cancel",
-    "confirm": "confirm",
-    "download": "Download",
-    "filter": "filter",
-    "save": "save",
-    "add": "add",
-    "back": "back",
-    "next": "next",
-    "dots": "...",
-    "unknown": "Unknown",
-    "toasts": {
-      "generic-error": {
-        "title": "An error occurred",
-        "summary": "{{msg}}"
+    "typeahead": {
+      "placeholder": "Search...",
+      "aria": {
+        "clear": "Clear selection",
+        "lock": "Lock field",
+        "unlock": "Unlock field",
+        "removeItem": "Remove {{value}}",
+        "results": "Search results"
       },
-      "no-changes": {
-        "title": "Not submitting",
-        "summary": "No changes were detected"
+      "button": {
+        "add": "Add \"{{value}}\""
+      },
+      "text": {
+        "noResults": "No results found"
       }
-    }
-  },
-
-  "oidc": {
-    "timeout": "Timed out loading oidc info",
-    "callback": {
-      "title": "Authenticating...",
-      "message": "Please wait while we complete your sign-in.",
-      "info": "This should only take a moment",
-      "failed": "Authentication failed. Redirecting to login..."
-    }
-  },
-
-  "recently-downloaded": {
-    "title": "Recently downloaded subscriptions"
-  },
-
-  "services": {
-    "image": {
-      "failed": {
-        "title": "Error",
-        "summary": "Unable to download image {{url}}:\n{{msg}}"
-      }
-    }
-  },
-
-  "nav-bar": {
-    "brand-label": "{{application.name}}",
-    "navigation-alt": "Main navigation",
-    "search-label": "Search",
-    "add-label": "Add",
-    "settings-label": "Settings",
-    "palette-placeholder-label": "Search or jump to...",
-    "palette-shortcut-label": "Shift Shift",
-    "notifications-unread-alt": "Notifications, {{count}} unread",
-    "manage-pages-label": "Manage pages"
-  },
-
-  "downloads": {
-    "tabs-alt": "Downloads views",
-    "active-label": "Active",
-    "history-label": "History",
-    "history": {
-      "source-alt": "Release source",
-      "content": "RSS grabbed",
-      "imported": "Imported (QBIT)",
-      "search-placeholder": "Search...",
-      "today-label": "Today",
-      "yesterday-label": "Yesterday",
-      "delete-label": "Delete",
-      "confirm-delete": "Are you sure you want to remove {{id}}?",
-      "no-data": "No releases yet",
-      "no-data-description": "Releases show up here once they are grabbed from RSS or imported from qBittorrent"
-    }
-  },
-
-  "dashboard": {
-    "groups": {
-      "waiting": "Waiting for you",
-      "downloading": "Downloading",
-      "cleanup": "Cleanup",
-      "queued": "Queued",
-      "ready": "Ready"
     },
-    "expand-alt": "Show details",
-    "collapse-alt": "Hide details",
-    "cancel": "{{common.cancel}}",
-    "set-filter": "Set Filter",
-    "empty": {
-      "title": "Nothing is downloading",
-      "description": "Downloads show up here while they run. Search one of your pages or add content by hand to start one.",
-      "search-page-label": "Search {{page}}",
-      "load-default-label": "Load default pages",
-      "manual-add-label": "Add manually"
+    "confirm-modal": {
+      "title": "Confirm your next action",
+      "cancel": "{{common.cancel}}",
+      "confirm": "{{common.confirm}}",
+      "close": "{{common.close}}"
     },
-    "content-picker": {
-      "header": "Content Picker",
+    "shared": {
+      "username": "username",
+      "password": "password",
+      "loading": "loading...",
+      "edit": "Edit",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirm": "confirm",
+      "download": "Download",
+      "filter": "filter",
+      "save": "save",
+      "add": "add",
+      "back": "back",
+      "next": "next",
+      "dots": "...",
+      "unknown": "Unknown",
       "toasts": {
-        "success": {
-          "title": "Success",
-          "summary": "Set filter to {{amount}} items for {{title}}"
+        "generic-error": {
+          "title": "An error occurred",
+          "summary": "{{msg}}"
         },
         "no-changes": {
-          "title": "Not saving changes",
-          "summary": "Remove the content if you wish nothing to be downloaded"
+          "title": "Not submitting",
+          "summary": "No changes were detected"
         }
       }
     },
-    "marker-editor": {
-      "title": "Edit volume and chapter markers",
-      "title-monitored": "Assign chapters to files",
-      "file": "File",
-      "volume": "Volume",
-      "chapter": "Chapter",
-      "volume-short": "Vol",
-      "chapter-short": "Ch",
-      "hint": "Markers are free text, for example 1, 1.5, or 3-6.",
-      "hint-monitored": "Pick the chapter this file belongs to. Only chapters that are missing or upcoming are listed.",
-      "keep-current": "Keep current",
-      "no-chapters": "No missing or upcoming chapters are known for this series.",
-      "no-data": "No files found for this download",
-      "volume-for": "Volume marker for {{file}}",
-      "chapter-for": "Chapter marker for {{file}}",
-      "cancel": "{{common.cancel}}",
-      "close": "{{common.close}}",
-      "save": "{{common.save}}",
+    "directory-selector": {
+      "selected": "Selected: ",
+      "filter": "Filter...",
+      "dots": "{{components.shared.dots}}",
+      "create": "Create",
+      "cancel": "{{components.shared.cancel}}",
+      "confirm": "{{components.shared.confirm}}",
       "toasts": {
-        "success": {
-          "title": "Success",
-          "summary": "Markers saved"
+        "create": {
+          "success": {
+            "title": "Success",
+            "summary": "Created {{name}}"
+          },
+          "error": {
+            "title": "Failed to create directory",
+            "summary": "{{msg}}"
+          }
         }
       }
     },
-    "loading": "{{shared.loading}}",
-    "table": {
-      "name": "Name",
-      "size": "Size",
-      "progress": "Progress",
-      "status": "Status",
-      "actions": {
-        "label": "Actions",
-        "browse": "Browse directory",
-        "set-content": "Set content",
-        "mark-ready": "Mark for download",
-        "edit-markers": "Edit volume and chapter markers",
-        "stop": "Stop download"
+    "generic-form": {
+      "add-label": "Add",
+      "remove-alt": "Remove",
+      "pick-directory-alt": "Choose a directory"
+    },
+    "pill-input": {
+      "placeholder": "Type and press Enter",
+      "remove-alt": "Remove {{value}}"
+    },
+    "save-bar": {
+      "region-alt": "Unsaved changes",
+      "no-changes-label": "No changes",
+      "one-change-label": "1 unsaved change",
+      "changes-label": "{{count}} unsaved changes",
+      "pending-import-label": "Imported preferences are not saved yet",
+      "one-error-label": "1 error",
+      "errors-label": "{{count}} errors",
+      "discard-label": "Discard",
+      "save-label": "Save changes"
+    },
+    "input": {
+      "errors": {
+        "required": "This field is required.",
+        "email": "This field must be a valid email address.",
+        "minlength": "Minimum length is {{ requiredLength }} characters.",
+        "maxlength": "Maximum length is {{ requiredLength }} characters.",
+        "min": "Minimum value is {{ min }}.",
+        "max": "Maximum value is {{ max }}.",
+        "sameAs": "Value must be the same as {{ other }}",
+        "startsWith": "Must start with {{ prefix }}",
+        "isUrl": "This field must be a valid url.",
+        "pattern": "This field does not match the required pattern."
       }
     },
-    "confirm-stop": "Are you sure you want to stop {{name}}",
-    "toasts": {
-      "stopped-success": {
-        "title": "Success",
-        "summary": "Download stopped {{title}}"
-      },
-      "mark-ready": {
-        "success": {
-          "title": "Success",
-          "summary": "Content marked as ready for download, will begin as soon as possible"
-        }
-      }
-    },
-    "manual-add": {
-      "title": "Manually add content",
-      "id-label": "Content id",
-      "id-tooltip": "Torrent hash, or site specific id",
-      "name-label": "Name",
-      "name-tooltip": "",
-      "provider-label": "Provider",
-      "provider-tooltip": "Torrent providers are interchangeable here, other need to be correct",
-      "cancel": "{{shared.cancel}}",
-      "next": "Next"
+    "file-drag-and-drop-upload": {
+      "drag-n-drop": "Drag-n-drop",
+      "upload": "Upload",
+      "enter-an-url-pre-title": "Enter an {{url}}",
+      "url": "url",
+      "url-label": "Url",
+      "back": "Back",
+      "load": "Load",
+      "selected-files": "Selected files {{count}}"
     }
   },
-
+  "pipes": {
+    "import-scan-status-pipe": {
+      "Queued": "Queued",
+      "Started": "Started",
+      "Finished": "Finished",
+      "Failed": "Failed"
+    },
+    "import-error-type-pipe": {
+      "unknown-directory": "Directory not found",
+      "generic-exception": "Unexpected error",
+      "mixed-content-formats": "Mixed content formats",
+      "failed-to-parse-content-format": "Failed to parse content format",
+      "failed-to-parse-series": "Failed to parse series"
+    },
+    "provider-name-pipe": {
+      "Nyaa": "Nyaa",
+      "Mangadex": "Mangadex",
+      "Dynasty": "Dynasty",
+      "Webtoons": "Webtoon",
+      "Bato": "Bato",
+      "Weebdex": "Weebdex",
+      "AthreaScans": "Athrea Scans",
+      "Kagane": "Kagane",
+      "MadoKami": "Madokami",
+      "Comix": "Comix"
+    },
+    "content-format-pipe": {
+      "Manga": "Manga",
+      "LightNovel": "Light novel",
+      "Book": "Book",
+      "Comic": "Comic"
+    },
+    "format-pipe": {
+      "Archive": "Archive",
+      "Epub": "Epub",
+      "Unsupported": "Unsupported"
+    },
+    "role-pipe": {
+      "manage-pages": "Manage Pages",
+      "manage-users": "Manage Users",
+      "manage-server-configs": "Manage Server Configs",
+      "manage-preferences": "Manage Preferences",
+      "manage-subscriptions": "Manage Subscriptions",
+      "view-all-downloads": "View all downloads"
+    },
+    "person-role-pipe": {
+      "writer": "Writer",
+      "penciller": "Penciller",
+      "inker": "Inker",
+      "colorist": "Colorist",
+      "letterer": "Letterer",
+      "cover-artist": "Cover Artist",
+      "editor": "Editor",
+      "translator": "Translator",
+      "publisher": "Publisher",
+      "imprint": "Imprint",
+      "character": "Character"
+    },
+    "link-filter-mode-pipe": {
+      "Include": "Include",
+      "Exclude": "Exclude"
+    },
+    "link-filter-type-pipe": {
+      "Hostname": "Hostname",
+      "Language": "Language"
+    },
+    "download-client-type-pipe": {
+      "QBittorrent": "qBit Torrent",
+      "Madokami": "Madokami"
+    },
+    "image-format-pipe": {
+      "Upstream": "Upstream",
+      "Webp": "Webp"
+    },
+    "cover-fallback-method-pipe": {
+      "First": "First",
+      "Last": "Last",
+      "None": "None"
+    },
+    "age-rating-pipe": {
+      "Unknown": "Unknown",
+      "RatingPending": "Rating Pending",
+      "EarlyChildhood": "Early Childhood",
+      "Everyone": "Everyone",
+      "G": "G",
+      "Everyone10Plus": "Everyone 10+",
+      "PG": "PG",
+      "KidsToAdults": "Kids to Adults",
+      "Teen": "Teen",
+      "Mature15Plus": "MA15+",
+      "Mature17Plus": "Mature 17+",
+      "Mature": "M",
+      "R18Plus": "R18+",
+      "AdultsOnly": "Adults Only 18+",
+      "X18Plus": "X18+"
+    },
+    "metadata-field-type-pipe": {
+      "Genre": "Genre",
+      "Tag": "Tag"
+    },
+    "external-connections-event-types-pipe": {
+      "DownloadStarted": "Download Started",
+      "DownloadFinished": "Download Finished",
+      "DownloadFailure": "Download Failure",
+      "SubscriptionExhausted": "Subscription Exhausted",
+      "SeriesMonitored": "Series Monitored",
+      "SeriesUnmonitored": "Series Unmonitored",
+      "TooManyForAutomatedDownload": "Too many for automated download",
+      "DownloadClientEvents": "Download client events",
+      "Exception": "Exception",
+      "GenericDownloadInfo": "Generic download info",
+      "ProviderSettingEvents": "Provider Settings events"
+    },
+    "minimum-tag-weight-pipe": {
+      "Core": "Core",
+      "Defining": "Defining",
+      "Recurrent": "Recurrent",
+      "Incidental": "Incidental",
+      "Unweighted": "Unweighted"
+    },
+    "mangabaka-collection-medium-pipe": {
+      "PreferPhysical": "Prefer physical",
+      "PreferDigital": "Prefer digital",
+      "Any": "Any"
+    }
+  },
+  "downloads": {
+    "download-modal": {
+      "title": "Download {{name}}",
+      "close": "{{common.close}}",
+      "cancel": "{{common.cancel}}",
+      "download": "{{components.shared.download}}",
+      "general": "General",
+      "advanced": "Advanced",
+      "dir-title": "Download directory",
+      "dir-tooltip": "",
+      "title-title": "Title override",
+      "title-tooltip": "Leave empty to use the title given by the provider",
+      "start-immediately-title": "Start download immediately",
+      "start-immediately-tooltip": "",
+      "tl-lang-title": "{{series.provider-metadata.tl-lang-title}}",
+      "tl-lang-tooltip": "{{series.provider-metadata.tl-lang-tooltip}}",
+      "tl-lang": {
+        "en": "English",
+        "zh": "Chinese",
+        "zh-hk": "Traditional Chinese",
+        "es": "Spanish",
+        "fr": "French",
+        "ja": "Japanese"
+      },
+      "scanlation_group-title": "{{series.provider-metadata.scanlation_group-title}}",
+      "scanlation_group-tooltip": "{{series.provider-metadata.scanlation_group-tooltip}}",
+      "download_one_shot-title": "{{series.provider-metadata.download_one_shot-title}}",
+      "download_one_shot-tooltip": "{{series.provider-metadata.download_one_shot-tooltip}}",
+      "include_cover-title": "{{series.provider-metadata.include_cover-title}}",
+      "include_cover-tooltip": "{{series.provider-metadata.include_cover-tooltip}}",
+      "update_cover-title": "{{series.provider-metadata.update_cover-title}}",
+      "update_cover-tooltip": "{{series.provider-metadata.update_cover-tooltip}}",
+      "include_not_matched_tags-title": "{{series.provider-metadata.include_not_matched_tags-title}}",
+      "include_not_matched_tags-tooltip": "{{series.provider-metadata.include_not_matched_tags-tooltip}}",
+      "no-sub-dir-title": "{{series.provider-metadata.no-sub-dir-title}}",
+      "no-sub-dir-tooltip": "{{series.provider-metadata.no-sub-dir-tooltip}}",
+      "title_override-title": "{{series.provider-metadata.title_override-title}}",
+      "title_override-tooltip": "{{series.provider-metadata.title_override-tooltip}}",
+      "allow_non_matching_scanlation_group-title": "{{series.provider-metadata.allow_non_matching_scanlation_group-title}}",
+      "allow_non_matching_scanlation_group-tooltip": "{{series.provider-metadata.allow_non_matching_scanlation_group-tooltip}}",
+      "assign_empty_volumes-title": "{{series.provider-metadata.assign_empty_volumes-title}}",
+      "assign_empty_volumes-tooltip": "{{series.provider-metadata.assign_empty_volumes-tooltip}}",
+      "skip_volume_without_chapter-title": "{{series.provider-metadata.skip_volume_without_chapter-title}}",
+      "skip_volume_without_chapter-tooltip": "{{series.provider-metadata.skip_volume_without_chapter-tooltip}}",
+      "format-title": "{{series.provider-metadata.format-title}}",
+      "format-tooltip": "{{series.provider-metadata.format-tooltip}}",
+      "contentFormat-title": "{{series.provider-metadata.content_format-title}}",
+      "contentFormat-tooltip": "{{series.provider-metadata.content_format-tooltip}}",
+      "hardcover_series_id-title": "{{series.provider-metadata.hardcover_series_id-title}}",
+      "hardcover_series_id-tooltip": "{{series.provider-metadata.hardcover_series_id-tooltip}}",
+      "manga_baka_id-title": "{{series.provider-metadata.manga_baka_id-title}}",
+      "manga_baka_id-tooltip": "{{series.provider-metadata.manga_baka_id-tooltip}}",
+      "manga_baka_collection_id-title": "{{series.provider-metadata.manga_baka_collection_id-title}}",
+      "manga_baka_collection_id-tooltip": "{{series.provider-metadata.manga_baka_collection_id-title}}",
+      "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
+      "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
+      "integrity_token-title": "Integrity Token",
+      "integrity_token-tooltip": "Manually copied token"
+    },
+    "recent": {
+      "title": "Recently downloaded subscriptions"
+    },
+    "page": {
+      "tabs-alt": "Downloads views",
+      "active-label": "Active",
+      "history-label": "History",
+      "history": {
+        "source-alt": "Release source",
+        "content": "RSS grabbed",
+        "imported": "Imported (QBIT)",
+        "search-placeholder": "Search...",
+        "today-label": "Today",
+        "yesterday-label": "Yesterday",
+        "delete-label": "Delete",
+        "confirm-delete": "Are you sure you want to remove {{id}}?",
+        "no-data": "No releases yet",
+        "no-data-description": "Releases show up here once they are grabbed from RSS or imported from qBittorrent"
+      }
+    },
+    "active": {
+      "groups": {
+        "waiting": "Waiting for you",
+        "downloading": "Downloading",
+        "cleanup": "Cleanup",
+        "queued": "Queued",
+        "ready": "Ready"
+      },
+      "cancel": "{{common.cancel}}",
+      "set-filter": "Set Filter",
+      "empty": {
+        "title": "Nothing is downloading",
+        "description": "Downloads show up here while they run. Search one of your pages or add content by hand to start one.",
+        "search-page-label": "Search {{page}}",
+        "load-default-label": "Load default pages",
+        "manual-add-label": "Add manually"
+      },
+      "content-picker": {
+        "header": "Content Picker",
+        "toasts": {
+          "success": {
+            "title": "Success",
+            "summary": "Set filter to {{amount}} items for {{title}}"
+          },
+          "no-changes": {
+            "title": "Not saving changes",
+            "summary": "Remove the content if you wish nothing to be downloaded"
+          }
+        }
+      },
+      "marker-editor": {
+        "title": "Edit volume and chapter markers",
+        "title-monitored": "Assign chapters to files",
+        "file": "File",
+        "volume": "Volume",
+        "chapter": "Chapter",
+        "volume-short": "Vol",
+        "chapter-short": "Ch",
+        "hint": "Markers are free text, for example 1, 1.5, or 3-6.",
+        "hint-monitored": "Pick the chapter this file belongs to. Only chapters that are missing or upcoming are listed.",
+        "keep-current": "Keep current",
+        "no-chapters": "No missing or upcoming chapters are known for this series.",
+        "no-data": "No files found for this download",
+        "volume-for": "Volume marker for {{file}}",
+        "chapter-for": "Chapter marker for {{file}}",
+        "cancel": "{{common.cancel}}",
+        "close": "{{common.close}}",
+        "save": "{{common.save}}",
+        "toasts": {
+          "success": {
+            "title": "Success",
+            "summary": "Markers saved"
+          }
+        }
+      },
+      "loading": "{{components.shared.loading}}",
+      "table": {
+        "name": "Name",
+        "size": "Size",
+        "progress": "Progress",
+        "status": "Status",
+        "actions": {
+          "label": "Actions",
+          "browse": "Browse directory",
+          "set-content": "Set content",
+          "mark-ready": "Mark for download",
+          "edit-markers": "Edit volume and chapter markers",
+          "stop": "Stop download"
+        }
+      },
+      "toasts": {
+        "stopped-success": {
+          "title": "Success",
+          "summary": "Download stopped {{title}}"
+        },
+        "mark-ready": {
+          "success": {
+            "title": "Success",
+            "summary": "Content marked as ready for download, will begin as soon as possible"
+          }
+        }
+      },
+      "manual-add": {
+        "title": "Manually add content",
+        "id-label": "Content id",
+        "id-tooltip": "Torrent hash, or site specific id",
+        "name-label": "Name",
+        "name-tooltip": "",
+        "provider-label": "Provider",
+        "provider-tooltip": "Torrent providers are interchangeable here, other need to be correct",
+        "cancel": "{{components.shared.cancel}}",
+        "next": "Next"
+      }
+    },
+    "delete-modal": {
+      "title": "Remove download",
+      "confirm-message": "Are you certain you want to stop downloading {{title}}",
+      "remove-from-download-client": "Remove from download client (Deletes files if last download for the entry)",
+      "cancel": "{{common.cancel}}",
+      "confirm": "{{common.confirm}}"
+    },
+    "dropped-content": {
+      "title": "Manually upload content",
+      "description": "Manually upload files to be processed by Mnema. Selected a monitored series, and click process!",
+      "monitored-series-selector-label": "Select the Monitored Series to upload files for",
+      "import": "Import"
+    },
+    "add-from-url": {
+      "title": "Add from URL",
+      "url-label": "Series URL",
+      "url-placeholder": "Paste a link to a series",
+      "supported": "Supported: Hardcover, MangaBaka, MangaDex, Dynasty, Webtoons",
+      "lookup": "Look up",
+      "looking-up": "Looking up...",
+      "cancel": "{{common.cancel}}",
+      "close": "{{common.close}}",
+      "not-found": "Could not find a series for this link",
+      "lookup-failed": "Something went wrong while looking up this link"
+    },
+    "add-from-url-result": {
+      "title": "Series found",
+      "close": "{{common.close}}",
+      "download": "{{components.shared.download}}",
+      "monitor": "Add as monitored series",
+      "download-unavailable": "Download is only available for MangaDex, Dynasty and Webtoons"
+    }
+  },
+  "series": {
+    "provider-metadata": {
+      "tl-lang-title": "Language",
+      "tl-lang-tooltip": "Will only download chapters in the selected language",
+      "tl-lang": {
+        "en": "English",
+        "zh": "Chinese",
+        "zh-hk": "Traditional Chinese",
+        "es": "Spanish",
+        "fr": "French",
+        "ja": "Japanese"
+      },
+      "scanlation_group-title": "Scanlation group",
+      "scanlation_group-tooltip": "Prioritise chapters from this group, fallback is controlled in the advanced section",
+      "download_one_shot-title": "Download OneShot",
+      "download_one_shot-tooltip": "A chapter is a OneShot if it has no chapter number",
+      "include_cover-title": "Include cover",
+      "include_cover-tooltip": "Adds a cover image, can be nice to turn off for webtoons",
+      "update_cover-title": "Update cover",
+      "update_cover-tooltip": "Checks if the currently downloaded cover is outdated",
+      "include_not_matched_tags-title": "Add not matched tags to ComicInfo",
+      "include_not_matched_tags-tooltip": "Tags not configured to be a genre, will be added as tags instead",
+      "no-sub-dir-title": "Download into parent",
+      "no-sub-dir-tooltip": "Content will be copied in your selected dir, instead of creating child directory first",
+      "title_override-title": "Override title",
+      "title_override-tooltip": "Set a specific title",
+      "allow_non_matching_scanlation_group-title": "Scanlation group fallback",
+      "allow_non_matching_scanlation_group-tooltip": "Use chapters from different scanlation groups, default to true",
+      "assign_empty_volumes-title": "Assign empty volumes",
+      "assign_empty_volumes-tooltip": "Assign volume 1 to chapters without a volume, if at least one other volume is present",
+      "skip_volume_without_chapter-title": "Skip volumes without chapter",
+      "skip_volume_without_chapter-tooltip": "Do not download chapters that are assigned a volume, but do not have a chapter marker",
+      "format-title": "Format",
+      "format-tooltip": "Which files are valid",
+      "content_format-title": "Content Format",
+      "content_format-tooltip": "Defines which parsing rules to use",
+      "hardcover_series_id-title": "Hardcover series id",
+      "hardcover_series_id-tooltip": "The numerical id, not the slug",
+      "manga_baka_id-title": "Mangabaka id",
+      "manga_baka_id-tooltip": "Series id on mangabaka.org",
+      "manga_baka_collection_id-title": "Mangabaka Collection Id",
+      "manga_baka_collection_id-tooltip": "Collection id, if unset auto picks",
+      "ignore_non_matched_volumes-title": "Ignore non-matched content",
+      "ignore_non_matched_volumes-tooltip": "Don't download content if metadata is loaded and cannot be matched",
+      "forceIndexChapterNumbers-title": "Force index chapter numbers",
+      "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
+      "allow_chapter_downloads-title": "Allow chapter downloads",
+      "allow_chapter_downloads-tooltip": "Enable if you want to download chapters (not linked to volumes)"
+    },
+    "info-modal": {
+      "title": "Series Information - {{name}}",
+      "close": "Close",
+      "localized-title": "Localized Title",
+      "summary": "Summary",
+      "tags-genres": "Tags & Genres",
+      "credits": "Credits",
+      "external-links": "External Links",
+      "source-page": "Source Page",
+      "recent-chapters": "Recent Chapters",
+      "volumes": "Volumes",
+      "chapters": "Chapters",
+      "no-data": "No series information available",
+      "status": {
+        "0": "Ongoing",
+        "1": "Completed",
+        "2": "Paused",
+        "3": "Cancelled",
+        "4": "Unknown"
+      },
+      "translation-status": {
+        "0": "Translation: Ongoing",
+        "1": "Translation: Completed",
+        "2": "Translation: Paused",
+        "3": "Translation: Cancelled",
+        "4": "Translation: Unknown"
+      },
+      "age-rating": {
+        "0": "Unknown",
+        "1": "Rating Pending",
+        "2": "Early Childhood",
+        "3": "Everyone",
+        "4": "G",
+        "5": "Everyone 10+",
+        "6": "PG",
+        "7": "Kids to Adults",
+        "8": "Teen",
+        "9": "MA15+",
+        "10": "Mature 17+",
+        "11": "Mature",
+        "12": "R18+",
+        "13": "Adults Only 18+",
+        "14": "X18+"
+      }
+    },
+    "list": {
+      "title": "Title",
+      "filter": "Filter...",
+      "search": "Search",
+      "providers": "Providers",
+      "base-dir": "Base dir",
+      "calendar": {
+        "tooltip": "Click to copy calender url",
+        "link-copied": {
+          "title": "Copied url to clipboard",
+          "summary": ""
+        },
+        "link-failure": {
+          "title": "Failed to retrieve url",
+          "summary": "{{msg}}"
+        }
+      },
+      "actions": {
+        "label": "Actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "add": "Add Series"
+      },
+      "confirm-delete": "Are you sure you want to remove monitored series {{title}}?",
+      "next-release-date": "Next release date: {{date}}",
+      "toasts": {
+        "delete": {
+          "success": {
+            "title": "Deleted {{name}}",
+            "summary": ""
+          },
+          "error": {
+            "title": "Failed to delete {{name}}",
+            "summary": "{{msg}}"
+          }
+        },
+        "update": {
+          "success": {
+            "title": "Updated {{name}}",
+            "summary": ""
+          },
+          "error": {
+            "title": "Failed to update {{name}}",
+            "summary": "{{msg}}"
+          }
+        },
+        "new": {
+          "success": {
+            "title": "Created monitored series {{name}}",
+            "summary": ""
+          },
+          "error": {
+            "title": "Failed to create monitored series {{name}}",
+            "summary": "{{msg}}"
+          }
+        }
+      },
+      "empty": {
+        "title": "Nothing here yet",
+        "description": "You don’t have any monitored series yet. Click the 'Add Series' button above to get started."
+      }
+    },
+    "missing-chapters": {
+      "title": "Missing Chapters",
+      "volume": "Vol.",
+      "chapter": "Ch.",
+      "header": {
+        "chapter_info": "Chapter Information",
+        "release_date": "Release Date",
+        "actions": "Actions"
+      },
+      "empty": {
+        "title": "No missing chapters!",
+        "description": "Your collection is fully up to date. All monitored series have their respective files present."
+      }
+    },
+    "edit-modal": {
+      "title": "Edit monitored series: {{name}}",
+      "new-series-title": "Add a new monitored series",
+      "cancel": "{{common.cancel}}",
+      "save": "{{common.save}}",
+      "create": "Create",
+      "general": "General",
+      "options": "Options",
+      "advanced": "Advanced",
+      "close": "{{common.close}}",
+      "tabs": {
+        "general": "General",
+        "metadata": "Download options",
+        "advanced": "Advanced"
+      },
+      "title-title": "Title",
+      "title-tooltip": "This title is only visual and does not effect the underlying download",
+      "base-dir-title": "Download directory",
+      "base-dir-tooltip": "",
+      "provider-title": "Provider",
+      "provider-tooltip": "Which provider to use for this series. If you update this, you need to re-open the form to have it update",
+      "valid-titles-title": "Valid titles",
+      "valid-titles-tooltip": "Titles that parsed content can match on to be considered this series",
+      "format-title": "{{series.provider-metadata.format-title}}",
+      "format-tooltip": "{{series.provider-metadata.format-tooltip}}",
+      "contentFormat-title": "{{series.provider-metadata.content_format-title}}",
+      "contentFormat-tooltip": "{{series.provider-metadata.content_format-tooltip}}",
+      "hardcover_series_id-title": "{{series.provider-metadata.hardcover_series_id-title}}",
+      "hardcover_series_id-tooltip": "{{series.provider-metadata.hardcover_series_id-tooltip}}",
+      "manga_baka_id-title": "{{series.provider-metadata.manga_baka_id-title}}",
+      "manga_baka_id-tooltip": "{{series.provider-metadata.manga_baka_id-tooltip}}",
+      "title_override-title": "{{series.provider-metadata.title_override-title}}",
+      "title_override-tooltip": "{{series.provider-metadata.title_override-tooltip}}",
+      "external_id-title": "External ID",
+      "external_id-tooltip": "Used to identify this series UpStream",
+      "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
+      "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
+      "disable_shedulded_downloading-title": "Disable scheduled downloading",
+      "disable_shedulded_downloading-tooltip": "Won't be matched against in the automatic download loop. Can be used for import only series."
+    },
+    "mangabaka-collection-modal": {
+      "title": "Mangabaka collection: {{name}}",
+      "close": "{{common.close}}",
+      "cancel": "{{common.cancel}}",
+      "save": "{{common.save}}",
+      "explanation": "Mnema automatically picks the best matching Mangabaka collection for this series based on your metadata provider settings (collection medium, language, ...). Pin a specific collection here to override that choice.",
+      "loading": "Loading collections...",
+      "empty": "No collections found for this series.",
+      "collection-label": "Collection",
+      "auto": "Auto (pick best match)",
+      "hint": "The pinned collection is used when refreshing this series' chapter metadata.",
+      "toasts": {
+        "success": {
+          "title": "Updated {{name}}",
+          "summary": ""
+        },
+        "error": {
+          "title": "Failed to update {{name}}",
+          "summary": "{{msg}}"
+        }
+      }
+    },
+    "compact-info": {
+      "view-source": "Source",
+      "already-monitored": "Already monitored"
+    },
+    "search": {
+      "search": "Search...",
+      "add-as-monitored": "Monitor Series",
+      "empty": {
+        "title": "No results found for your query",
+        "description": ""
+      }
+    },
+    "detail": {
+      "last-updated": "Last updated {{time}}",
+      "chapters": "Chapters",
+      "show-not-monitored": "Show not monitored",
+      "unmatched-chapters": "UnMatched Chapters",
+      "no-chapters": "No chapters found",
+      "no-unmatched-chapters": "No unmatched chapters found",
+      "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
+      "select-status": "Set chapter status",
+      "confirm-refresh-metadata": "Refresh metadata for {{name}}?",
+      "collection-tooltip": "Pick which Mangabaka collection is linked to this series",
+      "select-search-result": "Search results",
+      "download-started": {
+        "title": "Started download for {{name}}",
+        "summary": ""
+      },
+      "no-results": {
+        "title": "No results found",
+        "summary": ""
+      },
+      "deleted": {
+        "title": "Deleted {{name}}",
+        "summary": ""
+      },
+      "update-cover": "Update cover",
+      "edit-metadata": "Edit metadata",
+      "update-covers": "Update covers",
+      "select-cover": "Select a cover",
+      "volume-label": "Vol. {{volume}}",
+      "no-volume": "No volume",
+      "selected-count": "{{count}} selected",
+      "select-chapter": "Select {{title}}",
+      "clear": "Clear",
+      "volumes": "Volumes",
+      "chapter-label": "Ch. {{chapter}}",
+      "source-label": "Source",
+      "volume-chapter-count": "{{count}} chapters",
+      "volume-available-count": "{{count}} available",
+      "volume-missing-count": "{{count}} missing",
+      "volume-upcoming-count": "{{count}} upcoming",
+      "volume-update-cover": "Update cover",
+      "volume-cover-alt": "Cover for Vol. {{volume}}",
+      "volume-cover-disabled-archive": "Covers can only be updated for archive series",
+      "volume-cover-disabled-no-volume": "Select chapters with a volume to update their cover",
+      "volume-cover-disabled-no-available": "No available archive chapters in this volume",
+      "volume-combine-disabled-archive": "Only archive chapters can be combined",
+      "volume-combine-disabled-no-volume": "Combining requires a volume marker",
+      "volume-combine-disabled-unavailable": "All chapters in this volume must be available on disk",
+      "volume-combine-disabled-needs-two": "Select at least two available chapters",
+      "expand-volume": "Expand volume",
+      "collapse-volume": "Collapse volume",
+      "no-covers": {
+        "title": "No covers found",
+        "summary": "No provider or metadata source returned a cover for this series."
+      },
+      "cover-updated": {
+        "title": "Cover updated",
+        "summary": ""
+      },
+      "same-volume-required": {
+        "title": "Select chapters of one volume",
+        "summary": "Bulk cover updates only work when all selected chapters are in the same volume."
+      },
+      "combine-chapters": "Combine into volume",
+      "confirm-combine": "Combine {{count}} chapters of Vol. {{volume}} into one file? The original chapter files will be deleted.",
+      "combined": {
+        "title": "Chapters combined",
+        "summary": ""
+      },
+      "combine-min-two": {
+        "title": "Select at least two chapters",
+        "summary": ""
+      },
+      "combine-volume-required": {
+        "title": "Select chapters with a volume",
+        "summary": "Combining into a volume requires a volume marker on the selected chapters."
+      },
+      "combine-same-volume": {
+        "title": "Select chapters of one volume",
+        "summary": "Combining only works when all selected chapters are in the same volume."
+      }
+    },
+    "edit-file-metadata": {
+      "modal-title": "Edit Metadata for {{seriesName}} - ",
+      "modal-description": "Metadata is generated on download, and saved into the file. You can update the metadata manually below, or press the 'Refresh Metadata' button to update it automatically.",
+      "download-metadata": "Download metadata from upstream sources",
+      "close": "Close",
+      "save": "Save",
+      "title-title": "Title",
+      "title-tooltip": "Title of the chapter",
+      "volume-title": "Volume",
+      "volume-tooltip": "",
+      "chapter-title": "Chapter",
+      "chapter-tooltip": "",
+      "ageRating-title": "Age Rating",
+      "ageRating-tooltip": "",
+      "isbn-title": "ISBN",
+      "isbn-tooltip": "Only applicable for books",
+      "count-title": "Count",
+      "count-tooltip": "Total number of volumes/chapters in this series",
+      "summary-title": "Summary",
+      "summary-tooltip": "",
+      "tags-title": "Tags",
+      "tags-tooltip": "Will be processed by the metadata system on save",
+      "genres-title": "Genres",
+      "genres-tooltip": "Will be processed by the metadata system on save",
+      "writers-title": "Writers",
+      "writers-tooltip": "",
+      "colorists-title": "Colorists",
+      "colorists-tooltip": "",
+      "letterers-title": "Letterers",
+      "letterers-tooltip": "",
+      "translators-title": "Translators",
+      "translators-tooltip": "",
+      "publishers-title": "Publishers",
+      "publishers-tooltip": "",
+      "webLinks-title": "Web Links",
+      "webLinks-tooltip": "",
+      "webLinks": {
+        "url-title": "",
+        "url-tooltip": ""
+      },
+      "metadata-updated": {
+        "title": "Metadata updated",
+        "summary": "Metadata updated for {{path}}"
+      }
+    }
+  },
+  "search": {
+    "page": {
+      "search": "Search",
+      "download-dialog": {
+        "toasts": {
+          "download-success": {
+            "title": "Success",
+            "summary": "Download started for {{name}}"
+          },
+          "not-found": {
+            "title": "Page not found",
+            "summary": ""
+          }
+        }
+      },
+      "search-result": {
+        "download": "{{components.shared.download}}: {{name}}",
+        "info": "Info",
+        "monitor": "Monitor",
+        "open-monitored": "Open monitored"
+      },
+      "toasts": {
+        "search-success": {
+          "title": "Search completed",
+          "summary": "Found {{amount}} items"
+        },
+        "search-failed": {
+          "title": "Search failed",
+          "summary": "{{msg}}"
+        },
+        "metadata-failed": {
+          "title": "Failed to download metadata: {{provider}}",
+          "summary": "{{msg}}"
+        },
+        "no-results": {
+          "title": "No results found",
+          "summary": ""
+        }
+      }
+    },
+    "form": {
+      "search-query-label": "Search Query",
+      "search-query-placeholder": "Search {{name}}...",
+      "search-filters-title": "Search Filters",
+      "select-placeholder": "Select {{ title }}",
+      "button-reset": "Reset",
+      "button-search": "Search",
+      "button-searching": "Searching...",
+      "status": "Status",
+      "contentRating": "Content Rating",
+      "includeTags": "Included Tags",
+      "excludeTags": "Excluded Tags",
+      "AllowChapters": "Allow Chapters",
+      "genres": "Genres",
+      "ignored_genres": "Ignored Genres",
+      "upload": "Upload Status",
+      "search_type": {
+        "label": "Search Type"
+      },
+      "category": {
+        "label": "Category"
+      },
+      "filter": {
+        "label": "Filter"
+      },
+      "includeTagsMode": {
+        "label": "Included Tags Mode",
+        "And": "And",
+        "Or": "Or"
+      },
+      "excludeTagsMode": {
+        "label": "Excluded Tags Mode",
+        "And": "And",
+        "Or": "Or"
+      },
+      "publication_status": "Publication Status",
+      "content_rating": "Content Rating",
+      "included_genres": "Included Genres",
+      "excluded_genres": "Excluded Genres",
+      "included_tags": "Included Tags",
+      "excluded_tags": "Excluded Tags",
+      "publicationDemographic": "Publication Demographic",
+      "contentRating-comix": {
+        "label": "Content Rating"
+      }
+    }
+  },
+  "import": {
+    "scans-list": {
+      "directory": "Scan directory",
+      "status": "Status",
+      "info": "Info",
+      "actions": "Actions",
+      "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
+      "title": "Import Scans",
+      "description": "A quick way to start monitoring existing series. Scan a directory, and then process all found series.",
+      "start-new": "Start new scan",
+      "empty": {
+        "title": "No scans found",
+        "description": "Start a scan above to monitor existing series"
+      }
+    },
+    "scan-overview": {
+      "directories": "Directories",
+      "errors": "Errors",
+      "empty": "No results found",
+      "select-item": "Select an item to get started"
+    },
+    "error-overview": {
+      "error": "Error",
+      "message": "Message",
+      "last-seen": "Last seen",
+      "show-stack-trace": "Show stack trace",
+      "hide-stack-trace": "Hide stack trace",
+      "open-folder": "Open folder",
+      "dismiss": "Dismiss",
+      "retry": "Retry"
+    },
+    "directory-result-overview": {
+      "reject": "Reject",
+      "skip": "Skip",
+      "auto-accept": "Auto Accept",
+      "accept": "Accept",
+      "files": "Files",
+      "metadata-providers": "Metadata Providers",
+      "link-hardcover": "Link Hardcover",
+      "link-mangabaka": "Link MangaBaka",
+      "monitored-series": "Monitored Series"
+    }
+  },
   "notifications": {
     "actions": {
       "read-selected": "Read selected",
@@ -544,7 +1079,6 @@
         "mark-unread": "Mark unread",
         "mark-read": "Mark read"
       },
-      "select-all": "Select All",
       "select-none": "Select None",
       "extra-info": "More information",
       "empty": {
@@ -570,158 +1104,6 @@
       }
     }
   },
-
-  "page": {
-    "search": "Search",
-    "download-dialog": {
-      "toasts": {
-        "download-success": {
-          "title": "Success",
-          "summary": "Download started for {{name}}"
-        },
-        "not-found": {
-          "title": "Page not found",
-          "summary": ""
-        }
-      }
-    },
-    "search-result": {
-      "download": "{{shared.download}}: {{name}}",
-      "add-as-sub": "Add as a subscription",
-      "sub-header": "Subscribe to: {{name}}",
-      "info": "Info",
-      "monitor": "Monitor",
-      "open-monitored": "Open monitored"
-    },
-    "toasts": {
-      "search-success": {
-        "title": "Search completed",
-        "summary": "Found {{amount}} items"
-      },
-      "search-failed": {
-        "title": "Search failed",
-        "summary": "{{msg}}"
-      },
-      "metadata-failed": {
-        "title": "Failed to download metadata: {{provider}}",
-        "summary": "{{msg}}"
-      },
-      "no-results": {
-        "title": "No results found",
-        "summary": ""
-      }
-    }
-  },
-
-  "search-form": {
-    "search-query-label": "Search Query",
-    "search-query-placeholder": "Search {{name}}...",
-    "search-filters-title": "Search Filters",
-    "select-placeholder": "Select {{ title }}",
-    "button-reset": "Reset",
-    "button-search": "Search",
-    "button-searching": "Searching...",
-    "status": "Status",
-    "contentRating": "Content Rating",
-    "includeTags": "Included Tags",
-    "excludeTags": "Excluded Tags",
-    "AllowChapters": "Allow Chapters",
-    "genres": "Genres",
-    "ignored_genres": "Ignored Genres",
-    "upload": "Upload Status",
-    "search_type": {
-      "label": "Search Type"
-    },
-    "category": {
-      "label": "Category"
-    },
-    "filter": {
-      "label": "Filter"
-    },
-    "includeTagsMode": {
-      "label": "Included Tags Mode",
-      "And": "And",
-      "Or": "Or"
-    },
-    "excludeTagsMode": {
-      "label": "Excluded Tags Mode",
-      "And": "And",
-      "Or": "Or"
-    },
-    "publication_status": "Publication Status",
-    "content_rating": "Content Rating",
-    "included_genres": "Included Genres",
-    "excluded_genres": "Excluded Genres",
-    "included_tags": "Included Tags",
-    "excluded_tags": "Excluded Tags",
-    "publicationDemographic": "Publication Demographic",
-    "contentRating-comix": {
-      "label": "Content Rating"
-    }
-  },
-
-  "series-info-modal": {
-    "title": "Series Information - {{name}}",
-    "close": "Close",
-    "localized-title": "Localized Title",
-    "summary": "Summary",
-    "tags-genres": "Tags & Genres",
-    "credits": "Credits",
-    "external-links": "External Links",
-    "source-page": "Source Page",
-    "recent-chapters": "Recent Chapters",
-    "volumes": "Volumes",
-    "chapters": "Chapters",
-    "no-data": "No series information available",
-
-    "status": {
-      "0": "Ongoing",
-      "1": "Completed",
-      "2": "Paused",
-      "3": "Cancelled",
-      "4": "Unknown"
-    },
-
-    "translation-status": {
-      "0": "Translation: Ongoing",
-      "1": "Translation: Completed",
-      "2": "Translation: Paused",
-      "3": "Translation: Cancelled",
-      "4": "Translation: Unknown"
-    },
-
-    "age-rating": {
-      "0": "Unknown",
-      "1": "Rating Pending",
-      "2": "Early Childhood",
-      "3": "Everyone",
-      "4": "G",
-      "5": "Everyone 10+",
-      "6": "PG",
-      "7": "Kids to Adults",
-      "8": "Teen",
-      "9": "MA15+",
-      "10": "Mature 17+",
-      "11": "Mature",
-      "12": "R18+",
-      "13": "Adults Only 18+",
-      "14": "X18+"
-    }
-  },
-  "person-role-pipe": {
-    "writer": "Writer",
-    "penciller": "Penciller",
-    "inker": "Inker",
-    "colorist": "Colorist",
-    "letterer": "Letterer",
-    "cover-artist": "Cover Artist",
-    "editor": "Editor",
-    "translator": "Translator",
-    "publisher": "Publisher",
-    "imprint": "Imprint",
-    "character": "Character"
-  },
-
   "settings": {
     "settings": "Settings",
     "pages": {
@@ -820,35 +1202,27 @@
     },
     "preferences": {
       "title": "Preferences",
-
       "groups": {
         "general": "General",
         "tags": "Tags",
         "mappings": "Mappings"
       },
-
       "sync-title": "Kavita Sync",
       "sync-description": "Import or Export your preferences to Kavita Metadata Management settings",
       "export": "Export",
       "import": "Import",
-
       "chapterFileFormat-title": "Chapter file format",
       "chapterFileFormat-tooltip": "",
       "oneShotFileFormat-title": "One shot file format",
       "oneShotFileFormat-tooltip": "",
-
       "imageFormat-title": "Image conversion",
       "imageFormat-tooltip": "In which format should downloaded images be saved",
-
       "coverFallbackMethod-title": "Cover to use as fallback",
       "coverFallbackMethod-tooltip": "Which cover should be used when the preferred cover is unavailable",
-
       "blackListedTags-title": "Tags blacklist",
       "blackListedTags-tooltip": "Any tags configured here will not be used as either a Genre or Tag.",
-
       "whiteListedTags-title": "Tags whitelist",
       "whiteListedTags-tooltip": "When configured, only tags in the list will be used. If none are configured all tags will be saved if the download option is enabled",
-
       "ageRatingMappings-title": "Age Ratings Mappings",
       "ageRatingMappings-tooltip": "Configure which tags and/or genres will be used to determine the downloaded content's AgeRating. If several are present, the highest will be used.",
       "ageRatingMappings": {
@@ -857,7 +1231,6 @@
         "ageRating-title": "Age Rating",
         "ageRating-tooltip": ""
       },
-
       "metadataFieldMappings-title": "Metadata Field Mappings",
       "metadataFieldMappings-tooltip": "Configure how metadata fields are transformed before being processed by anything else.",
       "metadataFieldMappings": {
@@ -872,16 +1245,12 @@
         "excludeFromSource-title": "Exclude from source",
         "excludeFromSource-tooltip": ""
       },
-
       "linkFilters-title": "Web link filters",
       "linkFilters-tooltip": "Filter out weblinks based on hostname or language. Use {Native} for the series language.",
-
       "pinSubscriptionTitles-title": "Force monitor series title override",
       "pinSubscriptionTitles-tooltip": "Force monitored series to have a title override, to ensure consistency when the source updates",
-
       "configure": "Configure",
       "save": "Save",
-
       "toasts": {
         "save": {
           "success": {
@@ -1117,64 +1486,44 @@
         "name": "Metadata Provider",
         "edit": "Edit"
       },
-
       "priority-title": "Priority",
       "priority-tooltip": "Determines the order in which metadata providers are queried. Lower numbers are queried first.",
-
       "enabled-title": "Enabled",
       "enabled-tooltip": "Enable or disable this metadata provider",
-
       "seriesTitle-title": "Series Title",
       "seriesTitle-tooltip": "Fetch and update series titles from this provider",
-
       "seriesSummary-title": "Series Summary",
       "seriesSummary-tooltip": "Fetch and update series summaries/descriptions from this provider",
-
       "seriesLocalizedName-title": "Localized Series Names",
       "seriesLocalizedName-tooltip": "Fetch localized series names in different languages",
-
       "seriesCoverUrl-title": "Cover Image URL",
       "seriesCoverUrl-tooltip": "Fetch and update series cover images from this provider",
-
       "seriesPublicationStatus-title": "Publication Status",
       "seriesPublicationStatus-tooltip": "Fetch publication status (ongoing, completed, hiatus, etc.)",
-
       "seriesYear-title": "Publication Year",
       "seriesYear-tooltip": "Fetch the year the series was first published",
-
       "seriesAgeRating-title": "Age Rating",
       "seriesAgeRating-tooltip": "Fetch age rating or content rating information",
-
       "seriesTags-title": "Tags",
       "seriesTags-tooltip": "Fetch and update series tags, genres, and categories",
-
       "seriesPeople-title": "People (Authors/Artists)",
       "seriesPeople-tooltip": "Fetch information about authors, artists, and other contributors",
-
       "seriesLinks-title": "External Links",
       "seriesLinks-tooltip": "Fetch external links to official websites, social media, etc.",
-
       "chapters-title": "Chapter Information",
       "chapters-tooltip": "Fetch chapter-level metadata from this provider",
-
       "chapterTitle-title": "Chapter Title",
       "chapterTitle-tooltip": "Fetch and update individual chapter titles",
-
       "chapterSummary-title": "Chapter Summary",
       "chapterSummary-tooltip": "Fetch and update chapter summaries or descriptions",
-
       "chapterCoverUrl-title": "Chapter Cover",
       "chapterCoverUrl-tooltip": "Fetch chapter-specific cover images",
-
       "chapterReleaseDate-title": "Chapter Release Date",
       "chapterReleaseDate-tooltip": "Fetch the original release date for each chapter",
-
       "chapterPeople-title": "Chapter Contributors",
       "chapterPeople-tooltip": "Fetch chapter-specific contributor information (translators, editors, etc.)",
-
       "chapterTags-title": "Chapter Tags",
       "chapterTags-tooltip": "Fetch chapter-specific tags",
-
       "SeriesNameLanguagePriority-title": "Series name language",
       "SeriesNameLanguagePriority-tooltip": "Determines the order in which series names are prioritized. Separate languages with a comma. I.e. ja,ja-Latn,fr. Use {Native} for the series language.",
       "LocalizedSeriesNameLanguagePriority-title": "Localized series name language",
@@ -1183,632 +1532,38 @@
       "MinimumTagWeight-tooltip": "The minimum weight a tag must have to be included. Defaults to Recurrent",
       "CollectionMedium-title": "Collection medium",
       "CollectionMedium-tooltip": "Which edition's volumes or chapters to use. Physical prefers paperback and hardcover, and falls back to digital when no physical collection exists.",
-
       "OnlyUseSubtitleAsChapterTitle-title": "Only use subtitle as chapter title",
       "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)"
-    }
-  },
-
-  "provider-settings": {
-    "disabled-title": "Disable",
-    "disabled-tooltip": "Stop this provider from being used for monitored series (Skip search)",
-    "block_automatic_downloads-title": "Block Automatic Downloads",
-    "block_automatic_downloads-tooltip": "Always require manual confirmation for downloads for this provider",
-    "blockedGroups-title": "Blocked groups",
-    "blockedGroups-tooltip": "Groups to filter out during recently updated check"
-  },
-
-  "link-filter-mode-pipe": {
-    "Include": "Include",
-    "Exclude": "Exclude"
-  },
-
-  "link-filter-type-pipe": {
-    "Hostname": "Hostname",
-    "Language": "Language"
-  },
-
-  "download-client-type-pipe": {
-    "QBittorrent": "qBit Torrent",
-    "Madokami": "Madokami"
-  },
-
-  "directory-selector":{
-    "selected": "Selected: ",
-    "filter": "Filter...",
-    "dots": "{{shared.dots}}",
-    "create": "Create",
-    "cancel": "{{shared.cancel}}",
-    "confirm": "{{shared.confirm}}",
-    "toasts": {
-      "create": {
-        "success": {
-          "title": "Success",
-          "summary": "Created {{name}}"
-        },
-        "error": {
-          "title": "Failed to create directory",
-          "summary": "{{msg}}"
-        }
-      }
-    }
-  },
-
-  "subscriptions": {
-    "title": "Title",
-    "filter": "Filter...",
-    "last": "Last ran",
-    "next-exec": "Next run",
-    "frequency": "Frequency",
-    "search": "Search by title",
-    "success": "Success",
-    "failing": "Failing",
-    "unknown": "Unknown",
-    "provider": "Provider",
-    "status": "Status",
-    "base-dir": "Base dir",
-    "status-enabled": "Enabled",
-    "status-disabled": "Disabled",
-    "actions": {
-      "label": "Actions",
-      "edit": "Edit",
-      "run-once": "Run Once",
-      "run-all": "Run All",
-      "run-all-success": {
-        "title": "Successfully",
-        "summary": "Ran all subscriptions"
-      },
-      "delete": "Delete"
     },
-    "confirm-delete": "Are you sure you want to remove your subscription on {{title}}?",
-    "toasts": {
-      "run-once": {
-        "success": {
-          "title": "Success",
-          "summary": "{{name}} has been added to the download queue"
-        },
-        "error": {
-          "title": "Failed to run {{name}} once",
-          "summary": "{{msg}}"
-        }
-      },
-      "delete": {
-        "success": {
-          "title": "Deleted {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to delete {{name}}",
-          "summary": "{{msg}}"
-        }
-      },
-      "update": {
-        "success": {
-          "title": "Updated {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to update {{name}}",
-          "summary": "{{msg}}"
-        }
-      },
-      "new": {
-        "success": {
-          "title": "Created subscription on {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to subscribe to {{name}}",
-          "summary": "{{msg}}"
-        }
-      }
-    },
-    "empty": {
-      "title": "Nothing here yet",
-      "description": "You don’t have any subscriptions yet.<br>Start a search and click the <strong>bell icon</strong> to create one — we’ll keep an eye on things for you."
-    }
-  },
-  "monitored-series": {
-    "title": "Title",
-    "filter": "Filter...",
-    "search": "Search",
-    "providers": "Providers",
-    "base-dir": "Base dir",
-    "calendar": {
-      "tooltip": "Click to copy calender url",
-      "link-copied": {
-        "title": "Copied url to clipboard",
-        "summary": ""
-      },
-      "link-failure": {
-        "title": "Failed to retrieve url",
-        "summary": "{{msg}}"
-      }
-    },
-    "actions": {
-      "label": "Actions",
-      "edit": "Edit",
-      "delete": "Delete",
-      "add": "Add Series"
-    },
-    "confirm-delete": "Are you sure you want to remove monitored series {{title}}?",
-    "next-release-date": "Next release date: {{date}}",
-    "toasts": {
-      "delete": {
-        "success": {
-          "title": "Deleted {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to delete {{name}}",
-          "summary": "{{msg}}"
-        }
-      },
-      "update": {
-        "success": {
-          "title": "Updated {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to update {{name}}",
-          "summary": "{{msg}}"
-        }
-      },
-      "new": {
-        "success": {
-          "title": "Created monitored series {{name}}",
-          "summary": ""
-        },
-        "error": {
-          "title": "Failed to create monitored series {{name}}",
-          "summary": "{{msg}}"
-        }
-      }
-    },
-    "empty": {
-      "title": "Nothing here yet",
-      "description": "You don’t have any monitored series yet. Click the 'Add Series' button above to get started."
-    }
-  },
-
-  "missing-chapters": {
-    "title": "Missing Chapters",
-    "volume": "Vol.",
-    "chapter": "Ch.",
-    "header": {
-      "chapter_info": "Chapter Information",
-      "release_date": "Release Date",
-      "actions": "Actions"
-    },
-    "empty": {
-      "title": "No missing chapters!",
-      "description": "Your collection is fully up to date. All monitored series have their respective files present."
-    }
-  },
-
-  "edit-monitored-series-modal": {
-    "title": "Edit monitored series: {{name}}",
-    "new-series-title": "Add a new monitored series",
-    "cancel": "{{common.cancel}}",
-    "save": "{{common.save}}",
-    "create": "Create",
-    "general": "General",
-    "options": "Options",
-    "advanced": "Advanced",
-    "close": "{{common.close}}",
-    "tabs": {
+    "edit-page-modal": {
+      "title": "Edit page {{name}}",
+      "cancel": "{{common.cancel}}",
+      "save": "{{common.save}}",
+      "close": "{{common.close}}",
       "general": "General",
-      "metadata": "Download options",
-      "advanced": "Advanced"
+      "modifiers": "Modifiers",
+      "wiki": "Pages form the central way to search and download content with {{app.application.name}}, each page will be a tab in the navigation bar. And allow you to search content from at least one provider. You'll be able to adjust on which things you can filter while downloading. For more information see the <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://fesaa.github.io/Mnema/\">wiki</a>. ",
+      "title-label": "Title",
+      "title-tooltip": "The title displayed in the navigation bar",
+      "icon-label": "Icon",
+      "icon-tooltip": "Optional icon displayed in the navigation bar",
+      "provider-label": "Provider",
+      "provider-tooltip": "Which provider to search to use this page",
+      "custom-root-dir-label": "Root directory",
+      "custom-root-dir-tooltip": "Base directory to start the dir picker in"
     },
-
-    "title-title": "Title",
-    "title-tooltip": "This title is only visual and does not effect the underlying download",
-    "base-dir-title": "Download directory",
-    "base-dir-tooltip": "",
-    "provider-title": "Provider",
-    "provider-tooltip": "Which provider to use for this series. If you update this, you need to re-open the form to have it update",
-    "valid-titles-title": "Valid titles",
-    "valid-titles-tooltip": "Titles that parsed content can match on to be considered this series",
-    "format-title": "{{provider-metadata.format-title}}",
-    "format-tooltip": "{{provider-metadata.format-tooltip}}",
-    "contentFormat-title": "{{provider-metadata.content_format-title}}",
-    "contentFormat-tooltip": "{{provider-metadata.content_format-tooltip}}",
-    "hardcover_series_id-title": "{{provider-metadata.hardcover_series_id-title}}",
-    "hardcover_series_id-tooltip": "{{provider-metadata.hardcover_series_id-tooltip}}",
-    "manga_baka_id-title": "{{provider-metadata.manga_baka_id-title}}",
-    "manga_baka_id-tooltip": "{{provider-metadata.manga_baka_id-tooltip}}",
-    "title_override-title": "{{provider-metadata.title_override-title}}",
-    "title_override-tooltip": "{{provider-metadata.title_override-tooltip}}",
-    "external_id-title": "External ID",
-    "external_id-tooltip": "Used to identify this series UpStream",
-    "ignore_non_matched_volumes-title": "{{provider-metadata.ignore_non_matched_volumes-title}}",
-    "ignore_non_matched_volumes-tooltip": "{{provider-metadata.ignore_non_matched_volumes-tooltip}}",
-    "disable_shedulded_downloading-title": "Disable scheduled downloading",
-    "disable_shedulded_downloading-tooltip": "Won't be matched against in the automatic download loop. Can be used for import only series."
-  },
-
-  "mangabaka-collection-modal": {
-    "title": "Mangabaka collection: {{name}}",
-    "close": "{{common.close}}",
-    "cancel": "{{common.cancel}}",
-    "save": "{{common.save}}",
-    "explanation": "Mnema automatically picks the best matching Mangabaka collection for this series based on your metadata provider settings (collection medium, language, ...). Pin a specific collection here to override that choice.",
-    "loading": "Loading collections...",
-    "empty": "No collections found for this series.",
-    "collection-label": "Collection",
-    "auto": "Auto (pick best match)",
-    "hint": "The pinned collection is used when refreshing this series' chapter metadata.",
-    "toasts": {
-      "success": {
-        "title": "Updated {{name}}",
-        "summary": ""
-      },
-      "error": {
-        "title": "Failed to update {{name}}",
-        "summary": "{{msg}}"
-      }
+    "provider-settings-form": {
+      "disabled-title": "Disable",
+      "disabled-tooltip": "Stop this provider from being used for monitored series (Skip search)",
+      "block_automatic_downloads-title": "Block Automatic Downloads",
+      "block_automatic_downloads-tooltip": "Always require manual confirmation for downloads for this provider",
+      "blockedGroups-title": "Blocked groups",
+      "blockedGroups-tooltip": "Groups to filter out during recently updated check"
+    },
+    "edit-page-defaults": {
+      "title": "Edit Page Defaults: {{page}}",
+      "close": "{{common.close}}",
+      "save": "{{common.save}}"
     }
-  },
-
-  "generic-form": {
-    "add-label": "Add",
-    "remove-alt": "Remove",
-    "pick-directory-alt": "Choose a directory"
-  },
-
-  "pill-input": {
-    "placeholder": "Type and press Enter",
-    "remove-alt": "Remove {{value}}"
-  },
-
-  "save-bar": {
-    "region-alt": "Unsaved changes",
-    "no-changes-label": "No changes",
-    "one-change-label": "1 unsaved change",
-    "changes-label": "{{count}} unsaved changes",
-    "pending-import-label": "Imported preferences are not saved yet",
-    "one-error-label": "1 error",
-    "errors-label": "{{count}} errors",
-    "discard-label": "Discard",
-    "save-label": "Save changes"
-  },
-
-  "input": {
-    "errors": {
-      "required": "This field is required.",
-      "email": "This field must be a valid email address.",
-      "minlength": "Minimum length is {{ requiredLength }} characters.",
-      "maxlength": "Maximum length is {{ requiredLength }} characters.",
-      "min": "Minimum value is {{ min }}.",
-      "max": "Maximum value is {{ max }}.",
-      "sameAs": "Value must be the same as {{ other }}",
-      "startsWith": "Must start with {{ prefix }}",
-      "isUrl": "This field must be a valid url.",
-      "pattern": "This field does not match the required pattern."
-    }
-  },
-
-  "account": {
-    "title": "Account",
-    "save": "{{shared.save}}",
-    "username": {
-      "label": "Username",
-      "subTitle": "Can be anything, but must be unique"
-    },
-    "email": {
-      "label": "Email",
-      "subTitle": "Used to match with OIDC"
-    },
-    "password": {
-      "title": "Authentication",
-      "save": "{{shared.save}}",
-      "label": "Password"
-    },
-    "oldPassword": {
-      "label": "Old password"
-    },
-    "confirm": {
-      "label": "Confirm password"
-    },
-    "errors": {
-      "update": {
-        "title": "Failed to update your account",
-        "summary": "{{error}}"
-      },
-      "password": {
-        "title": "Failed to update your password",
-        "summary": "{{error}}"
-      }
-    },
-    "success": {
-      "update": {
-        "title": "Updated your account",
-        "summary": ""
-      },
-      "password": {
-        "title": "Updated your password",
-        "summary": ""
-      }
-    }
-  },
-
-  "compact-series-info": {
-    "view-source": "Source",
-    "already-monitored": "Already monitored"
-  },
-  "series-search": {
-    "search": "Search...",
-    "add-as-monitored": "Monitor Series",
-    "empty": {
-      "title": "No results found for your query",
-      "description": ""
-    }
-  },
-
-  "monitored-series-detail": {
-    "last-updated": "Last updated {{time}}",
-    "chapters": "Chapters",
-    "show-not-monitored": "Show not monitored",
-    "unmatched-chapters": "UnMatched Chapters",
-    "no-chapters": "No chapters found",
-    "no-unmatched-chapters": "No unmatched chapters found",
-    "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
-    "select-status": "Set chapter status",
-    "confirm-refresh-metadata": "Refresh metadata for {{name}}?",
-    "collection-tooltip": "Pick which Mangabaka collection is linked to this series",
-    "select-search-result": "Search results",
-    "confirm-download": "Are you sure you want to start a download for {{name}}?",
-    "download-started": {
-      "title": "Started download for {{name}}",
-      "summary": ""
-    },
-    "no-results": {
-      "title": "No results found",
-      "summary": ""
-    },
-    "deleted": {
-      "title": "Deleted {{name}}",
-      "summary": ""
-    },
-    "update-cover": "Update cover",
-    "edit-metadata": "Edit metadata",
-    "update-covers": "Update covers",
-    "select-cover": "Select a cover",
-    "volume-label": "Vol. {{volume}}",
-    "no-volume": "No volume",
-    "selected-count": "{{count}} selected",
-    "select-chapter": "Select {{title}}",
-    "clear": "Clear",
-    "volumes": "Volumes",
-    "chapter-label": "Ch. {{chapter}}",
-    "source-label": "Source",
-    "volume-chapter-count": "{{count}} chapters",
-    "volume-available-count": "{{count}} available",
-    "volume-missing-count": "{{count}} missing",
-    "volume-upcoming-count": "{{count}} upcoming",
-    "volume-update-cover": "Update cover",
-    "volume-cover-alt": "Cover for Vol. {{volume}}",
-    "volume-cover-disabled-archive": "Covers can only be updated for archive series",
-    "volume-cover-disabled-no-volume": "Select chapters with a volume to update their cover",
-    "volume-cover-disabled-no-available": "No available archive chapters in this volume",
-    "volume-combine-disabled-archive": "Only archive chapters can be combined",
-    "volume-combine-disabled-no-volume": "Combining requires a volume marker",
-    "volume-combine-disabled-unavailable": "All chapters in this volume must be available on disk",
-    "volume-combine-disabled-needs-two": "Select at least two available chapters",
-    "expand-volume": "Expand volume",
-    "collapse-volume": "Collapse volume",
-    "no-covers": {
-      "title": "No covers found",
-      "summary": "No provider or metadata source returned a cover for this series."
-    },
-    "cover-updated": {
-      "title": "Cover updated",
-      "summary": ""
-    },
-    "same-volume-required": {
-      "title": "Select chapters of one volume",
-      "summary": "Bulk cover updates only work when all selected chapters are in the same volume."
-    },
-    "combine-chapters": "Combine into volume",
-    "confirm-combine": "Combine {{count}} chapters of Vol. {{volume}} into one file? The original chapter files will be deleted.",
-    "combined": {
-      "title": "Chapters combined",
-      "summary": ""
-    },
-    "combine-min-two": {
-      "title": "Select at least two chapters",
-      "summary": ""
-    },
-    "combine-volume-required": {
-      "title": "Select chapters with a volume",
-      "summary": "Combining into a volume requires a volume marker on the selected chapters."
-    },
-    "combine-same-volume": {
-      "title": "Select chapters of one volume",
-      "summary": "Combining only works when all selected chapters are in the same volume."
-    }
-  },
-
-  "edit-file-metadata": {
-    "modal-title": "Edit Metadata for {{seriesName}} - ",
-    "modal-description": "Metadata is generated on download, and saved into the file. You can update the metadata manually below, or press the 'Refresh Metadata' button to update it automatically.",
-    "download-metadata": "Download metadata from upstream sources",
-    "close": "Close",
-    "save": "Save",
-    "title-title": "Title",
-    "title-tooltip": "Title of the chapter",
-    "volume-title": "Volume",
-    "volume-tooltip": "",
-    "chapter-title": "Chapter",
-    "chapter-tooltip": "",
-    "ageRating-title": "Age Rating",
-    "ageRating-tooltip": "",
-    "isbn-title": "ISBN",
-    "isbn-tooltip": "Only applicable for books",
-    "count-title": "Count",
-    "count-tooltip": "Total number of volumes/chapters in this series",
-    "summary-title": "Summary",
-    "summary-tooltip": "",
-    "tags-title": "Tags",
-    "tags-tooltip": "Will be processed by the metadata system on save",
-    "genres-title": "Genres",
-    "genres-tooltip": "Will be processed by the metadata system on save",
-    "writers-title": "Writers",
-    "writers-tooltip": "",
-    "colorists-title": "Colorists",
-    "colorists-tooltip": "",
-    "letterers-title": "Letterers",
-    "letterers-tooltip": "",
-    "translators-title": "Translators",
-    "translators-tooltip": "",
-    "publishers-title": "Publishers",
-    "publishers-tooltip": "",
-    "webLinks-title": "Web Links",
-    "webLinks-tooltip": "",
-    "webLinks": {
-      "url-title": "",
-      "url-tooltip": ""
-    },
-    "metadata-updated": {
-      "title": "Metadata updated",
-      "summary": "Metadata updated for {{path}}"
-    }
-  },
-
-  "edit-page-defaults": {
-    "title": "Edit Page Defaults: {{page}}",
-    "close": "{{common.close}}",
-    "save": "{{common.save}}"
-  },
-
-  "delete-download-modal": {
-    "title": "Remove download",
-    "confirm-message": "Are you certain you want to stop downloading {{title}}",
-    "remove-from-download-client": "Remove from download client (Deletes files if last download for the entry)",
-    "cancel": "{{common.cancel}}",
-    "confirm": "{{common.confirm}}"
-  },
-
-  "image-format-pipe": {
-    "Upstream": "Upstream",
-    "Webp": "Webp"
-  },
-
-  "cover-fallback-method-pipe": {
-    "First": "First",
-    "Last": "Last",
-    "None": "None"
-  },
-
-  "age-rating-pipe": {
-    "Unknown": "Unknown",
-    "RatingPending": "Rating Pending",
-    "EarlyChildhood": "Early Childhood",
-    "Everyone": "Everyone",
-    "G": "G",
-    "Everyone10Plus": "Everyone 10+",
-    "PG": "PG",
-    "KidsToAdults": "Kids to Adults",
-    "Teen": "Teen",
-    "Mature15Plus": "MA15+",
-    "Mature17Plus": "Mature 17+",
-    "Mature": "M",
-    "R18Plus": "R18+",
-    "AdultsOnly": "Adults Only 18+",
-    "X18Plus": "X18+"
-  },
-
-  "metadata-field-type-pipe": {
-    "Genre": "Genre",
-    "Tag": "Tag"
-  },
-
-  "external-connections-event-types-pipe": {
-    "DownloadStarted": "Download Started",
-    "DownloadFinished": "Download Finished",
-    "DownloadFailure": "Download Failure",
-    "SubscriptionExhausted": "Subscription Exhausted",
-    "SeriesMonitored": "Series Monitored",
-    "SeriesUnmonitored": "Series Unmonitored",
-    "TooManyForAutomatedDownload": "Too many for automated download",
-    "DownloadClientEvents": "Download client events",
-    "Exception": "Exception",
-    "GenericDownloadInfo": "Generic download info",
-    "ProviderSettingEvents": "Provider Settings events"
-  },
-
-  "minimum-tag-weight-pipe": {
-    "Core": "Core",
-    "Defining": "Defining",
-    "Recurrent": "Recurrent",
-    "Incidental": "Incidental",
-    "Unweighted": "Unweighted"
-  },
-
-  "mangabaka-collection-medium-pipe": {
-    "PreferPhysical": "Prefer physical",
-    "PreferDigital": "Prefer digital",
-    "Any": "Any"
-  },
-
-  "file-drag-and-drop-upload": {
-    "drag-n-drop": "Drag-n-drop",
-    "upload": "Upload",
-    "enter-an-url-pre-title": "Enter an {{url}}",
-    "url": "url",
-    "url-label": "Url",
-    "back": "Back",
-    "load": "Load",
-    "selected-files": "Selected files {{count}}"
-  },
-
-  "dropped-content": {
-    "title": "Manually upload content",
-    "description": "Manually upload files to be processed by Mnema. Selected a monitored series, and click process!",
-    "monitored-series-selector-label": "Select the Monitored Series to upload files for",
-    "import": "Import"
-  },
-
-  "add-from-url": {
-    "title": "Add from URL",
-    "url-label": "Series URL",
-    "url-placeholder": "Paste a link to a series",
-    "supported": "Supported: Hardcover, MangaBaka, MangaDex, Dynasty, Webtoons",
-    "lookup": "Look up",
-    "looking-up": "Looking up...",
-    "cancel": "{{common.cancel}}",
-    "close": "{{common.close}}",
-    "not-found": "Could not find a series for this link",
-    "lookup-failed": "Something went wrong while looking up this link"
-  },
-
-  "add-from-url-result": {
-    "title": "Series found",
-    "close": "{{common.close}}",
-    "download": "{{shared.download}}",
-    "monitor": "Add as monitored series",
-    "download-unavailable": "Download is only available for MangaDex, Dynasty and Webtoons"
-  },
-
-  "command-palette": {
-    "title-alt": "Command palette",
-    "placeholder-label": "Search actions, pages, settings and series...",
-    "search-alt": "Search the application",
-    "close-alt": "Close search",
-    "results-list-alt": "Search results",
-    "results-count-alt": "{{count}} results",
-    "start-typing-label": "Start typing to search",
-    "loading-label": "Searching...",
-    "search-with-label": "Search with a page",
-    "search-metadata": {
-      "hardcover": "Search Hardcover",
-      "mangabaka": "Search MangaBaka"
-    },
-    "no-data": "No results",
-    "no-data-description": "Try a different word or check the spelling.",
-    "hint-label": "Enter to open, Esc to close",
-    "shortcut-label": "Double Shift"
   }
-
 }

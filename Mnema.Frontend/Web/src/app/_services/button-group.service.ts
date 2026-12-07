@@ -66,7 +66,7 @@ export class ButtonGroupService {
     const count = this.activeDownloadsService.items().length;
 
     return {
-      title: translate('button-groups.navigation.downloads'),
+      title: translate('app.button-groups.navigation.downloads'),
       icon: 'fa fa-download',
       requiredRoles: [Role.Subscriptions],
       navUrl: '/active-downloads',
@@ -78,7 +78,7 @@ export class ButtonGroupService {
     this.translationReloaded();
 
     return {
-      title: translate('button-groups.navigation.series'),
+      title: translate('app.button-groups.navigation.series'),
       icon: 'fa fa-television',
       requiredRoles: [Role.Subscriptions],
       navUrl: '/monitored-series',
@@ -92,7 +92,7 @@ export class ButtonGroupService {
     const count = this.notificationService.notificationsCount();
 
     return {
-      title: translate('button-groups.navigation.notifications'),
+      title: translate('app.button-groups.navigation.notifications'),
       icon: 'fa fa-inbox',
       navUrl: '/notifications',
       badge: count > 0 ? `${count}` : undefined,
@@ -103,7 +103,7 @@ export class ButtonGroupService {
     this.translationReloaded();
 
     return {
-      title: translate('button-groups.navigation.logout'),
+      title: translate('app.button-groups.navigation.logout'),
       icon: 'fa fa-right-from-bracket',
       onClick: () => this.logout(),
     };
@@ -116,7 +116,7 @@ export class ButtonGroupService {
 
     return {
       key: ButtonGroupKey.Navigation,
-      title: translate('button-groups.navigation.title'),
+      title: translate('app.button-groups.navigation.title'),
       icon: 'fa fa-compass',
       buttons: [
         this.downloadsLink(),
@@ -139,18 +139,18 @@ export class ButtonGroupService {
 
     return {
       key: ButtonGroupKey.Search,
-      title: translate('button-groups.search.title'),
+      title: translate('app.button-groups.search.title'),
       icon: 'fa fa-magnifying-glass',
       buttons: [
         ...pages,
         {
-          title: translate('button-groups.search.search-series'),
+          title: translate('app.button-groups.search.search-series'),
           icon: 'fa fa-magnifying-glass',
           requiredRoles: [Role.Subscriptions],
           navUrl: '/series-search',
         },
         {
-          title: translate('button-groups.search.missing-chapters'),
+          title: translate('app.button-groups.search.missing-chapters'),
           icon: 'fa fa-puzzle-piece',
           requiredRoles: [Role.Subscriptions],
           navUrl: '/missing-chapters',
@@ -164,26 +164,26 @@ export class ButtonGroupService {
 
     return {
       key: ButtonGroupKey.Add,
-      title: translate('button-groups.add.title'),
+      title: translate('app.button-groups.add.title'),
       icon: 'fa fa-plus',
       buttons: [
         {
-          title: translate('button-groups.add.add-from-url'),
+          title: translate('app.button-groups.add.add-from-url'),
           icon: 'fa fa-link',
           onClick: () => this.openAddFromUrl(),
         },
         {
-          title: translate('button-groups.add.upload-files'),
+          title: translate('app.button-groups.add.upload-files'),
           icon: 'fa fa-upload',
           navUrl: '/dropped-content',
         },
         {
-          title: translate('button-groups.add.manual-add'),
+          title: translate('app.button-groups.add.manual-add'),
           icon: 'fa fa-pen-to-square',
           onClick: () => this.modalService.open(ManualContentAddModalComponent, DefaultModalOptions),
         },
         {
-          title: translate('button-groups.add.import-scan'),
+          title: translate('app.button-groups.add.import-scan'),
           icon: 'fa fa-file-import',
           navUrl: '/import-scans',
         },
@@ -196,34 +196,34 @@ export class ButtonGroupService {
 
     return {
       key: ButtonGroupKey.Settings,
-      title: translate('button-groups.settings.title'),
+      title: translate('app.button-groups.settings.title'),
       icon: 'fa fa-cogs',
       buttons: [
         {
-          title: translate('button-groups.settings.server'),
+          title: translate('app.button-groups.settings.server'),
           icon: 'fa fa-server',
           navUrl: '/settings/server',
           tags: ['auth', 'keys', 'auth keys']
         },
         {
-          title: translate('button-groups.settings.preferences'),
+          title: translate('app.button-groups.settings.preferences'),
           icon: 'fa fa-heart',
           navUrl: '/settings/preferences',
           tags: ['metadata', 'format'],
         },
         {
-          title: translate('button-groups.settings.pages'),
+          title: translate('app.button-groups.settings.pages'),
           icon: 'fa fa-thumbtack',
           navUrl: '/settings/pages',
         },
         {
-          title: translate('button-groups.settings.providers'),
+          title: translate('app.button-groups.settings.providers'),
           icon: 'fa fa-database',
           navUrl: '/settings/providers',
           tags: ['metadata', 'upstream', 'mangabaka', 'hardcover'],
         },
         {
-          title: translate('button-groups.settings.integrations'),
+          title: translate('app.button-groups.settings.integrations'),
           icon: 'fa fa-plug',
           navUrl: '/settings/integrations',
           tags: ['discord', 'kavita', 'qbit', 'download clients']

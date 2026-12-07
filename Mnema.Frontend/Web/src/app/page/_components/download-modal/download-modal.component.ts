@@ -103,7 +103,7 @@ export class DownloadModalComponent implements OnInit {
 
     this.contentService.download(req).pipe(
       tap(() => this.saving.set(false)),
-      tap(() => this.toastService.successLoco("page.download-dialog.toasts.download-success", {}, {name: this.info().name})),
+      tap(() => this.toastService.successLoco("search.page.download-dialog.toasts.download-success", {}, {name: this.info().name})),
       tap(() => this.close())
     ).subscribe();
 

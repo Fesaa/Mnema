@@ -11,27 +11,27 @@ export class ConnectionEventPipe implements PipeTransform {
   transform(event: ConnectionEvent): string {
     switch (event) {
       case ConnectionEvent.TooManyForAutomatedDownload:
-        return translate('external-connections-event-types-pipe.TooManyForAutomatedDownload');
+        return translate('pipes.external-connections-event-types-pipe.TooManyForAutomatedDownload');
       case ConnectionEvent.DownloadClientEvents:
-        return translate('external-connections-event-types-pipe.DownloadClientEvents');
+        return translate('pipes.external-connections-event-types-pipe.DownloadClientEvents');
       case ConnectionEvent.GenericDownloadInfo:
-        return translate('external-connections-event-types-pipe.GenericDownloadInfo');
+        return translate('pipes.external-connections-event-types-pipe.GenericDownloadInfo');
       case ConnectionEvent.SubscriptionExhausted:
-        return translate('external-connections-event-types-pipe.SubscriptionExhausted');
+        return translate('pipes.external-connections-event-types-pipe.SubscriptionExhausted');
       case ConnectionEvent.SeriesMonitored:
-        return translate('external-connections-event-types-pipe.SeriesMonitored');
+        return translate('pipes.external-connections-event-types-pipe.SeriesMonitored');
       case ConnectionEvent.SeriesUnmonitored:
-        return translate('external-connections-event-types-pipe.SeriesUnmonitored');
+        return translate('pipes.external-connections-event-types-pipe.SeriesUnmonitored');
       case ConnectionEvent.DownloadStarted:
-        return translate('external-connections-event-types-pipe.DownloadStarted');
+        return translate('pipes.external-connections-event-types-pipe.DownloadStarted');
       case ConnectionEvent.DownloadFinished:
-        return translate('external-connections-event-types-pipe.DownloadFinished');
+        return translate('pipes.external-connections-event-types-pipe.DownloadFinished');
       case ConnectionEvent.DownloadFailure:
-        return translate('external-connections-event-types-pipe.DownloadFailure');
+        return translate('pipes.external-connections-event-types-pipe.DownloadFailure');
       case ConnectionEvent.Exception:
-        return translate('external-connections-event-types-pipe.Exception');
+        return translate('pipes.external-connections-event-types-pipe.Exception');
       case ConnectionEvent.ProviderSettingEvents:
-        return translate('external-connections-event-types-pipe.ProviderSettingEvents');
+        return translate('pipes.external-connections-event-types-pipe.ProviderSettingEvents');
       default:
         return 'Unknown';
     }

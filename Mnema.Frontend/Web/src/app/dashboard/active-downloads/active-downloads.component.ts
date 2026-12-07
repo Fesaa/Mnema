@@ -136,7 +136,7 @@ export class ActiveDownloadsComponent {
 
         return this.contentService.stop(req)
       }),
-      tap(() => this.toastService.successLoco("dashboard.toasts.stopped-success", {}, {title: this.contentTitle.transform(info.name)}))
+      tap(() => this.toastService.successLoco("downloads.active.toasts.stopped-success", {}, {title: this.contentTitle.transform(info.name)}))
     ).subscribe()
   }
 
@@ -147,7 +147,7 @@ export class ActiveDownloadsComponent {
   markReady(info: InfoStat) {
     this.contentService.startDownload(info.provider, info.id).subscribe({
       next: () => {
-        this.toastService.successLoco("dashboard.toasts.mark-ready.success")
+        this.toastService.successLoco("downloads.active.toasts.mark-ready.success")
       },
       error: (err) => {
         this.toastService.genericError(err.error.message);

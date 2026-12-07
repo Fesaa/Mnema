@@ -1,5 +1,5 @@
 @if (showNav()) {
-  <ng-container *transloco="let t; prefix: 'nav-bar'">
+  <ng-container *transloco="let t; prefix: 'app.nav-bar'">
     @if (isMobile()) {
       <header class="top-bar d-flex align-items-center gap-2 px-3">
         <a class="brand text-decoration-none" routerLink="/active-downloads">{{ t('brand-label') }}</a>

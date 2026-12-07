@@ -8,7 +8,7 @@ import {translate} from "@jsverse/transloco";
 export class RolePipe implements PipeTransform {
 
   transform(value: Role): string {
-    return translate('role-pipe.'+value);
+    return translate('pipes.role-pipe.'+value);
   }
 
 }
