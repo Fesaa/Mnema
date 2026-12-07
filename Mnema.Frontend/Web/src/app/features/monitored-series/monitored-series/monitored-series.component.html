@@ -123,8 +123,8 @@
                 type="button"
                 [class.active]="activeChapterTab() === 'chapters'"
                 (click)="activeChapterTab.set('chapters')">
-                <i class="fa fa-list"></i> {{t('chapters')}}
-                <app-badge padding="p-1 px-2">{{ visibleChapters().length }}</app-badge>
+                {{t('chapters')}}
+                <span class="tab-count">{{ visibleChapters().length }}</span>
               </button>
             </li>
             <li class="nav-item">
@@ -133,20 +133,22 @@
                 type="button"
                 [class.active]="activeChapterTab() === 'volumes'"
                 (click)="activeChapterTab.set('volumes')">
-                <i class="fa fa-layer-group"></i> {{t('volumes')}}
-                <app-badge padding="p-1 px-2" colour="secondary">{{ volumeGroups().length }}</app-badge>
+                {{t('volumes')}}
+                <span class="tab-count">{{ volumeGroups().length }}</span>
               </button>
             </li>
-            <li class="nav-item">
-              <button
-                class="nav-link d-flex align-items-center gap-2"
-                type="button"
-                [class.active]="activeChapterTab() === 'unmatched'"
-                (click)="activeChapterTab.set('unmatched')">
-                <i class="fa fa-question-circle"></i> {{t('unmatched-chapters')}}
-                <app-badge padding="p-1 px-2" colour="secondary">{{ s.unMatchedChapters.length }}</app-badge>
-              </button>
-            </li>
+            @if (s.unMatchedChapters.length > 0) {
+              <li class="nav-item">
+                <button
+                  class="nav-link d-flex align-items-center gap-2"
+                  type="button"
+                  [class.active]="activeChapterTab() === 'unmatched'"
+                  (click)="activeChapterTab.set('unmatched')">
+                  {{t('unmatched-chapters')}}
+                  <span class="tab-count">{{ s.unMatchedChapters.length }}</span>
+                </button>
+              </li>
+            }
           </ul>
 
           @if (activeChapterTab() !== 'unmatched') {
@@ -168,13 +170,13 @@
           @if (selectedChapters.ids().length > 0) {
             <div class="chapter-selection-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-2">
               <span class="small text-muted">{{t('selected-count', {count: selectedChapters.ids().length})}}</span>
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="combineInProgress()" (click)="combineChapters()">
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="combineInProgress()" (click)="combineChapters()">
                 <i class="fa fa-layer-group"></i> {{t('combine-chapters')}}
               </button>
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="coverUpdateInProgress()" (click)="bulkUpdateCovers()">
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="coverUpdateInProgress()" (click)="bulkUpdateCovers()">
                 <i class="fa fa-image"></i> {{t('update-covers')}}
               </button>
-              <button type="button" class="btn btn-sm btn-secondary" (click)="clearChapterSelection()">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearChapterSelection()">
                 {{t('clear')}}
               </button>
             </div>

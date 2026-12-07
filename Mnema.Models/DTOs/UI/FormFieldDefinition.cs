@@ -61,6 +61,15 @@ public sealed record TextFieldDefinition : FormFieldDefinition
     public string DefaultValue { get; init; } = string.Empty;
 }
 
+public sealed record TextAreaFieldDefinition : FormFieldDefinition
+{
+    public override FormFieldType FieldType => FormFieldType.TextArea;
+
+    public override FieldValueType ValueType => FieldValueType.String;
+
+    public string DefaultValue { get; init; } = string.Empty;
+}
+
 public sealed record MultiTextFieldDefinition : FormFieldDefinition
 {
     public override FormFieldType FieldType => FormFieldType.MultiText;

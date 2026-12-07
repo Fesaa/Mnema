@@ -116,8 +116,17 @@
   width: 16px;
 }
 
+.tab-count {
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .chapter-selection-toolbar {
-  background: var(--surface-card);
+  background: var(--surface-hover);
   border: 1px solid var(--surface-border);
   border-radius: 0.5rem;
 }

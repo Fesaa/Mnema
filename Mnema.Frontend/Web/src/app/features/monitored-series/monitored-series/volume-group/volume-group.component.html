@@ -63,10 +63,10 @@
     </div>
 
     <div class="d-flex flex-wrap gap-2 ms-auto">
-      <span class="d-inline-block" [ngbTooltip]="coverTooltip">
+      <span class="d-inline-block" [ngbTooltip]="canUpdateCover() ? null : coverTooltip">
         <button
           type="button"
-          class="btn btn-sm btn-primary"
+          class="btn btn-sm btn-outline-primary"
           [disabled]="!canUpdateCover() || coverUpdateInProgress()"
           (click)="updateCover.emit()">
           <i class="fa fa-image"></i> {{ t('volume-update-cover') }}
@@ -74,10 +74,10 @@
       </span>
 
       @if (!isCombined()) {
-        <span class="d-inline-block" [ngbTooltip]="combineTooltip">
+        <span class="d-inline-block" [ngbTooltip]="canCombine() ? null : combineTooltip">
         <button
           type="button"
-          class="btn btn-sm btn-primary"
+          class="btn btn-sm btn-outline-primary"
           [disabled]="!canCombine() || combineInProgress()"
           (click)="combine.emit()">
           <i class="fa fa-layer-group"></i> {{ t('combine-chapters') }}

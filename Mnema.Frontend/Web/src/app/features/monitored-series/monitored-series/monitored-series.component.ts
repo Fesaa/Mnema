@@ -99,6 +99,7 @@ export class MonitoredSeriesComponent implements OnInit {
   coverPreviewTemplate = viewChild.required<TemplateRef<any>>('coverPreview');
 
   private selectedChapter = signal<MonitoredChapter | null>(null);
+  protected selectedFilePath = signal('');
 
   protected readonly Format = Format;
   protected readonly MonitoredChapterStatus = MonitoredChapterStatus;
@@ -645,7 +646,8 @@ export class MonitoredSeriesComponent implements OnInit {
     const form = this.editFileMetadataFormDefinition();
     if (!form) return;
 
-    this.selectedChapter.set(chapter)
+    this.selectedChapter.set(chapter);
+    this.selectedFilePath.set(path);
 
     this.monitoredSeriesService.getFileInfo(this.series().id, path).pipe(
       switchMap((fileInfo) => {
@@ -661,14 +663,10 @@ export class MonitoredSeriesComponent implements OnInit {
         if (fileInfo.chapter) {
           title += ` Ch. ${fileInfo.chapter}`;
         }
-        if (fileInfo.path) {
-          title += ` (${fileInfo.path})`
-        }
-
         component.title.set(title);
         component.translationKey.set(form.key);
         component.formDefinition.set(form);
-        component.double.set(false);
+        component.double.set(true);
         component.showChanges.set(true);
         component.initialValue.set(fileInfo.metadata ?? {});
         component.descriptionTemplate.set(this.metadataEditorHeader());
@@ -689,8 +687,16 @@ export class MonitoredSeriesComponent implements OnInit {
 
     this.monitoredSeriesService.getChapterMetadata(this.series().id, this.selectedChapter()?.id).pipe(
       tap(metadata => {
+        const before = form.getRawValue();
+
         this.genericFormFactoryService.extendFormGroupForValue(form, formDefinition.controls, metadata, this.fb);
         form.setValue(metadata);
+
+        for (const [key, control] of Object.entries(form.controls)) {
+          if (JSON.stringify(control.value) !== JSON.stringify(before[key])) {
+            control.markAsDirty();
+          }
+        }
       })
     ).subscribe();
   }

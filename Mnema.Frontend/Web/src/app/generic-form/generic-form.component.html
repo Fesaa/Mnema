@@ -16,7 +16,7 @@
               $implicit: control,
               containerClass: inline()
                 ? 'col'
-                : ((double() && !control.forceSingle && control.fieldType !== FormType.Array) ? 'col-12 col-md-6' : 'col-12')
+                : ((double() && !control.forceSingle && control.fieldType !== FormType.Array && control.fieldType !== FormType.TextArea) ? 'col-12 col-md-6' : 'col-12')
             }"
             />
           }
@@ -57,6 +57,13 @@
                         [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
           <input class="form-control" type="text" [id]="id" [formControlName]="formControlName"
                  [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
+        </app-form-field>
+      }
+      @case (FormType.TextArea) {
+        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
+          <textarea class="form-control" rows="5" [id]="id" [formControlName]="formControlName"
+                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null"></textarea>
         </app-form-field>
       }
       @case (FormType.Directory) {

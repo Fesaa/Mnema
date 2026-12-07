@@ -44,6 +44,7 @@ export enum FormType {
   CommaSeparatedValues = 7,
   CheckBox = 8,
   FieldRow = 9,
+  TextArea = 10,
 }
 
 export enum ValueType {

@@ -7,134 +7,131 @@
 }
 
 .chapter-row {
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--surface-border);
   transition: background-color 0.2s ease;
 
   &:hover {
     background-color: var(--surface-hover);
   }
+}
 
-  .chapter-thumb-wrap {
-    width: 2.5rem;
-    flex-shrink: 0;
+.select-cell {
+  width: 1.5rem;
+}
 
-    @media (min-width: 48rem) {
-      width: 3.5rem;
-    }
-  }
+.chapter-thumb-wrap {
+  width: 2.25rem;
+}
 
-  .chapter-thumb,
-  .chapter-thumb-placeholder {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: 0.25rem;
-    border: 1px solid var(--surface-border);
-  }
+.chapter-thumb,
+.chapter-thumb-placeholder {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 0.25rem;
+  border: 1px solid var(--surface-border);
+}
 
-  .chapter-thumb-placeholder {
-    background: var(--background-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.chapter-thumb-placeholder {
+  background: var(--background-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
 
-    i {
-      font-size: 1rem;
-      color: var(--text-secondary);
+.chapter-labels {
+  display: flex;
+  gap: 0.5rem;
+  width: 8rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
 
-      @media (min-width: 48rem) {
-        font-size: 1.5rem;
-      }
-    }
-  }
+.chapter-body {
+  min-width: 0;
+}
 
-  .chapter-labels {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin-bottom: 0.2rem;
-  }
+.chapter-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
 
-  .chapter-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 0.25rem;
-    line-height: 1.3;
-  }
+.chapter-sub {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
 
-  .chapter-summary {
-    font-size: 0.9rem;
+.chapter-date {
+  width: 6rem;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.status {
+  width: 6.5rem;
+  padding: 0.125rem 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+
+  &.status-not-monitored {
+    background-color: var(--background-secondary);
     color: var(--text-secondary);
-    margin-bottom: 0.25rem;
   }
 
-  .chapter-meta {
-    display: flex;
+  &.status-missing {
+    background-color: color-mix(in srgb, var(--error-color) 16%, transparent);
+    color: var(--error-color);
+  }
+
+  &.status-upcoming {
+    background-color: color-mix(in srgb, var(--warning-color) 22%, transparent);
+    color: color-mix(in srgb, var(--warning-color) 55%, black);
+  }
+
+  &.status-importing {
+    background-color: color-mix(in srgb, var(--secondary-color) 16%, transparent);
+    color: var(--secondary-color);
+  }
+
+  &.status-available {
+    background-color: color-mix(in srgb, var(--success-color) 18%, transparent);
+    color: color-mix(in srgb, var(--success-color) 65%, black);
+  }
+}
+
+.chapter-actions {
+  min-width: 4.5rem;
+  justify-content: flex-end;
+}
+
+.icon-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+@media (max-width: 48rem) {
+  .chapter-row {
     flex-wrap: wrap;
-    gap: 0.5rem;
-    font-size: 0.8rem;
-
-    i {
-      margin-right: 0.25rem;
-    }
+    row-gap: 0.25rem;
   }
 
-  .chapter-row-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 0.6rem;
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--surface-border);
+  .chapter-labels,
+  .chapter-date {
+    width: auto;
   }
 
-  .chapter-source-link {
-    font-size: 0.8rem;
-    color: var(--primary-color);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    i {
-      margin-right: 0.2rem;
-    }
-  }
-
-  .badge {
-    font-size: 0.85rem;
-    padding: 0.4rem 0.8rem;
-    font-weight: 500;
-    min-width: 5.625rem;
-    min-height: 2rem;
-    text-align: center;
-
-    &.status-not-monitored {
-      background-color: var(--background-secondary);
-      color: var(--text-secondary);
-    }
-
-    &.status-missing {
-      background-color: var(--error-color-light);
-      color: var(--text-light);
-    }
-
-    &.status-upcoming {
-      background-color: var(--warning-color);
-      color: var(--text-light);
-    }
-
-    &.status-importing {
-      background-color: var(--secondary-color);
-      color: var(--text-light);
-    }
-
-    &.status-available {
-      background-color: var(--success-color);
-      color: var(--text-light);
-    }
+  .chapter-body {
+    flex-basis: calc(100% - 8rem);
   }
 }

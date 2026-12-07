@@ -373,7 +373,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         },
                     ]
                 },
-                new TextFieldDefinition
+                new TextAreaFieldDefinition
                 {
                     Field = nameof(FileMetadataDto.Summary).ToCamelCase(),
                     ForceSingle = true
