@@ -16,15 +16,21 @@
 
     <div class="modal-body scrollable-modal">
 
-      <ul class="nav nav-tabs">
+      <ul class="nav nav-tabs" role="tablist">
         @if (formDefinition()) {
-          <li class="nav-item" (click)="activeTab.set('general')">
-            <a class="nav-link" [class.active]="activeTab() === 'general'">{{t('tabs.general')}}</a>
+          <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link" role="tab" [class.active]="activeTab() === 'general'"
+                    [attr.aria-selected]="activeTab() === 'general'" (click)="activeTab.set('general')">
+              {{t('tabs.general')}}
+            </button>
           </li>
         }
         @if (metadataFormDefinition()) {
-          <li class="nav-item" (click)="activeTab.set('metadata')">
-            <a class="nav-link" [class.active]="activeTab() === 'metadata'">{{t('tabs.metadata')}}</a>
+          <li class="nav-item" role="presentation">
+            <button type="button" class="nav-link" role="tab" [class.active]="activeTab() === 'metadata'"
+                    [attr.aria-selected]="activeTab() === 'metadata'" (click)="activeTab.set('metadata')">
+              {{t('tabs.metadata')}}
+            </button>
           </li>
         }
       </ul>
@@ -53,14 +59,15 @@
 
     </div>
 
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" (click)="close()">
-        {{t('cancel')}}
-      </button>
-      <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving()">
-        <span>{{ series().id === '' ? t('create') : t('save')}}</span>
-      </button>
-    </div>
+    <app-save-bar
+      [form]="seriesForm"
+      [saving]="saving()"
+      [inline]="true"
+      [alwaysVisible]="true"
+      [saveLabel]="series().id === '' ? t('create') : undefined"
+      (save)="save()"
+      (discard)="close()"
+    />
 
   </div>
 

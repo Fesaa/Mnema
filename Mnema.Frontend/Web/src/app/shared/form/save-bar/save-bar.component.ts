@@ -21,6 +21,9 @@ export class SaveBarComponent {
   form = input.required<FormGroup>();
   saving = input(false);
   pendingImport = input(false);
+  inline = input(false);
+  alwaysVisible = input(false);
+  saveLabel = input<string>();
 
   save = output<void>();
   discard = output<void>();
@@ -39,7 +42,7 @@ export class SaveBarComponent {
 
   protected readonly changes = computed(() => this.tally().changes);
   protected readonly errors = computed(() => this.tally().errors);
-  protected readonly visible = computed(() => this.pendingImport() || this.changes() > 0);
+  protected readonly visible = computed(() => this.pendingImport() || this.alwaysVisible() || this.changes() > 0);
 
   private static tally(control: AbstractControl): FormTally {
     if (control instanceof FormGroup || control instanceof FormArray) {

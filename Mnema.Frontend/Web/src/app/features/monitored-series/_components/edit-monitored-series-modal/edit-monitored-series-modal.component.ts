@@ -3,6 +3,7 @@ import {ToastService} from "@mnema/_services/toast.service";
 import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {MonitoredSeries, MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
@@ -15,7 +16,8 @@ import {Router} from "@angular/router";
   imports: [
     ReactiveFormsModule,
     TranslocoDirective,
-    GenericFormComponent
+    GenericFormComponent,
+    SaveBarComponent,
   ],
   templateUrl: './edit-monitored-series-modal.component.html',
   styleUrl: './edit-monitored-series-modal.component.scss',
