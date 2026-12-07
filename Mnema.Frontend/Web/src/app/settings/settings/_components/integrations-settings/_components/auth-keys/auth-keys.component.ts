@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject} from '@angular/core';
-import {AuthKey, AuthKeyService} from "@mnema/settings/settings/_components/auth-keys/auth-key.service";
+import {AuthKey, AuthKeyService} from "@mnema/settings/settings/_components/integrations-settings/_components/auth-keys/auth-key.service";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageLoader} from "@mnema/shared/_component/paginator/paginator.component";

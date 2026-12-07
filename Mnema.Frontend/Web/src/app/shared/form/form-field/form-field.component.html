@@ -1,0 +1,56 @@
+<ng-container *transloco="let t">
+  <ng-template #content><ng-content /></ng-template>
+
+  <ng-template #labelTemplate>
+    @if (label(); as label) {
+      @if (labelFor()) {
+        <label class="field-label fw-semibold mb-0" [for]="labelFor()">{{ label }}</label>
+      } @else {
+        <span class="field-label fw-semibold">{{ label }}</span>
+      }
+    }
+    @if (changed()) {
+      <span class="changed-dot flex-shrink-0" role="img" [attr.aria-label]="t('common.changes')"></span>
+    }
+  </ng-template>
+
+  <ng-template #helpTemplate>
+    @if (help(); as help) {
+      <div class="field-help mt-1" [innerHTML]="help | safeHtml"></div>
+    }
+  </ng-template>
+
+  @if (layout() === 'inline') {
+    <div class="d-flex align-items-start gap-3">
+      <div class="flex-shrink-0 pt-1">
+        <ng-container [ngTemplateOutlet]="content" />
+      </div>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2">
+          <ng-container [ngTemplateOutlet]="labelTemplate" />
+        </div>
+        <ng-container [ngTemplateOutlet]="helpTemplate" />
+      </div>
+      <app-wiki-link class="ms-auto" [wikiLink]="wikiLink()" />
+    </div>
+  } @else {
+    @if (label() || wikiLink()) {
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <ng-container [ngTemplateOutlet]="labelTemplate" />
+        <app-wiki-link class="ms-auto" [wikiLink]="wikiLink()" />
+      </div>
+    }
+    <ng-container [ngTemplateOutlet]="content" />
+    <ng-container [ngTemplateOutlet]="helpTemplate" />
+  }
+
+  @for (error of errors(); track error.key) {
+    @if (isArray(error.value)) {
+      @for (item of error.value; track $index) {
+        <div class="field-error mt-1" role="alert">{{ item }}</div>
+      }
+    } @else {
+      <div class="field-error mt-1" role="alert">{{ t('input.errors.' + error.key, error.value) }}</div>
+    }
+  }
+</ng-container>

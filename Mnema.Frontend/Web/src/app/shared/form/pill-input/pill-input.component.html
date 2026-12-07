@@ -1,0 +1,18 @@
+<div class="pill-input d-flex flex-wrap align-items-center gap-1" [class.disabled]="disabled()"
+     *transloco="let t; prefix: 'pill-input'">
+  @for (value of values(); track value) {
+    <span class="pill d-inline-flex align-items-center gap-1">
+      {{ value }}
+      @if (!disabled()) {
+        <button type="button" class="pill-remove" [attr.aria-label]="t('remove-alt', {value})" (click)="remove($index)">
+          <i class="fa fa-xmark" aria-hidden="true"></i>
+        </button>
+      }
+    </span>
+  }
+
+  <input class="pill-draft flex-grow-1" type="text" [id]="inputId()" [disabled]="disabled()"
+         [attr.aria-label]="ariaLabel()" [placeholder]="t('placeholder')"
+         [value]="draft()" (input)="draft.set($any($event.target).value)"
+         (keydown)="onKeydown($event)" (blur)="commit()">
+</div>

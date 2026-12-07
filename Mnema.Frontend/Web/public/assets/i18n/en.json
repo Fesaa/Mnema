@@ -698,11 +698,10 @@
     "settings": "Settings",
     "pages": {
       "title": "Pages",
-      "description": "Custom pages shown in the navigation.",
       "add": "Add page",
-      "edit-alt": "Edit page",
-      "edit-defaults-alt": "Edit page defaults",
-      "delete-alt": "Delete page",
+      "edit-label": "Edit",
+      "edit-defaults-label": "Defaults",
+      "delete-label": "Delete",
       "icon": "Icon",
       "name": "Name",
       "edit-defaults-tooltip": "Edit search modifier defaults",
@@ -781,7 +780,6 @@
     },
     "providers": {
       "title": "Providers",
-      "description": "Where series metadata and content come from.",
       "metadata-title": "Metadata providers",
       "content-title": "Content providers",
       "content-description": "Configure the sources used to search and download series.",
@@ -790,16 +788,13 @@
       "cancel": "{{common.cancel}}"
     },
     "integrations": {
-      "title": "Integrations",
-      "description": "Services Mnema talks to for notifications and downloads."
+      "title": "Integrations"
     },
     "preferences": {
       "title": "Preferences",
 
       "groups": {
-        "naming": "Naming",
-        "images": "Images",
-        "subscriptions": "Subscriptions",
+        "general": "General",
         "tags": "Tags",
         "mappings": "Mappings"
       },
@@ -878,7 +873,9 @@
     },
     "server": {
       "title": "Server",
-      "description": "Limits and access for this Mnema instance.",
+      "groups": {
+        "general": "General"
+      },
       "root-dir": "Root directory",
       "base-url": "Base Url",
       "downloader": "Downloader",
@@ -913,13 +910,11 @@
     "connections": {
       "title": "Connections",
       "add": "Add connection",
-      "edit-alt": "Edit connection",
-      "delete-alt": "Delete connection",
+      "edit-label": "Edit",
+      "delete-label": "Delete",
       "delete": {
         "title": "Are you sure you want to delete this connection?"
       },
-      "more-events-alt": "{{count}} more events: {{events}}",
-      "no-events": "No events",
       "header": {
         "name": "Name",
         "type": "Type",
@@ -980,9 +975,9 @@
       "add": "Add download client",
       "locked": "Locked",
       "all-types-in-use": "All client types are already configured",
-      "edit-alt": "Edit download client",
-      "release-lock-alt": "Release download client lock",
-      "delete-alt": "Delete download client",
+      "edit-label": "Edit",
+      "release-lock-label": "Release lock",
+      "delete-label": "Delete",
       "delete": {
         "title": "Are you sure you want to delete this download client?"
       },
@@ -1050,9 +1045,9 @@
       "add": "Add auth key",
       "confirm-delete": "Are you sure you want to delete this auth key?",
       "no-roles": "No roles",
-      "copy-alt": "Copy auth key",
-      "edit-alt": "Edit auth key",
-      "delete-alt": "Delete auth key",
+      "copy-label": "Copy",
+      "edit-label": "Edit",
+      "delete-label": "Delete",
       "header": {
         "name": "Name",
         "key": "Key",
@@ -1438,6 +1433,28 @@
         "summary": "{{msg}}"
       }
     }
+  },
+
+  "generic-form": {
+    "add-label": "Add",
+    "remove-alt": "Remove",
+    "pick-directory-alt": "Choose a directory"
+  },
+
+  "pill-input": {
+    "placeholder": "Type and press Enter",
+    "remove-alt": "Remove {{value}}"
+  },
+
+  "save-bar": {
+    "region-alt": "Unsaved changes",
+    "one-change-label": "1 unsaved change",
+    "changes-label": "{{count}} unsaved changes",
+    "pending-import-label": "Imported preferences are not saved yet",
+    "one-error-label": "1 error",
+    "errors-label": "{{count}} errors",
+    "discard-label": "Discard",
+    "save-label": "Save changes"
   },
 
   "input": {

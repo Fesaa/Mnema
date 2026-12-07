@@ -1,14 +1,14 @@
-import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
 import {FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {PreferencesService} from '../../../../_services/preferences.service';
 import {KavitaMetadataPreferences, Preferences} from '../../../../_models/preferences';
 import {TranslocoDirective} from '@jsverse/transloco';
-import {debounceTime, filter, switchMap, tap} from 'rxjs';
-import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {finalize, tap} from 'rxjs';
 import {FormService} from "@mnema/_services/form.service";
 import {FormDefinition} from "@mnema/generic-form/form";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {UtilityService} from "@mnema/_services/utility.service";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
 @Component({
   selector: 'app-preference-settings',
@@ -16,14 +16,15 @@ import {UtilityService} from "@mnema/_services/utility.service";
   imports: [
     ReactiveFormsModule,
     TranslocoDirective,
-    GenericFormComponent
+    GenericFormComponent,
+    SaveBarComponent,
   ],
   templateUrl: './preference-settings.component.html',
-  styleUrl: './preference-settings.component.scss'
+  styleUrl: './preference-settings.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreferenceSettingsComponent implements OnInit {
 
-  private readonly destroyRef = inject(DestroyRef);
   private readonly preferencesService = inject(PreferencesService);
   private readonly formService = inject(FormService);
   private readonly utilityService = inject(UtilityService);
@@ -31,44 +32,51 @@ export class PreferenceSettingsComponent implements OnInit {
   preferences = signal<Preferences | undefined>(undefined);
   preferencesFormDefinition = signal<FormDefinition | undefined>(undefined);
 
-  preferencesForm!: FormGroup;
-  importMode = signal(false);
+  protected preferencesForm = signal(new FormGroup({}));
+  protected importMode = signal(false);
+  protected saving = signal(false);
 
   ngOnInit(): void {
-    this.preferencesService.get().subscribe((preferences: Preferences) => {
-      this.preferences.set(preferences);
-    });
+    this.load();
 
     this.formService.preferencesForm().pipe(
       tap(d => this.preferencesFormDefinition.set(d)),
     ).subscribe();
-
-    this.createFormGroup();
   }
 
-  private createFormGroup() {
-    this.preferencesForm = new FormGroup({});
-    this.preferencesForm.statusChanges
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        debounceTime(300),
-        filter(() => !this.importMode()), // Import needs manual save
-        filter(() => this.preferencesForm.valid),
-        switchMap(() => this.preferencesService.save(this.preferencesForm.getRawValue() as Preferences)),
-      )
-      .subscribe();
+  private load() {
+    this.preferencesService.get().subscribe((preferences: Preferences) => {
+      this.preferences.set(preferences);
+      this.preferencesForm.set(new FormGroup({}));
+    });
   }
 
   protected save() {
-    this.preferencesService.save(this.preferencesForm.getRawValue() as Preferences).pipe(
-      tap(() => this.importMode.set(false))
+    const form = this.preferencesForm();
+    if (form.invalid) return;
+
+    const saved = form.getRawValue() as Preferences;
+
+    this.saving.set(true);
+    this.preferencesService.save(saved).pipe(
+      tap(() => {
+        this.importMode.set(false);
+        this.preferences.set(saved);
+        form.markAsPristine();
+      }),
+      finalize(() => this.saving.set(false)),
     ).subscribe();
+  }
+
+  protected discard() {
+    this.importMode.set(false);
+    this.load();
   }
 
   protected export() {
     let id = 1;
 
-    const preferences = this.preferencesForm.getRawValue() as Preferences;
+    const preferences = this.preferencesForm().getRawValue() as Preferences;
     const kavitaPreferences: KavitaMetadataPreferences = {
       ageRatingMappings: Object.fromEntries(
         preferences.ageRatingMappings.map(item => [item.tag, item.ageRating])
@@ -112,15 +120,9 @@ export class PreferenceSettingsComponent implements OnInit {
             whiteListedTags: kavitaPreferences.whitelist
           } as Preferences;
 
-          console.log('Imported preferences:', importedPreferences);
-
           this.importMode.set(true);
-          this.preferences.set(undefined);
-          this.createFormGroup();
-
-          setTimeout(() => {
-            this.preferences.set(importedPreferences);
-          }, 100);
+          this.preferences.set(importedPreferences);
+          this.preferencesForm.set(new FormGroup({}));
         } catch (error) {
           console.error('Error parsing imported JSON preferences:', error);
         }

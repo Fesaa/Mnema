@@ -7,11 +7,11 @@ import {
   inject,
   signal
 } from '@angular/core';
-import {ModalService} from "../../../../_services/modal.service";
-import {PageLoader} from "../../../../shared/_component/paginator/paginator.component";
+import {ModalService} from "../../../../../../_services/modal.service";
+import {PageLoader} from "../../../../../../shared/_component/paginator/paginator.component";
 import {finalize, map, of, switchMap} from "rxjs";
-import {GenericFormModalComponent} from "../../../../generic-form/generic-form-modal/generic-form-modal.component";
-import {DefaultModalOptions} from "../../../../_models/default-modal-options";
+import {GenericFormModalComponent} from "../../../../../../generic-form/generic-form-modal/generic-form-modal.component";
+import {DefaultModalOptions} from "../../../../../../_models/default-modal-options";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DownloadClient, DownloadClientService, DownloadClientType} from "./download-client.service";
 import {DownloadClientTypePipe} from "./_pipes/download-client-type.pipe";

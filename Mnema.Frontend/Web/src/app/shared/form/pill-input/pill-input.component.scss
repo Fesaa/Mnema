@@ -1,0 +1,60 @@
+.pill-input {
+  min-height: 2.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.375rem;
+  background-color: var(--surface-card);
+
+  &:hover:not(.disabled) {
+    border-color: var(--primary-color-lighter);
+  }
+
+  &:focus-within {
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--secondary-color) 20%, transparent);
+  }
+
+  &.disabled {
+    background-color: var(--background-secondary);
+    opacity: 0.6;
+  }
+}
+
+.pill {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  background-color: var(--surface-hover);
+  color: var(--primary-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.pill-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+
+  &:hover {
+    color: var(--error-color);
+  }
+}
+
+.pill-draft {
+  min-width: 8rem;
+  height: 1.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  outline: none;
+
+  &::placeholder {
+    color: var(--text-secondary);
+    font-style: italic;
+  }
+}

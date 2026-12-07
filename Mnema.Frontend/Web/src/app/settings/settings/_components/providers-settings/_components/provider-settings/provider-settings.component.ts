@@ -11,7 +11,7 @@ import {FormService} from "@mnema/_services/form.service";
 import {catchError, forkJoin, of} from "rxjs";
 import {
   ProviderSettingsService
-} from "@mnema/settings/settings/_components/provider-settings/provider-settings.service";
+} from "@mnema/settings/settings/_components/providers-settings/_components/provider-settings/provider-settings.service";
 import {MetadataBag} from "@mnema/_models/search";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
 import {FormDefinition} from "@mnema/generic-form/form";

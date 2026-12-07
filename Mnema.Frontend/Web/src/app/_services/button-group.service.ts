@@ -200,6 +200,12 @@ export class ButtonGroupService {
       icon: 'fa fa-cogs',
       buttons: [
         {
+          title: translate('button-groups.settings.server'),
+          icon: 'fa fa-server',
+          navUrl: '/settings/server',
+          tags: ['auth', 'keys', 'auth keys']
+        },
+        {
           title: translate('button-groups.settings.preferences'),
           icon: 'fa fa-heart',
           navUrl: '/settings/preferences',
@@ -221,12 +227,6 @@ export class ButtonGroupService {
           icon: 'fa fa-plug',
           navUrl: '/settings/integrations',
           tags: ['discord', 'kavita', 'qbit', 'download clients']
-        },
-        {
-          title: translate('button-groups.settings.server'),
-          icon: 'fa fa-server',
-          navUrl: '/settings/server',
-          tags: ['auth', 'keys', 'auth keys']
         },
         {
           title: translate('button-groups.settings.releases'),

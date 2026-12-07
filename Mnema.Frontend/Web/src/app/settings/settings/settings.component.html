@@ -3,16 +3,16 @@
     <h2 class="menu-title text-uppercase fw-semibold mb-1 px-3">{{ t('settings') }}</h2>
 
     @for (button of settingsButtons(); track button.navUrl) {
-      <a class="menu-link d-flex align-items-center gap-2 px-3 text-decoration-none"
+      <a class="menu-link d-flex align-items-center px-3 text-decoration-none"
          [routerLink]="button.navUrl" routerLinkActive="active">
-        <i [class]="button.icon + ' menu-icon'" aria-hidden="true"></i>{{ button.title }}
+        {{ button.title }}
       </a>
     }
 
     @let logout = buttonGroupService.logoutButton();
     <button type="button" class="menu-link logout d-flex align-items-center gap-2 px-3"
             (click)="buttonGroupService.logout()">
-      <i [class]="logout.icon + ' menu-icon'" aria-hidden="true"></i>{{ logout.title }}
+      {{ logout.title }}
     </button>
   </nav>
 

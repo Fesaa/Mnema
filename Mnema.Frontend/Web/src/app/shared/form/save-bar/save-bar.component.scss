@@ -1,0 +1,50 @@
+:host {
+  display: block;
+}
+
+.save-bar-spacer {
+  height: 5rem;
+}
+
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1010;
+  background-color: var(--text-primary);
+  color: var(--text-light);
+  font-size: 0.875rem;
+}
+
+.discard-btn {
+  border: 1px solid color-mix(in srgb, var(--text-light) 35%, transparent);
+  background: transparent;
+  color: var(--text-light);
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--text-light) 12%, transparent);
+    color: var(--text-light);
+  }
+}
+
+.save-btn {
+  background-color: var(--primary-color-light);
+  color: var(--text-light);
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-color);
+    color: var(--text-light);
+  }
+}
+
+@media (max-width: 48rem) {
+  .save-bar {
+    bottom: 4rem;
+  }
+}
+
+.dot-separator::before {
+  content: '\2022';
+  font-size: 0.75rem;
+}

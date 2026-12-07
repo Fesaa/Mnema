@@ -1,0 +1,39 @@
+.settings-page-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+.settings-page-description {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.settings-section-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondary-color);
+}
+
+.item-name {
+  flex: 0 0 11rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--secondary-color) 14%, transparent);
+  color: var(--secondary-color);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  &.warning {
+    background-color: color-mix(in srgb, var(--warning-color) 22%, transparent);
+    color: color-mix(in srgb, var(--warning-color) 55%, black);
+  }
+}

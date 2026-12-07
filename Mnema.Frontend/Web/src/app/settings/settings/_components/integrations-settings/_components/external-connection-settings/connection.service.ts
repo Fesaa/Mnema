@@ -1,8 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {environment} from "../../../../../environments/environment";
-import {PagedList} from "../../../../_models/paged-list";
-import {FormDefinition} from "../../../../generic-form/form";
+import {environment} from "@env/environment";
+import {PagedList} from "../../../../../../_models/paged-list";
+import {FormDefinition} from "../../../../../../generic-form/form";
 import {map} from "rxjs";
 
 export interface Connection {

@@ -5,17 +5,16 @@
   >
     <ng-template #row let-provider>
       <div class="d-flex align-items-center gap-3">
-        <span class="fw-semibold flex-grow-1">{{ provider | providerName }}</span>
-
         <button
           type="button"
-          class="btn btn-small"
+          class="btn btn-link text-start p-0 flex-grow-1 fw-semibold"
           [attr.aria-expanded]="expandedProvider() === provider"
           (click)="toggle(provider)"
         >
-          {{ t('configure') }}
+          <span>{{ provider | providerName }}</span>
+
           <i
-            class="fa"
+            class="fa ms-auto"
             [class.fa-chevron-down]="expandedProvider() === provider"
             [class.fa-chevron-right]="expandedProvider() !== provider"
             aria-hidden="true"

@@ -147,145 +147,145 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
     [HttpGet("preferences")]
     [Authorize(Roles.ManageSettings)]
     public ActionResult<FormDefinition> GetPreferencesForm()
-{
-    return Ok(new FormDefinition
     {
-        Key = "settings.preferences",
-        Controls =
-        [
-            new TextFieldDefinition
-            {
-                Field = nameof(Preferences.ChapterFileFormat).ToCamelCase(),
-                GroupKey = "naming",
-                DefaultValue = INamingService.DefaultChapterFormat,
-                ForceSingle = true,
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithServerSideValidation("Preferences/valid-chapter-format")
-                    .Build(),
-                WikiLink = WikiLinks.NamingFormatDocumentation,
-            },
-            new TextFieldDefinition
-            {
-                Field = nameof(Preferences.OneShotFileFormat).ToCamelCase(),
-                GroupKey = "naming",
-                DefaultValue = INamingService.DefaultOneShotFormat,
-                ForceSingle = true,
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithServerSideValidation("Preferences/valid-one-shot-format")
-                    .Build(),
-                WikiLink = WikiLinks.NamingFormatDocumentation,
-            },
-            FormFieldDefinitions.EnumDropDown<ImageFormat>(
-                nameof(Preferences.ImageFormat).ToCamelCase(),
-                "image-format-pipe") with { GroupKey = "images" },
-            FormFieldDefinitions.EnumDropDown<CoverFallbackMethod>(
-                nameof(Preferences.CoverFallbackMethod).ToCamelCase(),
-                "cover-fallback-method-pipe") with { GroupKey = "images" },
-            new SwitchFieldDefinition
-            {
-                Field = nameof(Preferences.PinSubscriptionTitles).ToCamelCase(),
-                GroupKey = "subscriptions",
-            },
-            new CommaSeparatedValuesFieldDefinition
-            {
-                Field = nameof(Preferences.BlackListedTags).ToCamelCase(),
-                GroupKey = "tags",
-                ForceSingle = true,
-            },
-            new CommaSeparatedValuesFieldDefinition
-            {
-                Field = nameof(Preferences.WhiteListedTags).ToCamelCase(),
-                GroupKey = "tags",
-                ForceSingle = true,
-            },
-            new ArrayFieldDefinition
-            {
-                Field = nameof(Preferences.AgeRatingMappings).ToCamelCase(),
-                GroupKey = "mappings",
-                Controls =
-                [
-                    new TextFieldDefinition
-                    {
-                        Field = nameof(AgeRatingMappingDto.Tag).ToCamelCase(),
-                        ForceEditMode = true,
-                        Validators = FormValidatorsBuilder.Required,
-                        HideText = true,
-                    },
-                    FormFieldDefinitions.EnumDropDown<AgeRating>(
-                        nameof(AgeRatingMappingDto.AgeRating).ToCamelCase(),
-                        "age-rating-pipe") with { HideText = true },
-                ],
-            },
-            new ArrayFieldDefinition
-            {
-                Field = nameof(Preferences.MetadataFieldMappings).ToCamelCase(),
-                GroupKey = "mappings",
-                Inline = true,
-                Controls =
-                [
-                    FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
-                        nameof(MetadataFieldMappingDto.SourceType).ToCamelCase(),
-                        "metadata-field-type-pipe") with { HideText = true },
-                    new TextFieldDefinition
-                    {
-                        Field = nameof(MetadataFieldMappingDto.SourceValue).ToCamelCase(),
-                        ForceEditMode = true,
-                        Validators = FormValidatorsBuilder.Required,
-                        HideText = true,
-                    },
-                    FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
-                        nameof(MetadataFieldMappingDto.DestinationType).ToCamelCase(),
-                        "metadata-field-type-pipe") with { HideText = true },
-                    new TextFieldDefinition
-                    {
-                        Field = nameof(MetadataFieldMappingDto.DestinationValue).ToCamelCase(),
-                        ForceEditMode = true,
-                        Validators = FormValidatorsBuilder.Required,
-                        HideText = true,
-                    },
-                    new SwitchFieldDefinition
-                    {
-                        Field = nameof(MetadataFieldMappingDto.ExcludeFromSource).ToCamelCase(),
-                        ForceEditMode = true,
-                        Validators = FormValidatorsBuilder.Required,
-                        HideText = true,
-                    },
-                ],
-            },
-            new ArrayFieldDefinition
-            {
-                Field = nameof(Preferences.LinkFilters).ToCamelCase(),
-                GroupKey = "mappings",
-                Inline = true,
-                WikiLink = WikiLinks.MetadataProvidersMangaBaka,
-                Controls = [
-                    FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "link-filter-mode-pipe") with
-                    {
-                        ForceEditMode = true,
-                        HideText = true,
-                    },
-                    FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "link-filter-type-pipe") with
-                    {
-                        ForceEditMode = true,
-                        HideText = true,
-                    },
-                    new TextFieldDefinition
-                    {
-                        Field = nameof(LinkFilter.Value).ToCamelCase(),
-                        Validators = new FormValidatorsBuilder()
-                            .WithRequired()
-                            .WithServerSideValidation("Settings/validate-link-filter")
-                            .Build(),
-                        HideText = true,
-                        ForceEditMode = true,
-                    },
-                ]
-            },
-        ],
-    });
-}
+        return Ok(new FormDefinition
+        {
+            Key = "settings.preferences",
+            Controls =
+            [
+                new TextFieldDefinition
+                {
+                    Field = nameof(Preferences.ChapterFileFormat).ToCamelCase(),
+                    GroupKey = "general",
+                    DefaultValue = INamingService.DefaultChapterFormat,
+                    ForceSingle = true,
+                    Validators = new FormValidatorsBuilder()
+                        .WithRequired()
+                        .WithServerSideValidation("Preferences/valid-chapter-format")
+                        .Build(),
+                    WikiLink = WikiLinks.NamingFormatDocumentation,
+                },
+                new TextFieldDefinition
+                {
+                    Field = nameof(Preferences.OneShotFileFormat).ToCamelCase(),
+                    GroupKey = "general",
+                    DefaultValue = INamingService.DefaultOneShotFormat,
+                    ForceSingle = true,
+                    Validators = new FormValidatorsBuilder()
+                        .WithRequired()
+                        .WithServerSideValidation("Preferences/valid-one-shot-format")
+                        .Build(),
+                    WikiLink = WikiLinks.NamingFormatDocumentation,
+                },
+                FormFieldDefinitions.EnumDropDown<ImageFormat>(
+                    nameof(Preferences.ImageFormat).ToCamelCase(),
+                    "image-format-pipe") with { GroupKey = "general" },
+                FormFieldDefinitions.EnumDropDown<CoverFallbackMethod>(
+                    nameof(Preferences.CoverFallbackMethod).ToCamelCase(),
+                    "cover-fallback-method-pipe") with { GroupKey = "general" },
+                new SwitchFieldDefinition
+                {
+                    Field = nameof(Preferences.PinSubscriptionTitles).ToCamelCase(),
+                    GroupKey = "general",
+                },
+                new CommaSeparatedValuesFieldDefinition
+                {
+                    Field = nameof(Preferences.BlackListedTags).ToCamelCase(),
+                    GroupKey = "tags",
+                    ForceSingle = true,
+                },
+                new CommaSeparatedValuesFieldDefinition
+                {
+                    Field = nameof(Preferences.WhiteListedTags).ToCamelCase(),
+                    GroupKey = "tags",
+                    ForceSingle = true,
+                },
+                new ArrayFieldDefinition
+                {
+                    Field = nameof(Preferences.AgeRatingMappings).ToCamelCase(),
+                    GroupKey = "mappings",
+                    Controls =
+                    [
+                        new TextFieldDefinition
+                        {
+                            Field = nameof(AgeRatingMappingDto.Tag).ToCamelCase(),
+                            ForceEditMode = true,
+                            Validators = FormValidatorsBuilder.Required,
+                            HideText = true,
+                        },
+                        FormFieldDefinitions.EnumDropDown<AgeRating>(
+                            nameof(AgeRatingMappingDto.AgeRating).ToCamelCase(),
+                            "age-rating-pipe") with { HideText = true },
+                    ],
+                },
+                new ArrayFieldDefinition
+                {
+                    Field = nameof(Preferences.MetadataFieldMappings).ToCamelCase(),
+                    GroupKey = "mappings",
+                    Inline = true,
+                    Controls =
+                    [
+                        FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
+                            nameof(MetadataFieldMappingDto.SourceType).ToCamelCase(),
+                            "metadata-field-type-pipe") with { HideText = true },
+                        new TextFieldDefinition
+                        {
+                            Field = nameof(MetadataFieldMappingDto.SourceValue).ToCamelCase(),
+                            ForceEditMode = true,
+                            Validators = FormValidatorsBuilder.Required,
+                            HideText = true,
+                        },
+                        FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
+                            nameof(MetadataFieldMappingDto.DestinationType).ToCamelCase(),
+                            "metadata-field-type-pipe") with { HideText = true },
+                        new TextFieldDefinition
+                        {
+                            Field = nameof(MetadataFieldMappingDto.DestinationValue).ToCamelCase(),
+                            ForceEditMode = true,
+                            Validators = FormValidatorsBuilder.Required,
+                            HideText = true,
+                        },
+                        new SwitchFieldDefinition
+                        {
+                            Field = nameof(MetadataFieldMappingDto.ExcludeFromSource).ToCamelCase(),
+                            ForceEditMode = true,
+                            Validators = FormValidatorsBuilder.Required,
+                            HideText = true,
+                        },
+                    ],
+                },
+                new ArrayFieldDefinition
+                {
+                    Field = nameof(Preferences.LinkFilters).ToCamelCase(),
+                    GroupKey = "mappings",
+                    Inline = true,
+                    WikiLink = WikiLinks.MetadataProvidersMangaBaka,
+                    Controls = [
+                        FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "link-filter-mode-pipe") with
+                        {
+                            ForceEditMode = true,
+                            HideText = true,
+                        },
+                        FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "link-filter-type-pipe") with
+                        {
+                            ForceEditMode = true,
+                            HideText = true,
+                        },
+                        new TextFieldDefinition
+                        {
+                            Field = nameof(LinkFilter.Value).ToCamelCase(),
+                            Validators = new FormValidatorsBuilder()
+                                .WithRequired()
+                                .WithServerSideValidation("Settings/validate-link-filter")
+                                .Build(),
+                            HideText = true,
+                            ForceEditMode = true,
+                        },
+                    ]
+                },
+            ],
+        });
+    }
 
     [HttpGet("server-settings")]
     [Authorize(Roles.ManageSettings)]
@@ -303,7 +303,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMin(1)
                         .WithMax(5)
                         .Build(),
-                    ForceSingle = true,
+                    GroupKey = "general",
                 },
                 new IntegerFieldDefinition
                 {
@@ -312,13 +312,13 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithRequired()
                         .WithMin(0)
                         .Build(),
-                    ForceSingle = true,
+                    GroupKey = "general",
                 },
                 new SwitchFieldDefinition
                 {
                     Field = nameof(UpdateServerSettingsDto.ImageConversionLossless).ToCamelCase(),
                     Validators = FormValidatorsBuilder.Required,
-                    ForceSingle = true,
+                    GroupKey = "general",
                 },
                 new IntegerFieldDefinition
                 {
@@ -328,7 +328,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMin(0)
                         .WithMax(100)
                         .Build(),
-                    ForceSingle = true,
+                    GroupKey = "general",
                 }
             ]
         });
