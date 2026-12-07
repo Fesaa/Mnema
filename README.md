@@ -1,7 +1,7 @@
 
 # Mnema
 
-![Screenshot](./assets/screenshot.png)
+![Screenshot](./Mnema.Frontend/Docs/Writerside/images/overview_monitored_series.png)
 
 DOCS: https://fesaa.github.io/Mnema/
 
