@@ -107,8 +107,8 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
                 DefaultValue = true,
                 Advanced = true,
             },
-            FormFieldDefinitions.EnumMetadataDropDown<Format>(RequestConstants.FormatKey, "pipes.format-pipe", false),
-            FormFieldDefinitions.EnumMetadataDropDown<ContentFormat>(RequestConstants.ContentFormatKey, "pipes.content-format-pipe", false),
+            FormFieldDefinitions.EnumMetadataDropDown<Format>(RequestConstants.FormatKey, "pipes.format-pipe"),
+            FormFieldDefinitions.EnumMetadataDropDown<ContentFormat>(RequestConstants.ContentFormatKey, "pipes.content-format-pipe"),
         ]);
     }
 

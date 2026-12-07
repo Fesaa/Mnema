@@ -1,98 +1,68 @@
-
-
 <ng-container *transloco="let t; prefix :'settings.edit-page-modal'">
 
   <div class="modal-container">
 
     <div class="modal-header">
-      <span class="modal-title">{{t('title')}}</span>
+      <span class="modal-title">
+        @if (page().id === '') {
+          {{t('title-new')}}
+        } @else {
+          {{t('title', {name: page().title})}}
+        }
+      </span>
       <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()">
       </button>
     </div>
 
     <div class="modal-body scrollable-modal">
 
-      <form [formGroup]="pageForm">
+      <form [formGroup]="pageForm" class="row gy-3 gx-4">
 
-        <div class="text-muted" [innerHtml]="t('wiki') | safeHtml"></div>
+        <div class="col-12 text-muted" [innerHtml]="t('wiki') | safeHtml"></div>
 
-        <div class="row">
+        <div class="col-md-6 col-12">
+          <app-form-field [control]="pageForm.controls.title" [label]="t('title-label')" [help]="t('title-tooltip')" labelFor="page-title" [showChanges]="true">
+            <input id="page-title" type="text" formControlName="title" class="form-control">
+          </app-form-field>
+        </div>
 
-          <div class="col-md-6 col-sm-12 pt-2">
-            @if (pageForm.get('title'); as control) {
-              <app-settings-item [control]="control" [title]="t('title-label')" [tooltip]="t('title-tooltip')">
-                <ng-template #view>{{control.value | defaultValue}}</ng-template>
-                <ng-template #edit>
-                  <input type="text" formControlName="title" class="form-control">
-                </ng-template>
-              </app-settings-item>
-            }
-          </div>
+        <div class="col-md-6 col-12">
+          <app-form-field [control]="pageForm.controls.icon" [label]="t('icon-label')" [help]="t('icon-tooltip')" labelFor="page-icon" [showChanges]="true">
+            <input id="page-icon" type="text" formControlName="icon" class="form-control">
+          </app-form-field>
+        </div>
 
-          <div class="col-md-6 col-sm-12 pt-2">
-            @if (pageForm.get('icon'); as control) {
-              <app-settings-item [control]="control" [title]="t('icon-label')" [tooltip]="t('icon-tooltip')">
-                <ng-template #view>
-                  <i [class]="'fa ' + control.value"></i>
-                  @if (!control.value) {
-                    <span>{{null | defaultValue}}</span>
-                  }
-                </ng-template>
-                <ng-template #edit>
-                  <input type="text" formControlName="icon" class="form-control">
-                </ng-template>
-              </app-settings-item>
-            }
-          </div>
+        <div class="col-md-6 col-12">
+          <app-form-field [control]="pageForm.controls.provider" [label]="t('provider-label')" [help]="t('provider-tooltip')" labelFor="page-provider" [showChanges]="true">
+            <select id="page-provider" class="form-select" formControlName="provider">
+              @for (provider of InUseProviders; track provider) {
+                <option [ngValue]="provider">{{ provider | providerName }}</option>
+              }
+            </select>
+          </app-form-field>
+        </div>
 
-          <div class="col-md-6 col-sm-12 pt-2">
-            @if (pageForm.get('provider'); as control) {
-              <app-settings-item [title]="t('provider-label')" [tooltip]="t('provider-tooltip')" [control]="control">
-                <ng-template #view>{{ control.value | providerName }}</ng-template>
-                <ng-template #edit>
-                  <select class="form-select" formControlName="provider">
-                    @for (provider of InUseProviders; track provider) {
-                      <option [ngValue]="provider">{{ provider | providerName }}</option>
-                    }
-                  </select>
-                </ng-template>
-              </app-settings-item>
-            }
-          </div>
-
-          <div class="col-md-6 col-sm-12 pt-2">
-            @if (pageForm.get('customRootDir'); as control) {
-              <app-settings-item [control]="control" [title]="t('custom-root-dir-label')" [tooltip]="t('custom-root-dir-tooltip')">
-                <ng-template #view>
-                  <div class="d-flex align-items-center">
-                    <button class="btn btn-primary btn-small me-2" (click)="pickCustomRootDir()"><i class="fa fa-folder"></i></button>
-                    <span>{{control.value | defaultValue}}</span>
-                  </div>
-                </ng-template>
-                <ng-template #edit>
-                  <div class="d-flex">
-                    <button class="btn btn-primary me-2" (click)="pickCustomRootDir()"><i class="fa fa-folder"></i></button>
-                    <input type="text" formControlName="customRootDir" class="form-control">
-                  </div>
-                </ng-template>
-              </app-settings-item>
-            }
-          </div>
-
+        <div class="col-md-6 col-12">
+          <app-form-field [control]="pageForm.controls.customRootDir" [label]="t('custom-root-dir-label')" [help]="t('custom-root-dir-tooltip')" labelFor="page-root-dir" [showChanges]="true">
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-primary" [attr.aria-label]="t('custom-root-dir-label')" (click)="pickCustomRootDir()"><i class="fa fa-folder"></i></button>
+              <input id="page-root-dir" type="text" formControlName="customRootDir" class="form-control">
+            </div>
+          </app-form-field>
         </div>
 
       </form>
 
     </div>
 
-    <div class="modal-footer">
-      <button class="btn btn-secondary" (click)="close()">
-        {{t(('close'))}}
-      </button>
-      <button class="btn btn-primary" (click)="save()" [disabled]="!pageForm.valid">
-        {{t('save')}}
-      </button>
-    </div>
+    <app-save-bar
+      [form]="pageForm"
+      [inline]="true"
+      [alwaysVisible]="true"
+      [saveLabel]="t('save')"
+      (save)="save()"
+      (discard)="close()"
+    />
 
   </div>
 

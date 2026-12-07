@@ -1,12 +1,12 @@
 import {ChangeDetectionStrategy, Component, inject, model, OnInit} from '@angular/core';
-import {InUseProviders, Page} from "../../../../../../_models/page";
+import {InUseProviders, Page, Provider} from "../../../../../../_models/page";
 import {NgbActiveModal,} from "@ng-bootstrap/ng-bootstrap";
 import {PageService} from "../../../../../../_services/page.service";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {FormControl, FormGroup, ReactiveFormsModule, Validators} from "@angular/forms";
+import {FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
 import {SafeHtmlPipe} from "../../../../../../_pipes/safe-html-pipe";
-import {SettingsItemComponent} from "../../../../../../shared/form/settings-item/settings-item.component";
-import {DefaultValuePipe} from "../../../../../../_pipes/default-value.pipe";
+import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {ModalService} from "../../../../../../_services/modal.service";
 import {ProviderNamePipe} from "../../../../../../_pipes/provider-name.pipe";
 import {ToastService} from "../../../../../../_services/toast.service";
@@ -17,8 +17,8 @@ import {ToastService} from "../../../../../../_services/toast.service";
     TranslocoDirective,
     ReactiveFormsModule,
     SafeHtmlPipe,
-    SettingsItemComponent,
-    DefaultValuePipe,
+    FormFieldComponent,
+    SaveBarComponent,
     ProviderNamePipe
   ],
   templateUrl: './edit-page-modal.component.html',
@@ -31,25 +31,34 @@ export class EditPageModalComponent implements OnInit {
   private readonly modal = inject(NgbActiveModal);
   private readonly pageService = inject(PageService);
   private readonly toastService = inject(ToastService);
+  private readonly fb = inject(NonNullableFormBuilder);
 
   page = model.required<Page>();
 
-  pageForm = new FormGroup({});
+  pageForm!: FormGroup<{
+    title: FormControl<string>,
+    icon: FormControl<string>,
+    customRootDir: FormControl<string>,
+    provider: FormControl<Provider>,
+  }>;
 
   ngOnInit(): void {
     const page = this.page();
 
-    this.pageForm.addControl('title', new FormControl(page.title, [Validators.required]));
-    this.pageForm.addControl('icon', new FormControl(page.icon, []));
-    this.pageForm.addControl('customRootDir', new FormControl(page.customRootDir, []));
-    this.pageForm.addControl('provider', new FormControl(page.provider, []));
+    this.pageForm = this.fb.group({
+      title: this.fb.control(page.title, [Validators.required]),
+      icon: this.fb.control(page.icon),
+      customRootDir: this.fb.control(page.customRootDir),
+      provider: this.fb.control(page.provider),
+    });
   }
 
 
   async pickCustomRootDir() {
     const dir = await this.modalService.getDirectory('', {showFiles: false, create: true});
     if (dir) {
-      (this.pageForm.get('customRootDir') as unknown as FormControl<string>)?.setValue(dir);
+      this.pageForm.controls.customRootDir.setValue(dir);
+      this.pageForm.controls.customRootDir.markAsDirty();
     }
   }
 

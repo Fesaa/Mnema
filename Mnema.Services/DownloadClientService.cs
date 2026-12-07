@@ -122,7 +122,7 @@ public class DownloadClientService(ILogger<DownloadClientService> logger, IUnitO
                     Field = "name",
                     Validators = FormValidatorsBuilder.Required
                 },
-                FormFieldDefinitions.EnumDropDown("type", "pipes.download-client-type-pipe", freeTypes, false),
+                FormFieldDefinitions.EnumDropDown("type", "pipes.download-client-type-pipe", freeTypes),
                 ..await configurationProvider.GetFormControls(cancellationToken)
             ],
         };

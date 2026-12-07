@@ -15,7 +15,6 @@ export type FormControlDefinition = {
   fieldType: FormType;
   valueType: ValueType;
   disabled: boolean;
-  forceEditMode: boolean;
   inline: boolean;
   hideText: boolean;
   wikiLink?: string;

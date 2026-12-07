@@ -209,7 +209,6 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         new TextFieldDefinition
                         {
                             Field = nameof(AgeRatingMappingDto.Tag).ToCamelCase(),
-                            ForceEditMode = true,
                             Validators = FormValidatorsBuilder.Required,
                             HideText = true,
                         },
@@ -231,7 +230,6 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         new TextFieldDefinition
                         {
                             Field = nameof(MetadataFieldMappingDto.SourceValue).ToCamelCase(),
-                            ForceEditMode = true,
                             Validators = FormValidatorsBuilder.Required,
                             HideText = true,
                         },
@@ -241,14 +239,12 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         new TextFieldDefinition
                         {
                             Field = nameof(MetadataFieldMappingDto.DestinationValue).ToCamelCase(),
-                            ForceEditMode = true,
                             Validators = FormValidatorsBuilder.Required,
                             HideText = true,
                         },
                         new SwitchFieldDefinition
                         {
                             Field = nameof(MetadataFieldMappingDto.ExcludeFromSource).ToCamelCase(),
-                            ForceEditMode = true,
                             Validators = FormValidatorsBuilder.Required,
                             HideText = true,
                         },
@@ -263,12 +259,10 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                     Controls = [
                         FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "pipes.link-filter-mode-pipe") with
                         {
-                            ForceEditMode = true,
                             HideText = true,
                         },
                         FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "pipes.link-filter-type-pipe") with
                         {
-                            ForceEditMode = true,
                             HideText = true,
                         },
                         new TextFieldDefinition
@@ -279,7 +273,6 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                                 .WithServerSideValidation("Settings/validate-link-filter")
                                 .Build(),
                             HideText = true,
-                            ForceEditMode = true,
                         },
                     ]
                 },
@@ -414,7 +407,6 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         new TextFieldDefinition
                         {
                             Field = nameof(WebLink.Url).ToCamelCase(),
-                            ForceEditMode = true,
                             HideText = true,
                         }
                     ]

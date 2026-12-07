@@ -269,9 +269,9 @@ public class MonitoredSeriesService(
                     Field = "baseDir",
                     Validators = FormValidatorsBuilder.Required,
                 },
-                FormFieldDefinitions.EnumDropDown("provider", "pipes.provider-name-pipe", IMonitoredSeriesService.SupportedProviders, false),
-                FormFieldDefinitions.EnumDropDown<Format>("format", "pipes.format-pipe", false),
-                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "pipes.content-format-pipe", false),
+                FormFieldDefinitions.EnumDropDown("provider", "pipes.provider-name-pipe", IMonitoredSeriesService.SupportedProviders),
+                FormFieldDefinitions.EnumDropDown<Format>("format", "pipes.format-pipe"),
+                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "pipes.content-format-pipe"),
                 new TextFieldDefinition
                 {
                     Key = RequestConstants.HardcoverSeriesIdKey.Key,

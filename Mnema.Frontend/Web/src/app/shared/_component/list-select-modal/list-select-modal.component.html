@@ -94,7 +94,7 @@
 
   @if (showFooter()) {
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" (click)="close()">{{t('common.close')}}</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">{{t('common.close')}}</button>
 
       @if (showConfirm()) {
         <button type="button" class="btn btn-primary" (click)="confirm()" [disabled]="invalidSelection">{{t('common.confirm')}}</button>

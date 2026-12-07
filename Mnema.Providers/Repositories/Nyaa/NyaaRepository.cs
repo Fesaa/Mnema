@@ -134,8 +134,8 @@ public class NyaaRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.FormatKey, "pipes.format-pipe", false),
-            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.ContentFormatKey, "pipes.content-format-pipe", false),
+            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.FormatKey, "pipes.format-pipe"),
+            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.ContentFormatKey, "pipes.content-format-pipe"),
             new TextFieldDefinition
             {
                 Key = RequestConstants.TitleOverride.Key,

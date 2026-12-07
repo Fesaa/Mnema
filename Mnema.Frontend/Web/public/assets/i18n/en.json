@@ -525,8 +525,8 @@
         "name-tooltip": "",
         "provider-label": "Provider",
         "provider-tooltip": "Torrent providers are interchangeable here, other need to be correct",
-        "cancel": "{{components.shared.cancel}}",
-        "next": "Next"
+        "next": "Next",
+        "close": "{{common.close}}"
       }
     },
     "delete-modal": {
@@ -1567,7 +1567,6 @@
     },
     "edit-page-modal": {
       "title": "Edit page {{name}}",
-      "cancel": "{{common.cancel}}",
       "save": "{{common.save}}",
       "close": "{{common.close}}",
       "general": "General",
@@ -1580,7 +1579,8 @@
       "provider-label": "Provider",
       "provider-tooltip": "Which provider to search to use this page",
       "custom-root-dir-label": "Root directory",
-      "custom-root-dir-tooltip": "Base directory to start the dir picker in"
+      "custom-root-dir-tooltip": "Base directory to start the dir picker in",
+      "title-new": "Add page"
     },
     "provider-settings-form": {
       "disabled-title": "Disable",

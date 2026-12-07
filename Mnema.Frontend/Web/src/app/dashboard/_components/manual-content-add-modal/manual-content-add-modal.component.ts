@@ -7,18 +7,18 @@ import {FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Val
 import {InUseProviders, Provider} from "../../../_models/page";
 import {PageService} from "../../../_services/page.service";
 import {finalize, tap} from "rxjs";
-import {SettingsItemComponent} from "../../../shared/form/settings-item/settings-item.component";
+import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
+import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {DefaultValuePipe} from "../../../_pipes/default-value.pipe";
 import {ProviderNamePipe} from "../../../_pipes/provider-name.pipe";
 
 @Component({
   selector: 'app-manual-content-add-modal',
   imports: [
     ReactiveFormsModule,
-    SettingsItemComponent,
+    FormFieldComponent,
+    SaveBarComponent,
     TranslocoDirective,
-    DefaultValuePipe,
     ProviderNamePipe
   ],
   templateUrl: './manual-content-add-modal.component.html',
