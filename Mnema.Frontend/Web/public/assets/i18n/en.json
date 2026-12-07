@@ -722,15 +722,11 @@
       "title": "Missing Chapters",
       "volume": "Vol.",
       "chapter": "Ch.",
-      "header": {
-        "chapter_info": "Chapter Information",
-        "release_date": "Release Date",
-        "actions": "Actions"
-      },
       "empty": {
         "title": "No missing chapters!",
         "description": "Your collection is fully up to date. All monitored series have their respective files present."
-      }
+      },
+      "source-label": "Source"
     },
     "edit-modal": {
       "title": "Edit monitored series: {{name}}",
@@ -1100,21 +1096,17 @@
       "delete-selected": "Delete selected"
     },
     "table": {
-      "time": "Time",
-      "group": "Group",
-      "title": "Title",
-      "summary": "Summary",
       "actions": {
-        "label": "Actions",
         "mark-unread": "Mark unread",
         "mark-read": "Mark read"
       },
-      "select-none": "Select None",
-      "extra-info": "More information",
       "empty": {
         "title": "Nothing to report",
         "description": "When subscriptions download items, or things go wrong you'll see a notifications here"
-      }
+      },
+      "details-label": "Details",
+      "delete-label": "Delete",
+      "select-label": "Select notification"
     },
     "confirm-delete": "Are you sure you want to delete {{title}}?",
     "confirm-delete-many": "Are you sure you want to delete {{amount}} notification(s)?",
@@ -1132,7 +1124,8 @@
         "title": "No notifications selected",
         "summary": ""
       }
-    }
+    },
+    "title": "Notifications"
   },
   "settings": {
     "settings": "Settings",

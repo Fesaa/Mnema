@@ -6,9 +6,8 @@ import {FormsModule, NonNullableFormBuilder, ReactiveFormsModule} from "@angular
 import {NavService} from "../_services/nav.service";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "../_pipes/utc-to-local.pipe";
-import {TableComponent} from "../shared/_component/table/table.component";
+import {ItemListComponent} from "../shared/_component/item-list/item-list.component";
 import {ModalService} from "../_services/modal.service";
-import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {NotificationInfoModalComponent} from "./_components/notification-info-modal/notification-info-modal.component";
 import {DefaultModalOptions} from "../_models/default-modal-options";
 import {Tracker} from "../shared/data-structures/tracker";
@@ -19,8 +18,7 @@ import {Tracker} from "../shared/data-structures/tracker";
     FormsModule,
     TranslocoDirective,
     UtcToLocalTimePipe,
-    TableComponent,
-    NgbTooltip,
+    ItemListComponent,
     ReactiveFormsModule,
   ],
   templateUrl: './notifications.component.html',
