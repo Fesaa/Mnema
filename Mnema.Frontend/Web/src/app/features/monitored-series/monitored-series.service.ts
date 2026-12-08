@@ -126,6 +126,17 @@ export interface FileMetadata {
   count: number;
 }
 
+export interface RenameFile {
+  currentPath: string;
+  newPath: string;
+  chapterIds: string[];
+}
+
+export interface RenameFilesResult {
+  renamed: number;
+  errors: string[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -214,6 +225,14 @@ export class MonitoredSeriesService {
 
   combine(id: string, chapterIds: string[]) {
     return this.httpClient.post(`${this.baseUrl}/${id}/combine`, {chapterIds});
+  }
+
+  renamePreview(id: string) {
+    return this.httpClient.get<RenameFile[]>(`${this.baseUrl}/${id}/rename`);
+  }
+
+  rename(id: string, paths: string[]) {
+    return this.httpClient.post<RenameFilesResult>(`${this.baseUrl}/${id}/rename`, {paths});
   }
 
   coverUrl(id: string, chapterId: string, version?: string) {

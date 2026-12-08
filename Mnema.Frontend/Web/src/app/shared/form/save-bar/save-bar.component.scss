@@ -71,6 +71,27 @@
   }
 }
 
+.save-bar-label {
+  // Keep the buttons on the same row, truncate the label instead
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.save-bar .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 36rem) {
+  .save-bar {
+    gap: 0.5rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+}
+
 .dot-separator::before {
   content: '\2022';
   font-size: 0.75rem;

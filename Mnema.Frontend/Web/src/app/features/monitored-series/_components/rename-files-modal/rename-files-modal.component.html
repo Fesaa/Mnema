@@ -1,0 +1,66 @@
+<ng-container *transloco="let t; prefix: 'series.rename-modal'">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <h5 class="modal-title fw-semibold">{{t('title', {name: series().title})}}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    <div class="modal-body scrollable-modal">
+      @if (loading()) {
+        <p class="text-body-secondary mb-0">
+          <i class="fa fa-spinner fa-spin me-1"></i> {{t('loading')}}
+        </p>
+      } @else if (files().length === 0) {
+        <div class="alert alert-success mb-0">
+          <i class="fa fa-check me-1"></i> {{t('nothing-to-rename')}}
+        </div>
+      } @else {
+        <p class="text-body-secondary">{{t('explanation')}}</p>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="rename-select-all"
+                   [checked]="allSelected()" (change)="toggleAll()">
+            <label class="form-check-label" for="rename-select-all">{{t('select-all')}}</label>
+          </div>
+          <span class="small text-body-secondary">{{t('selected-count', {count: selected.count(), total: files().length})}}</span>
+        </div>
+
+        <ul class="rename-list list-unstyled mb-0">
+          @for (file of files(); track file.currentPath; let i = $index) {
+            <li class="rename-row" [class.deselected]="!selected.has(file)">
+              <input class="form-check-input mt-1" type="checkbox" [id]="'rename-' + i"
+                     [checked]="selected.has(file)" (change)="selected.toggle(file)">
+              <label class="flex-grow-1 min-w-0 clickable" [for]="'rename-' + i" [title]="file.currentPath">
+                <span class="d-block text-truncate old-name">
+                  <i class="fa fa-minus fa-fw text-danger"></i> {{fileName(file.currentPath)}}
+                </span>
+                <span class="d-block text-truncate new-name">
+                  <i class="fa fa-plus fa-fw text-success"></i> {{fileName(file.newPath)}}
+                </span>
+                @if (directory(file.newPath) !== directory(file.currentPath)) {
+                  <span class="d-block small text-body-secondary text-truncate">{{directory(file.newPath)}}</span>
+                }
+              </label>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">{{t('cancel')}}</button>
+      <button type="button" class="btn btn-primary" (click)="rename()"
+              [disabled]="loading() || renaming() || selected.count() === 0">
+        @if (renaming()) {
+          <i class="fa fa-spinner fa-spin me-1"></i>
+        }
+        {{t('rename', {count: selected.count()})}}
+      </button>
+    </div>
+
+  </div>
+
+</ng-container>

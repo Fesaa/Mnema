@@ -14,6 +14,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
+using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
@@ -217,6 +218,172 @@ public class MonitoredSeriesService(
         await unitOfWork.CommitAsync(ct);
     }
 
+    public async Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+        if (series == null) throw new NotFoundException();
+
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(ct);
+
+        return BuildRenamePlan(series, preferences);
+    }
+
+    public async Task<RenameFilesResultDto> RenameFiles(Guid id, IReadOnlyCollection<string> paths, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+        if (series == null) throw new NotFoundException();
+
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(ct);
+
+        // Recompute server side, never trust client supplied destinations
+        var selected = paths.ToHashSet(StringComparer.Ordinal);
+        var plan = BuildRenamePlan(series, preferences)
+            .Where(r => selected.Contains(r.CurrentPath))
+            .ToList();
+
+        var chaptersById = series.Chapters.ToDictionary(c => c.Id);
+        var errors = new List<string>();
+        var renamed = 0;
+
+        foreach (var rename in plan)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                rename.CurrentPath.EnsureValidUserFilePath();
+                rename.NewPath.EnsureValidUserFilePath();
+
+                var source = fileSystem.Path.Join(configuration.BaseDir, rename.CurrentPath);
+                var destination = fileSystem.Path.Join(configuration.BaseDir, rename.NewPath);
+
+                if (!fileSystem.File.Exists(source))
+                {
+                    errors.Add($"File not found: {rename.CurrentPath}");
+                    continue;
+                }
+
+                var caseOnly = string.Equals(source, destination, StringComparison.OrdinalIgnoreCase);
+                if (!caseOnly && fileSystem.File.Exists(destination))
+                {
+                    errors.Add($"File already exists: {rename.NewPath}");
+                    continue;
+                }
+
+                if (caseOnly)
+                {
+                    // Case-insensitive file systems need an intermediate name to change casing
+                    var temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    fileSystem.File.Move(source, temp);
+                    fileSystem.File.Move(temp, destination);
+                }
+                else
+                {
+                    fileSystem.File.Move(source, destination);
+                }
+
+                foreach (var chapterId in rename.ChapterIds)
+                {
+                    if (chaptersById.TryGetValue(chapterId, out var chapter))
+                        chapter.FilePath = rename.NewPath;
+                }
+
+                renamed++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MnemaException)
+            {
+                logger.LogWarning(ex, "Failed to rename {Source} to {Destination}", rename.CurrentPath, rename.NewPath);
+                errors.Add($"Failed to rename {rename.CurrentPath}: {ex.Message}");
+            }
+        }
+
+        if (renamed > 0)
+        {
+            unitOfWork.MonitoredSeriesRepository.Update(series);
+            await unitOfWork.CommitAsync(ct);
+        }
+
+        logger.LogInformation("Renamed {Renamed}/{Total} files for {Title}", renamed, plan.Count, series.Title);
+
+        return new RenameFilesResultDto
+        {
+            Renamed = renamed,
+            Errors = errors,
+        };
+    }
+
+    internal List<RenameFileDto> BuildRenamePlan(MonitoredSeries series, Preferences preferences)
+    {
+        var title = string.IsNullOrEmpty(series.TitleOverride) ? series.Title : series.TitleOverride;
+        if (string.IsNullOrWhiteSpace(title)) throw new BadRequestException("Series has no title");
+
+        var plan = new List<RenameFileDto>();
+        // Names (without extension) already claimed per directory, used to keep one shots unique
+        var claimedNames = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        var files = series.Chapters
+            .Where(c => !string.IsNullOrEmpty(c.FilePath))
+            .GroupBy(c => c.FilePath!, StringComparer.Ordinal)
+            .OrderBy(g => g.Min(c => c.SortOrder));
+
+        foreach (var file in files)
+        {
+            var currentPath = file.Key;
+            var chapters = file.ToList();
+
+            var chapter = ChapterForFile(chapters);
+            if (chapter == null)
+            {
+                logger.LogDebug("Not renaming {Path}, linked chapters span multiple volumes", currentPath);
+                continue;
+            }
+
+            var directory = fileSystem.Path.GetDirectoryName(currentPath) ?? string.Empty;
+            var extension = fileSystem.Path.GetExtension(currentPath);
+
+            if (!claimedNames.TryGetValue(directory, out var claimed))
+            {
+                claimed = [];
+                claimedNames[directory] = claimed;
+            }
+
+            var fileName = namingService.GetChapterFileName(preferences, title, chapter, claimed);
+            claimed.Add(fileName);
+
+            var newPath = fileSystem.Path.Join(directory, fileName + extension);
+            if (string.Equals(newPath, currentPath, StringComparison.Ordinal)) continue;
+
+            plan.Add(new RenameFileDto
+            {
+                CurrentPath = currentPath,
+                NewPath = newPath,
+                ChapterIds = chapters.Select(c => c.Id).ToList(),
+            });
+        }
+
+        return plan;
+    }
+
+    /// <summary>
+    /// The chapter used for naming a file. A file backing multiple chapters (i.e. a combined volume) is named as a volume
+    /// </summary>
+    private static Chapter? ChapterForFile(List<MonitoredChapter> chapters)
+    {
+        if (chapters.Count == 1) return chapters[0].AsChapter();
+
+        var volume = chapters[0].Volume;
+        if (string.IsNullOrWhiteSpace(volume)) return null;
+        if (chapters.Any(c => c.Volume.NormalizeVolumeMarker() != volume.NormalizeVolumeMarker())) return null;
+
+        return new Chapter
+        {
+            Id = string.Empty,
+            Title = string.Empty,
+            VolumeMarker = volume,
+            ChapterMarker = string.Empty,
+        };
+    }
+
     [AutomaticRetry(Attempts = 1)]
     public async Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default)
     {
@@ -366,33 +533,39 @@ public class MonitoredSeriesService(
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
 
+        // Must happen before scanning, the scanner parses files using the series' (content) format
+        ApplyUpstreamContentFormat(mSeries, series.ContentFormat);
+
         var path = Path.Join(mSeries.BaseDir, title);
         var onDiskContent = scannerService.ScanDirectory(path, mSeries.ContentFormat, mSeries.Format, ct);
 
         SyncChapters(mSeries, series.Chapters, onDiskContent);
-
-        if (series.ContentFormat is not null)
-        {
-            switch (series.ContentFormat)
-            {
-                case ContentFormat.Comic:
-                case ContentFormat.Manga:
-                    mSeries.ContentFormat = ContentFormat.Manga;
-                    mSeries.Format = Format.Archive;
-                    break;
-                case ContentFormat.LightNovel:
-                case ContentFormat.Book:
-                    mSeries.ContentFormat = ContentFormat.Book;
-                    mSeries.Format = Format.Epub;
-                break;
-            }
-        }
 
         mSeries.LastDataRefreshUtc = DateTime.UtcNow;
 
         await unitOfWork.CommitAsync(ct);
 
         await messageService.MetadataRefreshed(mSeries.Id);
+    }
+
+    /// <summary>
+    /// Some metadata providers (MangaBaka) know the type of content, which takes precedence over what the user set
+    /// </summary>
+    private static void ApplyUpstreamContentFormat(MonitoredSeries mSeries, ContentFormat? upstreamContentFormat)
+    {
+        switch (upstreamContentFormat)
+        {
+            case ContentFormat.Comic:
+            case ContentFormat.Manga:
+                mSeries.ContentFormat = ContentFormat.Manga;
+                mSeries.Format = Format.Archive;
+                break;
+            case ContentFormat.LightNovel:
+            case ContentFormat.Book:
+                mSeries.ContentFormat = ContentFormat.Book;
+                mSeries.Format = Format.Epub;
+                break;
+        }
     }
 
     internal void SyncChapters(MonitoredSeries mSeries, IList<Chapter> upstreamChapters, List<OnDiskContent> onDiskContent)

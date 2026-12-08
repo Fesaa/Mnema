@@ -882,6 +882,44 @@
       "combine-same-volume": {
         "title": "Select chapters of one volume",
         "summary": "Combining only works when all selected chapters are in the same volume."
+      },
+      "never-updated": "Metadata never refreshed",
+      "search": "Search",
+      "download": "Download",
+      "refresh-metadata": "Refresh metadata",
+      "rename-files": "Rename files",
+      "edit": "Edit",
+      "more-actions": "More actions",
+      "import-files": "Import files",
+      "resolved-series": "View resolved metadata",
+      "pick-collection": "MangaBaka collection",
+      "link-hardcover": "Link Hardcover",
+      "link-mangabaka": "Link MangaBaka",
+      "delete": "Stop monitoring"
+    },
+    "rename-modal": {
+      "title": "Rename files — {{name}}",
+      "close": "Close",
+      "loading": "Checking file names…",
+      "nothing-to-rename": "All files already match your naming format.",
+      "explanation": "These files don't match your chapter naming format. Select the ones you want to rename.",
+      "select-all": "Select all",
+      "selected-count": "{{count}} of {{total}} selected",
+      "cancel": "Cancel",
+      "rename": "Rename {{count}} files",
+      "toasts": {
+        "success": {
+          "title": "Renamed {{count}} files",
+          "summary": ""
+        },
+        "partial": {
+          "title": "Renamed {{renamed}} files, {{failed}} failed",
+          "summary": "{{errors}}"
+        },
+        "error": {
+          "title": "Failed to rename files",
+          "summary": "{{msg}}"
+        }
       }
     },
     "edit-file-metadata": {

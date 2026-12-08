@@ -53,6 +53,15 @@
     }
   }
 
+  .series-actions .dropdown-menu {
+    // Header text is light, keep menu readable
+    color: var(--text-primary);
+  }
+
+  .last-updated {
+    opacity: 0.85;
+  }
+
   .series-summary {
     font-size: 1rem;
     line-height: 1.6;
@@ -110,6 +119,10 @@
   }
 }
 
+
+.min-w-0 {
+  min-width: 0;
+}
 
 .logo {
   height: 16px;
