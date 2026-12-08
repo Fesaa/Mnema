@@ -72,10 +72,12 @@ export class ActiveDownloadsService {
     });
   }
 
-  reload() {
+  reload(hideReload: boolean = false) {
     this.log('Reloading content');
 
-    this.loading.set(true);
+    if (!hideReload) {
+      this.loading.set(true);
+    }
 
     this.contentService.infoStats().subscribe(info => {
       this.loading.set(false);

@@ -95,7 +95,7 @@ export class AppComponent implements OnInit {
   onUserReturn() {
     // Get some SignalR tracked things back in sync
     if (document.visibilityState === 'visible') {
-      this.activeDownloadService.reload();
+      this.activeDownloadService.reload(true);
       this.notificationService.reload();
     }
   }
