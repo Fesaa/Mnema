@@ -17,94 +17,110 @@
 
           <div class="col-12 col-md-9 col-lg-10">
             <div class="series-info">
-              <div class="d-flex flex-column flex-md-row justify-content-between align-items-start mb-3">
-                <h1 class="series-title mb-2 mb-md-0">{{ s.title }}</h1>
+              <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3 mb-3">
+                <div class="min-w-0">
+                  <h1 class="series-title mb-2">{{ s.title }}</h1>
 
-                <div class="d-flex flex-column gap-2">
-                  <div class="d-flex flex-wrap gap-2">
-                    @if (!series().externalId) {
-                      <button class="btn btn-sm btn-secondary" (click)="search()">
-                        <i class="fa fa-magnifying-glass"></i>
-                      </button>
-                    } @else {
-                      <button class="btn btn-sm btn-secondary" (click)="download()">
-                        <i class="fa fa-download"></i>
-                      </button>
-                    }
-                    <button class="btn btn-sm btn-secondary" routerLink="/dropped-content" [queryParams]="{'monitoredSeriesId': s.id}">
-                      <i class="fa fa-upload"></i>
-                    </button>
-                    <button class="btn btn-sm btn-secondary" (click)="showResolvedSeries()">
-                      <i class="fa fa-eye"></i>
-                    </button>
-                    <button class="btn btn-sm btn-secondary" (click)="edit()">
-                      <i class="fa fa-pencil"></i>
-                    </button>
-                    <button class="btn btn-sm btn-danger" (click)="delete()">
-                      <i class="fa fa-trash"></i>
-                    </button>
-                  </div>
-                  <div class="d-flex flex-grow-1 flex-wrap justify-content-end gap-2">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <app-tag-badge>{{ s.provider | providerName }}</app-tag-badge>
                     @if (s.hardcoverId) {
-                      <a [href]="'https://hardcover.app/id/series/' + s.hardcoverId" rel="noreferrer nofollow noopener" target="_blank" class="btn btn-sm btn-secondary text-white">
+                      <a [href]="'https://hardcover.app/id/series/' + s.hardcoverId" rel="noreferrer nofollow noopener" target="_blank"
+                         class="btn btn-sm btn-secondary text-white external-link">
                         <img src="/assets/icons/hardcover.ico" alt="Hardcover" class="logo">
                       </a>
                     }
                     @if (s.mangaBakaId) {
-                      <a [href]="'https://mangabaka.org/' + s.mangaBakaId" rel="noreferrer nofollow noopener" target="_blank" class="btn btn-sm btn-secondary text-white">
+                      <a [href]="'https://mangabaka.org/' + s.mangaBakaId" rel="noreferrer nofollow noopener" target="_blank"
+                         class="btn btn-sm btn-secondary text-white external-link">
                         <img src="/assets/icons/mangabaka.ico" alt="MangaBaka" class="logo">
                       </a>
-                      <button type="button" class="btn btn-sm btn-secondary text-white" (click)="pickCollection()" [ngbTooltip]="t('collection-tooltip')">
-                        <i class="fa fa-layer-group"></i>
-                      </button>
                     }
                     @if (s.externalId) {
-                      <a [href]="s.externalId | subscriptionExternalUrl:s.provider" rel="noreferrer nofollow noopener" target="_blank" class="btn btn-sm btn-secondary text-white">
+                      <a [href]="s.externalId | subscriptionExternalUrl:s.provider" rel="noreferrer nofollow noopener" target="_blank"
+                         class="btn btn-sm btn-secondary text-white external-link">
                         <i class="fa fa-external-link-alt"></i>
                       </a>
                     }
+                  </div>
+                </div>
 
+                <div class="series-actions d-flex flex-wrap gap-2 flex-shrink-0">
+                  @if (!s.externalId) {
+                    <button type="button" class="btn btn-sm btn-primary" (click)="search()">
+                      <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
+                    </button>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-primary" (click)="download()">
+                      <i class="fa fa-download me-1"></i>{{t('download')}}
+                    </button>
+                  }
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="refreshMetadata()">
+                    <i class="fa fa-arrows-rotate me-1"></i>{{t('refresh-metadata')}}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="renameFiles()">
+                    <i class="fa fa-i-cursor me-1"></i>{{t('rename-files')}}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="edit()">
+                    <i class="fa fa-pencil me-1"></i>{{t('edit')}}
+                  </button>
+
+                  <div ngbDropdown placement="bottom-end" class="d-inline-block">
+                    <button type="button" class="btn btn-sm btn-secondary" ngbDropdownToggle [attr.aria-label]="t('more-actions')">
+                      <i class="fa fa-ellipsis"></i>
+                    </button>
+                    <div ngbDropdownMenu>
+                      <a ngbDropdownItem routerLink="/dropped-content" [queryParams]="{'monitoredSeriesId': s.id}">
+                        <i class="fa fa-upload fa-fw me-2"></i>{{t('import-files')}}
+                      </a>
+                      <button type="button" ngbDropdownItem (click)="showResolvedSeries()">
+                        <i class="fa fa-eye fa-fw me-2"></i>{{t('resolved-series')}}
+                      </button>
+                      @if (s.mangaBakaId) {
+                        <button type="button" ngbDropdownItem (click)="pickCollection()" [title]="t('collection-tooltip')">
+                          <i class="fa fa-layer-group fa-fw me-2"></i>{{t('pick-collection')}}
+                        </button>
+                      }
+                      @if (missingHardcoverId()) {
+                        <button type="button" ngbDropdownItem (click)="searchHardcover()">
+                          <i class="fa fa-link fa-fw me-2"></i>{{t('link-hardcover')}}
+                        </button>
+                      }
+                      @if (missingMangabakaId()) {
+                        <button type="button" ngbDropdownItem (click)="searchMangabaka()">
+                          <i class="fa fa-link fa-fw me-2"></i>{{t('link-mangabaka')}}
+                        </button>
+                      }
+                      <div class="dropdown-divider"></div>
+                      <button type="button" ngbDropdownItem class="text-danger" (click)="delete()">
+                        <i class="fa fa-trash fa-fw me-2"></i>{{t('delete')}}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div class="series-metadata mb-3">
-                <app-badge padding="p-2 me-2">
+              <div class="series-metadata d-flex flex-wrap align-items-center gap-2 mb-3">
+                <app-badge padding="p-2">
                   <i class="fa fa-folder"></i> {{ s.format | format }}
                 </app-badge>
-                <app-badge padding="p-2 me-2" colour="secondary">
+                <app-badge padding="p-2" colour="secondary">
                   <i class="fa fa-file"></i> {{ s.contentFormat | contentFormat }}
                 </app-badge>
-                <app-badge padding="p-2 me-2" colour="secondary" cursor="pointer" (click)="openBaseDir()">
-                  <i class="fa fa-folder"></i> {{s.baseDir}}
+                <app-badge padding="p-2" colour="secondary" cursor="pointer" (click)="openBaseDir()">
+                  <i class="fa fa-folder-open"></i> {{s.baseDir}}
                 </app-badge>
-                @if (s.lastDataRefreshUtc) {
-                  <span class="small clickable" (click)="refreshMetadata()">
-                <i class="fa fa-calendar-alt"></i>
+                <span class="small last-updated">
+                  <i class="fa fa-calendar-alt"></i>
+                  @if (s.lastDataRefreshUtc) {
                     {{t('last-updated', { time: s.lastDataRefreshUtc | utcToLocalTime:'short' })}}
-              </span>
-                }
+                  } @else {
+                    {{t('never-updated')}}
+                  }
+                </span>
               </div>
-
-              <app-tag-badge>{{ s.provider | providerName }}</app-tag-badge>
 
               @if (s.summary) {
                 <p class="series-summary">{{ s.summary }}</p>
-              }
-
-              @if (missingHardcoverId() || missingMangabakaId()) {
-                <div class="d-flex flex-wrap gap-2 mt-2">
-                  @if (missingHardcoverId()) {
-                    <button class="btn btn-sm btn-primary" (click)="searchHardcover()">
-                      <i class="fa fa-link"></i> Link Hardcover
-                    </button>
-                  }
-                  @if (missingMangabakaId()) {
-                    <button class="btn btn-sm btn-primary" (click)="searchMangabaka()">
-                      <i class="fa fa-link"></i> Link MangaBaka
-                    </button>
-                  }
-                </div>
               }
 
             </div>

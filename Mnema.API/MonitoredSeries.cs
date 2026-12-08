@@ -65,6 +65,16 @@ public interface IMonitoredSeriesService
     Task<Guid> CreateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
     Task UpdateFileMetadata(Guid id, string path, FileMetadataDto metadata, CancellationToken cancellationToken);
     Task CombineChapters(Guid id, IReadOnlyCollection<Guid> chapterIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns all files linked to chapters of this series whose name does not match the naming preferences
+    /// </summary>
+    Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default);
+
+    /// <summary>
+    /// Renames the given files (by current path) to match the naming preferences
+    /// </summary>
+    Task<RenameFilesResultDto> RenameFiles(Guid id, IReadOnlyCollection<string> paths, CancellationToken ct = default);
     FormDefinition GetForm();
     Task<FormDefinition> GetMetadataForm(Provider provider, CancellationToken cancellationToken = default);
 

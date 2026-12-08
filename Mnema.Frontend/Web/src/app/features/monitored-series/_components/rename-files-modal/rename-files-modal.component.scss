@@ -1,0 +1,33 @@
+.rename-list {
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.rename-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.75rem;
+
+  & + & {
+    border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
+  }
+
+  &.deselected {
+    opacity: 0.5;
+  }
+
+  .old-name {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+  }
+
+  .new-name {
+    font-weight: 500;
+  }
+}
+
+.rename-row label {
+  min-width: 0;
+}

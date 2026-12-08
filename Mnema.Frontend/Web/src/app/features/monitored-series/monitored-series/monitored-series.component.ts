@@ -55,7 +55,7 @@ import {SentenceCasePipe} from "@mnema/_pipes/sentence-case.pipe";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
 import {FormGroup, NonNullableFormBuilder} from "@angular/forms";
-import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
 import {Tracker} from "@mnema/shared/data-structures/tracker";
 import {
@@ -66,11 +66,14 @@ import {
 } from "@mnema/features/monitored-series/monitored-series/volume-group/volume-group.component";
 import {VolumeGroup} from "@mnema/features/monitored-series/monitored-series/volume-group.model";
 import {resolveChapterCoverUrl} from "@mnema/features/monitored-series/monitored-series/chapter-cover";
+import {
+  RenameFilesModalComponent
+} from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
 
 @Component({
   selector: 'app-monitored-series',
   standalone: true,
-  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, SentenceCasePipe, NgbTooltip, RouterLink, ChapterRowComponent, VolumeGroupComponent],
+  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, SentenceCasePipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, RouterLink, ChapterRowComponent, VolumeGroupComponent],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -469,6 +472,16 @@ export class MonitoredSeriesComponent implements OnInit {
       question: this.transLoco.translate('series.detail.confirm-refresh-metadata', {name: this.series().title})
     }, true).pipe(
       switchMap(() => this.monitoredSeriesService.refreshMetadata(this.series().id))
+    ).subscribe();
+  }
+
+  renameFiles() {
+    const [modal, component] = this.modalService.open(RenameFilesModalComponent, DefaultModalOptions);
+    component.series.set(this.series());
+
+    this.modalService.onClose$(modal).pipe(
+      switchMap(() => this.monitoredSeriesService.get(this.series().id)),
+      tap(series => this.series.set(series)),
     ).subscribe();
   }
 

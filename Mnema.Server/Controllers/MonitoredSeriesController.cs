@@ -263,6 +263,21 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    [HttpGet("{id:guid}/rename")]
+    public async Task<ActionResult<List<RenameFileDto>>> GetRenamePreview(Guid id)
+    {
+        return Ok(await monitoredSeriesService.GetRenamePreview(id, HttpContext.RequestAborted));
+    }
+
+    [HttpPost("{id:guid}/rename")]
+    public async Task<ActionResult<RenameFilesResultDto>> RenameFiles(Guid id, [FromBody] RenameFilesDto renameDto)
+    {
+        if (renameDto?.Paths is null || renameDto.Paths.Count == 0) return BadRequest();
+
+        // Not using the request token, a half finished rename should still be persisted
+        return Ok(await monitoredSeriesService.RenameFiles(id, renameDto.Paths, CancellationToken.None));
+    }
+
     [HttpGet("missing-chapters")]
     public async Task<ActionResult<PagedList<MonitoredChapterDto>>> GetMissingChapters(
         [FromQuery] PaginationParams pagination)

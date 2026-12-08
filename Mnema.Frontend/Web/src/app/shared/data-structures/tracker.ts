@@ -12,6 +12,7 @@ export class Tracker<T, S> {
   public readonly ids = computed(() => this.items().map(x => this.idFunc(x)));
   public readonly lookup = this._lookup.asReadonly();
   public readonly empty = computed(() => this._items().length === 0);
+  public readonly count = computed(() => this._items().length);
 
   /**
    *
@@ -21,6 +22,10 @@ export class Tracker<T, S> {
   constructor(idFunc: (t: T) => S, comparator?: (a: T, b: T) => boolean) {
     this.idFunc = idFunc;
     this.comparator = comparator ?? ((a: T, b: T) => this.idFunc(a) === this.idFunc(b));
+  }
+
+  static byId<T extends { id: unknown }>(): Tracker<T, T['id']> {
+    return new Tracker<T, T['id']>(t => t.id);
   }
 
   add(item: T) {
@@ -63,6 +68,10 @@ export class Tracker<T, S> {
     }
 
     return this.add(item);
+  }
+
+  has(item: T) {
+    return this._lookup().has(this.idFunc(item));
   }
 
   reset() {
