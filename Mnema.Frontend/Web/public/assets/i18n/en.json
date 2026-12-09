@@ -412,6 +412,8 @@
       "manga_baka_collection_id-tooltip": "{{series.provider-metadata.manga_baka_collection_id-title}}",
       "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
+      "allow_chapter_downloads-title": "{{series.provider-metadata.allow_chapter_downloads-title}}",
+      "allow_chapter_downloads-tooltip": "{{series.provider-metadata.allow_chapter_downloads-tooltip}}",
       "integrity_token-title": "Integrity Token",
       "integrity_token-tooltip": "Manually copied token"
     },
