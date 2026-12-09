@@ -184,11 +184,15 @@ public class MonitoredSeriesService(
                 throw new MnemaException($"Could not determine file extension for file {path}");
 
             var newPath = fileSystem.Path.Combine(directory, fileName) + fileExtension;
-            if (fileSystem.File.Exists(newPath))
-                throw new BadRequestException($"File already exists: {newPath}");
+            // The generated name may match the current one even when ComicInfo differs
+            if (!string.Equals(newPath, path, StringComparison.Ordinal))
+            {
+                if (fileSystem.File.Exists(newPath))
+                    throw new BadRequestException($"File already exists: {newPath}");
 
-            fileSystem.File.Move(path, newPath);
-            path = newPath;
+                fileSystem.File.Move(path, newPath);
+                path = newPath;
+            }
         }
 
         await metadataService.WriteComicInfo(ci, path, cancellationToken);
