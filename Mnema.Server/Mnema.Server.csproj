@@ -51,6 +51,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
+    </ItemGroup>
+
+    <ItemGroup>
         <Content Update="config/appsettings.native.json" CopyToPublishDirectory="Always" />
         <Content Update="config/appsettings.Development.json" CopyToPublishDirectory="Never" />
     </ItemGroup>
