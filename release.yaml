@@ -25,7 +25,7 @@ BuildServer:
   OutputPath: "_output/"
   Rids:
     Stable: ["linux-x64", "linux-arm64", "win-x64", "osx-arm64"]
-    Nightly: ["linux-x64", "linux-arm64"]
+    Nightly: ["linux-x64", "linux-arm64", "win-x64", "osx-arm64"]
   RenameFiles:
     - { From: "config/appsettings.json", To: "config/appsettings.docker.json"}
   DeletePaths: ["BuildHost-net472", "BuildHost-netcore", "bin"]
@@ -44,7 +44,8 @@ GitHubComments:
   ReleaseTypes: [Nightly]
 
 CreateGitHubRelease:
-  ReleaseTypes: [Stable]
+  ReleaseTypes: [Stable, Nightly]
+  PreReleaseReleaseTypes: [Nightly]
   AssetPath: "_output/"
 
 NotifyDiscord:
