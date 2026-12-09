@@ -812,6 +812,14 @@
     },
     "search": {
       "search": "Search...",
+      "mangabaka-indexing": {
+        "title": "Mangabaka is still being prepared",
+        "description": "The Mangabaka database is downloading or being re-indexed. This can take a few minutes, and search unlocks automatically once it's done."
+      },
+      "hardcover-token": {
+        "title": "No Hardcover token configured",
+        "description": "Hardcover searches won't return anything until you set Authentication:Hardcover to your Hardcover API token and restart Mnema."
+      },
       "add-as-monitored": "Monitor Series",
       "empty": {
         "title": "No results found for your query",

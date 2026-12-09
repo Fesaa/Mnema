@@ -67,6 +67,19 @@ public class MangabakaScheduler(
 
     public const LuceneVersion Version = LuceneVersion.LUCENE_48;
 
+    private static int _busy;
+
+    /// <summary>
+    /// True once the database and index exist, and neither is being (re)built.
+    /// Searching before this returns nothing useful
+    /// </summary>
+    public static bool IsReady(ApplicationConfiguration configuration)
+    {
+        return Volatile.Read(ref _busy) == 0
+               && File.Exists(Path.Join(configuration.PersistentStorage, DatabaseName))
+               && Directory.Exists(Path.Join(configuration.PersistentStorage, LuceneIndexName));
+    }
+
     private static readonly RecurringJobOptions RecurringJobOptions = new() { TimeZone = TimeZoneInfo.Local };
 
     public async Task EnsureScheduledAsync(CancellationToken cancellationToken)
@@ -95,6 +108,19 @@ public class MangabakaScheduler(
     }
 
     public async Task DownloadDatabase(CancellationToken ct)
+    {
+        Interlocked.Increment(ref _busy);
+        try
+        {
+            await DownloadDatabaseCore(ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _busy);
+        }
+    }
+
+    private async Task DownloadDatabaseCore(CancellationToken ct)
     {
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
         var tempPath = Path.Join(configuration.PersistentStorage, $"{DatabaseName}.tar.gz");
@@ -162,6 +188,19 @@ public class MangabakaScheduler(
     }
 
     private async Task ReIndexLucene(CancellationToken ct)
+    {
+        Interlocked.Increment(ref _busy);
+        try
+        {
+            await ReIndexLuceneCore(ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _busy);
+        }
+    }
+
+    private async Task ReIndexLuceneCore(CancellationToken ct)
     {
         logger.LogDebug("Reindexing {Index}", LuceneIndexName);
         var sw = Stopwatch.StartNew();

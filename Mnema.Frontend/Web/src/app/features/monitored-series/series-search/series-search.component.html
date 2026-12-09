@@ -1,6 +1,26 @@
 <div class="container mx-auto px-4 py-6 max-w-6xl" *transloco="let t; prefix:'series.search'">
   <app-qbit-warning />
 
+  @if (mangabakaUnavailable()) {
+    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+      <i class="fa fa-spinner fa-spin mt-1" aria-hidden="true"></i>
+      <div>
+        <strong>{{ t('mangabaka-indexing.title') }}</strong>
+        <div>{{ t('mangabaka-indexing.description') }}</div>
+      </div>
+    </div>
+  }
+
+  @if (hardcoverUnavailable()) {
+    <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+      <i class="fa fa-triangle-exclamation mt-1" aria-hidden="true"></i>
+      <div>
+        <strong>{{ t('hardcover-token.title') }}</strong>
+        <div>{{ t('hardcover-token.description') }}</div>
+      </div>
+    </div>
+  }
+
   <form class="mb-6 row" [formGroup]="searchForm">
     <div class="col-md-8 col-sm-6">
       <input

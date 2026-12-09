@@ -1,9 +1,9 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, EventEmitter, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute} from "@angular/router";
-import {debounceTime, distinctUntilChanged, map, of, tap} from "rxjs";
+import {debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap, timer} from "rxjs";
 import {EMPTY_PAGE} from "@mnema/_models/paged-list";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {Provider} from "@mnema/_models/page";
@@ -54,6 +54,21 @@ export class SeriesSearchComponent implements OnInit {
     provider: new FormControl(MetadataProvider.Mangabaka, {nonNullable: true, validators: [Validators.required]}),
   });
 
+  private readonly selectedProvider = toSignal(
+    this.searchForm.controls.provider.valueChanges.pipe(startWith(this.searchForm.controls.provider.value)),
+    {requireSync: true},
+  );
+
+  // Re-checked every 10s while Mangabaka is still downloading/indexing, so search unlocks by itself
+  private readonly status = toSignal(
+    timer(0, 10_000).pipe(switchMap(() => this.metadataService.status())),
+  );
+
+  protected readonly mangabakaUnavailable = computed(
+    () => this.selectedProvider() === MetadataProvider.Mangabaka && this.status()?.mangabakaReady === false);
+  protected readonly hardcoverUnavailable = computed(
+    () => this.selectedProvider() === MetadataProvider.Hardcover && this.status()?.hardcoverConfigured === false);
+
   searchOptions = toSignal(this.searchForm.valueChanges.pipe(
     distinctUntilChanged(),
     debounceTime(200),
@@ -81,6 +96,27 @@ export class SeriesSearchComponent implements OnInit {
   pageReloader = new EventEmitter<void>();
 
   constructor() {
+    effect(() => {
+      if (this.selectedProvider() !== MetadataProvider.Mangabaka) return;
+
+      const query = this.searchForm.controls.query;
+      if (this.mangabakaUnavailable()) {
+        query.disable({emitEvent: false});
+      } else {
+        query.enable({emitEvent: false});
+      }
+    });
+    effect(() => {
+      if (this.selectedProvider() !== MetadataProvider.Hardcover) return;
+
+      const query = this.searchForm.controls.query;
+      if (this.hardcoverUnavailable()) {
+        query.disable({emitEvent: false});
+      } else {
+        query.enable({emitEvent: false});
+      }
+    })
+
     this.route.queryParamMap.pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(params => {
