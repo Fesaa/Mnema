@@ -43,7 +43,7 @@
         "add-from-url": "Add from URL",
         "upload-files": "Upload files",
         "manual-add": "Manual add",
-        "import-scan": "Import scan"
+        "import-scan": "Import Series"
       },
       "settings": {
         "title": "Settings",
@@ -1102,7 +1102,9 @@
         "Libraries-title": "Libraries",
         "Libraries-tooltip": "The libraries to import series from",
         "ExcludeCompleted-title": "Exclude completed",
-        "ExcludeCompleted-tooltip": "Don't import series Kavita has marked as completed"
+        "ExcludeCompleted-tooltip": "Don't import series Kavita has marked as completed",
+        "ConfidentTitleMatches-title": "Confident title matches",
+        "ConfidentTitleMatches-tooltip": "When matching Mangabaka by title, assume the match is correct. Be careful!"
       }
     },
     "scans-list": {

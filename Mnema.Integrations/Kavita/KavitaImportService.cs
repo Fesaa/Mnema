@@ -29,15 +29,9 @@ public class KavitaImportService(
     ApplicationConfiguration configuration
 ) : IImportService
 {
-    /// <summary>
-    /// Ids of the libraries to import
-    /// </summary>
     public static readonly IMetadataKey<List<int>> Libraries = MetadataKeys.Ints(nameof(Libraries));
-
-    /// <summary>
-    /// Leave out series Kavita has marked as completed
-    /// </summary>
     public static readonly IMetadataKey<bool> ExcludeCompleted = MetadataKeys.Bool(nameof(ExcludeCompleted));
+    public static readonly IMetadataKey<bool> ConfidentTitleMatches =  MetadataKeys.Bool(nameof(ConfidentTitleMatches));
 
     // Stored on every result, for creating the monitored series from it later
     public static readonly IMetadataKey<int> LibraryId = MetadataKeys.Int(nameof(LibraryId));
@@ -72,6 +66,10 @@ public class KavitaImportService(
                 new SwitchFieldDefinition
                 {
                     Key = ExcludeCompleted.Key,
+                },
+                new SwitchFieldDefinition
+                {
+                    Key = ConfidentTitleMatches.Key,
                 },
             ],
         };
@@ -133,11 +131,10 @@ public class KavitaImportService(
         try
         {
             var known = await unitOfWork.MonitoredSeriesRepository.GetExternalIdLookup(cancellationToken);
-            var excludeCompleted = metadata.GetKey(ExcludeCompleted);
 
             foreach (var libraryId in libraryIds)
             {
-                await ImportLibrary(client, scan, libraries[libraryId], excludeCompleted, known, cancellationToken);
+                await ImportLibrary(client, scan, libraries[libraryId], metadata, known, cancellationToken);
             }
 
             scan.Status = ImportScanStatus.Finished;
@@ -158,11 +155,11 @@ public class KavitaImportService(
     }
 
     private async Task ImportLibrary(IKavitaApiClient client, ImportScan scan, LibraryDto library,
-        bool excludeCompleted, ExternalIdLookup known, CancellationToken ct)
+        MetadataBag scanMetadata, ExternalIdLookup known, CancellationToken ct)
     {
         var idx = 0;
 
-        await foreach (var series in client.GetAllSeriesAsync(library.Id!.Value, excludeCompleted, ct))
+        await foreach (var series in client.GetAllSeriesAsync(library.Id!.Value, client.Metadata.GetKey(ExcludeCompleted), ct))
         {
             ct.ThrowIfCancellationRequested();
 
@@ -170,7 +167,9 @@ public class KavitaImportService(
 
             try
             {
-                var result = await CreateResult(series, library, known, client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings), scan.Results.Count, ct);
+                var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
+
+                var result = await CreateResult(series, library, known, scanMetadata, mappings, scan.Results.Count, ct);
                 if (result != null) scan.Results.Add(result);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -189,7 +188,7 @@ public class KavitaImportService(
     }
 
     private async Task<ImportScanResult?> CreateResult(SeriesDto series, LibraryDto library, ExternalIdLookup known,
-        IReadOnlyList<KavitaPathMapping> mappings, int queuePosition, CancellationToken ct)
+        MetadataBag scanMetadata, IReadOnlyList<KavitaPathMapping> mappings, int queuePosition, CancellationToken ct)
     {
         if (!series.Id.HasValue)
         {
@@ -224,7 +223,7 @@ public class KavitaImportService(
             if (guess != null)
             {
                 mangaBakaId = guess.Value;
-                confidence = ImportMatchConfidence.Guessed;
+                confidence = scanMetadata.GetKey(ConfidentTitleMatches) ? ImportMatchConfidence.Exact : ImportMatchConfidence.Guessed;
             }
         }
 
