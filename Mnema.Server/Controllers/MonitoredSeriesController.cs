@@ -74,6 +74,12 @@ public class MonitoredSeriesController(
             HttpContext.RequestAborted));
     }
 
+    [HttpGet("any")]
+    public async Task<ActionResult<bool>> HasMonitoredSeries()
+    {
+        return Ok(await unitOfWork.MonitoredSeriesRepository.AnyAsync(HttpContext.RequestAborted));
+    }
+
     [HttpGet("providers")]
     public async Task<ActionResult<List<Provider>>> InUseProviders()
     {

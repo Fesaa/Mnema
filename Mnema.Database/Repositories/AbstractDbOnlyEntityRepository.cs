@@ -33,7 +33,7 @@ where TEntity: class, IDatabaseEntity
         return DbSet.ToListAsync(ct);
     }
 
-    public Task<bool> Any(CancellationToken ct = default)
+    public Task<bool> AnyAsync(CancellationToken ct = default)
     {
         return DbSet.AnyAsync(ct);
     }

@@ -65,6 +65,11 @@ public abstract class AbstractNavigationalEntityRepository<TEntity, TEntityDto, 
             .ToListAsync(ct);
     }
 
+    public Task<bool> AnyAsync(CancellationToken ct = default)
+    {
+        return DbSet.AnyAsync(ct);
+    }
+
     public Task<bool> Exists(Guid id, CancellationToken ct = default)
     {
         return DbSet.AnyAsync(x => x.Id == id, ct);

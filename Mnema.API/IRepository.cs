@@ -20,6 +20,7 @@ public interface INavigationalEntityRepository<TEntity, TEntityDto, in TFlags>
     Task<PagedList<TEntityDto>> GetAllDtosPaged(PaginationParams paginationParams, TFlags flags = default, CancellationToken ct = default);
     Task<List<TEntityDto>> GetAllDtos(TFlags flags = default, CancellationToken ct = default);
 
+    Task<bool> AnyAsync(CancellationToken ct = default);
     Task<bool> Exists(Guid id, CancellationToken ct = default);
     Task DeleteById(Guid id, CancellationToken ct = default);
 
@@ -47,7 +48,7 @@ public interface IDbOnlyEntityRepository<TEntity>
     Task<PagedList<TEntity>> GetAllPaged(PaginationParams paginationParams, CancellationToken ct = default);
     Task<List<TEntity>> GetAll(CancellationToken ct = default);
 
-    Task<bool> Any(CancellationToken ct = default);
+    Task<bool> AnyAsync(CancellationToken ct = default);
     Task<bool> Exists(Guid id, CancellationToken ct = default);
     Task DeleteById(Guid id, CancellationToken ct = default);
 

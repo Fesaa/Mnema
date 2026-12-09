@@ -421,6 +421,13 @@
       "title": "Recently downloaded subscriptions"
     },
     "page": {
+      "no-monitored": {
+        "title": "You aren't monitoring any series yet",
+        "description": "Search for a series to monitor it and get new chapters automatically, or search one of your pages to download something once.",
+        "mangabaka": "Search Mangabaka",
+        "hardcover": "Search Hardcover",
+        "search-page": "Search {{page}}"
+      },
       "tabs-alt": "Downloads views",
       "active-label": "Active",
       "history-label": "History",

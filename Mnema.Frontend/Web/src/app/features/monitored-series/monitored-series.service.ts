@@ -181,6 +181,10 @@ export class MonitoredSeriesService {
     return this.httpClient.get<MonitoredSeriesLookup[]>(`${this.baseUrl}/lookup`, { params });
   }
 
+  any() {
+    return this.httpClient.get<boolean>(`${this.baseUrl}/any`);
+  }
+
   getInUseProviders() {
     return this.httpClient.get<Provider[]>(`${this.baseUrl}/providers`);
   }
