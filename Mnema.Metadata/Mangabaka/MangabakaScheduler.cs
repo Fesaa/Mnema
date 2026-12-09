@@ -140,7 +140,7 @@ public class MangabakaScheduler(
 
     private async Task EnsureSourceIndexesAsync(CancellationToken cancellationToken)
     {
-        logger.LogInformation("Creating source ID indexes on series table");
+        logger.LogDebug("Creating source ID indexes on series table");
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
         await connection.OpenAsync(cancellationToken);
@@ -163,7 +163,7 @@ public class MangabakaScheduler(
 
     private async Task ReIndexLucene(CancellationToken ct)
     {
-        logger.LogInformation("Reindexing {Index}", LuceneIndexName);
+        logger.LogDebug("Reindexing {Index}", LuceneIndexName);
         var sw = Stopwatch.StartNew();
 
         using var scope = scopeFactory.CreateScope();
@@ -206,7 +206,7 @@ public class MangabakaScheduler(
 
         searchManager.MaybeRefresh();
 
-        logger.LogDebug("Reindexing {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
+        logger.LogInformation("Reindexing {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
     }
 
     private static async IAsyncEnumerable<MangabakaIndexerSeries> BatchedSeries(MangabakaDbContext ctx,
