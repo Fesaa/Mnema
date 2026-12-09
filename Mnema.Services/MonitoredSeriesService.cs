@@ -101,25 +101,24 @@ public class MonitoredSeriesService(
         };
 
         unitOfWork.MonitoredSeriesRepository.Add(series);
-
         await unitOfWork.CommitAsync(cancellationToken);
 
-        var jobId = BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, true, CancellationToken.None));
-        if (!string.IsNullOrEmpty(jobId))
-            jobId = BackgroundJob.ContinueJobWith(jobId, () => connectionService.CommunicateSeriesMonitored(series.Id, CancellationToken.None));
-
-        if (string.IsNullOrEmpty(series.ExternalId)) return series.Id;
-
-        if (string.IsNullOrEmpty(jobId))
-        {
-            BackgroundJob.Enqueue(() => StartDownload(series.Id, true, CancellationToken.None));
-        }
-        else
-        {
-            BackgroundJob.ContinueJobWith(jobId, () => StartDownload(series.Id, true, CancellationToken.None));
-        }
+        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
 
         return series.Id;
+    }
+
+    [AutomaticRetry(Attempts = 1)]
+    public async Task SetupNewSeries(Guid id, bool startDownload, CancellationToken ct = default)
+    {
+        await EnrichWithMetadata(id, true, ct);
+        await connectionService.CommunicateSeriesMonitored(id, ct);
+
+        if (startDownload)
+        {
+            await StartDownload(id, true, ct);
+        }
     }
 
     public async Task UpdateFileMetadata(Guid id, string file, FileMetadataDto metadata, CancellationToken cancellationToken)
