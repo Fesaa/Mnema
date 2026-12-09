@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Compression;
@@ -19,6 +20,7 @@ using Mnema.API;
 using Mnema.API.Content;
 using Mnema.API.External;
 using Mnema.API.Metadata;
+using Mnema.API.Metrics;
 using Mnema.API.Repositories;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
@@ -42,7 +44,8 @@ public class ScannerService(
     IUnitOfWork unitOfWork,
     IMessageService messageService,
     IMangabakaMetadataService mangabakaMetadataService,
-    IMetadataService metadataService
+    IMetadataService metadataService,
+    ImportMetrics importMetrics
     ) : IScannerService
 {
 
@@ -209,6 +212,8 @@ public class ScannerService(
         unitOfWork.ImportScanRepository.Add(importScan);
         await unitOfWork.CommitAsync(cancellationToken);
 
+        var started = Stopwatch.GetTimestamp();
+
         try
         {
             await ScanDirectory(importScan, configuration.FullPath(path), toSkip, cancellationToken);
@@ -223,6 +228,8 @@ public class ScannerService(
         {
             importScan.FinishedUtc = DateTime.UtcNow;
             await unitOfWork.CommitAsync(cancellationToken);
+
+            importMetrics.RecordScan(importScan, Stopwatch.GetElapsedTime(started));
 
             await messageService.ScanFinished(importScan.Id);
         }

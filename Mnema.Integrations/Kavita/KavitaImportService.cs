@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Metadata;
+using Mnema.API.Metrics;
 using Mnema.API.Services;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
@@ -26,7 +28,8 @@ public class KavitaImportService(
     IKavitaApiClientFactory clientFactory,
     IMangabakaMetadataService mangabakaMetadataService,
     IMessageService messageService,
-    ApplicationConfiguration configuration
+    ApplicationConfiguration configuration,
+    ImportMetrics importMetrics
 ) : IImportService
 {
     public static readonly IMetadataKey<List<int>> Libraries = MetadataKeys.Ints(nameof(Libraries));
@@ -128,6 +131,8 @@ public class KavitaImportService(
         unitOfWork.ImportScanRepository.Add(scan);
         await unitOfWork.CommitAsync(cancellationToken);
 
+        var started = Stopwatch.GetTimestamp();
+
         try
         {
             var known = await unitOfWork.MonitoredSeriesRepository.GetExternalIdLookup(cancellationToken);
@@ -149,6 +154,8 @@ public class KavitaImportService(
         {
             scan.FinishedUtc = DateTime.UtcNow;
             await unitOfWork.CommitAsync(CancellationToken.None);
+
+            importMetrics.RecordScan(scan, Stopwatch.GetElapsedTime(started));
 
             await messageService.ScanFinished(scan.Id);
         }

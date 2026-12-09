@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Mnema.Tests.Common;
 using Mnema.API;
 using Mnema.API.Metadata;
 using Mnema.Common;
@@ -56,7 +57,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         });
 
         var service = new KavitaImportService(Substitute.For<ILogger<KavitaImportService>>(), unitOfWork, factory,
-            _mangaBaka, _messages, new ApplicationConfiguration { BaseDir = baseDir });
+            _mangaBaka, _messages, new ApplicationConfiguration { BaseDir = baseDir }, TestMetrics.Import());
 
         return (service, unitOfWork, context, integration);
     }

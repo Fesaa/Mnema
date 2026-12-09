@@ -1,3 +1,4 @@
+using Mnema.Tests.Common;
 using Mnema.Models.DTOs.Scanner;
 using System;
 using System.Collections.Generic;
@@ -81,7 +82,7 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
         if (importer != null) services.AddKeyedSingleton(IntegrationType.Kavita, importer);
 
         return (new ImportScanService(Substitute.For<ILogger<ImportScanService>>(), unitOfWork, monitoredSeriesService,
-            services.BuildServiceProvider()), monitoredSeriesService);
+            services.BuildServiceProvider(), TestMetrics.Import()), monitoredSeriesService);
     }
 
     private static CreateOrUpdateMonitoredSeriesDto Created(IMonitoredSeriesService service)

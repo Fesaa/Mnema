@@ -14,4 +14,6 @@ internal static class TestMetrics
     public static DownloadMetrics Download() => new(MeterFactory);
 
     public static ReleaseMetrics Release() => new(MeterFactory);
+
+    public static ImportMetrics Import() => new(MeterFactory);
 }

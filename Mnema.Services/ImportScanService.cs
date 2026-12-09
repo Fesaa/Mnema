@@ -7,10 +7,12 @@ using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
+using Mnema.API.Metrics;
 using Mnema.API.Services;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Helpers;
+using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
 using Mnema.Models.DTOs.UI;
@@ -24,7 +26,8 @@ public class ImportScanService(
     ILogger<ImportScanService> logger,
     IUnitOfWork unitOfWork,
     IMonitoredSeriesService monitoredSeriesService,
-    IServiceProvider serviceProvider): IImportScanService
+    IServiceProvider serviceProvider,
+    ImportMetrics importMetrics): IImportScanService
 {
     public async Task<List<IntegrationType>> GetImportableIntegrations(CancellationToken cancellationToken)
     {
@@ -189,7 +192,13 @@ public class ImportScanService(
         return new ImportAllResultDto(imported, failed);
     }
 
-    public async Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
+    public Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
+    {
+        return MnemaMetrics.TimeAsync(() => AutoAcceptImportCore(id, cancellationToken),
+            (ex, elapsed) => importMetrics.RecordAccept(ImportMetrics.AcceptAuto, ex, elapsed));
+    }
+
+    private async Task AutoAcceptImportCore(Guid id, CancellationToken cancellationToken)
     {
         var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
@@ -241,7 +250,13 @@ public class ImportScanService(
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    public Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    {
+        return MnemaMetrics.TimeAsync(() => AcceptImportCore(id, dto, cancellationToken),
+            (ex, elapsed) => importMetrics.RecordAccept(ImportMetrics.AcceptManual, ex, elapsed));
+    }
+
+    private async Task AcceptImportCore(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
     {
         var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
