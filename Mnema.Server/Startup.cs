@@ -221,7 +221,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
             }
         );
 
-        logger.LogInformation("Mnema starting up, stay tuned!");
+        logger.LogInformation("Mnema {Version} starting up, stay tuned!", BuildInfo.Version);
 
         var config = configuration.GetSection("Application").Get<ApplicationConfiguration>()!;
         if (!fileSystem.Directory.Exists(config.DownloadDir))
