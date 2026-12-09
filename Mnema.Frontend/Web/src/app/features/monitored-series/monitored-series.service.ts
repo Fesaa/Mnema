@@ -181,6 +181,10 @@ export class MonitoredSeriesService {
     return this.httpClient.get<MonitoredSeriesLookup[]>(`${this.baseUrl}/lookup`, { params });
   }
 
+  anyWithoutExternalId() {
+    return this.httpClient.get<boolean>(`${this.baseUrl}/any-without-external-id`);
+  }
+
   any() {
     return this.httpClient.get<boolean>(`${this.baseUrl}/any`);
   }

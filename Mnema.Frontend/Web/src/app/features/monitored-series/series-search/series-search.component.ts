@@ -22,6 +22,7 @@ import {
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
+import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
 import {Series} from "@mnema/page/_components/series-info/_types";
 
 @Component({
@@ -31,7 +32,8 @@ import {Series} from "@mnema/page/_components/series-info/_types";
     FormsModule,
     ReactiveFormsModule,
     CompactSeriesInfoComponent,
-    TranslocoDirective
+    TranslocoDirective,
+    QbitWarningComponent,
   ],
   templateUrl: './series-search.component.html',
   styleUrl: './series-search.component.scss',

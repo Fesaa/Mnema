@@ -23,6 +23,15 @@ public class DownloadClientController(IUnitOfWork unitOfWork, IDownloadClientSer
         return Ok(clients);
     }
 
+    [HttpGet("is-configured")]
+    public async Task<ActionResult<bool>> IsConfigured([FromQuery] DownloadClientType type)
+    {
+        var client = await unitOfWork.DownloadClientRepository
+            .GetDownloadClientAsync(type, HttpContext.RequestAborted);
+
+        return Ok(client != null);
+    }
+
     [HttpGet("available-types")]
     public async Task<ActionResult<List<DownloadClientType>>> GetFreeTypes()
     {

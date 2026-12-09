@@ -80,6 +80,12 @@ public class MonitoredSeriesController(
         return Ok(await unitOfWork.MonitoredSeriesRepository.AnyAsync(HttpContext.RequestAborted));
     }
 
+    [HttpGet("any-without-external-id")]
+    public async Task<ActionResult<bool>> AnyWithoutExternalId()
+    {
+        return Ok(await unitOfWork.MonitoredSeriesRepository.AnyWithoutExternalIdAsync(HttpContext.RequestAborted));
+    }
+
     [HttpGet("providers")]
     public async Task<ActionResult<List<Provider>>> InUseProviders()
     {

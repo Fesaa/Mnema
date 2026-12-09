@@ -93,6 +93,13 @@
       "shortcut-label": "Double Shift"
     }
   },
+  "shared": {
+    "qbit-warning": {
+      "title": "qBittorrent isn't configured",
+      "description": "Torrent downloads need a qBittorrent client, so nothing will be downloaded from here until one is set up.",
+      "configure": "Configure it in the integration settings."
+    }
+  },
   "common": {
     "edit": "Edit",
     "close": "Close",

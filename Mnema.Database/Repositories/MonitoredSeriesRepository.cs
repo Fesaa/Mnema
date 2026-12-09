@@ -67,6 +67,12 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         return series;
     }
 
+    public Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default)
+    {
+        return ctx.MonitoredSeries
+            .AnyAsync(s => s.ExternalId == null || s.ExternalId == string.Empty, cancellationToken);
+    }
+
     public Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default)
     {
         return ctx.MonitoredSeries

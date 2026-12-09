@@ -1,4 +1,6 @@
 <div class="mx-4 mx-md-5 mb-5" *transloco="let t; prefix: 'series.list'">
+  <app-qbit-warning class="d-block mt-3" [enabled]="anyWithoutExternalId()" />
+
   <div class="mb-4">
     <form [formGroup]="filterForm" class="d-flex flex-column flex-md-row gap-2">
       <input class="form-control flex-grow-1" [placeholder]="t('filter')" formControlName="filterText">

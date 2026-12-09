@@ -7,6 +7,7 @@ import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {debounceTime, distinctUntilChanged, tap} from "rxjs";
 import {Provider} from "@mnema/_models/page";
+import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {TranslocoDirective} from "@jsverse/transloco";
@@ -33,6 +34,7 @@ type Filter = {
     UtcToLocalTimePipe,
     ProviderNamePipe,
     NgbTooltip,
+    QbitWarningComponent,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',
@@ -50,6 +52,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   private readonly toastService = inject(ToastService);
 
   hasAny = signal(false);
+  anyWithoutExternalId = signal(false);
   providers = signal<Provider[]>([]);
 
   filterQuery = querySignal<Filter>({
@@ -91,6 +94,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));
     this.navService.setNavVisibility(true);
     this.monitoredSeriesService.getInUseProviders().subscribe(p => this.providers.set(p));
   }

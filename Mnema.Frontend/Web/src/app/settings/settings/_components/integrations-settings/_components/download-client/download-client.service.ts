@@ -31,6 +31,10 @@ export class DownloadClientService {
     return this.httpClient.get<PagedList<DownloadClient>>(this.baseUrl + `DownloadClient?pageNumber=${pageNumber}&pageSize=${pageSize}`);
   }
 
+  isConfigured(type: DownloadClientType) {
+    return this.httpClient.get<boolean>(this.baseUrl + `DownloadClient/is-configured?type=${type}`);
+  }
+
   getFreeTypes() {
     return this.httpClient.get<DownloadClientType[]>(this.baseUrl + 'DownloadClient/available-types')
   }
