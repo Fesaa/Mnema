@@ -140,6 +140,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
     public void Configure(IApplicationBuilder app, IServiceProvider serviceProvider)
     {
         var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
+        var fileSystem = serviceProvider.GetRequiredService<IFileSystem>();
 
         if (AuthDisabled)
         {
@@ -223,6 +224,17 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
         logger.LogInformation("Mnema starting up, stay tuned!");
 
         var config = configuration.GetSection("Application").Get<ApplicationConfiguration>()!;
+        if (!fileSystem.Directory.Exists(config.DownloadDir))
+        {
+            logger.LogWarning("Creating download directory as it does not exist");
+            fileSystem.Directory.CreateDirectory(config.DownloadDir);
+        }
+        if (!fileSystem.Directory.Exists(config.BaseDir))
+        {
+            logger.LogWarning("Creating base directory as it does not exist");
+            fileSystem.Directory.CreateDirectory(config.BaseDir);
+        }
+
         logger.LogInformation("Application configuration:");
         logger.LogInformation("  BaseDir: {BaseDir}", config.BaseDir);
         logger.LogInformation("  DownloadDir: {DownloadDir}", config.DownloadDir);
