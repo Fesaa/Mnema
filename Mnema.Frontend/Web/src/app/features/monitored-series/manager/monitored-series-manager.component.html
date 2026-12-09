@@ -27,6 +27,7 @@
     [reloader]="pageReloader"
     [pageSize]="20"
     [noResultsKey]="null"
+    [handleEmpty]="false"
     [hideOnLoading]="true"
   >
     <ng-template #items let-series>
@@ -70,12 +71,24 @@
             <div style="font-size: 3rem;">
               📺✨
             </div>
-            <h5 class="mb-1">
-              {{t('empty.title')}}
-            </h5>
-            <p class="mb-0">
-              {{t('empty.description')}}
-            </p>
+            @if (isFiltered()) {
+              <h5 class="mb-1">
+                {{t('empty.filtered-title')}}
+              </h5>
+              <p class="mb-0">
+                {{t('empty.filtered-description')}}
+              </p>
+            } @else {
+              <h5 class="mb-1">
+                {{t('empty.title')}}
+              </h5>
+              <p class="mb-0">
+                {{t('empty.description')}}
+              </p>
+              <a class="btn btn-primary" routerLink="/series-search">
+                <i class="fa fa-magnifying-glass me-1" aria-hidden="true"></i>{{t('empty.search')}}
+              </a>
+            }
           </div>
         </div>
       }

@@ -65,6 +65,11 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     provider: new FormControl<Provider | null>(null),
   });
 
+  protected readonly isFiltered = computed(() => {
+    const query = this.filterQuery();
+    return !!query.filterText || (query.provider !== null && query.provider !== undefined);
+  });
+
   pageLoader = computed(() => {
     const query = this.filterQuery();
     return (pn: number, ps: number) =>

@@ -731,7 +731,10 @@
       },
       "empty": {
         "title": "Nothing here yet",
-        "description": "You don’t have any monitored series yet. Click the 'Add Series' button above to get started."
+        "description": "You aren't monitoring any series yet. Search Mangabaka or Hardcover to find one and start monitoring it.",
+        "search": "Find a series",
+        "filtered-title": "No series found",
+        "filtered-description": "None of your monitored series match this filter."
       }
     },
     "missing-chapters": {
