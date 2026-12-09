@@ -10,7 +10,7 @@ using Mnema.Models.Entities;
 namespace Mnema.Database.Repositories;
 
 public class ConnectionRepository(MnemaDataContext ctx, IMapper mapper)
-    : AbstractEntityEntityRepository<Connection, ConnectionDto>(ctx, mapper), IConnectionRepository
+    : AbstractEntityRepository<Connection, ConnectionDto>(ctx, mapper), IConnectionRepository
 {
     public Task<bool> ConnectionExistsForType(ConnectionType type, CancellationToken cancellationToken)
     {

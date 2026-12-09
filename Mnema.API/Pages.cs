@@ -8,7 +8,7 @@ using Mnema.Models.Entities;
 
 namespace Mnema.API;
 
-public interface IPagesRepository
+public interface IPagesRepository: IEntityRepository<Page, PageDto>
 {
     Task<List<PageDto>> GetPageDtosForUser();
     Task<List<Page>> GetPages();

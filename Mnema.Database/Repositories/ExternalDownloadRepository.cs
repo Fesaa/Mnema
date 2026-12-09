@@ -11,7 +11,7 @@ using Mnema.Models.Entities.Content;
 namespace Mnema.Database.Repositories;
 
 public class ExternalDownloadRepository(MnemaDataContext ctx, IMapper mapper)
-    : AbstractEntityEntityRepository<ExternalDownload, ExternalDownloadDto>(ctx, mapper), IExternalDownloadRepository
+    : AbstractEntityRepository<ExternalDownload, ExternalDownloadDto>(ctx, mapper), IExternalDownloadRepository
 {
     public Task<List<ExternalDownload>> GetByExternalId(string externalId, CancellationToken ct = default)
     {

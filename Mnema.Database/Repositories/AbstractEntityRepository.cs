@@ -13,7 +13,7 @@ using Mnema.Models.Entities.Interfaces;
 
 namespace Mnema.Database.Repositories;
 
-public abstract class AbstractEntityEntityRepository<TEntity, TEntityDto>(MnemaDataContext ctx, IMapper mapper)
+public abstract class AbstractEntityRepository<TEntity, TEntityDto>(MnemaDataContext ctx, IMapper mapper)
     : AbstractDbOnlyEntityRepository<TEntity>(ctx) ,IEntityRepository<TEntity,TEntityDto>
     where TEntity : class, IDatabaseEntity
     where TEntityDto : IDatabaseEntity

@@ -10,7 +10,7 @@ using Mnema.Models.Entities.Authentication;
 
 namespace Mnema.Database.Repositories;
 
-public class AuthKeyRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityEntityRepository<AuthKey, AuthKeyDto>(ctx, mapper), IAuthKeyRepository
+public class AuthKeyRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityRepository<AuthKey, AuthKeyDto>(ctx, mapper), IAuthKeyRepository
 {
 
     public Task<AuthKey?> GetAuthKey(string key, CancellationToken cancellationToken)

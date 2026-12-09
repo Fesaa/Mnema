@@ -10,7 +10,7 @@ using Mnema.Models.Entities;
 
 namespace Mnema.Database.Repositories;
 
-public class NotificationRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityEntityRepository<Notification, NotificationDto>(ctx, mapper), INotificationRepository
+public class NotificationRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityRepository<Notification, NotificationDto>(ctx, mapper), INotificationRepository
 {
     public Task<int> MarkNotificationsAsRead(IEnumerable<Guid> ids)
     {

@@ -11,7 +11,7 @@ using Mnema.Models.Entities;
 
 namespace Mnema.Database.Repositories;
 
-public class PagesRepository(MnemaDataContext ctx, IMapper mapper) : IPagesRepository
+public class PagesRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityRepository<Page, PageDto>(ctx, mapper), IPagesRepository
 {
     public Task<List<PageDto>> GetPageDtosForUser()
     {

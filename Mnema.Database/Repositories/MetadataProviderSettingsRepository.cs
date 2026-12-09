@@ -12,7 +12,7 @@ using Mnema.Models.Enums;
 
 namespace Mnema.Database.Repositories;
 
-public class MetadataProviderSettingsRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityEntityRepository<MetadataProviderSettings, MetadataProviderSettingsV2Dto>(ctx, mapper), IMetadataProviderSettingsRepository
+public class MetadataProviderSettingsRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityRepository<MetadataProviderSettings, MetadataProviderSettingsV2Dto>(ctx, mapper), IMetadataProviderSettingsRepository
 {
     public Task<MetadataProviderSettingsV2Dto> GetMetadataProviderSettingsDto(MetadataProvider metadataProvider, CancellationToken cancellationToken)
     {

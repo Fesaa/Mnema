@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
 using Mnema.Common;
+using Mnema.Database;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
@@ -127,6 +128,19 @@ public class PagesController(
     [Authorize(Roles.ManagePages)]
     public async Task<IActionResult> LoadDefaults()
     {
-        throw new NotImplementedException();
+        var ct = HttpContext.RequestAborted;
+        if (!await unitOfWork.PagesRepository.Any(ct))
+        {
+            return BadRequest();
+        }
+
+        foreach (var page in Seed.DefaultPages)
+        {
+            unitOfWork.PagesRepository.Add(page);
+        }
+
+        await unitOfWork.CommitAsync(ct);
+
+        return Ok();
     }
 }

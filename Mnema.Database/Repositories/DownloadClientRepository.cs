@@ -11,7 +11,7 @@ using Mnema.Models.Entities.Content;
 namespace Mnema.Database.Repositories;
 
 public class DownloadClientRepository(MnemaDataContext ctx, IMapper mapper):
-    AbstractEntityEntityRepository<DownloadClient, DownloadClientDto>(ctx, mapper), IDownloadClientRepository
+    AbstractEntityRepository<DownloadClient, DownloadClientDto>(ctx, mapper), IDownloadClientRepository
 {
 
     public Task<List<DownloadClientType>> GetInUseTypesAsync(CancellationToken cancellationToken)
