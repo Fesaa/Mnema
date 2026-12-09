@@ -11,7 +11,7 @@
       "footnote": "Self-hosted with Mnema"
     },
     "setup": {
-      "welcome": "Hello.",
+      "welcome": "Heya!",
       "tagline": "Welcome to <strong>Mnema</strong>. Pick a password.",
       "passwordLabel": "Password",
       "passwordHint": "At least 8 characters.",
