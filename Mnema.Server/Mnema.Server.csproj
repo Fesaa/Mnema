@@ -4,7 +4,7 @@
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>disable</ImplicitUsings>
-        <AssemblyVersion>0.1.29</AssemblyVersion>
+        <AssemblyVersion>0.1.30</AssemblyVersion>
         <AssemblyName>Mnema</AssemblyName>
     </PropertyGroup>
 
