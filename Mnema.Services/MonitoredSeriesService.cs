@@ -242,6 +242,9 @@ public class MonitoredSeriesService(
             .ToList();
 
         var chaptersById = series.Chapters.ToDictionary(c => c.Id);
+        var unMatchedByPath = (series.UnMatchedChapters ?? [])
+            .GroupBy(f => f.Path, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var errors = new List<string>();
         var renamed = 0;
 
@@ -288,6 +291,12 @@ public class MonitoredSeriesService(
                         chapter.FilePath = rename.NewPath;
                 }
 
+                if (unMatchedByPath.TryGetValue(rename.CurrentPath, out var rawFiles))
+                {
+                    foreach (var rawFile in rawFiles)
+                        rawFile.Path = rename.NewPath;
+                }
+
                 renamed++;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MnemaException)
@@ -321,17 +330,29 @@ public class MonitoredSeriesService(
         // Names (without extension) already claimed per directory, used to keep one shots unique
         var claimedNames = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        var files = series.Chapters
+        var matchedFiles = series.Chapters
             .Where(c => !string.IsNullOrEmpty(c.FilePath))
             .GroupBy(c => c.FilePath!, StringComparer.Ordinal)
-            .OrderBy(g => g.Min(c => c.SortOrder));
+            .OrderBy(g => g.Min(c => c.SortOrder))
+            .Select(g =>
+            {
+                var chapters = g.ToList();
+                return (CurrentPath: g.Key, Chapter: ChapterForFile(chapters), ChapterIds: chapters.Select(c => c.Id).ToList());
+            });
 
-        foreach (var file in files)
+        var matchedPaths = series.Chapters
+            .Where(c => !string.IsNullOrEmpty(c.FilePath))
+            .Select(c => c.FilePath!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Files on disk without a matching (monitored) chapter, named from the markers parsed from the file
+        var unMatchedFiles = (series.UnMatchedChapters ?? [])
+            .Where(f => !string.IsNullOrEmpty(f.Path) && !matchedPaths.Contains(f.Path))
+            .OrderBy(f => f.SortOrder)
+            .Select(f => (CurrentPath: f.Path, Chapter: (Chapter?)ChapterForRawFile(f), ChapterIds: new List<Guid>()));
+
+        foreach (var (currentPath, chapter, chapterIds) in matchedFiles.Concat(unMatchedFiles))
         {
-            var currentPath = file.Key;
-            var chapters = file.ToList();
-
-            var chapter = ChapterForFile(chapters);
             if (chapter == null)
             {
                 logger.LogDebug("Not renaming {Path}, linked chapters span multiple volumes", currentPath);
@@ -357,11 +378,22 @@ public class MonitoredSeriesService(
             {
                 CurrentPath = currentPath,
                 NewPath = newPath,
-                ChapterIds = chapters.Select(c => c.Id).ToList(),
+                ChapterIds = chapterIds,
             });
         }
 
         return plan;
+    }
+
+    private static Chapter ChapterForRawFile(RawFile file)
+    {
+        return new Chapter
+        {
+            Id = string.Empty,
+            Title = file.ComicInfo?.Title ?? string.Empty,
+            VolumeMarker = file.VolumeMarker,
+            ChapterMarker = file.ChapterMarker,
+        };
     }
 
     /// <summary>

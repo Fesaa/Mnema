@@ -94,6 +94,37 @@ public class MonitoredSeriesRenameTests
         Assert.Equal(2, plan.Select(r => r.NewPath).Distinct().Count());
     }
 
+    [Fact]
+    public void BuildRenamePlan_RenamesUnMatchedFiles()
+    {
+        var series = CreateSeries();
+        series.UnMatchedChapters =
+        [
+            new RawFile { Path = "/Manga/Series/Series 001 (2025) (Digital).cbz", Chapter = "1", Volume = "", SortOrder = 0 },
+            new RawFile { Path = "/Manga/Series/Series Ch. 0002.cbz", Chapter = "2", Volume = "", SortOrder = 1 },
+        ];
+
+        var rename = Assert.Single(CreateService().BuildRenamePlan(series, Preferences));
+        Assert.Equal("/Manga/Series/Series 001 (2025) (Digital).cbz", rename.CurrentPath);
+        Assert.Equal("/Manga/Series/Series Ch. 0001.cbz", rename.NewPath);
+        Assert.Empty(rename.ChapterIds);
+    }
+
+    [Fact]
+    public void BuildRenamePlan_KeepsUnMatchedOneShotsUniqueWithMatchedFiles()
+    {
+        var series = CreateSeries(Chapter("", "", "/Manga/Series/a.cbz"));
+        series.UnMatchedChapters =
+        [
+            new RawFile { Path = "/Manga/Series/b.cbz", SortOrder = 0 },
+        ];
+
+        var plan = CreateService().BuildRenamePlan(series, Preferences);
+
+        Assert.Equal(2, plan.Count);
+        Assert.Equal(2, plan.Select(r => r.NewPath).Distinct().Count());
+    }
+
     private static MonitoredChapter Chapter(string volume, string chapter, string? filePath, string title = "")
     {
         return new MonitoredChapter
