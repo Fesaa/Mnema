@@ -12,8 +12,8 @@ export class ConnectionEventPipe implements PipeTransform {
     switch (event) {
       case ConnectionEvent.TooManyForAutomatedDownload:
         return translate('pipes.external-connections-event-types-pipe.TooManyForAutomatedDownload');
-      case ConnectionEvent.DownloadClientEvents:
-        return translate('pipes.external-connections-event-types-pipe.DownloadClientEvents');
+      case ConnectionEvent.IntegrationEvents:
+        return translate('pipes.external-connections-event-types-pipe.IntegrationEvents');
       case ConnectionEvent.GenericDownloadInfo:
         return translate('pipes.external-connections-event-types-pipe.GenericDownloadInfo');
       case ConnectionEvent.SubscriptionExhausted:

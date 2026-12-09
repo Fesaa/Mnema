@@ -54,7 +54,7 @@ public abstract class AbstractConnectionHandlerService: IConnectionHandlerServic
         throw new NotImplementedException();
     }
 
-    public virtual Task CommunicateDownloadClientEvent(Connection connection, DownloadClient client)
+    public virtual Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
         throw new NotImplementedException();
     }

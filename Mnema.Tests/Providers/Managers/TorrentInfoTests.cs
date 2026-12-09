@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Mnema.Providers.Managers.QBit;
+using Mnema.Integrations.QBittorrent;
 using Xunit;
 
 namespace Mnema.Tests.Providers.Managers;

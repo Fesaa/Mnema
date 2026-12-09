@@ -40,7 +40,7 @@ internal class DiscordConnectionService(
         ConnectionEvent.SeriesMonitored,
         ConnectionEvent.SeriesUnmonitored,
         ConnectionEvent.TooManyForAutomatedDownload,
-        ConnectionEvent.DownloadClientEvents,
+        ConnectionEvent.IntegrationEvents,
         ConnectionEvent.Exception,
         ConnectionEvent.GenericDownloadInfo,
         ConnectionEvent.ProviderSettingEvents,
@@ -185,12 +185,12 @@ internal class DiscordConnectionService(
             .Build());
     }
 
-    public override async Task CommunicateDownloadClientEvent(Connection connection, DownloadClient client)
+    public override async Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
         var colour = client.IsFailed ? Color.Red : Color.Green;
 
         var embed = new EmbedBuilder()
-            .WithTitle(client.IsFailed ? "Download client locked" : "Download client unlocked")
+            .WithTitle(client.IsFailed ? "Integration locked" : "Integration unlocked")
             .WithDescription(client.IsFailed
                 ? $"Client {client.Name} is unreachable and is locked until {client.FailedAt?.AddHours(1)}"
                 : $"Client {client.Name} is reachable again and has been unlocked")
@@ -204,8 +204,8 @@ internal class DiscordConnectionService(
 
         var component = new ComponentBuilder()
             .WithButton(new ButtonBuilder()
-                .WithLabel("Manage Download Clients")
-                .WithUrl($"{applicationConfiguration.Host}/settings#download_clients")
+                .WithLabel("Manage Integrations")
+                .WithUrl($"{applicationConfiguration.Host}/settings/integrations")
                 .WithStyle(ButtonStyle.Link));
 
         await SendMessage(connection, [embed], component.Build());

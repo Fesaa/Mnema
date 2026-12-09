@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Content;
+using Mnema.Models.DTOs.Content;
 using Mnema.Models.Publication;
 
 namespace Mnema.Providers.Managers.Publication;
@@ -15,7 +16,7 @@ internal partial class Publication
         => _namingService.GetVolumeDirectoryName(Title, chapter.VolumeMarker);
 
     private string ChapterPath(Chapter chapter)
-        => _namingService.GetChapterFilePath(Request.BaseDir, Title, ChapterFileName(chapter));
+        => _namingService.GetChapterFilePath(Request.BaseDir, Request.SeriesDirectoryName(Title), ChapterFileName(chapter));
 
     private string ChapterFileName(Chapter chapter)
         => _namingService.GetChapterFileName(Preferences, Title, chapter, DownloadedPaths.AsReadOnly());

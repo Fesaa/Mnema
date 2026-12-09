@@ -38,7 +38,7 @@ internal class MadokamiBasicAuthHandler(IUnitOfWork unitOfWork, IDistributedCach
     private async Task<string> GetAuthHeader(CancellationToken cancellationToken)
     {
         var settings =
-            await unitOfWork.DownloadClientRepository.GetDownloadClientAsync(DownloadClientType.Madokami,
+            await unitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Madokami,
                 cancellationToken);
 
         if (settings == null)

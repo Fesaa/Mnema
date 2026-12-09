@@ -165,7 +165,7 @@ public class ScannerService(
         var error = await unitOfWork.ImportScanRepository.GetImportError(errorId, cancellationToken);
         if (error == null) return;
 
-        var scan = await unitOfWork.ImportScanRepository.GetById(error.ImportScanId, ImportScanIncludes.DirectoryImports , cancellationToken);
+        var scan = await unitOfWork.ImportScanRepository.GetById(error.ImportScanId, ImportScanIncludes.Results , cancellationToken);
         if (scan == null) return;
 
         if (error.Type is ImportErrorType.GenericException)
@@ -173,9 +173,9 @@ public class ScannerService(
             throw new BadRequestException("Cannot retry generic exceptions");
         }
 
-        var alreadyScanned = scan.DirectoryImportResults.Select(r => r.Directory).ToHashSet();
+        var alreadyScanned = scan.Results.Select(r => r.ExternalId).ToHashSet();
 
-        await ProcessDirectory(scan, configuration.FullPath(error.Path), alreadyScanned, cancellationToken);
+        await ProcessDirectory(scan, configuration.FullPath(error.Reference), alreadyScanned, cancellationToken);
 
         if (unitOfWork.HasChanges())
         {
@@ -198,9 +198,10 @@ public class ScannerService(
 
         var importScan = new ImportScan
         {
+            Source = ImportScanSource.Directory,
             RootDir = path,
             Status = ImportScanStatus.Started,
-            DirectoryImportResults = [],
+            Results = [],
             ImportErrors = [],
             StartedUtc = DateTime.UtcNow,
         };
@@ -304,16 +305,24 @@ public class ScannerService(
         }
 
         logger.LogTrace("Adding directory {Path} to scan. Series: {SeriesName}", path, onDiskContent.SeriesName);
-        var result = new DirectoryImportResult
+        var userPath = configuration.UserPath(path);
+        var (baseDir, directoryName) = PathHelper.SplitLastSegment(userPath);
+
+        var result = new ImportScanResult
         {
-            Directory = configuration.UserPath(path),
-            Status = DirectoryImportStatus.Queued,
+            ExternalId = userPath,
+            BaseDir = baseDir,
+            DirectoryName = directoryName,
+            Status = ImportResultStatus.Queued,
             ParsedSeriesName = onDiskContent.SeriesName,
             ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(onDiskContent.ComicInfo?.Web),
             ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(onDiskContent.ComicInfo?.Web),
             Files = files.Select(f => configuration.UserPath(f)).ToList(),
-            QueuePosition = scan.DirectoryImportResults.Count,
+            QueuePosition = scan.Results.Count,
         };
+
+        result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat.Value);
+        result.Metadata.SetKey(ImportResultKeys.Format, extensions[0] == ".epub" ? Format.Epub : Format.Archive);
 
         if (result.ParsedMangaBakaId <= 0)
         {
@@ -327,12 +336,16 @@ public class ScannerService(
             }
         }
 
+        result.MatchConfidence = result is { ParsedMangaBakaId: <= 0, ParsedHardcoverId: <= 0 }
+            ? ImportMatchConfidence.None
+            : ImportMatchConfidence.Exact;
+
         await LinkMonitoredSeries(result, cancellationToken);
 
-        scan.DirectoryImportResults.Add(result);
+        scan.Results.Add(result);
     }
 
-    private async Task LinkMonitoredSeries(DirectoryImportResult result, CancellationToken cancellationToken)
+    private async Task LinkMonitoredSeries(ImportScanResult result, CancellationToken cancellationToken)
     {
         var match = await unitOfWork.MonitoredSeriesRepository.GetByMetadataIds(result.ParsedHardcoverId.ToString(), result.ParsedMangaBakaId.ToString(), cancellationToken)
             ?? await unitOfWork.MonitoredSeriesRepository.GetByTitle(result.ParsedSeriesName, Provider.Nyaa, cancellationToken);
@@ -340,7 +353,7 @@ public class ScannerService(
         if (match != null)
         {
             result.MonitoredSeriesId = match.Id;
-            result.Status = DirectoryImportStatus.Imported;
+            result.Status = ImportResultStatus.Imported;
         }
     }
 

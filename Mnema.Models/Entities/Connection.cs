@@ -58,9 +58,9 @@ public enum ConnectionEvent
     /// </summary>
     TooManyForAutomatedDownload = 6,
     /// <summary>
-    ///     Fired when a download client is locked or unlocked
+    ///     Fired when a integration is locked or unlocked
     /// </summary>
-    DownloadClientEvents = 7,
+    IntegrationEvents = 7,
 
     /// <summary>
     ///     Fired when an exception occurs through the application. This does not catch all of them

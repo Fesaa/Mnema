@@ -10,6 +10,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Integrations.QBittorrent;
 
 namespace Mnema.Providers.Managers.QBit;
 

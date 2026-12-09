@@ -1,3 +1,4 @@
+using Mnema.Common;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -109,7 +110,7 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
     {
         var keys = typeof(ServerSettingKeys)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Select(f => (string)f.FieldType.GetProperty("Key")!.GetValue(f.GetValue(null))!)
+            .Select(f => ((IMetadataKey)f.GetValue(null)!).Key)
             .ToList();
 
         Assert.Equal(keys.Count, keys.Distinct().Count());

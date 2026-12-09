@@ -13,6 +13,7 @@ using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using Mnema.Providers.Managers.QBit;
 using Mnema.Services;
+using Mnema.Integrations.QBittorrent;
 using NSubstitute;
 
 namespace Mnema.Tests.Providers.Managers;

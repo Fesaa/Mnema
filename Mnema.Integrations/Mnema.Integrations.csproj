@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <KavitaSpec>$(MSBuildProjectDirectory)/Kavita/openapi/kavita.json</KavitaSpec>
+        <KavitaOut>$(MSBuildProjectDirectory)/Kavita/Generated</KavitaOut>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Mnema.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+        <PackageReference Include="Microsoft.Kiota.Abstractions" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Kiota.Http.HttpClientLibrary" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Kiota.Serialization.Json" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Kiota.Serialization.Text" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Kiota.Serialization.Form" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Kiota.Serialization.Multipart" Version="2.2.0" />
+    </ItemGroup>
+
+
+    <ItemGroup>
+        <ProjectReference Include="..\Mnema.API\Mnema.API.csproj" />
+        <ProjectReference Include="..\Mnema.Common\Mnema.Common.csproj" />
+        <ProjectReference Include="..\Mnema.Models\Mnema.Models.csproj" />
+    </ItemGroup>
+
+    <Target Name="GenerateKavitaClient"
+            BeforeTargets="CoreCompile;BeforeBuild"
+            Inputs="$(KavitaSpec);$(MSBuildProjectFullPath)"
+            Outputs="$(KavitaOut)/KavitaClient.cs">
+        <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
+              Command="dotnet tool restore" />
+        <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
+              Command="dotnet kiota generate -l CSharp -d &quot;$(KavitaSpec)&quot; -o &quot;$(KavitaOut)&quot; -n Mnema.Integrations.Kavita.Client -c KavitaClient --include-path &quot;/api/Server/server-info-slim#GET&quot; --include-path &quot;/api/Account#GET&quot; --include-path &quot;/api/Library/libraries#GET&quot; --include-path &quot;/api/Series/v2#POST&quot; --include-path &quot;/api/Series/metadata#GET&quot; --include-path &quot;/api/Image/series-cover#GET&quot; --include-path &quot;/api/Library/scan-folder#POST&quot; --exclude-backward-compatible --clean-output" />
+
+        <!-- The default Compile glob ran before generation, so add files that did not exist yet -->
+        <ItemGroup>
+            <Compile Include="$(KavitaOut)/**/*.cs" Exclude="@(Compile)" />
+        </ItemGroup>
+    </Target>
+
+</Project>

@@ -32,7 +32,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<Connection> Connections { get; set; }
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
     public DbSet<ContentRelease> ContentReleases { get; set; }
-    public DbSet<DownloadClient> DownloadClients { get; set; }
+    public DbSet<Integration> Integrations { get; set; }
     public DbSet<MonitoredSeries> MonitoredSeries { get; set; }
     public DbSet<MonitoredChapter> MonitoredChapters { get; set; }
     public DbSet<SearchTitle> SearchTitles { get; set; }
@@ -42,7 +42,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<ExternalDownload> ExternalDownloads { get; set; }
     public DbSet<MetadataProviderSettings> MetadataProviderSettings { get; set; }
     public DbSet<ImportScan> ImportScans { get; set; }
-    public DbSet<DirectoryImportResult> DirectoryImportResults { get; set; }
+    public DbSet<ImportScanResult> ImportScanResults { get; set; }
     public DbSet<ImportError> ImportErrors { get; set; }
     public DbSet<DroppedContent> DroppedContent { get; set; }
 
@@ -79,18 +79,27 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .PrimitiveCollection(k => k.Roles)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<DirectoryImportResult>()
+        builder.Entity<ImportScanResult>()
             .PrimitiveCollection(p => p.Files)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<DirectoryImportResult>()
+        builder.Entity<ImportScanResult>()
             .HasOne(x => x.MonitoredSeries)
             .WithMany()
             .HasForeignKey(x => x.MonitoredSeriesId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.Entity<ImportScanResult>()
+            .HasIndex(x => new { x.ImportScanId, x.ExternalId });
+
         builder.Entity<ImportScan>()
-            .HasMany(x => x.DirectoryImportResults)
+            .HasOne(x => x.Integration)
+            .WithMany()
+            .HasForeignKey(x => x.IntegrationId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<ImportScan>()
+            .HasMany(x => x.Results)
             .WithOne(x => x.ImportScan)
             .OnDelete(DeleteBehavior.Cascade);
 

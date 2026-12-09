@@ -29,7 +29,7 @@ export class ImportErrorCardComponent {
 
   action = output<void>();
 
-  private readonly noRetryTypes = new Set([ImportErrorType.UnknownDirectory]);
+  private readonly noRetryTypes = new Set([ImportErrorType.UnknownDirectory, ImportErrorType.IntegrationFailure]);
   private readonly folderActionTypes = new Set([
     ImportErrorType.MixedContentFormats,
     ImportErrorType.FailedToParseContentFormat,
@@ -40,7 +40,7 @@ export class ImportErrorCardComponent {
   canOpenFolder = computed(() => this.folderActionTypes.has(this.error().type));
 
   protected openFolder() {
-    this.modalService.getDirectory$(this.error().path, {
+    this.modalService.getDirectory$(this.error().reference, {
       filter: true, copy: true, showFiles: true, create: false,
     }).subscribe();
   }

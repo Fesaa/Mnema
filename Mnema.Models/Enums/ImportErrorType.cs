@@ -7,4 +7,5 @@ public enum ImportErrorType
     MixedContentFormats = 2,
     FailedToParseContentFormat = 3,
     FailedToParseSeries = 4,
+    IntegrationFailure = 5,
 }

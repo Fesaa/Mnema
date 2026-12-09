@@ -20,6 +20,7 @@ using Mnema.Providers.Repositories.Manhwaus;
 using Mnema.Providers.Repositories.Nyaa;
 using Mnema.Providers.Services;
 using Mnema.Providers.Webtoon;
+using Mnema.Integrations.QBittorrent;
 using QBitContentManager = Mnema.Providers.Managers.QBit.QBitContentManager;
 
 namespace Mnema.Providers.Extensions;
@@ -42,9 +43,8 @@ public static class ServiceProviderExtensions
 
             #region qBit Torrent
 
-            services.AddSingleton<IQBitClient, QBitClient>();
             services.AddSingleton<QBitContentManager>();
-            services.AddKeyedSingleton<IConfigurationProvider>(DownloadClientType.QBittorrent,
+            services.AddKeyedSingleton<IConfigurationProvider>(IntegrationType.QBittorrent,
                 (s, _) => s.GetRequiredService<QBitContentManager>());
             services.AddHostedService<TorrentWatcherService>();
 
@@ -140,7 +140,7 @@ public static class ServiceProviderExtensions
             services.AddHttpClient(nameof(Provider.MadoKami), ConfigureDefaultClient("https://manga.madokami.al/"))
                 .AddHttpMessageHandler<MadokamiBasicAuthHandler>();
 
-            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(DownloadClientType.Madokami);
+            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(IntegrationType.Madokami);
 
             #endregion
 

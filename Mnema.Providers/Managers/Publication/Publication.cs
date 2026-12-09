@@ -190,7 +190,7 @@ internal partial class Publication(
         ? Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Request.TempTitle, Request.Id)
         : Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Series.Title, Request.Id);
 
-    public string DownloadDir => Series != null ? Path.Join(Request.BaseDir, PathHelper.SanitizeSegment(Title)) : Request.BaseDir;
+    public string DownloadDir => Series != null ? Request.SeriesDirectory(Title) : Request.BaseDir;
 
     public Task Cancel() => Cancel(null);
 

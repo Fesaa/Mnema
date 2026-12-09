@@ -1,0 +1,420 @@
+using Mnema.Models.DTOs.Scanner;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Mnema.API;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Mnema.API.Services;
+using Mnema.Common;
+using Mnema.Common.Exceptions;
+using Mnema.Database;
+using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Content;
+using Mnema.Models.Entities.Scanner;
+using Mnema.Models.Enums;
+using Mnema.Services;
+using NSubstitute;
+using Xunit.Abstractions;
+
+namespace Mnema.Tests.Services;
+
+public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : DatabaseTests(testOutputHelper)
+{
+    private static async Task<ImportScanResult> AddResult(IUnitOfWork unitOfWork, string name, string baseDir,
+        string directoryName, ImportResultStatus status = ImportResultStatus.Queued, int mangaBakaId = 1)
+    {
+        var scan = new ImportScan
+        {
+            Source = ImportScanSource.Directory,
+            RootDir = "root",
+            Status = ImportScanStatus.Finished,
+            Results = [],
+            ImportErrors = [],
+        };
+
+        var result = new ImportScanResult
+        {
+            ExternalId = $"{baseDir}/{directoryName}",
+            BaseDir = baseDir,
+            DirectoryName = directoryName,
+            Status = status,
+            ParsedSeriesName = name,
+            ParsedHardcoverId = 0,
+            ParsedMangaBakaId = mangaBakaId,
+            Files = [],
+        };
+        scan.Results.Add(result);
+
+        unitOfWork.ImportScanRepository.Add(scan);
+        await unitOfWork.CommitAsync();
+
+        return result;
+    }
+
+    private static (ImportScanService, IMonitoredSeriesService) CreateService(IUnitOfWork unitOfWork, MnemaDataContext context, IImportService? importer = null)
+    {
+        // The result links to the created series
+        var series = new MonitoredSeries
+        {
+            Id = Guid.NewGuid(),
+            Title = "created",
+            Summary = string.Empty,
+            BaseDir = "/base",
+            Provider = Provider.Nyaa,
+            ExternalId = string.Empty,
+            HardcoverId = string.Empty,
+            MangaBakaId = string.Empty,
+            TitleOverride = string.Empty,
+        };
+        context.MonitoredSeries.Add(series);
+        context.SaveChanges();
+
+        var monitoredSeriesService = Substitute.For<IMonitoredSeriesService>();
+        monitoredSeriesService
+            .CreateMonitoredSeries(Arg.Any<CreateOrUpdateMonitoredSeriesDto>(), Arg.Any<CancellationToken>())
+            .Returns(series.Id);
+
+        var services = new ServiceCollection();
+        if (importer != null) services.AddKeyedSingleton(IntegrationType.Kavita, importer);
+
+        return (new ImportScanService(Substitute.For<ILogger<ImportScanService>>(), unitOfWork, monitoredSeriesService,
+            services.BuildServiceProvider()), monitoredSeriesService);
+    }
+
+    private static CreateOrUpdateMonitoredSeriesDto Created(IMonitoredSeriesService service)
+    {
+        var call = Assert.Single(service.ReceivedCalls());
+        return (CreateOrUpdateMonitoredSeriesDto)call.GetArguments()[0]!;
+    }
+
+    [Fact]
+    public async Task AutoAccept_DirectoryNamedAfterSeries_HasNoOverwrite()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var result = await AddResult(unitOfWork, "My Series", "book/author", "My Series");
+
+        await service.AutoAcceptImport(result.Id, CancellationToken.None);
+
+        var dto = Created(monitoredSeriesService);
+        Assert.Equal("book/author", dto.BaseDir);
+        Assert.False(dto.Metadata.HasKey(RequestConstants.DirectoryOverwrite));
+    }
+
+    [Fact]
+    public async Task AutoAccept_DirectoryNamedDifferently_KeepsDirectoryAsOverwrite()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var result = await AddResult(unitOfWork, "My Series", "book/author", "series_other_title");
+
+        await service.AutoAcceptImport(result.Id, CancellationToken.None);
+
+        var dto = Created(monitoredSeriesService);
+        Assert.Equal("book/author", dto.BaseDir);
+        Assert.Equal("series_other_title", dto.Metadata.GetKey(RequestConstants.DirectoryOverwrite));
+
+        var stored = await unitOfWork.ImportScanRepository.GetImportScanResult(result.Id, CancellationToken.None);
+        Assert.Equal(ImportResultStatus.Imported, stored!.Status);
+    }
+
+    [Fact]
+    public async Task UpdateImport_SetsMatchConfidenceFromIds()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+        var result = await AddResult(unitOfWork, "My Series", "book", "My Series", mangaBakaId: 0);
+
+        await service.UpdateImport(result.Id, new Mnema.Models.DTOs.Scanner.UpdateImportScanResultDto
+        {
+            ParsedSeriesName = "My Series",
+            ParsedHardcoverId = 0,
+            ParsedMangaBakaId = 5,
+        }, CancellationToken.None);
+
+        var stored = await unitOfWork.ImportScanRepository.GetImportScanResult(result.Id, CancellationToken.None);
+        Assert.Equal(ImportMatchConfidence.Exact, stored!.MatchConfidence);
+
+        await service.UpdateImport(result.Id, new Mnema.Models.DTOs.Scanner.UpdateImportScanResultDto
+        {
+            ParsedSeriesName = "My Series",
+            ParsedHardcoverId = 0,
+            ParsedMangaBakaId = 0,
+        }, CancellationToken.None);
+
+        stored = await unitOfWork.ImportScanRepository.GetImportScanResult(result.Id, CancellationToken.None);
+        Assert.Equal(ImportMatchConfidence.None, stored!.MatchConfidence);
+    }
+
+    [Fact]
+    public async Task ShallowScan_CountsPerStatus()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var queued = await AddResult(unitOfWork, "A", "b", "A");
+        var scanId = queued.ImportScanId;
+
+        context.ImportScanResults.AddRange(
+            NewResult(scanId, "B", ImportResultStatus.Skipped),
+            NewResult(scanId, "C", ImportResultStatus.Skipped),
+            NewResult(scanId, "D", ImportResultStatus.Imported));
+        await context.SaveChangesAsync();
+
+        var shallow = await unitOfWork.ImportScanRepository.GetShallowScan(scanId, CancellationToken.None);
+
+        Assert.NotNull(shallow);
+        Assert.Equal(4, shallow.ResultCount);
+        Assert.Equal(1, shallow.QueuedCount);
+        Assert.Equal(2, shallow.SkippedCount);
+        Assert.Equal(1, shallow.ImportedCount);
+        Assert.Equal(ImportScanSource.Directory, shallow.Source);
+    }
+
+    private static ImportScanResult NewResult(Guid scanId, string name, ImportResultStatus status) => new()
+    {
+        ImportScanId = scanId,
+        ExternalId = name,
+        Status = status,
+        ParsedSeriesName = name,
+        ParsedHardcoverId = 0,
+        ParsedMangaBakaId = 0,
+        Files = new List<string>(),
+    };
+
+    private static ImportScanResult Pending(string name, string directoryName = "dir",
+        ImportResultStatus status = ImportResultStatus.Queued, ImportMatchConfidence confidence = ImportMatchConfidence.Exact) => new()
+    {
+        ExternalId = name,
+        BaseDir = "book",
+        DirectoryName = directoryName,
+        Status = status,
+        MatchConfidence = confidence,
+        ParsedSeriesName = name,
+        ParsedHardcoverId = 0,
+        ParsedMangaBakaId = confidence == ImportMatchConfidence.None ? 0 : 1,
+        Files = [],
+    };
+
+    private static async Task<ImportScan> AddScan(IUnitOfWork unitOfWork, params ImportScanResult[] results)
+    {
+        var scan = new ImportScan
+        {
+            Source = ImportScanSource.Integration,
+            Status = ImportScanStatus.Finished,
+            Results = results.ToList(),
+            ImportErrors = [],
+        };
+
+        unitOfWork.ImportScanRepository.Add(scan);
+        await unitOfWork.CommitAsync();
+
+        return scan;
+    }
+
+    [Fact]
+    public async Task AutoAccept_UsesFormatsOfTheResult()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var pending = Pending("Novel");
+        pending.Metadata.SetKey(ImportResultKeys.ContentFormat, ContentFormat.LightNovel);
+        pending.Metadata.SetKey(ImportResultKeys.Format, Format.Epub);
+        await AddScan(unitOfWork, pending);
+
+        await service.AutoAcceptImport(pending.Id, CancellationToken.None);
+
+        var dto = Created(monitoredSeriesService);
+        Assert.Equal(ContentFormat.LightNovel, dto.ContentFormat);
+        Assert.Equal(Format.Epub, dto.Format);
+    }
+
+    [Fact]
+    public async Task AutoAccept_DefaultsToMangaArchives()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var pending = Pending("Plain");
+        await AddScan(unitOfWork, pending);
+
+        await service.AutoAcceptImport(pending.Id, CancellationToken.None);
+
+        var dto = Created(monitoredSeriesService);
+        Assert.Equal(ContentFormat.Manga, dto.ContentFormat);
+        Assert.Equal(Format.Archive, dto.Format);
+    }
+
+    [Fact]
+    public async Task AutoAccept_UnknownDirectory_IsRefused()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var pending = Pending("Nowhere", directoryName: "");
+        await AddScan(unitOfWork, pending);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => service.AutoAcceptImport(pending.Id, CancellationToken.None));
+        Assert.Empty(monitoredSeriesService.ReceivedCalls());
+    }
+
+    [Theory]
+    [InlineData(ImportResultStatus.Imported)]
+    [InlineData(ImportResultStatus.Skipped)]
+    public async Task AutoAccept_AlreadyHandled_IsRefused(ImportResultStatus status)
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var handled = Pending("Done", status: status);
+        await AddScan(unitOfWork, handled);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => service.AutoAcceptImport(handled.Id, CancellationToken.None));
+        Assert.Empty(monitoredSeriesService.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task AutoAcceptExact_ImportsOnlyExactQueuedResults()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+        var exact = Pending("Exact");
+        var guessed = Pending("Guessed", confidence: ImportMatchConfidence.Guessed);
+        var none = Pending("None", confidence: ImportMatchConfidence.None);
+        var skipped = Pending("Skipped", status: ImportResultStatus.Skipped);
+        var rejected = Pending("Rejected", status: ImportResultStatus.Rejected);
+        var noDirectory = Pending("NoDirectory", directoryName: "");
+        var scan = await AddScan(unitOfWork, exact, guessed, none, skipped, rejected, noDirectory);
+
+        var outcome = await service.AutoAcceptExactImports(scan.Id, CancellationToken.None);
+
+        Assert.Equal(new ImportAllResultDto(1, 1), outcome);
+
+        context.ChangeTracker.Clear();
+        var statuses = context.ImportScanResults.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
+        Assert.Equal(ImportResultStatus.Imported, statuses["Exact"]);
+        Assert.Equal(ImportResultStatus.Queued, statuses["Guessed"]);
+        Assert.Equal(ImportResultStatus.Queued, statuses["None"]);
+        Assert.Equal(ImportResultStatus.Skipped, statuses["Skipped"]);
+        Assert.Equal(ImportResultStatus.Rejected, statuses["Rejected"]);
+        Assert.Equal(ImportResultStatus.Queued, statuses["NoDirectory"]);
+    }
+
+    [Fact]
+    public async Task AutoAcceptExact_ADuplicateDoesNotStopTheOthers()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        monitoredSeriesService
+            .CreateMonitoredSeries(Arg.Is<CreateOrUpdateMonitoredSeriesDto>(d => d.Title == "Duplicate"), Arg.Any<CancellationToken>())
+            .Returns<Guid>(_ => throw new BadRequestException("You cannot monitor the same series twice"));
+        var scan = await AddScan(unitOfWork, Pending("Duplicate"), Pending("Fine"));
+
+        var outcome = await service.AutoAcceptExactImports(scan.Id, CancellationToken.None);
+
+        Assert.Equal(new ImportAllResultDto(1, 1), outcome);
+    }
+
+    [Fact]
+    public async Task GetResultsPaged_FiltersOnMatchConfidence()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var scan = await AddScan(unitOfWork,
+            Pending("Exact"),
+            Pending("Guessed", confidence: ImportMatchConfidence.Guessed),
+            Pending("Guessed too", confidence: ImportMatchConfidence.Guessed));
+
+        var page = await unitOfWork.ImportScanRepository.GetResultsPaged(scan.Id, null, ImportMatchConfidence.Guessed, null,
+            new PaginationParams(), CancellationToken.None);
+
+        Assert.Equal(["Guessed", "Guessed too"], page.Items.Select(r => r.ParsedSeriesName).Order());
+    }
+
+    [Fact]
+    public async Task GetImportableIntegrations_AreConfiguredWithAnImporter()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        context.Integrations.Add(new Integration { Name = "Q", Type = IntegrationType.QBittorrent, Metadata = new MetadataBag() });
+        await context.SaveChangesAsync();
+
+        var (without, _) = CreateService(unitOfWork, context, Substitute.For<IImportService>());
+        Assert.Empty(await without.GetImportableIntegrations(CancellationToken.None));
+
+        context.Integrations.Add(new Integration { Name = "K", Type = IntegrationType.Kavita, Metadata = new MetadataBag() });
+        await context.SaveChangesAsync();
+
+        Assert.Equal([IntegrationType.Kavita], await without.GetImportableIntegrations(CancellationToken.None));
+
+        var (noImporter, _) = CreateService(unitOfWork, context);
+        Assert.Empty(await noImporter.GetImportableIntegrations(CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task StartIntegrationImport_ValidatesFirst()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var importer = Substitute.For<IImportService>();
+        importer.Validate(Arg.Any<MetadataBag>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new BadRequestException("Select a library")));
+        var (service, _) = CreateService(unitOfWork, context, importer);
+
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            service.StartIntegrationImport(IntegrationType.Kavita, new MetadataBag(), CancellationToken.None));
+
+        await importer.DidNotReceiveWithAnyArgs().Import(default!, default);
+    }
+
+    [Fact]
+    public async Task StartIntegrationImport_WithoutImporter_IsRefused()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            service.StartIntegrationImport(IntegrationType.QBittorrent, new MetadataBag(), CancellationToken.None));
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            service.GetImportForm(IntegrationType.QBittorrent, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RunIntegrationImport_ImportsWithTheKeyedService()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var importer = Substitute.For<IImportService>();
+        var (service, _) = CreateService(unitOfWork, context, importer);
+        var metadata = new MetadataBag();
+
+        await service.RunIntegrationImport(IntegrationType.Kavita, metadata, CancellationToken.None);
+
+        await importer.Received(1).Import(metadata, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ShallowScan_ExposesTheIntegrationType()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var integration = new Integration { Name = "K", Type = IntegrationType.Kavita, Metadata = new MetadataBag() };
+        context.Integrations.Add(integration);
+        await context.SaveChangesAsync();
+
+        var scan = await AddScan(unitOfWork, Pending("Series"));
+        scan.IntegrationId = integration.Id;
+        await unitOfWork.CommitAsync();
+
+        var dto = await unitOfWork.ImportScanRepository.GetShallowScan(scan.Id, CancellationToken.None);
+
+        Assert.Equal(IntegrationType.Kavita, dto!.IntegrationType);
+        Assert.Equal(1, dto.ResultCount);
+    }
+
+    [Fact]
+    public async Task Results_ExposeTheirMetadata()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var pending = Pending("Novel");
+        pending.Metadata.SetKey(ImportResultKeys.ContentFormat, ContentFormat.LightNovel);
+        var scan = await AddScan(unitOfWork, pending);
+
+        var page = await unitOfWork.ImportScanRepository.GetResultsPaged(scan.Id, null, null, null, new PaginationParams(), CancellationToken.None);
+
+        Assert.Equal(ContentFormat.LightNovel, Assert.Single(page.Items).Metadata.GetKey(ImportResultKeys.ContentFormat));
+    }
+}

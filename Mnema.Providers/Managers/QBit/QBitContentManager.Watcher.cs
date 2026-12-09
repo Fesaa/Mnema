@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs.Content;
+using Mnema.Integrations.QBittorrent;
 
 namespace Mnema.Providers.Managers.QBit;
 

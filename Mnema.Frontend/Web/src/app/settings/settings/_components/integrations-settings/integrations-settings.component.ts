@@ -3,7 +3,7 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {
   ConnectionSettingsComponent
 } from '@mnema/settings/settings/_components/integrations-settings/_components/external-connection-settings/connection-settings.component';
-import {DownloadClientSettingsComponent} from '@mnema/settings/settings/_components/integrations-settings/_components/download-client/download-client-settings.component';
+import {IntegrationSettingsComponent} from '@mnema/settings/settings/_components/integrations-settings/_components/integration/integration-settings.component';
 import {AuthKeysComponent} from "@mnema/settings/settings/_components/integrations-settings/_components/auth-keys/auth-keys.component";
 
 @Component({
@@ -11,7 +11,7 @@ import {AuthKeysComponent} from "@mnema/settings/settings/_components/integratio
   imports: [
     TranslocoDirective,
     ConnectionSettingsComponent,
-    DownloadClientSettingsComponent,
+    IntegrationSettingsComponent,
     AuthKeysComponent,
   ],
   templateUrl: './integrations-settings.component.html',

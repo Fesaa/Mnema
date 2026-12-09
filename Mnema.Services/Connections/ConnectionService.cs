@@ -78,10 +78,10 @@ internal class ConnectionService(
             => service.CommunicateTooManyForAutomatedDownload(connection, info, amount));
     }
 
-    public void CommunicateDownloadClientEvent(DownloadClient client)
+    public void CommunicateIntegrationEvent(Integration client)
     {
-        DoForAll(ConnectionEvent.DownloadClientEvents, (service, connection)
-            => service.CommunicateDownloadClientEvent(connection, client));
+        DoForAll(ConnectionEvent.IntegrationEvents, (service, connection)
+            => service.CommunicateIntegrationEvent(connection, client));
     }
 
     public void CommunicateException(string message, Exception ex)

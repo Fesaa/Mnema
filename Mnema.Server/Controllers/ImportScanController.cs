@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
@@ -12,6 +13,8 @@ using Mnema.API.Services;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
+using Mnema.Models.DTOs.UI;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 
@@ -39,6 +42,32 @@ public class ImportScanController(
         return Ok();
     }
 
+    [HttpGet("integrations")]
+    public async Task<List<IntegrationType>> GetImportableIntegrations()
+    {
+        return await importScanService.GetImportableIntegrations(HttpContext.RequestAborted);
+    }
+
+    [HttpGet("integration/{type}/form")]
+    public async Task<FormDefinition> GetImportForm(IntegrationType type)
+    {
+        return await importScanService.GetImportForm(type, HttpContext.RequestAborted);
+    }
+
+    [HttpPost("integration/{type}/start")]
+    public async Task<IActionResult> StartIntegrationImport(IntegrationType type, [FromBody] MetadataBag metadata)
+    {
+        await importScanService.StartIntegrationImport(type, metadata, HttpContext.RequestAborted);
+
+        return Ok();
+    }
+
+    [HttpPost("{id:guid}/auto-accept-exact")]
+    public async Task<ImportAllResultDto> AutoAcceptExact(Guid id)
+    {
+        return await importScanService.AutoAcceptExactImports(id, HttpContext.RequestAborted);
+    }
+
     [HttpGet("paged")]
     public async Task<PagedList<ImportScanShallowDto>> GetShallowPaged([FromQuery] PaginationParams paginationParams)
     {
@@ -54,11 +83,11 @@ public class ImportScanController(
         return Ok(scan);
     }
 
-    [HttpGet("{id:guid}/directories")]
-    public async Task<PagedList<DirectoryImportResultDto>> GetDirectoryImports(Guid id,
-        [FromQuery] PaginationParams paginationParams, [FromQuery] DirectoryImportStatus? status, [FromQuery] string? search)
+    [HttpGet("{id:guid}/results")]
+    public async Task<PagedList<ImportScanResultDto>> GetResults(Guid id,
+        [FromQuery] PaginationParams paginationParams, [FromQuery] ImportResultStatus? status, [FromQuery] ImportMatchConfidence? matchConfidence, [FromQuery] string? search)
     {
-        return await unitOfWork.ImportScanRepository.GetDirectoryImportsPaged(id, status, search, paginationParams, HttpContext.RequestAborted);
+        return await unitOfWork.ImportScanRepository.GetResultsPaged(id, status, matchConfidence, search, paginationParams, HttpContext.RequestAborted);
     }
 
     [HttpGet("{id:guid}/errors")]
@@ -79,7 +108,7 @@ public class ImportScanController(
     [HttpPost("{id:guid}/reject")]
     public async Task<IActionResult> Reject(Guid id)
     {
-        await importScanService.RejectDirectoryImport(id, HttpContext.RequestAborted);
+        await importScanService.RejectImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }
@@ -87,7 +116,7 @@ public class ImportScanController(
     [HttpPost("{id:guid}/skip")]
     public async Task<IActionResult> Skip(Guid id)
     {
-        await importScanService.SkipDirectoryImport(id, HttpContext.RequestAborted);
+        await importScanService.SkipImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }
@@ -95,15 +124,15 @@ public class ImportScanController(
     [HttpPost("{id:guid}/restore")]
     public async Task<IActionResult> Restore(Guid id)
     {
-        await importScanService.RestoreDirectoryImport(id, HttpContext.RequestAborted);
+        await importScanService.RestoreImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }
 
     [HttpPost("{id:guid}/update")]
-    public async Task<IActionResult> UpdateDirectoryImportResult(Guid id, [FromBody] UpdateDirectoryImportResultDto dto)
+    public async Task<IActionResult> UpdateImportScanResult(Guid id, [FromBody] UpdateImportScanResultDto dto)
     {
-        await importScanService.UpdateDirectoryImport(id, dto, HttpContext.RequestAborted);
+        await importScanService.UpdateImport(id, dto, HttpContext.RequestAborted);
 
         return Ok();
     }
@@ -111,7 +140,7 @@ public class ImportScanController(
     [HttpPost("{id:guid}/auto-accept")]
     public async Task<IActionResult> AutoAccept(Guid id)
     {
-        await importScanService.AutoAcceptDirectoryImport(id, HttpContext.RequestAborted);
+        await importScanService.AutoAcceptImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }
@@ -119,7 +148,7 @@ public class ImportScanController(
     [HttpPost("{id:guid}/accept")]
     public async Task<IActionResult> Accept(Guid id, [FromBody] CreateOrUpdateMonitoredSeriesDto dto)
     {
-        await importScanService.AcceptDirectoryImport(id, dto, HttpContext.RequestAborted);
+        await importScanService.AcceptImport(id, dto, HttpContext.RequestAborted);
 
         return Ok();
     }

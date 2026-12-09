@@ -52,13 +52,7 @@ internal class MangabakaMetadataService(
         var searcher = searcherManager.Acquire();
         try
         {
-            var parser = new MultiFieldQueryParser(MangabakaScheduler.Version, MangabakaFields.TitleFields, MangabakaFields.PerFieldAnalyzer())
-            {
-                AllowLeadingWildcard = true,
-                DefaultOperator = Operator.OR,
-            };
-
-            var query = BuildSearchQuery(parser, search);
+            var query = BuildSearchQuery(CreateParser(), search);
 
             var hitsToFetch = (paginationParams.PageNumber + 1) * paginationParams.PageSize;
             var topDocs = searcher.Search(query, hitsToFetch);
@@ -98,6 +92,15 @@ internal class MangabakaMetadataService(
         {
             searcherManager.Release(searcher);
         }
+    }
+
+    private static MultiFieldQueryParser CreateParser()
+    {
+        return new MultiFieldQueryParser(MangabakaScheduler.Version, MangabakaFields.TitleFields, MangabakaFields.PerFieldAnalyzer())
+        {
+            AllowLeadingWildcard = true,
+            DefaultOperator = Operator.OR,
+        };
     }
 
     private static List<string> TokenizeWithAnalyzer(Analyzer analyzer, string field, string text)
@@ -490,12 +493,17 @@ internal class MangabakaMetadataService(
             HighestVolumeNumber = series.Status.HasFinalCount() ? series.FinalVolume.AsFloat() : null,
             HighestChapterNumber = series.Status.HasFinalCount() ? series.FinalChapter.AsFloat() : null,
             Chapters = chapters,
-            ContentFormat = series.Type switch
-            {
-                MangabakaType.Manga or MangabakaType.Manhua or MangabakaType.Manhwa => ContentFormat.Manga,
-                MangabakaType.Novel => ContentFormat.LightNovel,
-                _ => null
-            }
+            ContentFormat = ContentFormatOf(series),
+        };
+    }
+
+    private static ContentFormat? ContentFormatOf(MangabakaSeries series)
+    {
+        return series.Type switch
+        {
+            MangabakaType.Manga or MangabakaType.Manhua or MangabakaType.Manhwa => ContentFormat.Manga,
+            MangabakaType.Novel => ContentFormat.LightNovel,
+            _ => null
         };
     }
 
@@ -506,6 +514,61 @@ internal class MangabakaMetadataService(
                         (malId != null && s.SourceMyAnimeListId == malId))
             .Select(s => (int?) s.Id)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    // How many of the best search hits are checked for an exact title
+    private const int TitleGuessCandidates = 10;
+
+    public async Task<int?> FindMangabakaSeriesByTitle(string title, ContentFormat? contentFormat, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return null;
+
+        var searcher = searcherManager.Acquire();
+        List<int> ids;
+        try
+        {
+            var query = BuildSearchQuery(CreateParser(), new MetadataSearchDto(title));
+
+            ids = searcher.Search(query, TitleGuessCandidates).ScoreDocs
+                .Select(d => int.Parse(searcher.Doc(d.Doc).Get(MangabakaFields.Id)))
+                .ToList();
+        }
+        finally
+        {
+            searcherManager.Release(searcher);
+        }
+
+        if (ids.Count == 0) return null;
+
+        var candidates = await ctx.Series
+            .Where(s => ids.Contains(s.Id))
+            .Where(s => s.MergedWith == null)
+            .ToListAsync(cancellationToken);
+
+        return PickExactTitleMatch(candidates, title, contentFormat);
+    }
+
+    /// <summary>
+    /// The series with a title equal to <paramref name="title"/>, if there is exactly one. Wrongly linking a series
+    /// is worse than not linking, so when in doubt there is no match.
+    /// </summary>
+    internal static int? PickExactTitleMatch(IEnumerable<MangabakaSeries> candidates, string title, ContentFormat? contentFormat)
+    {
+        var normalized = title.ToNormalized();
+        if (string.IsNullOrEmpty(normalized)) return null;
+
+        var matches = candidates
+            .Where(s => (s.Titles?.Select(t => t.Title) ?? [])
+                .Append(s.RomanizedTitle)
+                .Any(t => t.ToNormalized() == normalized))
+            .ToList();
+
+        if (matches.Count > 1 && contentFormat != null)
+        {
+            matches = matches.Where(s => ContentFormatOf(s) == contentFormat).ToList();
+        }
+
+        return matches.Count == 1 ? matches[0].Id : null;
     }
 
     public IStringFormatter<string> NativeLanguageFormatter => NativeLanguagePlaceholder;

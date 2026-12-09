@@ -115,6 +115,26 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default)
+    {
+        var rows = await ctx.MonitoredSeries
+            .Where(m => m.MangaBakaId != string.Empty || m.HardcoverId != string.Empty)
+            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId })
+            .ToListAsync(cancellationToken);
+
+        var lookup = new ExternalIdLookup([], []);
+        foreach (var row in rows)
+        {
+            if (int.TryParse(row.MangaBakaId, out var mangaBakaId) && mangaBakaId > 0)
+                lookup.MangaBaka.TryAdd(mangaBakaId, row.Id);
+
+            if (int.TryParse(row.HardcoverId, out var hardcoverId) && hardcoverId > 0)
+                lookup.Hardcover.TryAdd(hardcoverId, row.Id);
+        }
+
+        return lookup;
+    }
+
     public Task<MonitoredSeries?> GetByMetadataIds(string hardcoverId, string mangaBakaId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(hardcoverId) && string.IsNullOrEmpty(mangaBakaId))

@@ -30,6 +30,8 @@ using NeoSmart.Caching.Sqlite;
 using Scalar.AspNetCore;
 using Serilog;
 using Mnema.Common.Helpers;
+using Mnema.Integrations;
+using Mnema.Integrations.Kavita;
 
 namespace Mnema.Server;
 
@@ -60,6 +62,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
         });
 
         services.AddProviders();
+        services.AddExternalIntegrations();
         services.AddMnemaServices(AuthDisabled);
         services.AddMetadataProviders(configuration, appConfig);
 

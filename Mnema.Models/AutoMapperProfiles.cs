@@ -23,7 +23,7 @@ public class AutoMapperProfiles : Profile
         CreateMap<Preferences, PreferencesDto>();
         CreateMap<Connection, ConnectionDto>();
         CreateMap<ContentRelease, ContentReleaseDto>();
-        CreateMap<DownloadClient, DownloadClientDto>();
+        CreateMap<Integration, IntegrationDto>();
         CreateMap<MonitoredSeries, MonitoredSeriesDto>()
             .ForMember(dest => dest.Chapters, opt
                 => opt.MapFrom(src
@@ -40,17 +40,19 @@ public class AutoMapperProfiles : Profile
         CreateMap<AuthKey, AuthKeyDto>();
         CreateMap<MetadataProviderSettings, MetadataProviderSettingsV2Dto>();
         CreateMap<ImportScan, ImportScanDto>();
-        CreateMap<DirectoryImportResult, DirectoryImportResultDto>();
+        CreateMap<ImportScanResult, ImportScanResultDto>();
         CreateMap<ImportError, ImportErrorDto>();
         CreateMap<ImportScan, ImportScanShallowDto>()
-            .ForMember(d => d.DirectoryImportResultCount, o
-                => o.MapFrom(s => s.DirectoryImportResults.Count))
+            .ForMember(d => d.ResultCount, o
+                => o.MapFrom(s => s.Results.Count))
             .ForMember(d => d.QueuedCount, o
-                => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Queued)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Queued)))
             .ForMember(d => d.ImportedCount, o
-                => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Imported)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Imported)))
             .ForMember(d => d.RejectedCount, o
-                => o.MapFrom(s => s.DirectoryImportResults.Count(d => d.Status == DirectoryImportStatus.Rejected)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Rejected)))
+            .ForMember(d => d.SkippedCount, o
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Skipped)))
             .ForMember(d => d.ImportErrorCount, o
                 => o.MapFrom(s => s.ImportErrors.Count));
     }

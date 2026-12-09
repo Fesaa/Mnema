@@ -9,7 +9,7 @@ public class ImportErrorDto: IDatabaseEntity
     public Guid Id { get; set; }
 
     public required ImportErrorType Type { get; set; }
-    public required string Path { get; set; }
+    public required string Reference { get; set; }
     public required string Message { get; set; }
     public string? StackTrace { get; set; }
 

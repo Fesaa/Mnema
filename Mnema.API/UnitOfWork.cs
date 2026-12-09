@@ -12,7 +12,7 @@ public interface IUnitOfWork
     INotificationRepository NotificationRepository { get; }
     IConnectionRepository ConnectionRepository { get; }
     IContentReleaseRepository ContentReleaseRepository { get; }
-    IDownloadClientRepository DownloadClientRepository { get; }
+    IIntegrationRepository IntegrationRepository { get; }
     IContentReleaseRepository ImportedReleaseRepository { get; }
     IMonitoredSeriesRepository MonitoredSeriesRepository { get; }
     IAuthKeyRepository AuthKeyRepository { get; }

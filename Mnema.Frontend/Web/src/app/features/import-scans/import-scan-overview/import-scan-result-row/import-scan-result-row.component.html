@@ -1,0 +1,188 @@
+<ng-container *transloco="let t; prefix:'import.result-row'">
+
+  <div class="result-grid">
+
+    <div class="d-flex align-items-center gap-2 min-w-0">
+      <button type="button" class="btn-text expand-toggle flex-shrink-0" (click)="expanded.set(!expanded())"
+              [attr.aria-label]="expanded() ? t('collapse') : t('expand')">
+        <i class="fa" [class.fa-chevron-down]="expanded()" [class.fa-chevron-right]="!expanded()"></i>
+      </button>
+      <div class="min-w-0">
+        <div class="fw-semibold text-truncate">{{ result().parsedSeriesName || result().externalId }}</div>
+        <div class="small text-muted text-truncate"><i class="fa fa-folder me-1"></i>{{ path() }}</div>
+      </div>
+    </div>
+
+    <div>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: 'mangabaka', id: result().parsedMangaBakaId, url: 'https://mangabaka.org/' + result().parsedMangaBakaId}"/>
+    </div>
+
+    <div>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: 'hardcover', id: result().parsedHardcoverId, url: 'https://hardcover.app/id/series/' + result().parsedHardcoverId}"/>
+    </div>
+
+    <div>
+      @switch (result().status) {
+        @case (ImportResultStatus.Imported) {
+          <span class="pill success"><i class="fa fa-check me-1"></i>{{ t('status-imported') }}</span>
+        }
+        @case (ImportResultStatus.Skipped) {
+          <span class="pill muted">{{ t('status-skipped') }}</span>
+        }
+        @case (ImportResultStatus.Rejected) {
+          <span class="pill muted">{{ t('status-rejected') }}</span>
+        }
+        @default {
+          @switch (result().matchConfidence) {
+            @case (ImportMatchConfidence.Exact) {
+              <span class="pill success">{{ t('confidence-exact') }}</span>
+            }
+            @case (ImportMatchConfidence.Guessed) {
+              <span class="pill warning">{{ t('confidence-guessed') }}</span>
+            }
+            @default {
+              <span class="pill danger">{{ t('confidence-none') }}</span>
+            }
+          }
+        }
+      }
+    </div>
+
+    <div class="d-flex align-items-center justify-content-end gap-2">
+      @switch (result().status) {
+        @case (ImportResultStatus.Imported) {
+          @if (result().monitoredSeriesId; as monitoredSeriesId) {
+            <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-eye me-1"></i>{{ t('monitored-series') }}
+            </a>
+          }
+        }
+        @case (ImportResultStatus.Skipped) {
+          @if (result().monitoredSeriesId; as monitoredSeriesId) {
+            <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-eye me-1"></i>{{ t('monitored-series') }}
+            </a>
+          }
+        }
+        @case (ImportResultStatus.Rejected) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="restore()">
+            <i class="fa fa-rotate-left me-1"></i>{{ t('restore') }}
+          </button>
+        }
+        @default {
+          @if (isGuess()) {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="confirm()">
+              <i class="fa fa-check me-1"></i>{{ t('confirm') }}
+            </button>
+          } @else if (canAutoAccept()) {
+            <button type="button" class="btn btn-sm btn-primary" (click)="autoAccept()">
+              <i class="fa fa-bolt me-1"></i>{{ t('import') }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="accept()">
+              <i class="fa fa-pen me-1"></i>{{ t('import-manually') }}
+            </button>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  @if (expanded()) {
+    <div class="result-details">
+      <div class="small text-muted mb-2">
+        @if (result().status === ImportResultStatus.Skipped) {
+          {{ t('skipped-description') }}
+        }
+      </div>
+
+      @if (result().files.length > 0) {
+        <div class="settings-section-title mb-2">
+          {{ t('files') }} <span class="text-muted fw-normal">({{ result().files.length }})</span>
+        </div>
+
+        <div class="small">
+          @for (file of visibleFiles(); track file) {
+            <div class="file-row d-flex align-items-center gap-2 py-1">
+              <i class="fa fa-file text-muted"></i>
+              <span class="text-break">{{ file }}</span>
+            </div>
+          }
+        </div>
+
+        @if (result().files.length > collapsedFileCount) {
+          <button type="button" class="btn-text mt-1" (click)="showAllFiles.set(!showAllFiles())">
+            {{ showAllFiles() ? t('show-fewer-files') : t('show-all-files', {count: result().files.length}) }}
+          </button>
+        }
+      }
+
+      @if (editable() && result().status !== ImportResultStatus.Rejected) {
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+          <div class="d-flex align-items-center gap-3">
+            <button type="button" class="btn-text danger" (click)="reject()">
+              <i class="fa fa-xmark me-1"></i>{{ t('reject') }}
+            </button>
+            <button type="button" class="btn-text text-secondary" (click)="skip()">
+              <i class="fa fa-forward me-1"></i>{{ t('skip') }}
+            </button>
+          </div>
+
+          @if (canAutoAccept()) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="accept()">
+              <i class="fa fa-pen me-1"></i>{{ t('import-manually') }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <ng-template #idCell let-provider="provider" let-id="id" let-url="url">
+    @if (id > 0) {
+      <div class="d-flex align-items-center gap-1">
+        <a class="pill id-pill" [class.warning]="isGuess() && provider === 'mangabaka'" [href]="url"
+           rel="noreferrer nofollow noopener" target="_blank" [title]="t('view')">
+          #{{ id }}<i class="fa fa-arrow-up-right-from-square ms-1 small"></i>
+        </a>
+        @if (editable()) {
+          <button type="button" class="btn-text" (click)="link(provider)" [title]="t('change')">
+            <i class="fa fa-pen"></i>
+          </button>
+        }
+      </div>
+    } @else if (editable()) {
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="link(provider)">
+        <i class="fa fa-link me-1"></i>{{ t('link') }}
+      </button>
+    } @else {
+      <span class="text-muted">-</span>
+    }
+  </ng-template>
+
+</ng-container>
+
+<ng-template #searchInfoPreview let-item let-selectedItems="selectedItems">
+  <div class="d-flex gap-2 align-items-center" *transloco="let t;">
+    <img [src]="item.value.coverUrl" [alt]="item.label" style="width: 2.5rem; height: 4rem;">
+
+    <div class="d-flex flex-column gap-1">
+      <div class="fw-bold">
+        {{item.label | sentenceCase}}
+      </div>
+      <span class="text-muted">
+        {{item.value.summary}}
+      </span>
+      @if (item.url) {
+        <a [href]="item.url" rel="noreferrer nofollow noopener" target="_blank">
+          <i class="fa fa-external-link-alt"></i>
+          <span class="ms-2">{{t('common.source')}}</span>
+        </a>
+      }
+    </div>
+
+    @if (selectedItems && selectedItems.includes(item)) {
+      <span class="pill p-1 ms-1">{{t('common.selected')}}</span>
+    }
+  </div>
+</ng-template>

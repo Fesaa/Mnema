@@ -51,6 +51,8 @@ public class MonitoredSeriesService(
             throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
         }
 
+        dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+
         series.Title = dto.Title;
         series.BaseDir = dto.BaseDir;
         series.Provider = dto.Provider;
@@ -77,6 +79,8 @@ public class MonitoredSeriesService(
         {
             throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
         }
+
+        dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
 
         var series = new MonitoredSeries
         {
@@ -582,6 +586,11 @@ public class MonitoredSeriesService(
                     Key = RequestConstants.ExternalIdKey.Key,
                     Field = "externalId",
                 },
+                new TextFieldDefinition
+                {
+                    Key = RequestConstants.DirectoryOverwrite.Key,
+                    Advanced = true,
+                },
                 new SwitchFieldDefinition
                 {
                     Key = RequestConstants.DisableScheduledDownloading.Key,
@@ -664,7 +673,7 @@ public class MonitoredSeriesService(
         // Must happen before scanning, the scanner parses files using the series' (content) format
         ApplyUpstreamContentFormat(mSeries, series.ContentFormat);
 
-        var path = Path.Join(mSeries.BaseDir, PathHelper.SanitizeSegment(title));
+        var path = Path.Join(mSeries.BaseDir, mSeries.DirectoryName(title));
         var onDiskContent = scannerService.ScanDirectory(path, mSeries.ContentFormat, mSeries.Format, ct);
 
         SyncChapters(mSeries, series.Chapters, onDiskContent);

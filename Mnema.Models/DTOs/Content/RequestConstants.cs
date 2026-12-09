@@ -12,6 +12,7 @@ public static class RequestConstants
     public static readonly IMetadataKey<bool> IncludeNotMatchedTagsKey = MetadataKeys.Bool("include_not_matched_tags");
     public static readonly IMetadataKey<bool> IncludeCover = MetadataKeys.Bool("include_cover", true);
     public static readonly IMetadataKey<string?> TitleOverride = MetadataKeys.OptionalString("title_override");
+    public static readonly IMetadataKey<string?> DirectoryOverwrite = MetadataKeys.DirectoryName("directory_overwrite");
     public static readonly IMetadataKey<string> ScanlationGroupKey = MetadataKeys.String("scanlation_group", string.Empty);
     public static readonly IMetadataKey<bool> SkipVolumeWithoutChapter = MetadataKeys.Bool("skip_volume_without_chapter");
     public static readonly IMetadataKey<Format> FormatKey = MetadataKeys.Enum<Format>("format", Format.Archive);

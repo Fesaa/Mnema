@@ -1,4 +1,5 @@
 using System;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Enums;
 
@@ -7,13 +8,17 @@ namespace Mnema.Models.DTOs.Scanner;
 public class ImportScanShallowDto : IDatabaseEntity
 {
     public Guid Id { get; set; }
-    public required string RootDir { get; set; }
+    public ImportScanSource Source { get; set; }
+    public string? RootDir { get; set; }
+    public Guid? IntegrationId { get; set; }
+    public IntegrationType? IntegrationType { get; set; }
     public required ImportScanStatus Status { get; set; }
 
-    public int DirectoryImportResultCount { get; set; }
+    public int ResultCount { get; set; }
     public int QueuedCount { get; set; }
     public int ImportedCount { get; set; }
     public int RejectedCount { get; set; }
+    public int SkippedCount { get; set; }
     public int ImportErrorCount { get; set; }
 
     public DateTime StartedUtc { get; set; }

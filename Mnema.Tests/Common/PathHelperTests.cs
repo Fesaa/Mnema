@@ -57,4 +57,15 @@ public class PathHelperTests
         Assert.True(PathHelper.IsUnder("C:\\dl\\x", "C:/dl", forceWindows: true));
         Assert.False(PathHelper.IsUnder("C:/dl-other/x", "C:/dl", forceWindows: true));
     }
+
+    [Theory]
+    [InlineData("book/author/series", "book/author", "series")]
+    [InlineData("/media/manga/series", "/media/manga", "series")]
+    [InlineData("series", "", "series")]
+    [InlineData("/series", "", "series")]
+    [InlineData("book\\series", "book", "series")]
+    [InlineData("book/series/", "book", "series")]
+    [InlineData("", "", "")]
+    public void SplitLastSegment_SplitsParentAndName(string path, string parent, string name)
+        => Assert.Equal((parent, name), PathHelper.SplitLastSegment(path));
 }

@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common;
+using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
@@ -19,6 +20,11 @@ public enum MonitoredSeriesIncludes
     Chapters = 0,
 }
 
+/// <summary>
+/// Ids of monitored series by their external (metadata provider) id
+/// </summary>
+public sealed record ExternalIdLookup(Dictionary<int, Guid> MangaBaka, Dictionary<int, Guid> Hardcover);
+
 public interface IMonitoredSeriesRepository: INavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>
 {
     Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(string query, Provider? provider, PaginationParams pagination, CancellationToken cancellationToken);
@@ -29,6 +35,10 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
     Task<List<MonitoredSeries>> GetByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default);
     Task<List<MonitoredSeries>> GetByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default);
     Task<List<MonitoredSeries>> GetByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Every monitored series by its MangaBaka and Hardcover id, to check many series without a query each
+    /// </summary>
+    Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByMetadataIds(string hardcoverId, string mangaBakaId, CancellationToken cancellationToken = default);
     Task<List<MonitoredSeries>> GetByProvider(Provider provider, CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByTitle(string title, Provider provider, CancellationToken cancellationToken = default);
@@ -91,6 +101,13 @@ public interface IMonitoredSeriesService
 
 public static class MonitoredSeriesExtensions
 {
+    /// <summary>
+    /// The (sanitized) name of the directory the series lives in, inside its BaseDir. The
+    /// <see cref="RequestConstants.DirectoryOverwrite"/> if set, otherwise the title
+    /// </summary>
+    public static string DirectoryName(this MonitoredSeries monitoredSeries, string title)
+        => monitoredSeries.Metadata.GetKey(RequestConstants.DirectoryOverwrite) ?? PathHelper.SanitizeSegment(title);
+
     public static MetadataBag MetadataForDownloadRequest(this MonitoredSeries monitoredSeries)
     {
         // When adding/removing/updating any keys here also update in monitored series component in the UI

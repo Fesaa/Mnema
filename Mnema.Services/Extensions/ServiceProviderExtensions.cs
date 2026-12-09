@@ -37,7 +37,7 @@ public static class ServiceProviderExtensions
         services.AddScoped<IDownloadService, DownloadService>();
         services.AddScoped<IMessageService, MessageService>();
         services.AddScoped<IImageService, ImageService>();
-        services.AddScoped<IDownloadClientService, DownloadClientService>();
+        services.AddScoped<IIntegrationService, IntegrationService>();
         services.AddScoped<IParserService, ParserService>();
         services.AddScoped<INamingService, NamingService>();
         services.AddScoped<IMetadataResolver, MetadataResolver>();

@@ -10,6 +10,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Providers.Managers.QBit;
+using Mnema.Integrations.QBittorrent;
 using NSubstitute;
 using Xunit.Abstractions;
 

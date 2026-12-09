@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using Mnema.Common.Exceptions;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Common;
 
@@ -141,6 +143,21 @@ public class MetadataBag : GenericBag<string>
             SetKey(key, value);
     }
 
+    /// <summary>
+    /// Validates the values of the given keys, for keys that have rules (see <see cref="IMetadataKey.Validate"/>)
+    /// </summary>
+    /// <exception cref="BadRequestException">If any value is invalid, containing all errors</exception>
+    public void Validate(params IMetadataKey[] keys)
+    {
+        var errors = keys
+            .Select(k => k.Validate(this))
+            .Where(e => !string.IsNullOrEmpty(e))
+            .ToList();
+
+        if (errors.Count > 0)
+            throw new BadRequestException(string.Join(Environment.NewLine, errors));
+    }
+
     public T Increment<T>(IMetadataKey<T> key, T amount)
     where T : IAdditionOperators<T,T,T>
     {
@@ -159,11 +176,19 @@ public class GenericBag<T> : Dictionary<string, IList<T>>
     }
 }
 
-public interface IMetadataKey<T>
+public interface IMetadataKey
 {
-
     string Key { get; }
 
+    /// <summary>
+    /// Checks the value in the bag, for keys that restrict what they accept. Nothing is checked when absent.
+    /// </summary>
+    /// <returns>An error message, or null if valid</returns>
+    string? Validate(MetadataBag bag);
+}
+
+public interface IMetadataKey<T> : IMetadataKey
+{
     internal T Get(MetadataBag bag);
     internal void Set(MetadataBag bag, T value);
 }
@@ -190,6 +215,40 @@ public static class MetadataKeys
                 else
                     m.Remove(key);
             });
+    }
+
+    public static IMetadataKey<string?> DirectoryName(string key)
+    {
+        return new MetadataKey<string?>(key,
+            m =>
+            {
+                var value = m.GetString(key)?.Trim();
+                return string.IsNullOrEmpty(value) ? null : PathHelper.SanitizeSegment(value);
+            },
+            (m, value) =>
+            {
+                var error = ValidateDirectoryName(value);
+                if (error != null) throw new ArgumentException(error, nameof(value));
+
+                if (!string.IsNullOrWhiteSpace(value))
+                    m.SetValue(key, value.Trim());
+                else
+                    m.Remove(key);
+            },
+            m => ValidateDirectoryName(m.GetString(key)));
+    }
+
+    private static string? ValidateDirectoryName(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        if (value.Contains('/') || value.Contains('\\'))
+            return "A directory name can't contain slashes";
+
+        if (value.Trim() is "." or "..")
+            return "A directory name can't be a relative path";
+
+        return null;
     }
 
     public static IMetadataKey<bool> Bool(string key, bool fallback = false)
@@ -281,6 +340,17 @@ public static class MetadataKeys
         return new MetadataKey<IEnumerable<string>>(key, m => m.GetStrings(key, defaultValue), (m, value) => m.SetValue(key, value.ToArray()));
     }
 
+    public static IMetadataKey<List<int>> Ints(string key)
+    {
+        return new MetadataKey<List<int>>(key,
+            m => m.GetStrings(key)
+                .Select(v => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? (int?)i : null)
+                .Where(i => i.HasValue)
+                .Select(i => i!.Value)
+                .ToList(),
+            (m, value) => m.SetValue(key, value.Select(i => i.ToString(CultureInfo.InvariantCulture)).ToArray()));
+    }
+
     public static IMetadataKey<List<T>> JsonArray<T>(string key, List<T>? fallback = null)
     {
         return new MetadataKey<List<T>>(key,
@@ -299,12 +369,18 @@ internal sealed class MetadataKey<T>: IMetadataKey<T>
     private readonly Func<MetadataBag, T> _getter;
     private readonly Action<MetadataBag, T> _setter;
 
-    internal MetadataKey(string key, Func<MetadataBag, T> getter, Action<MetadataBag, T> setter)
+    private readonly Func<MetadataBag, string?>? _validator;
+
+    internal MetadataKey(string key, Func<MetadataBag, T> getter, Action<MetadataBag, T> setter,
+        Func<MetadataBag, string?>? validator = null)
     {
         Key = key;
         _getter = getter;
         _setter = setter;
+        _validator = validator;
     }
+
+    public string? Validate(MetadataBag bag) => _validator?.Invoke(bag);
 
     public T Get(MetadataBag bag)
     {

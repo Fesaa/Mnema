@@ -146,6 +146,10 @@ export class GenericFormComponent<T> {
   }
 
   getFormOptionsTranslation(control: FormControlDefinition, option: FormControlOption) {
+    if (option.literal) {
+      return option.key;
+    }
+
     if (option.translationPrefix) {
       return translate(`${option.translationPrefix}.${option.key}`);
     }

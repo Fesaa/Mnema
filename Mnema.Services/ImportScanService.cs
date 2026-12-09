@@ -1,89 +1,134 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Hangfire;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Services;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
+using Mnema.Models.DTOs.UI;
+using Mnema.Models.Entities.Content;
+using Mnema.Models.Entities.Scanner;
 using Mnema.Models.Enums;
 
 namespace Mnema.Services;
 
-public class ImportScanService(IUnitOfWork unitOfWork, IMonitoredSeriesService monitoredSeriesService): IImportScanService
+public class ImportScanService(
+    ILogger<ImportScanService> logger,
+    IUnitOfWork unitOfWork,
+    IMonitoredSeriesService monitoredSeriesService,
+    IServiceProvider serviceProvider): IImportScanService
 {
-    public async Task RejectDirectoryImport(Guid id, CancellationToken cancellationToken)
+    public async Task<List<IntegrationType>> GetImportableIntegrations(CancellationToken cancellationToken)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var configured = await unitOfWork.IntegrationRepository.GetInUseTypesAsync(cancellationToken);
+
+        return configured
+            .Where(type => serviceProvider.GetKeyedService<IImportService>(type) != null)
+            .ToList();
+    }
+
+    public Task<FormDefinition> GetImportForm(IntegrationType type, CancellationToken cancellationToken)
+    {
+        return ImporterFor(type).GetImportForm(cancellationToken);
+    }
+
+    public async Task StartIntegrationImport(IntegrationType type, MetadataBag metadata, CancellationToken cancellationToken)
+    {
+        await ImporterFor(type).Validate(metadata, cancellationToken);
+
+        BackgroundJob.Enqueue<IImportScanService>(s => s.RunIntegrationImport(type, metadata, CancellationToken.None));
+    }
+
+    public Task RunIntegrationImport(IntegrationType type, MetadataBag metadata, CancellationToken cancellationToken)
+    {
+        return ImporterFor(type).Import(metadata, cancellationToken);
+    }
+
+    private IImportService ImporterFor(IntegrationType type)
+    {
+        return serviceProvider.GetKeyedService<IImportService>(type)
+               ?? throw new BadRequestException($"Cannot import from {type}");
+    }
+
+    public async Task RejectImport(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        if (result.Status == DirectoryImportStatus.Imported)
+        if (result.Status == ImportResultStatus.Imported)
         {
             throw new BadRequestException();
         }
 
         var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Rejected, cancellationToken);
+            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Rejected, cancellationToken);
 
-        result.Status = DirectoryImportStatus.Rejected;
+        result.Status = ImportResultStatus.Rejected;
         result.QueuePosition = max + 1;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task SkipDirectoryImport(Guid id, CancellationToken cancellationToken)
+    public async Task SkipImport(Guid id, CancellationToken cancellationToken)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        if (result.Status == DirectoryImportStatus.Imported)
+        if (result.Status == ImportResultStatus.Imported)
         {
             throw new BadRequestException();
         }
 
         var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Queued, cancellationToken);
+            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Queued, cancellationToken);
 
         result.QueuePosition = max + 1;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task RestoreDirectoryImport(Guid id, CancellationToken cancellationToken)
+    public async Task RestoreImport(Guid id, CancellationToken cancellationToken)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        if (result.Status != DirectoryImportStatus.Rejected)
+        if (result.Status != ImportResultStatus.Rejected)
         {
             throw new BadRequestException();
         }
 
         var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Queued, cancellationToken);
+            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Queued, cancellationToken);
 
-        result.Status = DirectoryImportStatus.Queued;
+        result.Status = ImportResultStatus.Queued;
         result.QueuePosition = max + 1;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task UpdateDirectoryImport(Guid id, UpdateDirectoryImportResultDto dto, CancellationToken cancellationToken)
+    public async Task UpdateImport(Guid id, UpdateImportScanResultDto dto, CancellationToken cancellationToken)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        if (result.Status == DirectoryImportStatus.Imported)
+        if (result.Status == ImportResultStatus.Imported)
         {
             throw new BadRequestException();
         }
@@ -96,22 +141,70 @@ public class ImportScanService(IUnitOfWork unitOfWork, IMonitoredSeriesService m
         result.ParsedSeriesName = dto.ParsedSeriesName;
         result.ParsedHardcoverId = dto.ParsedHardcoverId;
         result.ParsedMangaBakaId = dto.ParsedMangaBakaId;
+        result.MatchConfidence = dto is { ParsedHardcoverId: <= 0, ParsedMangaBakaId: <= 0 }
+            ? ImportMatchConfidence.None
+            : ImportMatchConfidence.Exact;
 
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task AutoAcceptDirectoryImport(Guid id, CancellationToken cancellationToken)
+    /// <summary>
+    /// The series' directory is not always named after the series, in which case it has to be kept
+    /// </summary>
+    private static MetadataBag MetadataFor(ImportScanResult result)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var metadata = new MetadataBag();
+
+        if (!string.IsNullOrWhiteSpace(result.DirectoryName)
+            && result.DirectoryName != PathHelper.SanitizeSegment(result.ParsedSeriesName))
+        {
+            metadata.SetKey(RequestConstants.DirectoryOverwrite, result.DirectoryName);
+        }
+
+        return metadata;
+    }
+
+    public async Task<ImportAllResultDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken)
+    {
+        var ids = await unitOfWork.ImportScanRepository
+            .GetResultIds(scanId, ImportResultStatus.Queued, ImportMatchConfidence.Exact, cancellationToken);
+
+        var imported = 0;
+        var failed = 0;
+
+        foreach (var id in ids)
+        {
+            try
+            {
+                await AutoAcceptImport(id, cancellationToken);
+                imported++;
+            }
+            catch (Exception ex) when (ex is BadRequestException or NotFoundException)
+            {
+                logger.LogWarning(ex, "Could not import result {Id}", id);
+                failed++;
+            }
+        }
+
+        return new ImportAllResultDto(imported, failed);
+    }
+
+    public async Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        var scan = await unitOfWork.ImportScanRepository.GetById(result.ImportScanId, ct: cancellationToken);
-        if (scan == null)
+        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
         {
-            throw new NotFoundException();
+            throw new BadRequestException("Already imported");
+        }
+
+        if (string.IsNullOrEmpty(result.DirectoryName))
+        {
+            throw new BadRequestException("The directory of this series is unknown, import it manually");
         }
 
         if (string.IsNullOrEmpty(result.ParsedSeriesName))
@@ -129,34 +222,34 @@ public class ImportScanService(IUnitOfWork unitOfWork, IMonitoredSeriesService m
             Title = result.ParsedSeriesName,
             ValidTitles = [result.ParsedSeriesName],
             Provider = Provider.Nyaa,
-            BaseDir = scan.RootDir,
-            ContentFormat = ContentFormat.Manga,
-            Format = Format.Archive,
+            BaseDir = result.BaseDir,
+            ContentFormat = result.Metadata.GetKey(ImportResultKeys.ContentFormat) ?? ContentFormat.Manga,
+            Format = result.Metadata.GetKey(ImportResultKeys.Format) ?? Format.Archive,
             HardcoverId = result.ParsedHardcoverId > 0 ? result.ParsedHardcoverId.ToString() : string.Empty,
             MangaBakaId = result.ParsedMangaBakaId > 0 ? result.ParsedMangaBakaId.ToString() : string.Empty,
             ExternalId = string.Empty,
             TitleOverride = result.ParsedSeriesName,
-            Metadata = new MetadataBag(),
+            Metadata = MetadataFor(result),
         }, cancellationToken);
 
         var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Imported, cancellationToken);
+            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Imported, cancellationToken);
 
         result.QueuePosition = max + 1;
-        result.Status = DirectoryImportStatus.Imported;
+        result.Status = ImportResultStatus.Imported;
         result.MonitoredSeriesId = monitoredSeriesId;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task AcceptDirectoryImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    public async Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
     {
-        var result = await unitOfWork.ImportScanRepository.GetDirectoryImportResult(id, cancellationToken);
+        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
         {
             throw new NotFoundException();
         }
 
-        if (result.Status == DirectoryImportStatus.Imported)
+        if (result.Status == ImportResultStatus.Imported)
         {
             throw new BadRequestException();
         }
@@ -164,10 +257,10 @@ public class ImportScanService(IUnitOfWork unitOfWork, IMonitoredSeriesService m
         var monitoredSeriesId = await monitoredSeriesService.CreateMonitoredSeries(dto, cancellationToken);
 
         var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, DirectoryImportStatus.Imported, cancellationToken);
+            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Imported, cancellationToken);
 
         result.QueuePosition = max + 1;
-        result.Status = DirectoryImportStatus.Imported;
+        result.Status = ImportResultStatus.Imported;
         result.MonitoredSeriesId = monitoredSeriesId;
         await unitOfWork.CommitAsync(cancellationToken);
     }

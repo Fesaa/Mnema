@@ -121,6 +121,18 @@ public static partial class PathHelper
     }
 
     /// <summary>
+    /// Splits a user path in the directory containing the last segment, and that segment
+    /// </summary>
+    /// <example><c>book/author/series</c> => (<c>book/author</c>, <c>series</c>)</example>
+    public static (string Parent, string Name) SplitLastSegment(string? userPath)
+    {
+        var path = Normalize(userPath).TrimEnd('/');
+        var idx = path.LastIndexOf('/');
+
+        return idx < 0 ? (string.Empty, path) : (path[..idx], path[(idx + 1)..]);
+    }
+
+    /// <summary>
     /// True if <paramref name="path"/> is <paramref name="directory"/> or below it, ignoring separator style
     /// </summary>
     public static bool IsUnder(string path, string directory, bool forceWindows = false)

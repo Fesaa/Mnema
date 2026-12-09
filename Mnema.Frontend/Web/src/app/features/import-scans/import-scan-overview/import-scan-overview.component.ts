@@ -1,14 +1,15 @@
 import {Component, computed, DestroyRef, effect, EventEmitter, inject, input, linkedSignal, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
-import {TranslocoDirective} from "@jsverse/transloco";
+import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from 'luxon';
-import {filter, Observable, tap} from "rxjs";
+import {filter, finalize, Observable, switchMap, tap} from "rxjs";
 import {
-  DirectoryImportResult,
-  DirectoryImportStatus,
-  ImportError,
+  ImportScanResult,
+  ImportResultStatus,
+  ImportMatchConfidence,
   ImportScan,
+  ImportScanSource,
   ImportScanStatus
 } from "@mnema/features/import-scans/models";
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
@@ -18,17 +19,20 @@ import {PagedList} from "@mnema/_models/paged-list";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {EventType, SignalRService} from "@mnema/_services/signal-r.service";
 import {
-  DirectoryImportScanResultOverviewComponent
-} from "@mnema/features/import-scans/import-scan-overview/directory-import-scan-result-overview/directory-import-scan-result-overview.component";
+  ImportScanResultRowComponent
+} from "@mnema/features/import-scans/import-scan-overview/import-scan-result-row/import-scan-result-row.component";
 import {
   ImportErrorCardComponent
 } from "@mnema/features/import-scans/import-scan-overview/import-error-card/import-error-card.component";
 import {
-  ImportErrorTypePipe
-} from "@mnema/features/import-scans/import-scan-overview/import-error-card/import-error-type.pipe";
+  IntegrationTypePipe
+} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
+import {ModalService} from "@mnema/_services/modal.service";
+import {ToastService} from "@mnema/_services/toast.service";
 
 type ScanTab = 'series' | 'errors';
-type StatusFilter = DirectoryImportStatus | null;
+type StatusFilter = ImportResultStatus | null;
+type ConfidenceFilter = ImportMatchConfidence | null;
 
 @Component({
   selector: 'app-import-scan-overview',
@@ -38,9 +42,9 @@ type StatusFilter = DirectoryImportStatus | null;
     PaginatorComponent,
     ImportScanStatusPipe,
     UtcToLocalTimePipe,
-    ImportErrorTypePipe,
-    DirectoryImportScanResultOverviewComponent,
-    ImportErrorCardComponent
+    ImportScanResultRowComponent,
+    ImportErrorCardComponent,
+    IntegrationTypePipe,
   ],
   templateUrl: './import-scan-overview.component.html',
   styleUrl: './import-scan-overview.component.scss',
@@ -50,39 +54,51 @@ export class ImportScanOverviewComponent {
   private readonly importScanService = inject(ImportScanService);
   private readonly signalRService = inject(SignalRService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly modalService = inject(ModalService);
+  private readonly toastService = inject(ToastService);
 
   scan = input.required<ImportScan>();
 
   protected current = linkedSignal(() => this.scan());
   protected tab = signal<ScanTab>('series');
-  protected statusFilter = signal<StatusFilter>(DirectoryImportStatus.Queued);
+  protected statusFilter = signal<StatusFilter>(ImportResultStatus.Queued);
+  protected confidenceFilter = signal<ConfidenceFilter>(null);
   protected search = signal('');
-  protected selectedItem = signal<DirectoryImportResult | ImportError | null>(null);
-  protected currentList = signal<(DirectoryImportResult | ImportError)[]>([]);
+  protected bulkImporting = signal(false);
 
   protected readonly filters: { key: string, value: StatusFilter }[] = [
-    {key: 'filter-to-review', value: DirectoryImportStatus.Queued},
-    {key: 'filter-imported', value: DirectoryImportStatus.Imported},
-    {key: 'filter-rejected', value: DirectoryImportStatus.Rejected},
+    {key: 'filter-to-review', value: ImportResultStatus.Queued},
+    {key: 'filter-imported', value: ImportResultStatus.Imported},
+    {key: 'filter-skipped', value: ImportResultStatus.Skipped},
+    {key: 'filter-rejected', value: ImportResultStatus.Rejected},
     {key: 'filter-all', value: null},
+  ];
+
+  protected readonly confidenceFilters: { key: string, value: ConfidenceFilter }[] = [
+    {key: 'confidence-any', value: null},
+    {key: 'confidence-exact', value: ImportMatchConfidence.Exact},
+    {key: 'confidence-guessed', value: ImportMatchConfidence.Guessed},
+    {key: 'confidence-none', value: ImportMatchConfidence.None},
   ];
 
   protected reloader = new EventEmitter<void>();
 
   private searchTimer?: ReturnType<typeof setTimeout>;
-  private pendingIndex = 0;
 
   protected readonly isRunning = computed(() =>
     this.current().status === ImportScanStatus.Queued || this.current().status === ImportScanStatus.Started);
 
-  protected readonly resolvedCount = computed(() => this.current().importedCount + this.current().rejectedCount);
+  protected readonly resolvedCount = computed(() => this.current().importedCount + this.current().rejectedCount + this.current().skippedCount);
 
   protected readonly importedPercent = computed(() => this.percentOfFound(this.current().importedCount));
   protected readonly rejectedPercent = computed(() => this.percentOfFound(this.current().rejectedCount));
 
+  protected readonly isIntegration = computed(() => this.current().source === ImportScanSource.Integration);
+
   protected readonly folderName = computed(() => {
-    const parts = this.current().rootDir.split(/[\\/]/).filter(p => p.length > 0);
-    return parts.length > 0 ? parts[parts.length - 1] : this.current().rootDir;
+    const rootDir = this.current().rootDir ?? '';
+    const parts = rootDir.split(/[\\/]/).filter(p => p.length > 0);
+    return parts.length > 0 ? parts[parts.length - 1] : rootDir;
   });
 
   protected readonly duration = computed(() => {
@@ -101,11 +117,12 @@ export class ImportScanOverviewComponent {
     const id = this.current().id;
     const tab = this.tab();
     const status = this.statusFilter();
+    const confidence = this.confidenceFilter();
     const search = this.search();
 
     return (pageNumber: number, pageSize: number): Observable<PagedList<any>> => {
       if (tab === 'series') {
-        return this.importScanService.getDirectoriesPaged(id, pageNumber, pageSize, status ?? undefined, search);
+        return this.importScanService.getResultsPaged(id, pageNumber, pageSize, status ?? undefined, search, confidence ?? undefined);
       }
 
       return this.importScanService.getErrorsPaged(id, pageNumber, pageSize);
@@ -113,11 +130,6 @@ export class ImportScanOverviewComponent {
   });
 
   constructor() {
-    effect(() => {
-      this.pageLoader();
-      this.selectedItem.set(null);
-    });
-
     effect(() => {
       if (this.current().importErrorCount === 0 && this.tab() === 'errors') {
         this.tab.set('series');
@@ -136,26 +148,34 @@ export class ImportScanOverviewComponent {
     this.searchTimer = setTimeout(() => this.search.set(value.trim()), 300);
   }
 
-  protected setCurrentItems(items: (DirectoryImportResult | ImportError)[]) {
-    this.currentList.set(items);
-
-    if (items.length === 0) {
-      this.selectedItem.set(null);
-      return;
-    }
-
-    const selected = this.selectedItem();
-    if (selected && items.some(i => i.id === selected.id)) return;
-
-    this.selectedItem.set(items[Math.min(this.pendingIndex, items.length - 1)]);
-    this.pendingIndex = 0;
+  /**
+   * Something changed on a series or error, update the counts and the list
+   */
+  protected refreshAfterChange() {
+    this.refresh();
   }
 
-  protected handleCardAction(items: (DirectoryImportResult | ImportError)[]) {
-    const selected = this.selectedItem();
-    this.pendingIndex = selected ? Math.max(items.findIndex(i => i.id === selected.id), 0) : 0;
-    this.selectedItem.set(null);
-    this.refresh();
+  /**
+   * Imports everything that has ids from the source itself, the rest has to be looked at first
+   */
+  protected importAllExact() {
+    this.modalService.confirm$({
+      question: translate('import.scan-overview.confirm-import-all'),
+    }).pipe(
+      filter(b => b),
+      tap(() => this.bulkImporting.set(true)),
+      switchMap(() => this.importScanService.autoAcceptExact(this.current().id).pipe(
+        finalize(() => this.bulkImporting.set(false)),
+      )),
+      tap(result => {
+        if (result.failed > 0) {
+          this.toastService.warningLoco('import.scan-overview.import-all-partial', {}, result);
+        } else {
+          this.toastService.successLoco('import.scan-overview.import-all-done', {}, result);
+        }
+      }),
+      tap(() => this.refresh()),
+    ).subscribe();
   }
 
   private refresh() {
@@ -166,10 +186,11 @@ export class ImportScanOverviewComponent {
   }
 
   private percentOfFound(count: number) {
-    const found = this.current().directoryImportResultCount;
+    const found = this.current().resultCount;
     return found === 0 ? 0 : (count / found) * 100;
   }
 
-  protected readonly DirectoryImportStatus = DirectoryImportStatus;
+  protected readonly ImportResultStatus = ImportResultStatus;
+  protected readonly ImportMatchConfidence = ImportMatchConfidence;
   protected readonly ImportScanStatus = ImportScanStatus;
 }

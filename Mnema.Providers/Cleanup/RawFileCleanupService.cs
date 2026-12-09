@@ -101,7 +101,7 @@ internal class RawFileCleanupService(
 
     private string PrepareDestinationDirectory(DownloadRequestDto request, string title)
     {
-        var destDir = configuration.FullPath(fileSystem.Path.Join(request.BaseDir, PathHelper.SanitizeSegment(title)));
+        var destDir = configuration.FullPath(request.SeriesDirectory(title));
 
         if (!fileSystem.Directory.Exists(destDir))
             fileSystem.Directory.CreateDirectory(destDir);
