@@ -1,12 +1,12 @@
-# Set up
-
-Mnema is a containerized service that exposes a web interface on **port 8080**. 
+# Configuration
 
 Configuration follows the standard .NET pattern and can be done as follows
-* **Configuration File:** Mount a custom `appsettings.json` to `/Mnema/config/appsettings.json`.
-* **Environment Variables:** Provide settings directly via the container environment.
+* **Configuration File:** `config/appsettings.json`, relative to the Mnema folder. In Docker this is `/Mnema/config/appsettings.json`, see [](Docker.md).
+* **Environment Variables:** Provide settings directly via the environment.
 
-You can use both at the same time
+You can use both at the same time, environment variables take priority.
+
+A native install creates `config/appsettings.json` on first start with paths relative to the Mnema folder (`config/media`, `config/downloads` and `config/persistent`). The Docker image defaults to `/media`, `/downloads` and `/persistent` instead.
 
 ## Configuration Reference
 
@@ -42,146 +42,3 @@ You can use both at the same time
 
 * **Nesting:** Use `__` (double underscore) to represent nested JSON objects in environment variables (e.g., `Authentication__Hardcover`).
 * **Secrets:** Sensitive values like PostgreSQL strings and OIDC secrets should be injected via a secret management system.
-
-## Docker compose example
-
-> If you mount `/persistent`, `/media`, and `/downloads`. Mnema will start up and not lose data witout needing to configure anything else 
-
-<code-block lang="yaml" language="yaml">
-services:
-  mnema:
-    image: ghcr.io/fesaa/mnema:latest
-    container_name: mnema
-    ports:
-      - "8080:8080"
-    environment:
-      - TZ=Europe/Brussels
-      # - AutoMapperLicense=your_license_here
-    volumes:
-      - ./data/mnema:/persistent
-      - /path/to/your/media:/media
-        #If you are planning to use qBit this must point to its download location
-      - /path/to/your/downloads:/downloads
-     - ./appsettings.json:/Mnema/config/appsettings.json # Optional
-    restart: unless-stopped
-</code-block>
-
-## Kubernetes example
-
-I run my software in a kubernetes cluster, so this is how I run mine. This is with Postgres & Redis
-
-<tabs>
-    <tab title="ConfigMap">
-        <code-block lang="yaml">
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: mnema-appsettings
-data:
-  appsettings.json: |
-    {
-      "Serilog": {
-        "MinimumLevel": {
-          "Default": "Error",
-          "Override": {
-            "Mnema": "Debug"
-          }
-        }
-      },
-      "ConnectionStrings": {
-        "Redis": "redis-svc.common.svc.cluster.local"
-      },
-      "Application": {
-        "BaseDir": "/media",
-        "DownloadDir": "/downloads",
-        "PersistentStorage": "/persistent",
-        "Host": "https://example.com"
-      }
-    }
-        </code-block>
-    </tab>
-    <tab title="PersistentVolumeClaim">
-        <code-block lang="yaml">
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: mnema-persistent
-  namespace: media-management
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-        </code-block>
-    </tab>
-    <tab title="Deployment">
-        <code-block lang="yaml">
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: mnema
-  namespace: media-management
-  labels:
-    app: mnema
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: mnema
-  template:
-    metadata:
-      name: mnema
-      labels:
-        app: mnema
-    spec:
-      containers:
-        - name: mnema
-          image: ghcr.io/fesaa/mnema:latest
-          imagePullPolicy: Always
-          ports:
-            - containerPort: 8080
-              protocol: TCP
-          securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
-          resources:
-            limits:
-              cpu: "4"
-              memory: "4Gi"
-            requests:
-              cpu: "1"
-              memory: "500Mi"
-          env:
-            - name: TZ
-              value: Europe/Brussels
-          envFrom:
-            - secretRef:
-                name: mnema-settings
-          volumeMounts:
-            - name: media
-              mountPath: /media
-            - name: downloads
-              mountPath: /downloads
-            - name: config
-              mountPath: /Mnema/config/appsettings.json
-              subPath: appsettings.json
-            - name: persistent
-              mountPath: /persistent
-      restartPolicy: Always
-      volumes:
-        - name: media
-          hostPath:
-            path: /mnt/storage/Media
-        - name: downloads
-          hostPath:
-            path: /mnt/storage/downloads
-        - name: config
-          configMap:
-            name: mnema-appsettings
-        - name: persistent
-          persistentVolumeClaim:
-            claimName: mnema-persistent
-        </code-block>
-    </tab>
-</tabs>

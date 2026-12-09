@@ -7,7 +7,11 @@
                  start-page="Overview.md">
 
     <toc-element topic="Overview.md"/>
-    <toc-element topic="Set-up.md"/>
+    <toc-element toc-title="Installation">
+        <toc-element topic="Native.md"/>
+        <toc-element topic="Docker.md"/>
+        <toc-element topic="Configuration.md"/>
+    </toc-element>
     <toc-element topic="First-Start-Up.md"/>
     <toc-element topic="Settings.md">
         <toc-element topic="Preferences.md"/>
