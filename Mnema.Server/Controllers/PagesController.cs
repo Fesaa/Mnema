@@ -129,7 +129,7 @@ public class PagesController(
     public async Task<IActionResult> LoadDefaults()
     {
         var ct = HttpContext.RequestAborted;
-        if (!await unitOfWork.PagesRepository.Any(ct))
+        if (await unitOfWork.PagesRepository.Any(ct))
         {
             return BadRequest();
         }
