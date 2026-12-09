@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Mnema.API;
 using Mnema.API.Content;
@@ -46,7 +47,8 @@ public class MonitoredSeriesController(
     [FromKeyedServices(ICleanupService.RawFileCleanupServiceKey)] ICleanupService cleanupService,
     ICoverService coverService,
     IMapper mapper,
-    ApplicationConfiguration configuration
+    ApplicationConfiguration configuration,
+    IHostApplicationLifetime applicationLifetime
 ) : BaseApiController
 {
 
@@ -275,7 +277,7 @@ public class MonitoredSeriesController(
         if (renameDto?.Paths is null || renameDto.Paths.Count == 0) return BadRequest();
 
         // Not using the request token, a half finished rename should still be persisted
-        return Ok(await monitoredSeriesService.RenameFiles(id, renameDto.Paths, CancellationToken.None));
+        return Ok(await monitoredSeriesService.RenameFiles(id, renameDto.Paths, applicationLifetime.ApplicationStopping));
     }
 
     [HttpGet("missing-chapters")]
@@ -376,7 +378,7 @@ public class MonitoredSeriesController(
     public async Task<ActionResult<UpdateFilesMetadataResultDto>> UpdateAllFileMetadata(Guid id)
     {
         // Not using the request token, a half finished update should still be persisted
-        return Ok(await monitoredSeriesService.UpdateAllFileMetadata(id, CancellationToken.None));
+        return Ok(await monitoredSeriesService.UpdateAllFileMetadata(id, applicationLifetime.ApplicationStopping));
     }
 
     [HttpGet("form")]
