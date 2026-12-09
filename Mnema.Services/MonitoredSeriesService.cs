@@ -184,16 +184,111 @@ public class MonitoredSeriesService(
                 throw new MnemaException($"Could not determine file extension for file {path}");
 
             var newPath = fileSystem.Path.Combine(directory, fileName) + fileExtension;
-            if (fileSystem.File.Exists(newPath))
-                throw new BadRequestException($"File already exists: {newPath}");
+            // The generated name may match the current one even when ComicInfo differs
+            if (!string.Equals(newPath, path, StringComparison.Ordinal))
+            {
+                if (fileSystem.File.Exists(newPath))
+                    throw new BadRequestException($"File already exists: {newPath}");
 
-            fileSystem.File.Move(path, newPath);
-            path = newPath;
+                fileSystem.File.Move(path, newPath);
+                path = newPath;
+            }
         }
 
         await metadataService.WriteComicInfo(ci, path, cancellationToken);
 
         BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+    }
+
+    public async Task<UpdateFilesMetadataResultDto> UpdateAllFileMetadata(Guid id, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+        if (series == null) throw new NotFoundException();
+
+        if (string.IsNullOrEmpty(series.TitleOverride))
+            throw new BadRequestException("Monitored series requires a title override to support metadata changes");
+
+        var metadata = series.MetadataForDownloadRequest();
+        var upstream = await metadataResolver.ResolveSeriesAsync(series.Provider, metadata, ct);
+        if (upstream == null) throw new NotFoundException();
+
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(ct);
+        var request = new DownloadRequestDto
+        {
+            Provider = series.Provider,
+            Id = series.ExternalId,
+            BaseDir = series.BaseDir,
+            TempTitle = series.TitleOverride,
+            Metadata = metadata,
+        };
+
+        var updated = 0;
+        var skipped = 0;
+        var errors = new List<string>();
+
+        var files = series.Chapters
+            .Where(c => !string.IsNullOrEmpty(c.FilePath))
+            .GroupBy(c => c.FilePath!, StringComparer.Ordinal);
+
+        foreach (var file in files)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                file.Key.EnsureValidUserFilePath();
+                var path = fileSystem.Path.Join(configuration.BaseDir, file.Key);
+
+                var chapters = file.ToList();
+                Chapter? upstreamChapter = null;
+                if (chapters.Count == 1)
+                {
+                    upstreamChapter = parserService.FindMatch(upstream.Chapters, chapters[0]);
+                    if (upstreamChapter == null)
+                    {
+                        skipped++;
+                        continue;
+                    }
+                }
+
+                var ci = metadataService.CreateComicInfo(preferences, request, series.TitleOverride, upstream, upstreamChapter);
+                if (ci == null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (upstreamChapter == null)
+                {
+                    // Combined file, keep what identifies it
+                    var existing = metadataService.ParseComicInfoFromFile(path);
+                    ci.Volume = existing?.Volume ?? ci.Volume;
+                    ci.Number = existing?.Number ?? ci.Number;
+                }
+
+                await metadataService.WriteComicInfo(ci, path, ct);
+                updated++;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to update metadata of {File}", file.Key);
+                errors.Add($"{file.Key}: {ex.Message}");
+            }
+        }
+
+        if (updated > 0)
+            BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+
+        return new UpdateFilesMetadataResultDto
+        {
+            Updated = updated,
+            Skipped = skipped,
+            Errors = errors,
+        };
     }
 
     public async Task CombineChapters(Guid id, IReadOnlyCollection<Guid> chapterIds, CancellationToken ct = default)
@@ -242,6 +337,9 @@ public class MonitoredSeriesService(
             .ToList();
 
         var chaptersById = series.Chapters.ToDictionary(c => c.Id);
+        var unMatchedByPath = (series.UnMatchedChapters ?? [])
+            .GroupBy(f => f.Path, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var errors = new List<string>();
         var renamed = 0;
 
@@ -288,6 +386,12 @@ public class MonitoredSeriesService(
                         chapter.FilePath = rename.NewPath;
                 }
 
+                if (unMatchedByPath.TryGetValue(rename.CurrentPath, out var rawFiles))
+                {
+                    foreach (var rawFile in rawFiles)
+                        rawFile.Path = rename.NewPath;
+                }
+
                 renamed++;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MnemaException)
@@ -321,17 +425,29 @@ public class MonitoredSeriesService(
         // Names (without extension) already claimed per directory, used to keep one shots unique
         var claimedNames = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        var files = series.Chapters
+        var matchedFiles = series.Chapters
             .Where(c => !string.IsNullOrEmpty(c.FilePath))
             .GroupBy(c => c.FilePath!, StringComparer.Ordinal)
-            .OrderBy(g => g.Min(c => c.SortOrder));
+            .OrderBy(g => g.Min(c => c.SortOrder))
+            .Select(g =>
+            {
+                var chapters = g.ToList();
+                return (CurrentPath: g.Key, Chapter: ChapterForFile(chapters), ChapterIds: chapters.Select(c => c.Id).ToList());
+            });
 
-        foreach (var file in files)
+        var matchedPaths = series.Chapters
+            .Where(c => !string.IsNullOrEmpty(c.FilePath))
+            .Select(c => c.FilePath!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Files on disk without a matching (monitored) chapter, named from the markers parsed from the file
+        var unMatchedFiles = (series.UnMatchedChapters ?? [])
+            .Where(f => !string.IsNullOrEmpty(f.Path) && !matchedPaths.Contains(f.Path))
+            .OrderBy(f => f.SortOrder)
+            .Select(f => (CurrentPath: f.Path, Chapter: (Chapter?)ChapterForRawFile(f), ChapterIds: new List<Guid>()));
+
+        foreach (var (currentPath, chapter, chapterIds) in matchedFiles.Concat(unMatchedFiles))
         {
-            var currentPath = file.Key;
-            var chapters = file.ToList();
-
-            var chapter = ChapterForFile(chapters);
             if (chapter == null)
             {
                 logger.LogDebug("Not renaming {Path}, linked chapters span multiple volumes", currentPath);
@@ -357,11 +473,22 @@ public class MonitoredSeriesService(
             {
                 CurrentPath = currentPath,
                 NewPath = newPath,
-                ChapterIds = chapters.Select(c => c.Id).ToList(),
+                ChapterIds = chapterIds,
             });
         }
 
         return plan;
+    }
+
+    private static Chapter ChapterForRawFile(RawFile file)
+    {
+        return new Chapter
+        {
+            Id = string.Empty,
+            Title = file.ComicInfo?.Title ?? string.Empty,
+            VolumeMarker = file.VolumeMarker,
+            ChapterMarker = file.ChapterMarker,
+        };
     }
 
     /// <summary>

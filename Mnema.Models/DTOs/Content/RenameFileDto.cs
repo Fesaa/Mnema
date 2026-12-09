@@ -35,3 +35,10 @@ public sealed record RenameFilesResultDto
     public required int Renamed { get; init; }
     public required List<string> Errors { get; init; }
 }
+
+public sealed record UpdateFilesMetadataResultDto
+{
+    public required int Updated { get; init; }
+    public required int Skipped { get; init; }
+    public required List<string> Errors { get; init; }
+}

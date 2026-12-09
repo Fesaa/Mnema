@@ -412,6 +412,8 @@
       "manga_baka_collection_id-tooltip": "{{series.provider-metadata.manga_baka_collection_id-title}}",
       "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
+      "allow_chapter_downloads-title": "{{series.provider-metadata.allow_chapter_downloads-title}}",
+      "allow_chapter_downloads-tooltip": "{{series.provider-metadata.allow_chapter_downloads-tooltip}}",
       "integrity_token-title": "Integrity Token",
       "integrity_token-tooltip": "Manually copied token"
     },
@@ -812,6 +814,15 @@
       "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
       "select-status": "Set chapter status",
       "confirm-refresh-metadata": "Refresh metadata for {{name}}?",
+      "confirm-update-file-metadata": "Overwrite the embedded metadata of every file of {{name}} with the upstream metadata? Manual edits to file metadata will be lost. Files are not renamed.",
+      "file-metadata-updated": {
+        "title": "File metadata updated",
+        "summary": "{{updated}} files updated, {{skipped}} skipped"
+      },
+      "file-metadata-updated-errors": {
+        "title": "File metadata partially updated",
+        "summary": "{{updated}} files updated, {{errors}} failed. See the server logs for details"
+      },
       "collection-tooltip": "Pick which Mangabaka collection is linked to this series",
       "select-search-result": "Search results",
       "download-started": {
@@ -887,6 +898,7 @@
       "search": "Search",
       "download": "Download",
       "refresh-metadata": "Refresh metadata",
+      "update-file-metadata": "Update file metadata",
       "rename-files": "Rename files",
       "edit": "Edit",
       "more-actions": "More actions",

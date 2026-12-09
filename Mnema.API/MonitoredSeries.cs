@@ -64,10 +64,16 @@ public interface IMonitoredSeriesService
     Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
     Task<Guid> CreateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
     Task UpdateFileMetadata(Guid id, string path, FileMetadataDto metadata, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Rewrites the ComicInfo of every file of this series with the current upstream metadata. Files are never renamed
+    /// </summary>
+    Task<UpdateFilesMetadataResultDto> UpdateAllFileMetadata(Guid id, CancellationToken ct = default);
+
     Task CombineChapters(Guid id, IReadOnlyCollection<Guid> chapterIds, CancellationToken ct = default);
 
     /// <summary>
-    /// Returns all files linked to chapters of this series whose name does not match the naming preferences
+    /// Returns all files of this series (matched to a chapter or not) whose name does not match the naming preferences
     /// </summary>
     Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default);
 
