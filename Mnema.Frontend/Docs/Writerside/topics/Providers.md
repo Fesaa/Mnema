@@ -12,7 +12,7 @@ before a download starts. These (and maybe more in the future) can be configured
 
 ### Nyaa
 
-Downloading from Nyaa requires a download client (QBit) setup, and will parse releases for matching `Valid Titles` in monitored series.
+Downloading from Nyaa requires the [qBittorrent integration](Connections.md#qbittorrent) to be set up, and will parse releases for matching `Valid Titles` in monitored series.
 It is recommended you have `Hardcover` and/or `Mangabaka` ids linked. Leave external id empty
 
 Torrents matching to a list of naming conversions will be considered a grouped release. And will parse the files inside
@@ -45,7 +45,7 @@ one by one. And then processed once they're all downloaded.
 It is important you select the correct (content) format for all features to work. It is recommended to assign a metadata id.
 
 <warning>
-    You must provide your credentials as a download client
+    You must provide your Madokami credentials in the Madokami [integration](Connections.md#madokami)
 </warning>
 
 ### TopManhuaFan
