@@ -200,6 +200,97 @@ public class MonitoredSeriesService(
         BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
     }
 
+    public async Task<UpdateFilesMetadataResultDto> UpdateAllFileMetadata(Guid id, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+        if (series == null) throw new NotFoundException();
+
+        if (string.IsNullOrEmpty(series.TitleOverride))
+            throw new BadRequestException("Monitored series requires a title override to support metadata changes");
+
+        var metadata = series.MetadataForDownloadRequest();
+        var upstream = await metadataResolver.ResolveSeriesAsync(series.Provider, metadata, ct);
+        if (upstream == null) throw new NotFoundException();
+
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(ct);
+        var request = new DownloadRequestDto
+        {
+            Provider = series.Provider,
+            Id = series.ExternalId,
+            BaseDir = series.BaseDir,
+            TempTitle = series.TitleOverride,
+            Metadata = metadata,
+        };
+
+        var updated = 0;
+        var skipped = 0;
+        var errors = new List<string>();
+
+        var files = series.Chapters
+            .Where(c => !string.IsNullOrEmpty(c.FilePath))
+            .GroupBy(c => c.FilePath!, StringComparer.Ordinal);
+
+        foreach (var file in files)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            try
+            {
+                file.Key.EnsureValidUserFilePath();
+                var path = fileSystem.Path.Join(configuration.BaseDir, file.Key);
+
+                var chapters = file.ToList();
+                Chapter? upstreamChapter = null;
+                if (chapters.Count == 1)
+                {
+                    upstreamChapter = parserService.FindMatch(upstream.Chapters, chapters[0]);
+                    if (upstreamChapter == null)
+                    {
+                        skipped++;
+                        continue;
+                    }
+                }
+
+                var ci = metadataService.CreateComicInfo(preferences, request, series.TitleOverride, upstream, upstreamChapter);
+                if (ci == null)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                if (upstreamChapter == null)
+                {
+                    // Combined file, keep what identifies it
+                    var existing = metadataService.ParseComicInfoFromFile(path);
+                    ci.Volume = existing?.Volume ?? ci.Volume;
+                    ci.Number = existing?.Number ?? ci.Number;
+                }
+
+                await metadataService.WriteComicInfo(ci, path, ct);
+                updated++;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to update metadata of {File}", file.Key);
+                errors.Add($"{file.Key}: {ex.Message}");
+            }
+        }
+
+        if (updated > 0)
+            BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+
+        return new UpdateFilesMetadataResultDto
+        {
+            Updated = updated,
+            Skipped = skipped,
+            Errors = errors,
+        };
+    }
+
     public async Task CombineChapters(Guid id, IReadOnlyCollection<Guid> chapterIds, CancellationToken ct = default)
     {
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);

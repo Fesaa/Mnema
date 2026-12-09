@@ -372,6 +372,13 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    [HttpPost("{id:guid}/file-metadata/update-all")]
+    public async Task<ActionResult<UpdateFilesMetadataResultDto>> UpdateAllFileMetadata(Guid id)
+    {
+        // Not using the request token, a half finished update should still be persisted
+        return Ok(await monitoredSeriesService.UpdateAllFileMetadata(id, CancellationToken.None));
+    }
+
     [HttpGet("form")]
     public ActionResult<FormDefinition> GetForm()
     {

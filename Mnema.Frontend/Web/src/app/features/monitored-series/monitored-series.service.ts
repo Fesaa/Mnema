@@ -137,6 +137,12 @@ export interface RenameFilesResult {
   errors: string[];
 }
 
+export interface UpdateFilesMetadataResult {
+  updated: number;
+  skipped: number;
+  errors: string[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -229,6 +235,10 @@ export class MonitoredSeriesService {
 
   renamePreview(id: string) {
     return this.httpClient.get<RenameFile[]>(`${this.baseUrl}/${id}/rename`);
+  }
+
+  updateAllFileMetadata(id: string) {
+    return this.httpClient.post<UpdateFilesMetadataResult>(`${this.baseUrl}/${id}/file-metadata/update-all`, {});
   }
 
   rename(id: string, paths: string[]) {
