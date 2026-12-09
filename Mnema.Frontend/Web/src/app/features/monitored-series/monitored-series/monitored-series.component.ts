@@ -475,6 +475,23 @@ export class MonitoredSeriesComponent implements OnInit {
     ).subscribe();
   }
 
+  updateAllFileMetadata() {
+    this.modalService.confirm$({
+      question: this.transLoco.translate('series.detail.confirm-update-file-metadata', {name: this.series().title})
+    }, true).pipe(
+      switchMap(() => this.monitoredSeriesService.updateAllFileMetadata(this.series().id)),
+      tap(result => {
+        if (result.errors.length > 0) {
+          this.toastR.warningLoco('series.detail.file-metadata-updated-errors',
+            {}, {updated: result.updated, errors: result.errors.length});
+          return;
+        }
+
+        this.toastR.successLoco('series.detail.file-metadata-updated', {}, {updated: result.updated, skipped: result.skipped});
+      }),
+    ).subscribe();
+  }
+
   renameFiles() {
     const [modal, component] = this.modalService.open(RenameFilesModalComponent, DefaultModalOptions);
     component.series.set(this.series());
