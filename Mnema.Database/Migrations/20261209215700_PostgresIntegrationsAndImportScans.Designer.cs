@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261209215700_PostgresGeneralizeImportScans")]
-partial class PostgresGeneralizeImportScans
+[Migration("20261209215700_PostgresIntegrationsAndImportScans")]
+partial class PostgresIntegrationsAndImportScans
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

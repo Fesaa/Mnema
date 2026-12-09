@@ -7,11 +7,30 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Mnema.Database.Migrations;
 
 /// <inheritdoc />
-public partial class PostgresGeneralizeImportScans : Migration
+public partial class PostgresIntegrationsAndImportScans : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        // Rename in place, so configured integrations (url, credentials) are kept
+        migrationBuilder.DropPrimaryKey(
+            name: "PK_DownloadClients",
+            table: "DownloadClients");
+
+        migrationBuilder.RenameTable(
+            name: "DownloadClients",
+            newName: "Integrations");
+
+        migrationBuilder.RenameIndex(
+            name: "IX_DownloadClients_Type",
+            table: "Integrations",
+            newName: "IX_Integrations_Type");
+
+        migrationBuilder.AddPrimaryKey(
+            name: "PK_Integrations",
+            table: "Integrations",
+            column: "Id");
+
         migrationBuilder.RenameColumn(
             name: "Path",
             table: "ImportErrors",
@@ -272,5 +291,23 @@ public partial class PostgresGeneralizeImportScans : Migration
             oldClrType: typeof(string),
             oldType: "text",
             oldNullable: true);
+
+        migrationBuilder.DropPrimaryKey(
+            name: "PK_Integrations",
+            table: "Integrations");
+
+        migrationBuilder.RenameTable(
+            name: "Integrations",
+            newName: "DownloadClients");
+
+        migrationBuilder.RenameIndex(
+            name: "IX_Integrations_Type",
+            table: "DownloadClients",
+            newName: "IX_DownloadClients_Type");
+
+        migrationBuilder.AddPrimaryKey(
+            name: "PK_DownloadClients",
+            table: "DownloadClients",
+            column: "Id");
     }
 }
