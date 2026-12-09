@@ -67,7 +67,7 @@ public interface IMonitoredSeriesService
     Task CombineChapters(Guid id, IReadOnlyCollection<Guid> chapterIds, CancellationToken ct = default);
 
     /// <summary>
-    /// Returns all files linked to chapters of this series whose name does not match the naming preferences
+    /// Returns all files of this series (matched to a chapter or not) whose name does not match the naming preferences
     /// </summary>
     Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default);
 

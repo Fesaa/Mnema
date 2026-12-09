@@ -222,6 +222,7 @@ internal partial class WebtoonRepository(
         if (monitoredWebtoons.Count == 0) return [];
 
         var toCheckIds = monitoredWebtoons
+            .Where(m => !m.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
             .Select(m => m.ExternalId)
             .ToList();
 
