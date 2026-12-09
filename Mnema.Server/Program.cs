@@ -127,7 +127,7 @@ public class Program
         var isDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 
         var seedName = isDocker ? "appsettings.docker.json" : "appsettings.native.json";
-        var seed = Path.Join(cwd, "config", seedName);
+        var seed = Path.Join(cwd, seedName);
         var actual = Path.Join(cwd, "config/appsettings.json");
 
         if (File.Exists(seed) && !File.Exists(actual))
