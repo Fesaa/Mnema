@@ -15,6 +15,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
+using Mnema.Server.Extensions;
 using Mnema.Server.Middleware;
 
 namespace Mnema.Server.Controllers;
@@ -189,6 +190,8 @@ public class SettingsController(
 
         await settingsService.SetSettingAsync(
             ServerSettingKeys.Password, passwordService.HashPassword(password), HttpContext.RequestAborted);
+
+        await HttpContext.SignInWithAllRolesAsync();
 
         return Redirect("/");
     }

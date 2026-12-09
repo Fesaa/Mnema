@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Mnema.API.Services;
-using Mnema.Models.Internal;
+using Mnema.Server.Extensions;
 
 namespace Mnema.Server.Controllers;
 
@@ -27,12 +27,7 @@ public class AuthController(IPasswordService passwordService) : BaseApiControlle
             return Redirect("/login?error=invalid_password");
         }
 
-        var identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
-        identity.AddClaims(Roles.AllRoles.Select(r => new Claim(ClaimTypes.Role, r)));
-        var principal = new ClaimsPrincipal(identity);
-
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
-            new AuthenticationProperties { IsPersistent = true, });
+        await HttpContext.SignInWithAllRolesAsync();
 
         return Redirect("/");
     }
