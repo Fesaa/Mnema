@@ -5,6 +5,7 @@ using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Publication;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -72,7 +73,7 @@ internal sealed class ExternalDownloadContent(ExternalDownload externalDownload,
                 Estimated = State == ContentState.Downloading ? torrentInfo.EstimatedTime?.TotalSeconds ?? 0 : 0,
                 SpeedType = SpeedType.Bytes,
                 Speed = torrentInfo.DownloadSpeed,
-                DownloadDir = Series != null ? Path.Join(Request.BaseDir, Title) : Request.BaseDir,
+                DownloadDir = Series != null ? Path.Join(Request.BaseDir, PathHelper.SanitizeSegment(Title)) : Request.BaseDir,
                 MonitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId),
                 AllowedActions = ContentActions.ForTorrent(State, externalDownload.Files.Count > 0)
             };

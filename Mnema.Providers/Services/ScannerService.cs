@@ -56,7 +56,7 @@ public class ScannerService(
     public List<OnDiskContent> ScanDirectory(string path, ContentFormat contentFormat, Format format,
         CancellationToken cancellationToken)
     {
-        return ScanDirectoryInternal(Path.Join(configuration.BaseDir, path), contentFormat, format, cancellationToken);
+        return ScanDirectoryInternal(configuration.FullPath(path), contentFormat, format, cancellationToken);
     }
 
     private List<OnDiskContent> ScanDirectoryInternal(string fullPath, ContentFormat contentFormat, Format format,
@@ -175,7 +175,7 @@ public class ScannerService(
 
         var alreadyScanned = scan.DirectoryImportResults.Select(r => r.Directory).ToHashSet();
 
-        await ProcessDirectory(scan, fileSystem.Path.Join(configuration.BaseDir, error.Path), alreadyScanned, cancellationToken);
+        await ProcessDirectory(scan, configuration.FullPath(error.Path), alreadyScanned, cancellationToken);
 
         if (unitOfWork.HasChanges())
         {
@@ -210,7 +210,7 @@ public class ScannerService(
 
         try
         {
-            await ScanDirectory(importScan, fileSystem.Path.Join(configuration.BaseDir, path), toSkip, cancellationToken);
+            await ScanDirectory(importScan, configuration.FullPath(path), toSkip, cancellationToken);
             importScan.Status = ImportScanStatus.Finished;
         }
         catch (Exception ex)
@@ -232,7 +232,7 @@ public class ScannerService(
         if (!fileSystem.Directory.Exists(path))
         {
             logger.LogWarning("Directory {Path} does not exist, cannot process scan further", path);
-            scan.ImportErrors.Add(ImportError.UnknownDirectory(path.RemovePrefix(configuration.BaseDir)));
+            scan.ImportErrors.Add(ImportError.UnknownDirectory(configuration.UserPath(path)));
             return;
         }
 
@@ -242,7 +242,7 @@ public class ScannerService(
         {
             if (cancellationToken.IsCancellationRequested) return;
 
-            if (alreadyScanned.Contains(directory)) continue;
+            if (alreadyScanned.Contains(configuration.UserPath(directory))) continue;
 
             try
             {
@@ -251,7 +251,7 @@ public class ScannerService(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Failed to process directory {Path}", directory);
-                scan.ImportErrors.Add(ImportError.FromException(directory.RemovePrefix(configuration.BaseDir), ex));
+                scan.ImportErrors.Add(ImportError.FromException(configuration.UserPath(directory), ex));
             }
 
             if (idx++ % 5 == 0)
@@ -283,7 +283,7 @@ public class ScannerService(
         if (extensions.Count > 1)
         {
             logger.LogWarning("Directory {Path} contains files with different extensions: {Extensions}", path, extensions);
-            scan.ImportErrors.Add(ImportError.MixedContentFormats(path.RemovePrefix(configuration.BaseDir), extensions));
+            scan.ImportErrors.Add(ImportError.MixedContentFormats(configuration.UserPath(path), extensions));
             return;
         }
 
@@ -291,7 +291,7 @@ public class ScannerService(
         if (contentFormat is null)
         {
             logger.LogWarning("Directory {Path} contains files with unknown content format: {Extension}", path, extensions[0]);
-            scan.ImportErrors.Add(ImportError.FailedToParseContentFormat(path.RemovePrefix(configuration.BaseDir), files[0].RemovePrefix(path)));
+            scan.ImportErrors.Add(ImportError.FailedToParseContentFormat(configuration.UserPath(path), PathHelper.ToRelative(files[0], path)));
             return;
         }
 
@@ -299,19 +299,19 @@ public class ScannerService(
         if (string.IsNullOrEmpty(onDiskContent.SeriesName))
         {
             logger.LogWarning("Directory {Path} contains files with unknown series name: {Extension}", path, extensions[0]);
-            scan.ImportErrors.Add(ImportError.FailedToParseSeries(path.RemovePrefix(configuration.BaseDir), files[0].RemovePrefix(path)));
+            scan.ImportErrors.Add(ImportError.FailedToParseSeries(configuration.UserPath(path), PathHelper.ToRelative(files[0], path)));
             return;
         }
 
         logger.LogTrace("Adding directory {Path} to scan. Series: {SeriesName}", path, onDiskContent.SeriesName);
         var result = new DirectoryImportResult
         {
-            Directory = path.RemovePrefix(configuration.BaseDir),
+            Directory = configuration.UserPath(path),
             Status = DirectoryImportStatus.Queued,
             ParsedSeriesName = onDiskContent.SeriesName,
             ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(onDiskContent.ComicInfo?.Web),
             ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(onDiskContent.ComicInfo?.Web),
-            Files = files.Select(f => f.RemovePrefix(configuration.BaseDir)).ToList(),
+            Files = files.Select(f => configuration.UserPath(f)).ToList(),
             QueuePosition = scan.DirectoryImportResults.Count,
         };
 

@@ -193,7 +193,7 @@ public class CoverService(
 
         chapter.FilePath.EnsureValidUserFilePath();
 
-        var path = fileSystem.Path.Join(configuration.BaseDir, chapter.FilePath);
+        var path = configuration.FullPath(chapter.FilePath);
         if (!fileSystem.File.Exists(path)) return null;
 
         var extension = fileSystem.Path.GetExtension(path);

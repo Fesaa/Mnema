@@ -22,6 +22,7 @@ using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Providers.Managers.Publication;
 
@@ -118,7 +119,7 @@ internal partial class Publication(
             }
         }
 
-        var baseDir = _fileSystem.Path.Join(_configuration.BaseDir, DownloadDir);
+        var baseDir = _configuration.FullPath(DownloadDir);
         if (!_fileSystem.Directory.Exists(baseDir))
         {
             _logger.LogDebug("[{Title}/{Id}] Base directory {Dir} does not exist, creating", Title, Id, baseDir);
@@ -132,7 +133,7 @@ internal partial class Publication(
             try
             {
                 var src = _fileSystem.Path.Join(_configuration.DownloadDir, path);
-                var dest = _fileSystem.Path.Join(_configuration.BaseDir, path) + ".cbz";
+                var dest = _configuration.FullPath(path) + ".cbz";
 
                 if (!_fileSystem.Directory.Exists(src))
                 {
@@ -189,7 +190,7 @@ internal partial class Publication(
         ? Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Request.TempTitle, Request.Id)
         : Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Series.Title, Request.Id);
 
-    public string DownloadDir => Series != null ? Path.Join(Request.BaseDir, Title) : Request.BaseDir;
+    public string DownloadDir => Series != null ? Path.Join(Request.BaseDir, PathHelper.SanitizeSegment(Title)) : Request.BaseDir;
 
     public Task Cancel() => Cancel(null);
 

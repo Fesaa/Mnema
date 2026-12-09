@@ -21,6 +21,7 @@ using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Providers.Managers.Dropped;
 using Mnema.Providers.Managers.QBit;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Providers.Cleanup;
 
@@ -70,7 +71,7 @@ internal class RawFileCleanupService(
         var destDir = PrepareDestinationDirectory(request, title);
 
         var downloadDir = content.DownloadDir;
-        if (!downloadDir.StartsWith(configuration.DownloadDir))
+        if (!PathHelper.IsUnder(downloadDir, configuration.DownloadDir))
         {
             downloadDir = Path.Join(configuration.DownloadDir, downloadDir);
         }
@@ -100,7 +101,7 @@ internal class RawFileCleanupService(
 
     private string PrepareDestinationDirectory(DownloadRequestDto request, string title)
     {
-        var destDir = fileSystem.Path.Join(configuration.BaseDir, request.BaseDir, title);
+        var destDir = configuration.FullPath(fileSystem.Path.Join(request.BaseDir, PathHelper.SanitizeSegment(title)));
 
         if (!fileSystem.Directory.Exists(destDir))
             fileSystem.Directory.CreateDirectory(destDir);
@@ -224,7 +225,7 @@ internal class RawFileCleanupService(
         };
 
         var chapterFileName = namingService.GetChapterFileName(context.Preferences, context.Title, chapter);
-        var destPath = fileSystem.Path.Join(context.DestinationDirectory, chapterFileName + context.Format.FileExt());
+        var destPath = fileSystem.Path.Join(context.DestinationDirectory, PathHelper.SanitizeSegment(chapterFileName) + context.Format.FileExt());
 
         var comicInfo = metadataService.CreateComicInfo(
             context.Preferences,

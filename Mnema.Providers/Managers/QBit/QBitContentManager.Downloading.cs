@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Publication;
 using BuildInfo = Mnema.Common.BuildInfo;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -179,7 +180,7 @@ internal partial class QBitContentManager
 
     internal FileFilterResult FilterFilesToDownload(DownloadRequestDto request, string title, List<ParsedTorrentFile> seriesFiles, MonitoredSeries? mSeries, ResolvedServices services, CancellationToken ct)
     {
-        var downloadDir = Path.Join(request.BaseDir, title);
+        var downloadDir = Path.Join(request.BaseDir, PathHelper.SanitizeSegment(title));
         var existingContent = services.ScannerService.ScanDirectory(
             downloadDir, request.GetKey(RequestConstants.ContentFormatKey),
             request.GetKey(RequestConstants.FormatKey), ct);

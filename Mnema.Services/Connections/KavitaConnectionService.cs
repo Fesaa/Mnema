@@ -12,6 +12,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Internal;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Services.Connections;
 
@@ -53,15 +54,15 @@ internal class KavitaConnectionService(
 
         var baseDirMappings = connection.Metadata.GetKey(BaseDirMappings);
 
-        var baseDir = Path.Join(applicationConfiguration.BaseDir, info.DownloadDir);
+        var baseDir = PathHelper.Normalize(applicationConfiguration.FullPath(info.DownloadDir));
 
         // run contains on longest first in case of inclusions
         var mapping = baseDirMappings
             .OrderByDescending(m => m.Src.Length)
-            .FirstOrDefault(m => !string.IsNullOrEmpty(m.Src) && !string.IsNullOrEmpty(m.Dest) && baseDir.Contains(m.Src));
+            .FirstOrDefault(m => !string.IsNullOrEmpty(m.Src) && !string.IsNullOrEmpty(m.Dest) && baseDir.Contains(PathHelper.Normalize(m.Src), PathHelper.PlatformComparison));
 
         if (mapping is not null)
-            baseDir = baseDir.Replace(mapping.Src, mapping.Dest);
+            baseDir = baseDir.Replace(PathHelper.Normalize(mapping.Src), mapping.Dest, PathHelper.PlatformComparison);
 
         if (baseDir.Contains(".."))
         {
