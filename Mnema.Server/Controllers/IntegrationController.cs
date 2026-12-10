@@ -33,6 +33,15 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
         return Ok(client != null);
     }
 
+    [HttpGet("is-locked")]
+    public async Task<ActionResult<bool>> IsLocked([FromQuery] IntegrationType type)
+    {
+        var client = await unitOfWork.IntegrationRepository
+            .GetIntegrationAsync(type, HttpContext.RequestAborted);
+
+        return Ok(client is { IsFailed: true });
+    }
+
     [HttpGet("available-types")]
     public async Task<ActionResult<List<IntegrationType>>> GetFreeTypes()
     {

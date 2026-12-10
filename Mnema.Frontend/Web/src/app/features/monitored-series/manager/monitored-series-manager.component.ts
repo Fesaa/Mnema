@@ -7,7 +7,10 @@ import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {debounceTime, distinctUntilChanged, tap} from "rxjs";
 import {Provider} from "@mnema/_models/page";
-import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
+import {
+  IntegrationWarningComponent,
+  WarningSource
+} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {TranslocoDirective} from "@jsverse/transloco";
@@ -36,7 +39,7 @@ type Filter = {
     UtcToLocalTimePipe,
     ProviderNamePipe,
     NgbTooltip,
-    QbitWarningComponent,
+    IntegrationWarningComponent,
     FormField,
     SettingSelectComponent,
   ],
@@ -107,4 +110,5 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     ).subscribe();
   }
 
+  protected readonly WarningSource = WarningSource;
 }

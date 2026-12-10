@@ -94,10 +94,16 @@
     }
   },
   "shared": {
-    "qbit-warning": {
-      "title": "qBittorrent isn't configured",
-      "description": "Torrent downloads need a qBittorrent client, so nothing will be downloaded from here until one is set up.",
-      "configure": "Configure it in the integration settings."
+    "integration-warning": {
+      "title-configured": "{{integration}} isn't configured!",
+      "title-locked": "{{integration}} is locked!",
+      "description": {
+        "qBit Torrent-configured": "Torrent downloads need a qBittorrent client, cannot download until it is.",
+        "qBit Torrent-locked": "qBit has been locked due to errors.",
+        "Kavita-configured": "Kavita has not been configured, custom features cannot be used."
+      },
+      "configured": "Configure it in the integration settings.",
+      "locked": "Unlock it in the integration settings."
     }
   },
   "common": {

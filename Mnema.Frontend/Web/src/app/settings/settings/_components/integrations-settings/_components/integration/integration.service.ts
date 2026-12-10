@@ -36,6 +36,10 @@ export class IntegrationService {
     return this.httpClient.get<boolean>(this.baseUrl + `Integration/is-configured?type=${type}`);
   }
 
+  isLocked(type: IntegrationType) {
+    return this.httpClient.get<boolean>(this.baseUrl + `Integration/is-locked?type=${type}`);
+  }
+
   getFreeTypes() {
     return this.httpClient.get<IntegrationType[]>(this.baseUrl + 'Integration/available-types')
   }

@@ -22,7 +22,10 @@ import {
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
-import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
+import {
+  IntegrationWarningComponent,
+  WarningSource
+} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {Series} from "@mnema/page/_components/series-info/_types";
 import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
@@ -37,7 +40,7 @@ import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
     ReactiveFormsModule,
     CompactSeriesInfoComponent,
     TranslocoDirective,
-    QbitWarningComponent,
+    IntegrationWarningComponent,
     FormField,
     SettingSelectComponent,
     MetadataProviderPipe,
@@ -145,4 +148,5 @@ export class SeriesSearchComponent implements OnInit {
 
 
   protected readonly MetadataProvider = MetadataProvider;
+  protected readonly WarningSource = WarningSource;
 }

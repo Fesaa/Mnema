@@ -14,8 +14,11 @@ import {TranslocoDirective} from "@jsverse/transloco";
 import {PageLoader, PaginatorComponent} from "../shared/_component/paginator/paginator.component";
 import {SearchFormComponent} from "./_components/search-form/search-form.component";
 import {fadeOut} from "../_animations/fade-out";
-import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
+import {IntegrationWarningComponent} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {LoadingSpinnerComponent} from "../shared/_component/loading-spinner/loading-spinner.component";
+import {
+  IntegrationType
+} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
 
 @Component({
   selector: 'app-page',
@@ -27,7 +30,7 @@ import {LoadingSpinnerComponent} from "../shared/_component/loading-spinner/load
     PaginatorComponent,
     SearchFormComponent,
     LoadingSpinnerComponent,
-    QbitWarningComponent,
+    IntegrationWarningComponent,
   ],
   templateUrl: './page.component.html',
   styleUrl: './page.component.scss',
@@ -85,4 +88,6 @@ export class PageComponent implements OnInit {
 
     this.searchRequest.set(req);
   }
+
+  protected readonly IntegrationType = IntegrationType;
 }

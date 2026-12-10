@@ -2,7 +2,8 @@
   <div class="" *transloco="let t;prefix:'search.page'">
 
     <div class="mx-2">
-      <app-qbit-warning [enabled]="page.provider === Provider.NYAA" />
+      <app-integration-warning [enabled]="page.provider === Provider.NYAA" />
+      <app-integration-warning [enabled]="page.provider === Provider.Madokami" [integrationType]="IntegrationType.Madokami" />
     </div>
 
     <div [class.hidden]="!showForm()" class="mx-2">

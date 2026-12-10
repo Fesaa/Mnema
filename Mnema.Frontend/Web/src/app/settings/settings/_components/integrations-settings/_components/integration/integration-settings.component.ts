@@ -18,6 +18,7 @@ import {IntegrationTypePipe} from "./_pipes/integration-type.pipe";
 import {NgbDropdownModule} from "@ng-bootstrap/ng-bootstrap";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
 
 @Component({
   selector: 'app-integration-settings',
@@ -26,6 +27,7 @@ import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
     TranslocoDirective,
     NgbDropdownModule,
     ItemListComponent,
+    IntegrationIconComponent,
   ],
   templateUrl: './integration-settings.component.html',
   styleUrl: './integration-settings.component.scss',
@@ -107,4 +109,6 @@ export class IntegrationSettingsComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(types => this.freeTypes.set(types));
   }
+
+  protected readonly IntegrationType = IntegrationType;
 }

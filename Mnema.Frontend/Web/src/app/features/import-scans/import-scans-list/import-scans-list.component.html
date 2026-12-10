@@ -2,11 +2,30 @@
   <div class="d-flex justify-content-between align-items-start gap-3 mb-3 flex-wrap">
     <div>
       <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
+
+      <app-integration-warning [integrationType]="IntegrationType.Kavita" />
+
     </div>
 
-    <button type="button" class="btn btn-outline-primary" (click)="newScan()">
-      <i class="fa fa-plus me-2"></i>{{ t('start-new') }}
-    </button>
+    <div ngbDropdown class="d-inline-block">
+      <button type="button" class="btn btn-outline-primary" ngbDropdownToggle>
+        <i class="fa fa-plus me-2"></i>{{ t('start-new') }}
+      </button>
+
+      <div ngbDropdownMenu>
+
+        <button type="button" ngbDropdownItem (click)="scanDirectory()">
+          <i class="fa fa-folder-open me-2"></i> {{t('source-directory')}}
+        </button>
+
+        @for (type of importableIntegrations(); track type) {
+          <button type="button" ngbDropdownItem (click)="importFromIntegration(type)">
+            <app-integration-icon [integrationType]="type" [size]="16" />
+            <span class="ms-2">{{ type | integrationType }}</span>
+          </button>
+        }
+      </div>
+    </div>
   </div>
 
   <app-item-list

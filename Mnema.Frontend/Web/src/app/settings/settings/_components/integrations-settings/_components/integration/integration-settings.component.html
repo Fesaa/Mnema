@@ -10,7 +10,8 @@
       <div ngbDropdownMenu>
         @for (type of freeTypes(); track type) {
           <button type="button" ngbDropdownItem (click)="edit(null, type)">
-            {{ type | integrationType }}
+            <app-integration-icon [integrationType]="type" [size]="16" />
+            <span class="ms-2">{{ type | integrationType }}</span>
           </button>
         }
 
@@ -28,6 +29,7 @@
   >
     <ng-template #row let-item>
       <div class="d-flex align-items-center gap-3">
+        <app-integration-icon [integrationType]="item.type" [size]="16" />
         <span class="item-name fw-semibold">{{ item.name }}</span>
 
         <div class="d-flex flex-wrap gap-2">
