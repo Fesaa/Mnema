@@ -111,10 +111,9 @@ public static partial class PathHelper
         var path = Normalize(fullPath);
         if (IsRootMode(baseDir)) return path;
 
-        var prefix = Normalize(baseDir);
-        var comparison = forceWindows ? StringComparison.OrdinalIgnoreCase : PlatformComparison;
+        var prefix = Normalize(baseDir).TrimEnd('/');
 
-        if (prefix.Length == 0 || path.Length < prefix.Length || !path.StartsWith(prefix, comparison))
+        if (prefix.Length == 0 || !IsUnder(path, prefix, forceWindows))
             return path;
 
         return path[prefix.Length..];

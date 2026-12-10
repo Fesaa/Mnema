@@ -52,6 +52,23 @@ public class PathHelperTests
     }
 
     [Fact]
+    public void ToRelative_DoesNotStripPrefixOfSiblingDirectory()
+    {
+        Assert.Equal("/data2/manga/x", PathHelper.ToRelative("/data2/manga/x", "/data"));
+        Assert.Equal("/data2/manga/x", PathHelper.ToRelative("/data2/manga/x", "/data/"));
+    }
+
+    [Theory]
+    [InlineData("/data")]
+    [InlineData("/data/")]
+    public void ToRelative_ResultIsIndependentOfTrailingSlashOnBaseDir(string baseDir)
+        => Assert.Equal("/manga/x", PathHelper.ToRelative("/data/manga/x", baseDir));
+
+    [Fact]
+    public void ToRelative_BaseDirItselfIsEmpty()
+        => Assert.Equal(string.Empty, PathHelper.ToRelative("/data", "/data/"));
+
+    [Fact]
     public void IsUnder_RequiresSegmentBoundary()
     {
         Assert.True(PathHelper.IsUnder("C:\\dl\\x", "C:/dl", forceWindows: true));

@@ -155,7 +155,17 @@ public class KavitaImportService(
         finally
         {
             scan.FinishedUtc = DateTime.UtcNow;
-            await unitOfWork.CommitAsync(CancellationToken.None);
+
+            try
+            {
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // Ensure the scan is still marked as failed
+                logger.LogError(ex, "Failed to save the final state of the Kavita import scan");
+                await unitOfWork.ImportScanRepository.MarkFailed(scan.Id, CancellationToken.None);
+            }
 
             importMetrics.RecordScan(scan, Stopwatch.GetElapsedTime(started));
 
@@ -168,7 +178,7 @@ public class KavitaImportService(
     {
         var idx = 0;
 
-        await foreach (var series in client.GetAllSeriesAsync(library.Id!.Value, client.Metadata.GetKey(ExcludeCompleted), ct))
+        await foreach (var series in client.GetAllSeriesAsync(library.Id!.Value, scanMetadata.GetKey(ExcludeCompleted), ct))
         {
             ct.ThrowIfCancellationRequested();
 
@@ -269,8 +279,7 @@ public class KavitaImportService(
             result.Status = ImportResultStatus.Skipped;
             result.MonitoredSeriesId = byHardcover;
         }
-
-        if (known.ByTitle.TryGetValue(result.ParsedSeriesName.ToNormalized(), out var byTitle))
+        else if (known.ByTitle.TryGetValue(result.ParsedSeriesName.ToNormalized(), out var byTitle))
         {
             result.Status = ImportResultStatus.Skipped;
             result.MonitoredSeriesId = byTitle;

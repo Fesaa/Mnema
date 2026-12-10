@@ -390,6 +390,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
             Source = ImportScanSource.Integration,
             IntegrationId = integration.Id,
             Status = ImportScanStatus.Started,
+            StartedUtc = DateTime.UtcNow,
             Results = [],
             ImportErrors = [],
         });

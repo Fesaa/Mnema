@@ -29,6 +29,7 @@ public interface IImportScanRepository : INavigationalEntityRepository<ImportSca
     Task<ImportScanResult?> GetImportScanResult(Guid id, CancellationToken cancellationToken);
     Task<ImportError?> GetImportError(Guid id, CancellationToken cancellationToken);
     Task DeleteError(Guid id, CancellationToken cancellationToken);
+    Task MarkFailed(Guid id, CancellationToken cancellationToken);
 
 }
 

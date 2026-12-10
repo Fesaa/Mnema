@@ -25,27 +25,29 @@ public static class Seed
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
     ];
 
-    public static readonly IReadOnlyList<Page> DefaultPages =
-    [
-        new ()
-        {
-            Title = "Nyaa",
-            Icon = "fa fa-cat",
-            SortValue = 0,
-            Provider = Provider.Nyaa,
-            CustomRootDir = string.Empty,
-            DefaultOptions = new MetadataBag()
-        },
-        new ()
-        {
-            Title = "Mangadex",
-            Icon = "fa fa-heart",
-            SortValue = 1,
-            Provider = Provider.Mangadex,
-            CustomRootDir = string.Empty,
-            DefaultOptions = new MetadataBag()
-        }
-    ];
+    public static IReadOnlyList<Page> DefaultPages()
+    {
+        return [
+            new Page
+            {
+                Title = "Nyaa",
+                Icon = "fa fa-cat",
+                SortValue = 0,
+                Provider = Provider.Nyaa,
+                CustomRootDir = string.Empty,
+                DefaultOptions = new MetadataBag()
+            },
+            new Page
+            {
+                Title = "Mangadex",
+                Icon = "fa fa-heart",
+                SortValue = 1,
+                Provider = Provider.Mangadex,
+                CustomRootDir = string.Empty,
+                DefaultOptions = new MetadataBag()
+            }
+        ];
+    }
 
     public static async Task SeedDatabase(this MnemaDataContext ctx)
     {

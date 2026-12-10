@@ -183,7 +183,7 @@ public class ImportScanService(
                 await AutoAcceptImport(id, cancellationToken);
                 imported++;
             }
-            catch (Exception ex) when (ex is BadRequestException or NotFoundException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogWarning(ex, "Could not import result {Id}", id);
                 failed++;

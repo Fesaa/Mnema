@@ -135,7 +135,7 @@ public class PagesController(
             return BadRequest();
         }
 
-        foreach (var page in Seed.DefaultPages)
+        foreach (var page in Seed.DefaultPages())
         {
             unitOfWork.PagesRepository.Add(page);
         }

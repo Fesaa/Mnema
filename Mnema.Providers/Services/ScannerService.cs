@@ -228,7 +228,17 @@ public class ScannerService(
         finally
         {
             importScan.FinishedUtc = DateTime.UtcNow;
-            await unitOfWork.CommitAsync(cancellationToken);
+
+            try
+            {
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Ensure the scan is still marked as failed
+                logger.LogError(ex, "Failed to save the final state of the import scan");
+                await unitOfWork.ImportScanRepository.MarkFailed(importScan.Id, CancellationToken.None);
+            }
 
             importMetrics.RecordScan(importScan, Stopwatch.GetElapsedTime(started));
 

@@ -94,8 +94,12 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
 
     public Task<bool> HasNonFinishedScan(Guid integrationId, CancellationToken cancellationToken)
     {
+        // Don't block on old scans (may be bugged?)
+        var staleBefore = DateTime.UtcNow.AddHours(-12);
+
         return Ctx.ImportScans
-            .Where(s => s.Source == ImportScanSource.Integration && s.IntegrationId == integrationId && s.Status != ImportScanStatus.Finished)
+            .Where(s => s.Source == ImportScanSource.Integration && s.IntegrationId == integrationId && s.Status == ImportScanStatus.Started
+                        && s.StartedUtc > staleBefore)
             .AnyAsync(cancellationToken);
     }
 
@@ -133,6 +137,16 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
     public Task<ImportError?> GetImportError(Guid id, CancellationToken cancellationToken)
     {
         return Ctx.ImportErrors.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public Task MarkFailed(Guid id, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        return Ctx.ImportScans.Where(s => s.Id == id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, ImportScanStatus.Failed)
+                .SetProperty(x => x.FinishedUtc, now), cancellationToken);
     }
 
     public Task DeleteError(Guid id, CancellationToken cancellationToken)
