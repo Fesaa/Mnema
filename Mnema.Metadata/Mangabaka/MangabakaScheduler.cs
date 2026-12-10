@@ -158,7 +158,7 @@ public class MangabakaScheduler(
                 File.Delete(tempPath);
         }
 
-        logger.LogDebug("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
+        logger.LogInformation("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
 
         await EnsureSourceIndexesAsync(ct);
         await ReIndexLucene(ct);
@@ -184,7 +184,7 @@ public class MangabakaScheduler(
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        logger.LogInformation("Source ID indexes ready");
+        logger.LogDebug("Source ID indexes ready");
     }
 
     private async Task ReIndexLucene(CancellationToken ct)
@@ -245,7 +245,7 @@ public class MangabakaScheduler(
 
         searchManager.MaybeRefresh();
 
-        logger.LogInformation("Reindexing {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
+        logger.LogInformation("Reindexed {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
     }
 
     private static async IAsyncEnumerable<MangabakaIndexerSeries> BatchedSeries(MangabakaDbContext ctx,

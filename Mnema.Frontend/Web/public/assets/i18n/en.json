@@ -1111,17 +1111,16 @@
       }
     },
     "scans-list": {
-      "title": "Import scans",
-      "description": "Import existing series from disk, or from itegrations. (Kavita)",
-      "start-new": "Start new scan",
-      "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
+      "title": "Imports",
+      "start-new": "Start new import",
+      "confirm-delete": "Are you sure you want to delete this import? ({{id}})",
       "open-label": "Open",
       "delete-label": "Delete",
       "series-count": "Series: {{count}}",
       "error-count": "Errors: {{count}}",
       "empty": {
         "title": "No scans found",
-        "description": "Start a scan above to monitor existing series"
+        "description": "Start a import above to monitor existing series"
       },
       "choose-source": "Where do you want to import from?",
       "source-directory": "A directory",
@@ -1133,7 +1132,7 @@
       }
     },
     "scan-overview": {
-      "back": "Import scans",
+      "back": "Imports",
       "started": "Started {{date}}",
       "took": "took {{duration}}",
       "stat-found": "Found",
@@ -1150,9 +1149,8 @@
       "filter-all": "All",
       "filter-placeholder": "Filter...",
       "all-reviewed-title": "All series reviewed",
-      "all-reviewed-description": "Every series in this scan has been imported or rejected.",
+      "all-reviewed-description": "Every series has been imported or rejected.",
       "scanning-title": "Scanning...",
-      "scanning-description": "Series appear here as the scan goes.",
       "empty": "No results found",
       "from-integration": "Imported from an integration",
       "stat-skipped": "Already monitored",

@@ -9,13 +9,15 @@ import {ToastService} from "../../../_services/toast.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {TitleCasePipe} from "@angular/common";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
+import {form, FormField} from "@angular/forms/signals";
 
 @Component({
   selector: 'app-directory-selector',
   imports: [
     FormsModule,
     TranslocoDirective,
-    TitleCasePipe
+    TitleCasePipe,
+    FormField
   ],
   templateUrl: './directory-selector.component.html',
   styleUrl: './directory-selector.component.scss'
@@ -43,6 +45,8 @@ export class DirectorySelectorComponent implements OnInit {
   routeStack: Stack<string> = new Stack<string>();
 
   query= signal('');
+  queryForm = form(this.query);
+
   newDirName= signal('');
   private result = new ReplaySubject<string | undefined>(1)
 
@@ -83,11 +87,6 @@ export class DirectorySelectorComponent implements OnInit {
 
   normalize(str: string): string {
     return str.toLowerCase();
-  }
-
-  onFilterChange(event: Event) {
-    const inputElement = event.target as HTMLInputElement;
-    this.query.set(this.normalize(inputElement.value));
   }
 
   onNewDirNameChange(event: Event) {

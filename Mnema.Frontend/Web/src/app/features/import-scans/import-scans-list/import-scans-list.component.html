@@ -2,7 +2,6 @@
   <div class="d-flex justify-content-between align-items-start gap-3 mb-3 flex-wrap">
     <div>
       <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
-      <span class="settings-page-description">{{ t('description') }}</span>
     </div>
 
     <button type="button" class="btn btn-outline-primary" (click)="newScan()">
@@ -63,9 +62,11 @@
 
         <div class="d-flex align-items-center gap-3 scan-actions justify-content-end">
           @if (scan.status !== ImportScanStatus.Failed) {
-            <a class="btn-text" [routerLink]="'/import-scans/' + scan.id">{{ t('open-label') }}</a>
+            <a class="btn btn-outline-primary" [routerLink]="['/import-scans', scan.id]">
+              {{ t('open-label') }}
+            </a>
           }
-          <button type="button" class="btn-text danger" (click)="delete(scan.id)">{{ t('delete-label') }}</button>
+          <button type="button" class="btn btn-outline-danger danger" (click)="delete(scan.id)">{{ t('delete-label') }}</button>
         </div>
       </div>
     </ng-template>

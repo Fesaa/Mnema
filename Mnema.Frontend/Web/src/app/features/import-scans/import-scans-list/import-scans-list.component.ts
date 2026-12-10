@@ -95,6 +95,7 @@ export class ImportScansListComponent {
     const [modal, component] = this.modalService.open(ListSelectModalComponent<ScanSource>, {size: 'md', centered: true});
 
     component.title.set(translate('import.scans-list.choose-source'));
+    component.showConfirm.set(false);
     component.inputItems.set([
       {label: translate('import.scans-list.source-directory'), value: {directory: true}},
       ...types.map(type => ({

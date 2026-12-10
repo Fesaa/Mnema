@@ -2,13 +2,13 @@
 
   <div class="result-grid">
 
-    <div class="d-flex align-items-center gap-2 min-w-0">
-      <button type="button" class="btn-text expand-toggle flex-shrink-0" (click)="expanded.set(!expanded())"
+    <div class="d-flex align-items-center gap-2 min-w-0 cursor-pointer" (click)="expanded.set(!expanded())">
+      <button type="button" class="btn-text expand-toggle flex-shrink-0"
               [attr.aria-label]="expanded() ? t('collapse') : t('expand')">
         <i class="fa" [class.fa-chevron-down]="expanded()" [class.fa-chevron-right]="!expanded()"></i>
       </button>
       <div class="min-w-0">
-        <div class="fw-semibold text-truncate">{{ result().parsedSeriesName || result().externalId }}</div>
+        <div class="fw-semibold text-truncate user-select-none">{{ result().parsedSeriesName || result().externalId }}</div>
         <div class="small text-muted text-truncate"><i class="fa fa-folder me-1"></i>{{ path() }}</div>
       </div>
     </div>
@@ -120,10 +120,10 @@
       @if (editable() && result().status !== ImportResultStatus.Rejected) {
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
           <div class="d-flex align-items-center gap-3">
-            <button type="button" class="btn-text danger" (click)="reject()">
+            <button type="button" class="btn btn-outline-danger danger" (click)="reject()">
               <i class="fa fa-xmark me-1"></i>{{ t('reject') }}
             </button>
-            <button type="button" class="btn-text text-secondary" (click)="skip()">
+            <button type="button" class="btn btn-outline-secondary text-secondary" (click)="skip()">
               <i class="fa fa-forward me-1"></i>{{ t('skip') }}
             </button>
           </div>

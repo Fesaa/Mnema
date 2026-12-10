@@ -9,7 +9,7 @@ import {
   ImportMatchConfidence,
   ImportScan,
   ImportScanSource,
-  ImportScanStatus
+  ImportScanStatus, ImportScanResult, ImportError
 } from "@mnema/features/import-scans/models";
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
 import {ImportScanStatusPipe} from "@mnema/features/import-scans/import-scan-status.pipe";
@@ -113,7 +113,7 @@ export class ImportScanOverviewComponent {
     const confidence = this.confidenceFilter();
     const search = this.search();
 
-    return (pageNumber: number, pageSize: number): Observable<PagedList<any>> => {
+    return (pageNumber: number, pageSize: number): Observable<PagedList<ImportScanResult | ImportError>> => {
       if (tab === 'series') {
         return this.importScanService.getResultsPaged(id, pageNumber, pageSize, status ?? undefined, search, confidence ?? undefined);
       }
