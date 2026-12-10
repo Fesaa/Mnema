@@ -288,7 +288,11 @@ public class KavitaImportService(
             result.MonitoredSeriesId = byTitle;
         }
 
-        VerifySeriesFolder(folder, mappings);
+        // Skipped series cannot be import, so they don't need to be correct. Lets not pollute the errors
+        if (result.Status != ImportResultStatus.Skipped)
+        {
+            VerifySeriesFolder(folder, mappings);
+        }
 
         return result;
     }

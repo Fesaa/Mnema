@@ -70,7 +70,7 @@ public class ImportScanService(
             throw new NotFoundException();
         }
 
-        if (result.Status == ImportResultStatus.Imported)
+        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
         {
             throw new BadRequestException();
         }
@@ -91,7 +91,7 @@ public class ImportScanService(
             throw new NotFoundException();
         }
 
-        if (result.Status == ImportResultStatus.Imported)
+        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
         {
             throw new BadRequestException();
         }
@@ -132,7 +132,7 @@ public class ImportScanService(
             throw new NotFoundException();
         }
 
-        if (result.Status == ImportResultStatus.Imported)
+        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
         {
             throw new BadRequestException();
         }
@@ -265,7 +265,7 @@ public class ImportScanService(
             throw new NotFoundException();
         }
 
-        if (result.Status == ImportResultStatus.Imported)
+        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
         {
             throw new BadRequestException();
         }

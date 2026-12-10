@@ -274,6 +274,30 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
     }
 
     [Fact]
+    public async Task Skipped_CannotBeAcceptedUpdatedRejectedOrSkipped()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        var skipped = Pending("Skipped", status: ImportResultStatus.Skipped);
+        await AddScan(unitOfWork, skipped);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => service.AcceptImport(skipped.Id,
+            new CreateOrUpdateMonitoredSeriesDto { Title = "Skipped", BaseDir = "" }, CancellationToken.None));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.UpdateImport(skipped.Id,
+            new UpdateImportScanResultDto { ParsedSeriesName = "Other", ParsedHardcoverId = 1, ParsedMangaBakaId = 1 }, CancellationToken.None));
+        // Rejecting and restoring would otherwise be a way around it
+        await Assert.ThrowsAsync<BadRequestException>(() => service.RejectImport(skipped.Id, CancellationToken.None));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.SkipImport(skipped.Id, CancellationToken.None));
+        await Assert.ThrowsAsync<BadRequestException>(() => service.RestoreImport(skipped.Id, CancellationToken.None));
+
+        Assert.Empty(monitoredSeriesService.ReceivedCalls());
+        context.ChangeTracker.Clear();
+        var stored = context.ImportScanResults.Single(r => r.Id == skipped.Id);
+        Assert.Equal(ImportResultStatus.Skipped, stored.Status);
+        Assert.Equal("Skipped", stored.ParsedSeriesName);
+    }
+
+    [Fact]
     public async Task AutoAcceptExact_ImportsOnlyExactQueuedResults()
     {
         var (unitOfWork, context, _) = await CreateDatabase();
