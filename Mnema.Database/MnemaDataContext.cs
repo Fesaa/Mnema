@@ -51,7 +51,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.ApplyJsonColumns();
 
         builder.Entity<Preferences>()
+            #pragma warning disable CS0618
             .PrimitiveCollection(p => p.ConvertToGenreList)
+            #pragma warning restore CS0618
             .HasDefaultValue(new List<string>());
         builder.Entity<Preferences>()
             .PrimitiveCollection(p => p.BlackListedTags)
@@ -62,7 +64,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.Entity<Preferences>()
             .ComplexCollection(p => p.AgeRatingMappings, b => b.ToJson());
         builder.Entity<Preferences>()
+            #pragma warning disable CS0618
             .ComplexCollection(p => p.TagMappings, b => b.ToJson());
+            #pragma warning restore CS0618
         builder.Entity<Preferences>()
             .ComplexCollection(p => p.MetadataFieldMappings, b => b.ToJson());
         builder.Entity<Preferences>()
@@ -73,7 +77,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .HasDefaultValue(new List<ConnectionEvent>());
 
         builder.Entity<MonitoredSeries>()
+            #pragma warning disable CS0618
             .PrimitiveCollection(m => m.ValidTitles);
+            #pragma warning restore CS0618
 
         builder.Entity<AuthKey>()
             .PrimitiveCollection(k => k.Roles)

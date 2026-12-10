@@ -16,14 +16,14 @@ public class IntegrationRepository(MnemaDataContext ctx, IMapper mapper):
 
     public Task<List<IntegrationType>> GetInUseTypesAsync(CancellationToken cancellationToken)
     {
-        return ctx.Integrations
+        return Ctx.Integrations
             .Select(c => c.Type)
             .ToListAsync(cancellationToken: cancellationToken);
     }
 
     public Task<Integration?> GetIntegrationAsync(IntegrationType type, CancellationToken cancellationToken)
     {
-        return ctx.Integrations
+        return Ctx.Integrations
             .FirstOrDefaultAsync(x => x.Type == type, cancellationToken: cancellationToken);
     }
 

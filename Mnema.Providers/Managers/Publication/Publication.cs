@@ -58,9 +58,6 @@ internal partial class Publication(
     private readonly DownloadMetrics _downloadMetrics = scope.ServiceProvider.GetRequiredService<DownloadMetrics>();
     private long _downloadStarted;
 
-    private int _failedDownloadsTracker;
-
-    private bool? _hasDuplicateVolumes;
     private FixedWindowRateLimiter _limiter = null!;
 
     /// <summary>

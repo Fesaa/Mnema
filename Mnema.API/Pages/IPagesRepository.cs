@@ -13,9 +13,4 @@ public interface IPagesRepository: IEntityRepository<Page, PageDto>
     Task<List<Page>> GetPages();
     Task<Page?> GetPageById(Guid id);
     Task<int> GetHighestSort();
-
-    Task DeletePage(Guid id);
-
-    void Add(Page page);
-    void Update(Page page);
 }

@@ -18,6 +18,7 @@ public abstract class AbstractEntityRepository<TEntity, TEntityDto>(MnemaDataCon
     where TEntity : class, IDatabaseEntity
     where TEntityDto : IDatabaseEntity
 {
+    protected IMapper Mapper => mapper;
 
     public Task<TEntityDto?> GetDtoById(Guid id, CancellationToken ct = default)
     {

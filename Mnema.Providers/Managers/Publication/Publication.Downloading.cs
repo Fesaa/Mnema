@@ -242,7 +242,6 @@ internal partial class Publication
 
             _logger.LogDebug("[{Title}/{Id}] Some tasks failed to complete, retrying. Count: {Count}", Title, Id,
                 failedTasks.Count);
-            _failedDownloadsTracker += failedTasks.Count;
 
             var retryChannel = Channel.CreateUnbounded<DownloadWork>();
             foreach (var task in failedTasks) retryChannel.Writer.TryWrite(task);

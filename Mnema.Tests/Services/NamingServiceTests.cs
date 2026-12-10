@@ -26,8 +26,10 @@ public class NamingServiceTests
         WhiteListedTags = [],
         AgeRatingMappings = [],
         MetadataFieldMappings = [],
+        #pragma warning disable CS0618
         ConvertToGenreList = [],
         TagMappings = [],
+        #pragma warning restore CS0618
         PinSubscriptionTitles = false,
         ChapterFileFormat = string.Empty,
         OneShotFileFormat = string.Empty,

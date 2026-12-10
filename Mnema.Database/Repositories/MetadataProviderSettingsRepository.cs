@@ -16,22 +16,22 @@ public class MetadataProviderSettingsRepository(MnemaDataContext ctx, IMapper ma
 {
     public Task<MetadataProviderSettingsV2Dto> GetMetadataProviderSettingsDto(MetadataProvider metadataProvider, CancellationToken cancellationToken)
     {
-        return ctx.MetadataProviderSettings
+        return Ctx.MetadataProviderSettings
             .Where(s => s.MetadataProvider == metadataProvider)
-            .ProjectTo<MetadataProviderSettingsV2Dto>(mapper.ConfigurationProvider)
+            .ProjectTo<MetadataProviderSettingsV2Dto>(Mapper.ConfigurationProvider)
             .SingleAsync(cancellationToken: cancellationToken);
     }
 
     public Task<MetadataProviderSettings> GetMetadataProviderSettings(MetadataProvider metadataProvider, CancellationToken cancellationToken)
     {
-        return ctx.MetadataProviderSettings
+        return Ctx.MetadataProviderSettings
             .Where(s => s.MetadataProvider == metadataProvider)
             .SingleAsync(cancellationToken: cancellationToken);
     }
 
     public Task<List<MetadataProvider>> GetOrder(CancellationToken cancellationToken)
     {
-        return ctx.MetadataProviderSettings
+        return Ctx.MetadataProviderSettings
             .OrderBy(s => s.Priority)
             .Select(s => s.MetadataProvider)
             .ToListAsync(cancellationToken);

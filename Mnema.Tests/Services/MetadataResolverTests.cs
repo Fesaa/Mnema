@@ -1173,10 +1173,10 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.NotNull(result);
         Assert.Equal(2, result.Chapters.Count);
 
-        var volume = Assert.Single(result.Chapters.Where(c => c.MetadataProvider == MetadataProvider.Hardcover));
+        var volume = Assert.Single(result.Chapters, c => c.MetadataProvider == MetadataProvider.Hardcover);
         Assert.Equal("hardcover-volume-1", volume.Id);
 
-        var chapter = Assert.Single(result.Chapters.Where(c => c.MetadataProvider == MetadataProvider.Upstream));
+        var chapter = Assert.Single(result.Chapters, c => c.MetadataProvider == MetadataProvider.Upstream);
         Assert.Equal("upstream-ch1", chapter.Id);
     }
 }

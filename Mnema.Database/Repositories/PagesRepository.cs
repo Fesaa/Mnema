@@ -15,45 +15,28 @@ public class PagesRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEnt
 {
     public Task<List<PageDto>> GetPageDtosForUser()
     {
-        return ctx.Pages
+        return Ctx.Pages
             .OrderBy(p => p.SortValue)
-            .ProjectTo<PageDto>(mapper.ConfigurationProvider)
+            .ProjectTo<PageDto>(Mapper.ConfigurationProvider)
             .ToListAsync();
     }
 
     public Task<List<Page>> GetPages()
     {
-        return ctx.Pages.ToListAsync();
+        return Ctx.Pages.ToListAsync();
     }
 
     public Task<Page?> GetPageById(Guid id)
     {
-        return ctx.Pages.FirstOrDefaultAsync(p => p.Id == id);
+        return Ctx.Pages.FirstOrDefaultAsync(p => p.Id == id);
     }
 
     public async Task<int> GetHighestSort()
     {
-        var result = await ctx.Pages
+        var result = await Ctx.Pages
             .Select(p => (int?)p.SortValue)
             .MaxAsync();
 
         return result ?? 0;
-    }
-
-    public Task DeletePage(Guid id)
-    {
-        return ctx.Pages
-            .Where(p => p.Id == id)
-            .ExecuteDeleteAsync();
-    }
-
-    public void Add(Page page)
-    {
-        ctx.Pages.Add(page).State = EntityState.Added;
-    }
-
-    public void Update(Page page)
-    {
-        ctx.Pages.Add(page).State = EntityState.Modified;
     }
 }

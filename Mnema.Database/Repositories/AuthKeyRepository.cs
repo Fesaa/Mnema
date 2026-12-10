@@ -15,14 +15,14 @@ public class AuthKeyRepository(MnemaDataContext ctx, IMapper mapper) : AbstractE
 
     public Task<AuthKey?> GetAuthKey(string key, CancellationToken cancellationToken)
     {
-        return ctx.AuthKeys
+        return Ctx.AuthKeys
             .Where(k => k.Key == key)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     public Task<AuthKey?> GetAuthKeyWithRoles(List<string> roles, CancellationToken cancellationToken)
     {
-        return ctx.AuthKeys
+        return Ctx.AuthKeys
             .Where(k => roles.All(r => k.Roles.Contains(r)))
             .OrderByDescending(k => k.CreatedUtc)
             .FirstOrDefaultAsync(cancellationToken);

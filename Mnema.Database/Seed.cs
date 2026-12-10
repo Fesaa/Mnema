@@ -65,7 +65,9 @@ public static class Seed
 
     private static async Task SeedMetadataProviderSettings(MnemaDataContext ctx)
     {
+        #pragma warning disable CS0618
         var providers = Enum.GetValues<MetadataProvider>().Where(p => p != MetadataProvider.Upsteam);
+        #pragma warning restore CS0618
         var existing = await ctx.MetadataProviderSettings.Select(s => s.MetadataProvider).ToListAsync();
         var maxPriority = await ctx.MetadataProviderSettings
             .OrderByDescending(s => s.Priority)
@@ -140,12 +142,16 @@ public static class Seed
         {
             ImageFormat = ImageFormat.Upstream,
             CoverFallbackMethod = CoverFallbackMethod.First,
+            #pragma warning disable CS0618
             ConvertToGenreList = [],
+            #pragma warning restore CS0618
             BlackListedTags = [],
             WhiteListedTags = [],
             AgeRatingMappings = [],
             MetadataFieldMappings = [],
+            #pragma warning disable CS0618
             TagMappings = [],
+            #pragma warning restore CS0618
             PinSubscriptionTitles = true,
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,

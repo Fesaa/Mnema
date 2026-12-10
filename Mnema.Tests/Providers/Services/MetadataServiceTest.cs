@@ -42,11 +42,15 @@ public class MetadataServiceTest
             Id = Guid.NewGuid(),
             ImageFormat = ImageFormat.Upstream,
             CoverFallbackMethod = CoverFallbackMethod.None,
+            #pragma warning disable CS0618
             ConvertToGenreList = genres ?? [],
+            #pragma warning restore CS0618
             BlackListedTags = blacklist ?? [],
             WhiteListedTags = whitelist ?? [],
             AgeRatingMappings = ageRatings ?? [],
+            #pragma warning disable CS0618
             TagMappings = tagMappings ?? [],
+            #pragma warning restore CS0618
             MetadataFieldMappings = [],
             PinSubscriptionTitles = false,
             ChapterFileFormat = string.Empty,

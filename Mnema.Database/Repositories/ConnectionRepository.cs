@@ -14,7 +14,7 @@ public class ConnectionRepository(MnemaDataContext ctx, IMapper mapper)
 {
     public Task<bool> ConnectionExistsForType(ConnectionType type, CancellationToken cancellationToken)
     {
-        return ctx.Connections
+        return Ctx.Connections
             .Where(c => c.Type == type)
             .AnyAsync(cancellationToken);
     }

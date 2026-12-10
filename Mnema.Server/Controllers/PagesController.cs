@@ -111,7 +111,7 @@ public class PagesController(
     [HttpDelete("{pageId:guid}")]
     public async Task<IActionResult> DeletePage(Guid pageId)
     {
-        await unitOfWork.PagesRepository.DeletePage(pageId);
+        await unitOfWork.PagesRepository.DeleteById(pageId);
 
         return Ok();
     }

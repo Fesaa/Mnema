@@ -19,7 +19,7 @@ public class PagedList<T>(IEnumerable<T> items, int count, int pageNumber, int p
 
     public PagedList<TNew> Map<TNew>(Func<T, TNew> func)
     {
-        return new PagedList<TNew>(items.Select(func), CurrentPage, TotalPages, PageSize);
+        return new PagedList<TNew>(Items.Select(func), CurrentPage, TotalPages, PageSize);
     }
 
 }

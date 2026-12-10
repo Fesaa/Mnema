@@ -20,6 +20,8 @@ public abstract class AbstractNavigationalEntityRepository<TEntity, TEntityDto, 
     where TFlags : struct, Enum
 {
 
+    protected MnemaDataContext Ctx => ctx;
+    protected IMapper Mapper => mapper;
     protected DbSet<TEntity> DbSet => ctx.Set<TEntity>();
 
     protected abstract IQueryable<TEntity> EntityWithIncludes(IQueryable<TEntity> query, TFlags flags);

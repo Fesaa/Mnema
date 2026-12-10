@@ -1,0 +1,7 @@
+<Project>
+    <!-- This file is for pinning transitive deps -->
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    </ItemGroup>
+</Project>

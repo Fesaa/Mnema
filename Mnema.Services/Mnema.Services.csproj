@@ -12,13 +12,12 @@
         <PackageReference Include="Flurl.Http" Version="4.0.2" />
         <PackageReference Include="Hangfire.Core" Version="1.8.25" />
         <PackageReference Include="Ical.Net" Version="5.2.4" />
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
         <PackageReference Include="NetVips" Version="3.2.0" />
         <PackageReference Include="NetVips.Native" Version="8.18.8" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-        <PackageReference Include="System.IO.Abstractions" Version="23.1.0" />
+        <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
     </ItemGroup>
 
     <ItemGroup>

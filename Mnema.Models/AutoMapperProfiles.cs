@@ -17,7 +17,9 @@ public class AutoMapperProfiles : Profile
 {
     public AutoMapperProfiles()
     {
+        #pragma warning disable CS0618
         CreateMap<Subscription, SubscriptionDto>();
+        #pragma warning restore CS0618
         CreateMap<Page, PageDto>();
         CreateMap<Notification, NotificationDto>();
         CreateMap<Preferences, PreferencesDto>();

@@ -14,6 +14,7 @@ namespace Mnema.Database.Repositories;
 public class AbstractDbOnlyEntityRepository<TEntity>(MnemaDataContext ctx): IDbOnlyEntityRepository<TEntity>
 where TEntity: class, IDatabaseEntity
 {
+    protected MnemaDataContext Ctx => ctx;
     protected DbSet<TEntity> DbSet => ctx.Set<TEntity>();
 
     public Task<TEntity?> GetById(Guid id, CancellationToken ct = default)

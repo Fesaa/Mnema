@@ -80,8 +80,10 @@ public static class ServiceProviderExtensions
 
             #region Weebdex
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, NoOpContentManager>(Provider.Weebdex);
             services.AddRepository<NoOpRepository>(Provider.Weebdex);
+            #pragma warning restore CS0618
 
             #endregion
 
@@ -115,22 +117,28 @@ public static class ServiceProviderExtensions
 
             #region Bato
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, NoOpContentManager>(Provider.Bato);
             services.AddRepository<NoOpRepository>(Provider.Bato);
+            #pragma warning restore CS0618
 
             #endregion
 
             #region Comix
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.Comix);
             services.AddRepository<NoOpRepository>(Provider.Comix);
+            #pragma warning restore CS0618
 
             #endregion
 
             #region Kagane
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.Kagane);
             services.AddRepository<NoOpRepository>(Provider.Kagane);
+            #pragma warning restore CS0618
 
             #endregion
 

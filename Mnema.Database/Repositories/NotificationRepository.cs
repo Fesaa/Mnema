@@ -14,7 +14,7 @@ public class NotificationRepository(MnemaDataContext ctx, IMapper mapper) : Abst
 {
     public Task<int> MarkNotificationsAsRead(IEnumerable<Guid> ids)
     {
-        return ctx.Notifications
+        return Ctx.Notifications
             .Where(n => ids.Contains(n.Id))
             .ExecuteUpdateAsync(n
                 => n.SetProperty(p => p.Read, true));
@@ -22,7 +22,7 @@ public class NotificationRepository(MnemaDataContext ctx, IMapper mapper) : Abst
 
     public Task<int> MarkNotificationsAsUnRead(IEnumerable<Guid> ids)
     {
-        return ctx.Notifications
+        return Ctx.Notifications
             .Where(n => ids.Contains(n.Id))
             .ExecuteUpdateAsync(n
                 => n.SetProperty(p => p.Read, false));
@@ -30,20 +30,20 @@ public class NotificationRepository(MnemaDataContext ctx, IMapper mapper) : Abst
 
     public Task DeleteNotifications(IEnumerable<Guid> ids)
     {
-        return ctx.Notifications
+        return Ctx.Notifications
             .Where(n => ids.Contains(n.Id))
             .ExecuteDeleteAsync();
     }
 
     public Task<int> UnReadNotifications()
     {
-        return ctx.Notifications
+        return Ctx.Notifications
             .Where(n => !n.Read)
             .CountAsync();
     }
 
     public void AddNotification(Notification notification)
     {
-        ctx.Notifications.Add(notification).State = EntityState.Added;
+        Ctx.Notifications.Add(notification).State = EntityState.Added;
     }
 }
