@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Common.Helpers;
 using Mnema.Metadata.Extensions;

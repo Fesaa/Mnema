@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API.Repositories;
+using Mnema.API.Content.Downloads;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Database.Repositories;

@@ -5,12 +5,13 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Data;
+using Mnema.API.Notifications;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
-using Mnema.Integrations.QBittorrent;
 
 namespace Mnema.Providers.Managers.QBit;
 

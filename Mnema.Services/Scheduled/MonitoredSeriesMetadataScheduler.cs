@@ -6,7 +6,10 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Connections;
+using Mnema.API.Data;
+using Mnema.API.Monitoring;
+using Mnema.API.Scheduling;
 using Mnema.Common.Extensions;
 
 namespace Mnema.Services.Scheduled;

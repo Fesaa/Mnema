@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Connections;
 using Mnema.Models.DTOs;
 using Mnema.Models.Entities;
 

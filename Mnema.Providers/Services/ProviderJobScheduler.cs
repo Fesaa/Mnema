@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Scheduling;
 using Mnema.Providers.Dynasty;
 
 namespace Mnema.Providers.Services;

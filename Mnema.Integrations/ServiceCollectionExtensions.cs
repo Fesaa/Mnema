@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API;
-using Mnema.API.Services;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Settings;
 using Mnema.Integrations.Kavita;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.Entities.Content;

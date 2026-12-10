@@ -1,9 +1,9 @@
 using System;
-using Mnema.API;
+using Mnema.API.Monitoring;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
-using Mnema.Models.Entities.Content;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Xunit;
 

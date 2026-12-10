@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Common.Exceptions;

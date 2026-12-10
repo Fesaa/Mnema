@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Mnema.API.Repositories;
+using Mnema.Models.Entities.Attributes;
 
 namespace Mnema.Database.Extensions;
 

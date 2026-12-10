@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 
 namespace Mnema.Database.ManualMigrations;
 

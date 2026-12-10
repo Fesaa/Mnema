@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Mnema.API.Services;
+using Mnema.API.Auth;
 using Mnema.Server.Extensions;
 
 namespace Mnema.Server.Controllers;

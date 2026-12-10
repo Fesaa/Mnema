@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Mnema.API.Content;
+using Mnema.API.Content.Downloads;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 

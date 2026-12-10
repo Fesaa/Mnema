@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Mnema.API;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs.UI;
 

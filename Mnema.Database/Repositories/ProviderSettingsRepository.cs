@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Settings;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 

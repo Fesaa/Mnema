@@ -1,7 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Mnema.API;
+using Mnema.API.Auth;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.UI;

@@ -17,7 +17,7 @@ using Lucene.Net.Util;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Scheduling;
 using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;

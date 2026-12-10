@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Xml.Serialization;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Models.Entities.Content;

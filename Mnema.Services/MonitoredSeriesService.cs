@@ -8,10 +8,18 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Connections;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Providers;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
+using Mnema.API.Notifications;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -20,7 +28,6 @@ using Mnema.Models.Enums;
 using Mnema.Models.External;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
-using Mnema.Common.Helpers;
 
 namespace Mnema.Services;
 

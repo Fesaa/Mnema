@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Distributed;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common.Exceptions;
 using Mnema.Models.Entities.Content;
 

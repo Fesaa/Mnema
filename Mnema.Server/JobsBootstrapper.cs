@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Mnema.API;
+using Mnema.API.Scheduling;
 
 namespace Mnema.Server;
 

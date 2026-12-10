@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Discord;
 using Discord.Webhook;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;

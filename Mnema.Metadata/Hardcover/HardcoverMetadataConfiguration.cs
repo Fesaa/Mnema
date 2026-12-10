@@ -1,4 +1,4 @@
-using Mnema.API;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs.UI;
 

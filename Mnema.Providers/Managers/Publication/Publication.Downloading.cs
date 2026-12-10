@@ -10,7 +10,7 @@ using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Providers;
 using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Exceptions;

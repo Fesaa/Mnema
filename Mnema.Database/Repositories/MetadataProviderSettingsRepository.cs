@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API.Repositories;
+using Mnema.API.Metadata;
 using Mnema.Models.DTOs;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;

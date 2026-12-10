@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API.Repositories;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Attributes;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Enums;
 

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.User;
 using Mnema.Models.Internal;

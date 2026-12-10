@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Publication;
+using Mnema.API.Monitoring;
+using Mnema.API.Notifications;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 

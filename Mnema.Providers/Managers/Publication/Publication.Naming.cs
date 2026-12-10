@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Publication;
 

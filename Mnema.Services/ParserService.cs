@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;

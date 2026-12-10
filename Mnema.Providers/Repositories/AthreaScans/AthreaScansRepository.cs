@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Fizzler.Systems.HtmlAgilityPack;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Caching.Distributed;
-using Mnema.API.Content;
+using Mnema.API.Content.Providers;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Mnema.API.Repositories;
+using Mnema.Models.Entities.Attributes;
 using Mnema.Models.Entities.Interfaces;
 
 namespace Mnema.Models.Entities.Content;

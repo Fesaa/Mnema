@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities.Interfaces;

@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Common.StringFormatter;
 using Mnema.Models.Entities;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
-using Mnema.Common.Helpers;
 
 namespace Mnema.Services;
 

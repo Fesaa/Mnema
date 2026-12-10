@@ -3,7 +3,7 @@ using System.IO.Abstractions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Images;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities.User;
 

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Monitoring;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Database.Extensions;

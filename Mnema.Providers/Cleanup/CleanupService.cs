@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Mnema.API.Content;
+using Mnema.API.Content.Downloads;
 using Mnema.API.Metrics;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;

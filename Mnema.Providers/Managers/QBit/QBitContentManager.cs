@@ -8,14 +8,17 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
+using Mnema.API.Notifications;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
+using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
-using Mnema.Integrations.QBittorrent;
 
 namespace Mnema.Providers.Managers.QBit;
 

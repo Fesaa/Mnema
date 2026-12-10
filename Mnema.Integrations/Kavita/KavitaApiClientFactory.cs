@@ -2,7 +2,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Integrations.Kavita;
