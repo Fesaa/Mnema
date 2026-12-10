@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
-using Mnema.API;
+using Mnema.API.Data;
+using Mnema.API.Notifications;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
@@ -29,7 +30,7 @@ internal class NativeConnectionService(
         ConnectionEvent.DownloadFailure,
         ConnectionEvent.SubscriptionExhausted,
         ConnectionEvent.TooManyForAutomatedDownload,
-        ConnectionEvent.DownloadClientEvents
+        ConnectionEvent.IntegrationEvents
     ];
 
     public override Task CommunicateDownloadStarted(Connection connection, DownloadInfo info)
@@ -87,11 +88,11 @@ internal class NativeConnectionService(
         });
     }
 
-    public override async Task CommunicateDownloadClientEvent(Connection connection, DownloadClient client)
+    public override async Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
         await SendNotification(new Notification
         {
-            Title = client.IsFailed ? "Download client locked" : "Download client unlocked",
+            Title = client.IsFailed ? "Integration locked" : "Integration unlocked",
             Summary = client.IsFailed
                 ? $"Client {client.Name} is unreachable and is locked until {client.FailedAt?.AddHours(1)}"
                 : $"Client {client.Name} is reachable again and has been unlocked",

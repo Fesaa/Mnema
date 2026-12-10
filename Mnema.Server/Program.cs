@@ -71,6 +71,8 @@ public class Program
                 await new MetadataFieldMappingsMigration().RunAsync(services, context, logger);
                 await new MigrateLinkPreferences().RunAsync(services, context, logger);
                 await new MigrateValidTitles().RunAsync(services, context, logger);
+                await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
+                await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
             }
             catch (Exception ex)
             {
@@ -126,12 +128,21 @@ public class Program
         var cwd = Directory.GetCurrentDirectory();
         var isDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 
+        var configDirectory = Path.Join(cwd, "config");
+
         var seedName = isDocker ? "appsettings.docker.json" : "appsettings.native.json";
-        var seed = Path.Join(cwd, "config", seedName);
+        var seed = Path.Join(cwd, seedName);
         var actual = Path.Join(cwd, "config/appsettings.json");
 
+        if (!Directory.Exists(configDirectory))
+        {
+            Directory.CreateDirectory(configDirectory);
+        }
+
         if (File.Exists(seed) && !File.Exists(actual))
+        {
             File.Move(seed, actual);
+        }
     }
 
     /// <summary>

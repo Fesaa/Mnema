@@ -1,3 +1,5 @@
+// Legacy migration: reads obsolete members on purpose
+#pragma warning disable CS0618
 using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;

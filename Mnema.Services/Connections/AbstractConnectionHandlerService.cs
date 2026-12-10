@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Mnema.API;
+using Mnema.API.Connections;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -54,7 +54,7 @@ public abstract class AbstractConnectionHandlerService: IConnectionHandlerServic
         throw new NotImplementedException();
     }
 
-    public virtual Task CommunicateDownloadClientEvent(Connection connection, DownloadClient client)
+    public virtual Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
         throw new NotImplementedException();
     }

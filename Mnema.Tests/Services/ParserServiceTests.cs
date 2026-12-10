@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using Mnema.Services;

@@ -8,13 +8,9 @@ public static class TimeSpanExtensions
     {
         /// <summary>
         /// Returns a human-readable representation of the TimeSpan using the most appropriate unit.
-        /// Returns "null" if the TimeSpan is null.
         /// </summary>
         public string ToReadableString()
         {
-            if (ts == null)
-                return "null";
-
             var isNegative = ts < TimeSpan.Zero;
             ts = ts.Duration();
             var prefix = isNegative ? "-" : "";

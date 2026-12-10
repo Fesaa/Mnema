@@ -2,12 +2,30 @@
   <div class="d-flex justify-content-between align-items-start gap-3 mb-3 flex-wrap">
     <div>
       <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
-      <span class="settings-page-description">{{ t('description') }}</span>
+
+      <app-integration-warning [integrationType]="IntegrationType.Kavita" />
+
     </div>
 
-    <button type="button" class="btn btn-outline-primary" (click)="newScan()">
-      <i class="fa fa-plus me-2"></i>{{ t('start-new') }}
-    </button>
+    <div ngbDropdown class="d-inline-block">
+      <button type="button" class="btn btn-outline-primary" ngbDropdownToggle>
+        <i class="fa fa-plus me-2"></i>{{ t('start-new') }}
+      </button>
+
+      <div ngbDropdownMenu>
+
+        <button type="button" ngbDropdownItem (click)="scanDirectory()">
+          <i class="fa fa-folder-open me-2"></i> {{t('source-directory')}}
+        </button>
+
+        @for (type of importableIntegrations(); track type) {
+          <button type="button" ngbDropdownItem (click)="importFromIntegration(type)">
+            <app-integration-icon [integrationType]="type" [size]="16" />
+            <span class="ms-2">{{ type | integrationType }}</span>
+          </button>
+        }
+      </div>
+    </div>
   </div>
 
   <app-item-list
@@ -18,10 +36,23 @@
     <ng-template #row let-scan>
       <div class="d-flex align-items-center gap-3 flex-wrap">
         <div class="flex-grow-1 min-w-0">
-          <div class="fw-semibold text-break">{{ folderName(scan.rootDir) }}</div>
-          <div class="small text-muted text-break">
-            <i class="fa fa-folder me-1"></i>{{ scan.rootDir }}
-          </div>
+          @if (scan.source === ImportScanSource.Integration) {
+            <div class="fw-semibold text-break">
+              @if (scan.integrationType !== undefined && scan.integrationType !== null) {
+                {{ scan.integrationType | integrationType }}
+              } @else {
+                {{ t('integration-removed') }}
+              }
+            </div>
+            <div class="small text-muted text-break">
+              <i class="fa fa-plug me-1"></i>{{ t('from-integration') }}
+            </div>
+          } @else {
+            <div class="fw-semibold text-break">{{ folderName(scan.rootDir) }}</div>
+            <div class="small text-muted text-break">
+              <i class="fa fa-folder me-1"></i>{{ scan.rootDir }}
+            </div>
+          }
         </div>
 
         <span class="pill" [class.warning]="isRunning(scan)" [class.success]="scan.status === ImportScanStatus.Finished" [class.danger]="scan.status === ImportScanStatus.Failed">
@@ -36,9 +67,9 @@
         </span>
 
         <span class="scan-counts d-flex gap-2">
-          @if (scan.directoryImportResultCount > 0) {
+          @if (scan.resultCount > 0) {
             <span class="pill muted">
-              <i class="fa fa-folder me-1"></i>{{ t('series-count', {count: scan.directoryImportResultCount}) }}
+              <i class="fa fa-folder me-1"></i>{{ t('series-count', {count: scan.resultCount}) }}
             </span>
           }
           @if (scan.importErrorCount > 0) {
@@ -50,9 +81,11 @@
 
         <div class="d-flex align-items-center gap-3 scan-actions justify-content-end">
           @if (scan.status !== ImportScanStatus.Failed) {
-            <a class="btn-text" [routerLink]="'/import-scans/' + scan.id">{{ t('open-label') }}</a>
+            <a class="btn btn-outline-primary" [routerLink]="['/import-scans', scan.id]">
+              {{ t('open-label') }}
+            </a>
           }
-          <button type="button" class="btn-text danger" (click)="delete(scan.id)">{{ t('delete-label') }}</button>
+          <button type="button" class="btn btn-outline-danger danger" (click)="delete(scan.id)">{{ t('delete-label') }}</button>
         </div>
       </div>
     </ng-template>

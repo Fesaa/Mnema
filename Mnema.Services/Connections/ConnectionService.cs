@@ -5,7 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Connections;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs;
@@ -78,10 +79,10 @@ internal class ConnectionService(
             => service.CommunicateTooManyForAutomatedDownload(connection, info, amount));
     }
 
-    public void CommunicateDownloadClientEvent(DownloadClient client)
+    public void CommunicateIntegrationEvent(Integration client)
     {
-        DoForAll(ConnectionEvent.DownloadClientEvents, (service, connection)
-            => service.CommunicateDownloadClientEvent(connection, client));
+        DoForAll(ConnectionEvent.IntegrationEvents, (service, connection)
+            => service.CommunicateIntegrationEvent(connection, client));
     }
 
     public void CommunicateException(string message, Exception ex)

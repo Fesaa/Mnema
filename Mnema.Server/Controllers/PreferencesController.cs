@@ -2,8 +2,9 @@ using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Data;
+using Mnema.API.Settings;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.UI;
 

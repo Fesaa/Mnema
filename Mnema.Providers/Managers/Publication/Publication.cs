@@ -10,11 +10,17 @@ using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Connections;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Providers;
+using Mnema.API.Content.Publication;
+using Mnema.API.Data;
 using Mnema.API.Metrics;
+using Mnema.API.Notifications;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
@@ -52,9 +58,6 @@ internal partial class Publication(
     private readonly DownloadMetrics _downloadMetrics = scope.ServiceProvider.GetRequiredService<DownloadMetrics>();
     private long _downloadStarted;
 
-    private int _failedDownloadsTracker;
-
-    private bool? _hasDuplicateVolumes;
     private FixedWindowRateLimiter _limiter = null!;
 
     /// <summary>
@@ -118,7 +121,7 @@ internal partial class Publication(
             }
         }
 
-        var baseDir = _fileSystem.Path.Join(_configuration.BaseDir, DownloadDir);
+        var baseDir = _configuration.FullPath(DownloadDir);
         if (!_fileSystem.Directory.Exists(baseDir))
         {
             _logger.LogDebug("[{Title}/{Id}] Base directory {Dir} does not exist, creating", Title, Id, baseDir);
@@ -131,8 +134,8 @@ internal partial class Publication(
 
             try
             {
-                var src = _fileSystem.Path.Join(_configuration.DownloadDir, path);
-                var dest = _fileSystem.Path.Join(_configuration.BaseDir, path) + ".cbz";
+                var src = _stagingPaths.GetValueOrDefault(path) ?? _fileSystem.Path.Join(StagingRoot, path);
+                var dest = _configuration.FullPath(path) + ".cbz";
 
                 if (!_fileSystem.Directory.Exists(src))
                 {
@@ -151,6 +154,16 @@ internal partial class Publication(
             {
                 _logger.LogError(ex, "[{Title}/{Id}] An exception occured finishing up a chapter at {Path}", Title, Id, path);
             }
+        }
+
+        try
+        {
+            if (_fileSystem.Directory.Exists(StagingRoot) && !_fileSystem.Directory.EnumerateFileSystemEntries(StagingRoot).Any())
+                _fileSystem.Directory.Delete(StagingRoot);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[{Title}/{Id}] Failed to remove staging directory {Dir}", Title, Id, StagingRoot);
         }
 
         _logger.LogDebug("[{Title}/{Id}] Cleanup finished in {Elapsed}, removed {Deleted} old files, added {New} new files",
@@ -189,7 +202,7 @@ internal partial class Publication(
         ? Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Request.TempTitle, Request.Id)
         : Request.GetKey(RequestConstants.TitleOverride).OrNonEmpty(Series.Title, Request.Id);
 
-    public string DownloadDir => Series != null ? Path.Join(Request.BaseDir, Title) : Request.BaseDir;
+    public string DownloadDir => Series != null ? Request.SeriesDirectory(Title) : Request.BaseDir;
 
     public Task Cancel() => Cancel(null);
 

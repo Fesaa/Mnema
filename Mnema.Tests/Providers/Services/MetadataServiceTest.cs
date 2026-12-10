@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
@@ -41,11 +42,15 @@ public class MetadataServiceTest
             Id = Guid.NewGuid(),
             ImageFormat = ImageFormat.Upstream,
             CoverFallbackMethod = CoverFallbackMethod.None,
+            #pragma warning disable CS0618
             ConvertToGenreList = genres ?? [],
+            #pragma warning restore CS0618
             BlackListedTags = blacklist ?? [],
             WhiteListedTags = whitelist ?? [],
             AgeRatingMappings = ageRatings ?? [],
+            #pragma warning disable CS0618
             TagMappings = tagMappings ?? [],
+            #pragma warning restore CS0618
             MetadataFieldMappings = [],
             PinSubscriptionTitles = false,
             ChapterFileFormat = string.Empty,

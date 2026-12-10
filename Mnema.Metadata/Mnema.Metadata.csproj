@@ -19,12 +19,11 @@
       <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00017" />
       <PackageReference Include="Lucene.Net.Analysis.Kuromoji" Version="4.8.0-beta00017" />
       <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00017" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-      <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
       <PackageReference Include="Serilog" Version="4.4.2" />
-      <PackageReference Include="StrawberryShake.Server" Version="16.8.0" />
-      <PackageReference Include="StrawberryShake.Transport.Http" Version="16.8.0" />
+      <PackageReference Include="StrawberryShake.Server" Version="16.8.1" />
+      <PackageReference Include="StrawberryShake.Transport.Http" Version="16.8.1" />
     </ItemGroup>
 
 </Project>

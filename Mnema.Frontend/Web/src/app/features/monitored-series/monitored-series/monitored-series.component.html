@@ -57,9 +57,6 @@
                   <button type="button" class="btn btn-sm btn-secondary" (click)="refreshMetadata()">
                     <i class="fa fa-arrows-rotate me-1"></i>{{t('refresh-metadata')}}
                   </button>
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="updateAllFileMetadata()">
-                    <i class="fa fa-file-pen me-1"></i>{{t('update-file-metadata')}}
-                  </button>
                   <button type="button" class="btn btn-sm btn-secondary" (click)="renameFiles()">
                     <i class="fa fa-i-cursor me-1"></i>{{t('rename-files')}}
                   </button>
@@ -75,6 +72,9 @@
                       <a ngbDropdownItem routerLink="/dropped-content" [queryParams]="{'monitoredSeriesId': s.id}">
                         <i class="fa fa-upload fa-fw me-2"></i>{{t('import-files')}}
                       </a>
+                      <button type="button" ngbDropdownItem (click)="updateAllFileMetadata()">
+                        <i class="fa fa-pencil me-1"></i>{{t('update-file-metadata')}}
+                      </button>
                       <button type="button" ngbDropdownItem (click)="showResolvedSeries()">
                         <i class="fa fa-eye fa-fw me-2"></i>{{t('resolved-series')}}
                       </button>

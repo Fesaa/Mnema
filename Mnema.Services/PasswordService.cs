@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
-using Mnema.API;
-using Mnema.API.Services;
+using Mnema.API.Auth;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 
 namespace Mnema.Services;

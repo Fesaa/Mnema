@@ -1,0 +1,4 @@
+@if (integrationType() !== IntegrationType.Madokami) {
+  @let name = integrationType() | integrationType;
+  <img [src]="'/assets/icons/' + asset(name) + '.ico'" [alt]="name" [height]="size()" [width]="size()" class="logo">
+}

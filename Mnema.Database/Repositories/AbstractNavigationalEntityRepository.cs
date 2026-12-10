@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities.Interfaces;
@@ -20,6 +20,8 @@ public abstract class AbstractNavigationalEntityRepository<TEntity, TEntityDto, 
     where TFlags : struct, Enum
 {
 
+    protected MnemaDataContext Ctx => ctx;
+    protected IMapper Mapper => mapper;
     protected DbSet<TEntity> DbSet => ctx.Set<TEntity>();
 
     protected abstract IQueryable<TEntity> EntityWithIncludes(IQueryable<TEntity> query, TFlags flags);
@@ -63,6 +65,11 @@ public abstract class AbstractNavigationalEntityRepository<TEntity, TEntityDto, 
         return EntityWithIncludes(DbSet, flags)
             .ProjectTo<TEntityDto>(mapper.ConfigurationProvider)
             .ToListAsync(ct);
+    }
+
+    public Task<bool> AnyAsync(CancellationToken ct = default)
+    {
+        return DbSet.AnyAsync(ct);
     }
 
     public Task<bool> Exists(Guid id, CancellationToken ct = default)

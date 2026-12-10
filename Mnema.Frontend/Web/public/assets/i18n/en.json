@@ -11,7 +11,7 @@
       "footnote": "Self-hosted with Mnema"
     },
     "setup": {
-      "welcome": "Hello.",
+      "welcome": "Heya!",
       "tagline": "Welcome to <strong>Mnema</strong>. Pick a password.",
       "passwordLabel": "Password",
       "passwordHint": "At least 8 characters.",
@@ -43,7 +43,7 @@
         "add-from-url": "Add from URL",
         "upload-files": "Upload files",
         "manual-add": "Manual add",
-        "import-scan": "Import scan"
+        "import-scan": "Import Series"
       },
       "settings": {
         "title": "Settings",
@@ -91,6 +91,19 @@
       "no-data-description": "Try a different word or check the spelling.",
       "hint-label": "Enter to open, Esc to close",
       "shortcut-label": "Double Shift"
+    }
+  },
+  "shared": {
+    "integration-warning": {
+      "title-configured": "{{integration}} isn't configured!",
+      "title-locked": "{{integration}} is locked!",
+      "description": {
+        "qBit Torrent-configured": "Torrent downloads need a qBittorrent client, cannot download until it is.",
+        "qBit Torrent-locked": "qBit has been locked due to errors.",
+        "Kavita-configured": "Kavita has not been configured, custom features cannot be used."
+      },
+      "configured": "Configure it in the integration settings.",
+      "locked": "Unlock it in the integration settings."
     }
   },
   "common": {
@@ -242,7 +255,8 @@
       "generic-exception": "Unexpected error",
       "mixed-content-formats": "Mixed content formats",
       "failed-to-parse-content-format": "Failed to parse content format",
-      "failed-to-parse-series": "Failed to parse series"
+      "failed-to-parse-series": "Failed to parse series",
+      "integration-failure": "Integration failure"
     },
     "provider-name-pipe": {
       "Nyaa": "Nyaa",
@@ -254,7 +268,10 @@
       "AthreaScans": "Athrea Scans",
       "Kagane": "Kagane",
       "MadoKami": "Madokami",
-      "Comix": "Comix"
+      "Comix": "Comix",
+      "TopManhuaFan": "Top Manhua Fan",
+      "Manhwaus": "Manwha US",
+      "GenericFile": "Generic File"
     },
     "content-format-pipe": {
       "Manga": "Manga",
@@ -296,9 +313,10 @@
       "Hostname": "Hostname",
       "Language": "Language"
     },
-    "download-client-type-pipe": {
+    "integration-type-pipe": {
       "QBittorrent": "qBit Torrent",
-      "Madokami": "Madokami"
+      "Madokami": "Madokami",
+      "kavita": "Kavita"
     },
     "image-format-pipe": {
       "Upstream": "Upstream",
@@ -338,7 +356,7 @@
       "SeriesMonitored": "Series Monitored",
       "SeriesUnmonitored": "Series Unmonitored",
       "TooManyForAutomatedDownload": "Too many for automated download",
-      "DownloadClientEvents": "Download client events",
+      "IntegrationEvents": "Integration events",
       "Exception": "Exception",
       "GenericDownloadInfo": "Generic download info",
       "ProviderSettingEvents": "Provider Settings events"
@@ -421,6 +439,13 @@
       "title": "Recently downloaded subscriptions"
     },
     "page": {
+      "no-monitored": {
+        "title": "You aren't monitoring any series yet",
+        "description": "Search for a series to monitor it and get new chapters automatically, or search one of your pages to download something once.",
+        "mangabaka": "Search Mangabaka",
+        "hardcover": "Search Hardcover",
+        "search-page": "Search {{page}}"
+      },
       "tabs-alt": "Downloads views",
       "active-label": "Active",
       "history-label": "History",
@@ -660,6 +685,8 @@
     },
     "list": {
       "title": "Title",
+      "provider": "Provider",
+      "chapters": "Chapters",
       "filter": "Filter...",
       "search": "Search",
       "providers": "Providers",
@@ -677,6 +704,7 @@
       },
       "actions": {
         "label": "Actions",
+        "open": "Open",
         "edit": "Edit",
         "delete": "Delete",
         "add": "Add Series"
@@ -697,7 +725,7 @@
         "update": {
           "success": {
             "title": "Updated {{name}}",
-            "summary": ""
+            "summary": "Click to open series"
           },
           "error": {
             "title": "Failed to update {{name}}",
@@ -707,7 +735,7 @@
         "new": {
           "success": {
             "title": "Created monitored series {{name}}",
-            "summary": ""
+            "summary": "Click to open series"
           },
           "error": {
             "title": "Failed to create monitored series {{name}}",
@@ -717,7 +745,10 @@
       },
       "empty": {
         "title": "Nothing here yet",
-        "description": "You don’t have any monitored series yet. Click the 'Add Series' button above to get started."
+        "description": "You aren't monitoring any series yet. Search Mangabaka or Hardcover to find one and start monitoring it.",
+        "search": "Find a series",
+        "filtered-title": "No series found",
+        "filtered-description": "None of your monitored series match this filter."
       }
     },
     "missing-chapters": {
@@ -767,6 +798,8 @@
       "external_id-tooltip": "Used to identify this series UpStream",
       "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
+      "directory_overwrite-title": "Directory name",
+      "directory_overwrite-tooltip": "Name to use instead of the series title for the series directory. Files are still named with the series title.",
       "disable_shedulded_downloading-title": "Disable scheduled downloading",
       "disable_shedulded_downloading-tooltip": "Won't be matched against in the automatic download loop. Can be used for import only series."
     },
@@ -798,6 +831,14 @@
     },
     "search": {
       "search": "Search...",
+      "mangabaka-indexing": {
+        "title": "Mangabaka is still being prepared",
+        "description": "The Mangabaka database is downloading or being re-indexed. This can take a few minutes, and search unlocks automatically once it's done."
+      },
+      "hardcover-token": {
+        "title": "No Hardcover token configured",
+        "description": "Hardcover searches won't return anything until you set Authentication:Hardcover to your Hardcover API token and restart Mnema."
+      },
       "add-as-monitored": "Monitor Series",
       "empty": {
         "title": "No results found for your query",
@@ -1068,22 +1109,39 @@
     }
   },
   "import": {
+    "integration": {
+      "kavita": {
+        "Libraries-title": "Libraries",
+        "Libraries-tooltip": "The libraries to import series from",
+        "ExcludeCompleted-title": "Exclude completed",
+        "ExcludeCompleted-tooltip": "Don't import series Kavita has marked as completed",
+        "ConfidentTitleMatches-title": "Confident title matches",
+        "ConfidentTitleMatches-tooltip": "When matching Mangabaka by title, assume the match is correct. Be careful!"
+      }
+    },
     "scans-list": {
-      "title": "Import scans",
-      "description": "A quick way to start monitoring existing series. Scan a directory, then process all found series.",
-      "start-new": "Start new scan",
-      "confirm-delete": "Are you sure you want to delete this scan? ({{id}})",
+      "title": "Imports",
+      "start-new": "Start new import",
+      "confirm-delete": "Are you sure you want to delete this import? ({{id}})",
       "open-label": "Open",
       "delete-label": "Delete",
       "series-count": "Series: {{count}}",
       "error-count": "Errors: {{count}}",
       "empty": {
         "title": "No scans found",
-        "description": "Start a scan above to monitor existing series"
+        "description": "Start a import above to monitor existing series"
+      },
+      "choose-source": "Where do you want to import from?",
+      "source-directory": "A directory",
+      "from-integration": "Integration",
+      "integration-removed": "Integration",
+      "import-started": {
+        "title": "Import started",
+        "summary": "The series will show up as a new scan once they are read"
       }
     },
     "scan-overview": {
-      "back": "Import scans",
+      "back": "Imports",
       "started": "Started {{date}}",
       "took": "took {{duration}}",
       "stat-found": "Found",
@@ -1100,11 +1158,29 @@
       "filter-all": "All",
       "filter-placeholder": "Filter...",
       "all-reviewed-title": "All series reviewed",
-      "all-reviewed-description": "Every series in this scan has been imported or rejected.",
+      "all-reviewed-description": "Every series has been imported or rejected.",
       "scanning-title": "Scanning...",
-      "scanning-description": "Series appear here as the scan goes.",
       "empty": "No results found",
-      "select-item": "Select an item to get started"
+      "from-integration": "Imported from an integration",
+      "stat-skipped": "Already monitored",
+      "filter-skipped": "Already monitored",
+      "confidence-label": "Can import:",
+      "confidence-any": "Any",
+      "confidence-exact": "Yes",
+      "confidence-guessed": "Probably",
+      "confidence-none": "No",
+      "import-all": "Import all that are ready",
+      "confirm-import-all": "Import every series that has a MangaBaka or Hardcover id from its source? Series that are only a guess or have no id are left alone.",
+      "import-all-done": {
+        "title": "Import finished",
+        "summary": "Imported {{imported}} series"
+      },
+      "import-all-partial": {
+        "title": "Import finished with problems",
+        "summary": "Imported {{imported}} series, {{failed}} could not be imported"
+      },
+      "column-series": "Series",
+      "column-import": "Can import"
     },
     "error-overview": {
       "error": "Error",
@@ -1117,27 +1193,34 @@
       "retry": "Retry",
       "details": "Details"
     },
-    "directory-result-overview": {
+    "start-modal": {
+      "title": "Import series",
+      "close": "Close",
+      "save": "Start import"
+    },
+    "result-row": {
+      "expand": "Show details",
+      "collapse": "Hide details",
+      "confidence-exact": "Yes",
+      "confidence-guessed": "Probably",
+      "confidence-none": "No",
+      "status-imported": "Imported",
+      "status-skipped": "Already monitored",
+      "status-rejected": "Rejected",
+      "skipped-description": "This series is already monitored.",
+      "import": "Import",
+      "import-manually": "Import manually",
+      "confirm": "Confirm",
+      "restore": "Restore",
       "reject": "Reject",
       "skip": "Skip",
-      "auto-accept": "Auto accept",
-      "accept": "Accept",
-      "files": "Files",
-      "metadata-providers": "Metadata Providers",
-      "monitored-series": "Monitored Series",
-      "restore": "Restore",
-      "linked": "Linked",
-      "not-linked": "Not linked",
-      "linked-as": "Linked as #{{id}}",
-      "view": "View",
-      "change": "Change",
+      "monitored-series": "Series",
       "link": "Link",
+      "change": "Change link",
+      "view": "View",
+      "files": "Files",
       "show-all-files": "Show all {{count}} files",
-      "show-fewer-files": "Show fewer files",
-      "auto-accept-disabled": "Link Hardcover or MangaBaka first",
-      "status-queued": "To review",
-      "status-imported": "Imported",
-      "status-rejected": "Rejected"
+      "show-fewer-files": "Show fewer files"
     }
   },
   "notifications": {
@@ -1353,7 +1436,7 @@
       "metadata-provider": "Metadata Providers",
       "providers": "Providers",
       "connections": "Connections",
-      "download-clients": "Download Clients",
+      "integrations": "Integrations",
       "auth-keys": "Auth Keys",
       "maxConcurrentImages-title": "Max images",
       "maxConcurrentImages-tooltip": "Amount of images(/chapter) downloaded at once, not shared between providers",
@@ -1420,14 +1503,6 @@
         "api-key-tooltip": "Auth key generated from an Admin account",
         "url-title": "Kavita URL",
         "url-tooltip": "The URL pointing to your Kavita instance",
-        "basedir-mappings-title": "Directory Mappings",
-        "basedir-mappings-tooltip": "Correct difference in library paths",
-        "basedir-mappings": {
-          "Src-title": "Source",
-          "Src-tooltip": "Directory mapping in Mnema to replace",
-          "Dest-title": "Destination",
-          "Dest-tooltip": "Directory mapping in Kavita to replace with"
-        },
         "followedEvents-title": "Followed Events",
         "followedEvents-tooltip": "Events to act on",
         "AbortOnNoSeriesMatch-title": "Abort on no series match",
@@ -1440,19 +1515,19 @@
         "followedEvents-tooltip": "Events to act on"
       }
     },
-    "download-clients": {
-      "title": "Download Clients",
-      "add": "Add download client",
+    "integration": {
+      "title": "Integrations",
+      "add": "Add integration",
       "locked": "Locked",
-      "all-types-in-use": "All client types are already configured",
+      "all-types-in-use": "All integrations are already configured",
       "edit-label": "Edit",
       "release-lock-label": "Release lock",
       "delete-label": "Delete",
       "delete": {
-        "title": "Are you sure you want to delete this download client?"
+        "title": "Are you sure you want to delete this integration?"
       },
       "release-lock": {
-        "title": "Release the failed lock on this download client?"
+        "title": "Release the failed lock on this integration?"
       },
       "header": {
         "name": "Name",
@@ -1461,19 +1536,17 @@
       },
       "empty": {
         "title": "Nothing here yet",
-        "description": "You don’t have any download clients setup yet"
+        "description": "You don’t have any integrations setup yet"
       },
       "edit": {
-        "select-type-title": "Pick your client type",
-        "title": "Edit Client",
+        "select-type-title": "Pick an integration",
+        "title": "Edit Integration",
         "close": "{{common.close}}",
         "save": "{{common.save}}"
       },
       "QBittorrent": {
         "name-title": "Name",
         "name-tooltip": "Optional custom name",
-        "type-title": "Type",
-        "type-tooltip": "The type of the download client you're configuring. Generally does not change",
         "url-title": "URL",
         "url-tooltip": "Must be accessible from Mnema",
         "username-title": "Username",
@@ -1484,16 +1557,30 @@
       "Madokami": {
         "name-title": "Name",
         "name-tooltip": "Optional custom name",
-        "type-title": "Type",
-        "type-tooltip": "The type of the download client you're configuring. Generally does not change",
         "basicAuthUsername-title": "Username",
         "basicAuthUsername-tooltip": "Required",
         "basicAuthPassword-title": "Password",
         "basicAuthPassword-tooltip": "Required"
       },
+      "Kavita": {
+        "name-title": "Name",
+        "name-tooltip": "Optional custom name",
+        "ApiKey-title": "Auth Key",
+        "ApiKey-tooltip": "Auth Key for your account. Create one in your Kavita settings",
+        "UrlKey-title": "Url",
+        "UrlKey-tooltip": "Url to your Kavita instance. BaseUrl included",
+        "PathMappings-title": "Path mappings",
+        "PathMappings-tooltip": "Only needed if Kavita sees your files at a different path than Mnema. Used when importing series from Kavita, and to tell Kavita where to scan after a download",
+        "PathMappings": {
+          "Kavita-title": "Kavita path",
+          "Kavita-tooltip": "Directory as Kavita sees it, i.e. /manga",
+          "Mnema-title": "Mnema path",
+          "Mnema-tooltip": "The same directory as Mnema sees it, including Mnema's base directory"
+        }
+      },
       "toasts": {
         "all-in-use": {
-          "title": "No more download clients to configure",
+          "title": "No more integrations to configure",
           "summary": "Each type can only be configured once"
         }
       }

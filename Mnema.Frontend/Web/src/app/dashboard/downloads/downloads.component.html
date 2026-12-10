@@ -1,4 +1,24 @@
 <div class="downloads-page" *transloco="let t; prefix: 'downloads.page'">
+  @if (noMonitoredSeries()) {
+    <div class="alert alert-info d-flex flex-column gap-2" role="note">
+      <div>
+        <strong>{{ t('no-monitored.title') }}</strong>
+        <div>{{ t('no-monitored.description') }}</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-primary" routerLink="/series-search"
+           [queryParams]="{ query: '', provider: MetadataProvider.Mangabaka }">{{ t('no-monitored.mangabaka') }}</a>
+        <a class="btn btn-sm btn-outline-primary" routerLink="/series-search"
+           [queryParams]="{ query: '', provider: MetadataProvider.Hardcover }">{{ t('no-monitored.hardcover') }}</a>
+        @for (page of pages(); track page.id) {
+          <a class="btn btn-sm btn-outline-secondary" routerLink="/page" [queryParams]="{ id: page.id }">
+            {{ t('no-monitored.search-page', {page: page.title}) }}
+          </a>
+        }
+      </div>
+    </div>
+  }
+
   <nav class="nav nav-tabs" [attr.aria-label]="t('tabs-alt')">
     <a class="nav-link" routerLink="/active-downloads" routerLinkActive="active"
        [routerLinkActiveOptions]="{exact: true}">{{ t('active-label') }}</a>

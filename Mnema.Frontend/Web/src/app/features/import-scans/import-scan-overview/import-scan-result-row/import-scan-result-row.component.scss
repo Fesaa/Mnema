@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--background-secondary);
+}
+
+// Keep in sync with the header in the overview
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem 7rem 11rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+@media (max-width: 991px) {
+  .result-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.expand-toggle {
+  width: 1.25rem;
+}
+
+.id-pill {
+  text-decoration: none;
+}
+
+.result-details {
+  padding: 0.5rem 0.75rem 0.75rem 2.5rem;
+  background: var(--surface-hover);
+}
+
+.file-row + .file-row {
+  border-top: 1px solid var(--surface-border);
+}

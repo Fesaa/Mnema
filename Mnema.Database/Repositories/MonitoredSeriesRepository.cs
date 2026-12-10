@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Monitoring;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Database.Extensions;
@@ -25,10 +25,10 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var terms = NormalizedQueryTerms(query);
 
-        return WhereTitleMatches(ctx.MonitoredSeries, terms)
+        return WhereTitleMatches(Ctx.MonitoredSeries, terms)
             .Includes(MonitoredSeriesIncludes.Chapters)
             .WhereIf(provider.HasValue, m => m.Provider == provider)
-            .ProjectTo<MonitoredSeriesDto>(mapper.ConfigurationProvider)
+            .ProjectTo<MonitoredSeriesDto>(Mapper.ConfigurationProvider)
             .OrderBy(m => m.NormalizedTitle)
             .AsPagedList(pagination, cancellationToken);
     }
@@ -39,10 +39,10 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         var terms = NormalizedQueryTerms(query);
         if (terms.Count == 0) return Task.FromResult(new List<MonitoredSeriesLookupDto>());
 
-        return WhereTitleMatches(ctx.MonitoredSeries, terms)
+        return WhereTitleMatches(Ctx.MonitoredSeries, terms)
             .OrderBy(m => m.NormalizedTitle)
             .Take(Math.Clamp(limit, 1, 20))
-            .ProjectTo<MonitoredSeriesLookupDto>(mapper.ConfigurationProvider)
+            .ProjectTo<MonitoredSeriesLookupDto>(Mapper.ConfigurationProvider)
             .ToListAsync(cancellationToken);
     }
 
@@ -67,9 +67,15 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         return series;
     }
 
+    public Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default)
+    {
+        return Ctx.MonitoredSeries
+            .AnyAsync(s => s.ExternalId == null || s.ExternalId == string.Empty, cancellationToken);
+    }
+
     public Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default)
     {
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Select(s => s.Provider)
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -79,7 +85,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var cutoffDate = DateTime.UtcNow.AddDays(-7);
 
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Includes(MonitoredSeriesIncludes.Chapters)
             .Where(s => s.LastDataRefreshUtc < cutoffDate)
             .Where(s => !string.IsNullOrEmpty(s.HardcoverId) || !string.IsNullOrEmpty(s.MangaBakaId))
@@ -88,7 +94,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
     public Task<List<MonitoredSeries>> GetByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default)
     {
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Includes(MonitoredSeriesIncludes.Chapters)
             .Where(s => ids.Contains(s.HardcoverId))
             .ToListAsync(cancellationToken);
@@ -96,7 +102,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
     public Task<List<MonitoredSeries>> GetByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default)
     {
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Includes(MonitoredSeriesIncludes.Chapters)
             .Where(s => ids.Contains(s.MangaBakaId))
             .ToListAsync(cancellationToken);
@@ -104,9 +110,34 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
     public Task<List<MonitoredSeries>> GetByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default)
     {
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Where(s => ids.Contains(s.ExternalId) && s.Provider == provider)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default)
+    {
+        var rows = await Ctx.MonitoredSeries
+            .Where(m => m.MangaBakaId != string.Empty || m.HardcoverId != string.Empty)
+            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
+            .ToListAsync(cancellationToken);
+
+        var lookup = new ExternalIdLookup([], [], []);
+        foreach (var row in rows)
+        {
+            if (int.TryParse(row.MangaBakaId, out var mangaBakaId) && mangaBakaId > 0)
+                lookup.MangaBaka.TryAdd(mangaBakaId, row.Id);
+
+            if (int.TryParse(row.HardcoverId, out var hardcoverId) && hardcoverId > 0)
+                lookup.Hardcover.TryAdd(hardcoverId, row.Id);
+
+            foreach (var title in row.SearchTitles)
+            {
+                lookup.ByTitle.TryAdd(title.NormalizedTitle, row.Id);
+            }
+        }
+
+        return lookup;
     }
 
     public Task<MonitoredSeries?> GetByMetadataIds(string hardcoverId, string mangaBakaId, CancellationToken cancellationToken = default)
@@ -114,7 +145,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         if (string.IsNullOrEmpty(hardcoverId) && string.IsNullOrEmpty(mangaBakaId))
             return Task.FromResult<MonitoredSeries?>(null);
 
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Where(m => (!string.IsNullOrEmpty(hardcoverId) && m.HardcoverId == hardcoverId)
                         || (!string.IsNullOrEmpty(mangaBakaId) && m.MangaBakaId == mangaBakaId))
             .FirstOrDefaultAsync(cancellationToken);
@@ -122,7 +153,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
     public Task<List<MonitoredSeries>> GetByProvider(Provider provider, CancellationToken cancellationToken = default)
     {
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Where(s => s.Provider == provider)
             .ToListAsync(cancellationToken);
     }
@@ -131,7 +162,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var normalizedTitle = title.ToNormalized();
 
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Where(s => s.Provider == provider && s.NormalizedTitle == normalizedTitle)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -142,7 +173,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         var daysSinceMonday = ((int)now.DayOfWeek + 6) % 7;
         var startOfWeek = now.AddDays(-daysSinceMonday);
 
-        return ctx.MonitoredChapters
+        return Ctx.MonitoredChapters
             .Where(c => c.Status == MonitoredChapterStatus.Upcoming
                         || (c.Status == MonitoredChapterStatus.Missing && c.ReleaseDate >= startOfWeek))
             .Include(c => c.Series)
@@ -154,13 +185,13 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var now = DateTime.UtcNow;
 
-        return ctx.MonitoredChapters
+        return Ctx.MonitoredChapters
             .Where(c => c.Status == MonitoredChapterStatus.Missing ||
                         // We do the extra check for upcoming chapters, as the status isn't real time
                         // But rather only updated when the metadata is (I.e. with the hangfire task)
                         (c.Status == MonitoredChapterStatus.Upcoming && c.ReleaseDate < now))
             .Where(c => string.IsNullOrEmpty(c.Series.ExternalId))
-            .ProjectTo<MonitoredChapterDto>(mapper.ConfigurationProvider)
+            .ProjectTo<MonitoredChapterDto>(Mapper.ConfigurationProvider)
             .OrderBy(c => c.ReleaseDate)
             .ThenBy(c => c.Title)
             .AsPagedList(pagination, cancellationToken);
@@ -171,7 +202,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         if (!string.IsNullOrEmpty(dto.ExternalId))
         {
-            return ctx.MonitoredSeries
+            return Ctx.MonitoredSeries
                 .Where(s => current == null || s.Id != current)
                 .Where(s => s.ExternalId == dto.ExternalId)
                 .AnyAsync(cancellationToken);
@@ -179,9 +210,9 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
         var normalizedTitles = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
 
-        return ctx.MonitoredSeries
+        return Ctx.MonitoredSeries
             .Where(s => current == null || s.Id != current)
-            .Where(s => s.Format == dto.Format && ctx.SearchTitles
+            .Where(s => s.Format == dto.Format && Ctx.SearchTitles
                 .Where(t => t.MonitoredSeriesId == s.Id)
                 .Any(t => normalizedTitles.Contains(t.NormalizedTitle)))
             .AnyAsync(cancellationToken);
@@ -189,7 +220,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
     public void RemoveRange(IEnumerable<MonitoredChapter> chapters)
     {
-        ctx.MonitoredChapters.RemoveRange(chapters);
+        Ctx.MonitoredChapters.RemoveRange(chapters);
     }
 
     protected override IQueryable<MonitoredSeries> EntityWithIncludes(IQueryable<MonitoredSeries> query, MonitoredSeriesIncludes flags)

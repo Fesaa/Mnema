@@ -13,8 +13,9 @@ using Flurl;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
@@ -80,7 +81,7 @@ internal partial class WebtoonRepository(
             });
 
         var paginator = document.DocumentNode.QuerySelector("._pagination");
-        var last = paginator?.QuerySelectorAll(".pagination").LastOrDefault()?.FirstChild.InnerText.AsInt();
+        var last = paginator?.QuerySelectorAll(".pagination").LastOrDefault()?.FirstChild?.InnerText.AsInt();
         if (paginator == null || last == null)
         {
             var list = items.ToList();
@@ -337,7 +338,7 @@ internal partial class WebtoonRepository(
                 RefUrl = node.GetAttributeValue("href", string.Empty),
                 CoverUrl = node.QuerySelector("span img")?.GetAttributeValue("src", string.Empty),
                 VolumeMarker = string.Empty,
-                ChapterMarker = chapterMarker,
+                ChapterMarker = chapterMarker ?? string.Empty,
                 Tags = [],
                 People = [],
                 TranslationGroups = []

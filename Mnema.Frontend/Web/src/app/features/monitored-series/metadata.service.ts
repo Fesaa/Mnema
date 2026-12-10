@@ -29,6 +29,11 @@ export interface MangabakaCollection {
   publisherName?: string;
 }
 
+export interface MetadataStatus {
+  mangabakaReady: boolean;
+  hardcoverConfigured: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -36,6 +41,10 @@ export class MetadataService {
 
   private readonly httpClient = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl + "Metadata";
+
+  status() {
+    return this.httpClient.get<MetadataStatus>(this.baseUrl + '/status');
+  }
 
   search(provider: MetadataProvider, query: string, pageNumber: number, pageSize: number) {
     const httpParams = new HttpParams()

@@ -1,12 +1,21 @@
+import {IntegrationType} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
 
+export enum ImportScanSource {
+  Directory = 0,
+  Integration = 1,
+}
 
 export interface ImportScan {
   id: string;
-  rootDir: string;
-  directoryImportResultCount: number;
+  source: ImportScanSource;
+  rootDir?: string;
+  integrationId?: string;
+  integrationType?: IntegrationType;
+  resultCount: number;
   queuedCount: number;
   importedCount: number;
   rejectedCount: number;
+  skippedCount: number;
   importErrorCount: number;
   status: ImportScanStatus;
   startedUtc: string;
@@ -22,36 +31,47 @@ export enum ImportScanStatus {
   Failed = 3,
 }
 
-export interface DirectoryImportResult {
+export interface ImportScanResult {
   id: string;
-  directory: string;
-  status: DirectoryImportStatus;
+  externalId: string;
+  status: ImportResultStatus;
+  matchConfidence: ImportMatchConfidence;
   importScanId: string;
   monitoredSeriesId: string;
+  baseDir: string;
+  directoryName: string;
   parsedSeriesName: string;
   parsedHardcoverId: number;
   parsedMangaBakaId: number;
   files: string[];
+  metadata: Record<string, string[]>;
   createdUtc: string;
   lastModifiedUtc: string;
 }
 
-export interface UpdateDirectoryImportResult {
+export interface UpdateImportScanResult {
   parsedSeriesName: string;
   parsedHardcoverId: number;
   parsedMangaBakaId: number;
 }
 
-export enum DirectoryImportStatus {
+export enum ImportResultStatus {
   Queued = 0,
   Rejected = 1,
   Imported = 2,
+  Skipped = 3,
+}
+
+export enum ImportMatchConfidence {
+  None = 0,
+  Guessed = 1,
+  Exact = 2,
 }
 
 export interface ImportError {
   id: string;
   type: ImportErrorType;
-  path: string;
+  reference: string;
   message: string;
   stackTrace?: string;
   createdUtc: string;
@@ -64,6 +84,12 @@ export enum ImportErrorType {
   MixedContentFormats = 2,
   FailedToParseContentFormat = 3,
   FailedToParseSeries = 4,
+  IntegrationFailure = 5,
+}
+
+export interface ImportAllResult {
+  imported: number;
+  failed: number;
 }
 
 export interface StartScanRequest {

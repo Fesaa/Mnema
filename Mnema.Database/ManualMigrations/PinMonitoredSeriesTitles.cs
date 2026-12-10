@@ -4,8 +4,8 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
 using Mnema.Models.Publication;
 
 namespace Mnema.Database.ManualMigrations;

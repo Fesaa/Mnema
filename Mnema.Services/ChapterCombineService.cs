@@ -7,7 +7,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Metadata;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities.Content;
@@ -133,7 +134,7 @@ public class ChapterCombineService(
 
         logger.LogInformation("Combined {Count} chapters into {FilePath}", paths.Count, outputPath);
 
-        return new ChapterCombineResult(outputPath.RemovePrefix(configuration.BaseDir), comicInfo);
+        return new ChapterCombineResult(configuration.UserPath(outputPath), comicInfo);
     }
 
     private string ResolvePath(MonitoredChapter chapter)
@@ -145,7 +146,7 @@ public class ChapterCombineService(
 
         chapter.FilePath.EnsureValidUserFilePath();
 
-        var path = fileSystem.Path.Join(configuration.BaseDir, chapter.FilePath);
+        var path = configuration.FullPath(chapter.FilePath);
         if (!fileSystem.File.Exists(path))
         {
             throw new BadRequestException($"File not found: {chapter.FilePath}");

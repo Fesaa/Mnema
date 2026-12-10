@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Common.StringFormatter;
 using Mnema.Models.Entities;
 using Mnema.Models.Internal;
@@ -36,7 +37,7 @@ public class NamingService(ILogger<NamingService> logger, ApplicationConfigurati
         => $"{title} Vol. {volumeMarker}";
 
     public string GetChapterFilePath(string baseDir, string title, string fileName)
-        => Path.Join(configuration.DownloadDir, baseDir, title, fileName);
+        => Path.Join(configuration.DownloadDir, baseDir, PathHelper.SanitizeSegment(title), PathHelper.SanitizeSegment(fileName));
 
     public string GetChapterFileName(Preferences preferences, string title, Chapter chapter,
         IReadOnlyCollection<string>? existingPaths = null)

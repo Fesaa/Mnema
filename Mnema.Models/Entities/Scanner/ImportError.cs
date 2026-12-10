@@ -13,7 +13,10 @@ public class ImportError: IDatabaseEntity, IEntityDate
     public ImportScan ImportScan { get; set; }
 
     public required ImportErrorType Type { get; set; }
-    public required string Path { get; set; }
+    /// <summary>
+    /// What failed. The directory for directory scans, the external id (or name) of the series for integrations
+    /// </summary>
+    public required string Reference { get; set; }
     public required string Message { get; set; }
     public string? StackTrace { get; set; }
 
@@ -22,38 +25,46 @@ public class ImportError: IDatabaseEntity, IEntityDate
 
     private ImportError() { }
 
-    public static ImportError UnknownDirectory(string path) => new()
+    public static ImportError IntegrationFailure(string reference, Exception ex) => new()
     {
-        Path = path,
+        Reference = reference,
+        Message = ex.Message,
+        StackTrace = ex.StackTrace,
+        Type = ImportErrorType.IntegrationFailure
+    };
+
+    public static ImportError UnknownDirectory(string reference) => new()
+    {
+        Reference = reference,
         Message = "Could not find directory with such path",
         Type = ImportErrorType.UnknownDirectory
     };
 
-    public static ImportError FromException(string path, Exception ex) => new()
+    public static ImportError FromException(string reference, Exception ex) => new()
     {
-        Path = path,
+        Reference = reference,
         Message = ex.Message,
         StackTrace = ex.StackTrace,
         Type = ImportErrorType.GenericException
     };
 
-    public static ImportError MixedContentFormats(string path, List<string> extensions) => new()
+    public static ImportError MixedContentFormats(string reference, List<string> extensions) => new()
     {
-        Path = path,
+        Reference = reference,
         Message = $"Mixed content formats: {string.Join(", ", extensions)}",
         Type = ImportErrorType.MixedContentFormats
     };
 
-    public static ImportError FailedToParseContentFormat(string path, string fileName) => new()
+    public static ImportError FailedToParseContentFormat(string reference, string fileName) => new()
     {
-        Path = path,
+        Reference = reference,
         Message = $"Failed to parse content format for file '{fileName}'",
         Type = ImportErrorType.FailedToParseContentFormat
     };
 
-    public static ImportError FailedToParseSeries(string path, string fileName) => new()
+    public static ImportError FailedToParseSeries(string reference, string fileName) => new()
     {
-        Path = path,
+        Reference = reference,
         Message = $"Failed to parse series for file '{fileName}'",
         Type = ImportErrorType.FailedToParseSeries
     };

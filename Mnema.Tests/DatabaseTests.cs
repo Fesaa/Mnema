@@ -5,7 +5,7 @@ using Hangfire;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Database;
 using Mnema.Database.Interceptors;
 using Mnema.Models;

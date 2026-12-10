@@ -1,10 +1,12 @@
+using Mnema.Common;
 using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Data;
+using Mnema.API.Settings;
 using Mnema.Models.DTOs;
 using Mnema.Services;
 using NSubstitute;
@@ -109,7 +111,7 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
     {
         var keys = typeof(ServerSettingKeys)
             .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Select(f => (string)f.FieldType.GetProperty("Key")!.GetValue(f.GetValue(null))!)
+            .Select(f => ((IMetadataKey)f.GetValue(null)!).Key)
             .ToList();
 
         Assert.Equal(keys.Count, keys.Distinct().Count());

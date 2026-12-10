@@ -123,18 +123,21 @@ export class PaginatorComponent<T> implements OnInit {
 
   ngOnInit() {
     this.reloader().pipe(
-      tap(() => this.loadPage(this.currentPage())),
+      tap(() => this.loadPage(this.currentPage(), true)),
     ).subscribe();
   }
 
-  private loadPage(pageNumber: number) {
-    this.loading.set(true);
+  // A silent load keeps the current items on screen (no spinner), preserving scroll position
+  private loadPage(pageNumber: number, silent = false) {
+    if (!silent) this.loading.set(true);
     this.pageLoader()(pageNumber, this.pageSize()).pipe(
       catchError(() => {
         this.noResults.emit();
         return EMPTY;
       }),
-      finalize(() => this.loading.set(false)),
+      finalize(() => {
+        if (!silent) this.loading.set(false);
+      }),
     ).subscribe(pagedList => {
       const noResultKey = this.noResultsKey();
       const successKey = this.successKey();

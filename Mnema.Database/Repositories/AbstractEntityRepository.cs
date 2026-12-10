@@ -6,18 +6,19 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities.Interfaces;
 
 namespace Mnema.Database.Repositories;
 
-public abstract class AbstractEntityEntityRepository<TEntity, TEntityDto>(MnemaDataContext ctx, IMapper mapper)
+public abstract class AbstractEntityRepository<TEntity, TEntityDto>(MnemaDataContext ctx, IMapper mapper)
     : AbstractDbOnlyEntityRepository<TEntity>(ctx) ,IEntityRepository<TEntity,TEntityDto>
     where TEntity : class, IDatabaseEntity
     where TEntityDto : IDatabaseEntity
 {
+    protected IMapper Mapper => mapper;
 
     public Task<TEntityDto?> GetDtoById(Guid id, CancellationToken ct = default)
     {

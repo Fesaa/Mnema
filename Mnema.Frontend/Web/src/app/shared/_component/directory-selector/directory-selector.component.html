@@ -2,7 +2,12 @@
   <div class="modal-container">
     <div class="modal-header">
       <h1 class="modal-title fs-5" id="directorySelectModalLabel">
-        {{ t('selected') }} <span class="font-monospace">{{ routeStack.items.join('/') }}</span>
+        {{ t('selected') }}
+
+        @let stack = routeStack.items.join('/');
+        @if (stack) {
+          <span class="font-monospace">{{ stack }}</span>
+        }
       </h1>
       <button type="button" class="btn-close" (click)="closeModal()"></button>
     </div>
@@ -14,7 +19,7 @@
             class="form-control form-control-sm"
             type="text"
             [placeholder]="t('filter')"
-            (input)="onFilterChange($event)"
+            [formField]="queryForm"
           />
         </div>
       }

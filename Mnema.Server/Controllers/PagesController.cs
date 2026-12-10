@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
+using Mnema.API.Pages;
 using Mnema.Common;
+using Mnema.Database;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
@@ -109,7 +111,7 @@ public class PagesController(
     [HttpDelete("{pageId:guid}")]
     public async Task<IActionResult> DeletePage(Guid pageId)
     {
-        await unitOfWork.PagesRepository.DeletePage(pageId);
+        await unitOfWork.PagesRepository.DeleteById(pageId);
 
         return Ok();
     }
@@ -127,6 +129,19 @@ public class PagesController(
     [Authorize(Roles.ManagePages)]
     public async Task<IActionResult> LoadDefaults()
     {
-        throw new NotImplementedException();
+        var ct = HttpContext.RequestAborted;
+        if (await unitOfWork.PagesRepository.AnyAsync(ct))
+        {
+            return BadRequest();
+        }
+
+        foreach (var page in Seed.DefaultPages())
+        {
+            unitOfWork.PagesRepository.Add(page);
+        }
+
+        await unitOfWork.CommitAsync(ct);
+
+        return Ok();
     }
 }

@@ -5,14 +5,16 @@ using System.Net.Http;
 using System.Threading;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Data;
 using Mnema.API.Metadata;
+using Mnema.API.Notifications;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
 using Mnema.Models.Internal;
 using Mnema.Providers.Services;
 using Mnema.Services;
+using Mnema.Tests.Common;
 using NSubstitute;
 
 namespace Mnema.Tests.Providers.Services;
@@ -59,7 +61,8 @@ public class ScannerServiceTest: IDisposable
             Substitute.For<IUnitOfWork>(),
             Substitute.For<IMessageService>(),
             Substitute.For<IMangabakaMetadataService>(),
-            metadataService
+            metadataService,
+            TestMetrics.Import()
         );
     }
 

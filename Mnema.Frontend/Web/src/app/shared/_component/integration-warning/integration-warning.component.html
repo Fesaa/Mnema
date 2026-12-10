@@ -1,0 +1,12 @@
+@if (enabled() && showWarning()) {
+  <div class="alert alert-warning d-flex align-items-start gap-2" role="alert" *transloco="let t; prefix: 'shared.integration-warning'">
+    <i class="fa fa-triangle-exclamation mt-1" aria-hidden="true"></i>
+    <div>
+      <strong>{{ t('title-' + transLocoKeySuffix(), { integration: integrationType() | integrationType } ) }}</strong>
+      <div>
+        {{ t('description.' + (integrationType() | integrationType) + '-' + transLocoKeySuffix()) }}
+        <a routerLink="/settings/integrations" class="alert-link">{{ t(transLocoKeySuffix()) }}</a>
+      </div>
+    </div>
+  </div>
+}

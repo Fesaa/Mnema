@@ -1,10 +1,7 @@
-@if (loading()) {
+@if (loading() && hideOnLoading()) {
   <app-loading-spinner class="mt-4" />
-}
-
-@if (!loading() || !hideOnLoading()) {
-
-  @if (items().length === 0 && handleEmpty()) {
+} @else {
+  @if (items().length === 0 && handleEmpty() && !loading()) {
     @if (emptyTemplate(); as tmpl) {
       <ng-container [ngTemplateOutlet]="tmpl">
       </ng-container>

@@ -28,6 +28,8 @@ export type FormControlDefinition = {
 export type FormControlOption = {
   key: string;
   translationPrefix?: string;
+  /** key is the text to show as is, not a translation key */
+  literal?: boolean;
   value: any;
   default: boolean;
 }

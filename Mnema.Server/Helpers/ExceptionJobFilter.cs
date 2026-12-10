@@ -2,7 +2,7 @@ using Hangfire;
 using Hangfire.Common;
 using Hangfire.States;
 using Hangfire.Storage;
-using Mnema.API;
+using Mnema.API.Connections;
 
 namespace Mnema.Server.Helpers;
 

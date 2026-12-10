@@ -19,6 +19,8 @@ export class ImportErrorTypePipe implements PipeTransform {
         return translate('pipes.import-error-type-pipe.failed-to-parse-content-format');
       case ImportErrorType.FailedToParseSeries:
         return translate('pipes.import-error-type-pipe.failed-to-parse-series');
+      case ImportErrorType.IntegrationFailure:
+        return translate('pipes.import-error-type-pipe.integration-failure');
 
     }
   }

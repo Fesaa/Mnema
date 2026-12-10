@@ -4,7 +4,7 @@ using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API.External;
+using Mnema.API.Scheduling;
 using Mnema.Models.Internal;
 using Mnema.Server.Helpers;
 using Mnema.Server.Metrics;

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Database.Interceptors;
 using Mnema.Models.Internal;
 

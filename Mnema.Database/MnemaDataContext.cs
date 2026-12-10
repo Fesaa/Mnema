@@ -32,7 +32,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<Connection> Connections { get; set; }
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
     public DbSet<ContentRelease> ContentReleases { get; set; }
-    public DbSet<DownloadClient> DownloadClients { get; set; }
+    public DbSet<Integration> Integrations { get; set; }
     public DbSet<MonitoredSeries> MonitoredSeries { get; set; }
     public DbSet<MonitoredChapter> MonitoredChapters { get; set; }
     public DbSet<SearchTitle> SearchTitles { get; set; }
@@ -42,7 +42,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<ExternalDownload> ExternalDownloads { get; set; }
     public DbSet<MetadataProviderSettings> MetadataProviderSettings { get; set; }
     public DbSet<ImportScan> ImportScans { get; set; }
-    public DbSet<DirectoryImportResult> DirectoryImportResults { get; set; }
+    public DbSet<ImportScanResult> ImportScanResults { get; set; }
     public DbSet<ImportError> ImportErrors { get; set; }
     public DbSet<DroppedContent> DroppedContent { get; set; }
 
@@ -51,7 +51,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.ApplyJsonColumns();
 
         builder.Entity<Preferences>()
+            #pragma warning disable CS0618
             .PrimitiveCollection(p => p.ConvertToGenreList)
+            #pragma warning restore CS0618
             .HasDefaultValue(new List<string>());
         builder.Entity<Preferences>()
             .PrimitiveCollection(p => p.BlackListedTags)
@@ -62,7 +64,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.Entity<Preferences>()
             .ComplexCollection(p => p.AgeRatingMappings, b => b.ToJson());
         builder.Entity<Preferences>()
+            #pragma warning disable CS0618
             .ComplexCollection(p => p.TagMappings, b => b.ToJson());
+            #pragma warning restore CS0618
         builder.Entity<Preferences>()
             .ComplexCollection(p => p.MetadataFieldMappings, b => b.ToJson());
         builder.Entity<Preferences>()
@@ -73,24 +77,35 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .HasDefaultValue(new List<ConnectionEvent>());
 
         builder.Entity<MonitoredSeries>()
+            #pragma warning disable CS0618
             .PrimitiveCollection(m => m.ValidTitles);
+            #pragma warning restore CS0618
 
         builder.Entity<AuthKey>()
             .PrimitiveCollection(k => k.Roles)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<DirectoryImportResult>()
+        builder.Entity<ImportScanResult>()
             .PrimitiveCollection(p => p.Files)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<DirectoryImportResult>()
+        builder.Entity<ImportScanResult>()
             .HasOne(x => x.MonitoredSeries)
             .WithMany()
             .HasForeignKey(x => x.MonitoredSeriesId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.Entity<ImportScanResult>()
+            .HasIndex(x => new { x.ImportScanId, x.ExternalId });
+
         builder.Entity<ImportScan>()
-            .HasMany(x => x.DirectoryImportResults)
+            .HasOne(x => x.Integration)
+            .WithMany()
+            .HasForeignKey(x => x.IntegrationId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<ImportScan>()
+            .HasMany(x => x.Results)
             .WithOne(x => x.ImportScan)
             .OnDelete(DeleteBehavior.Cascade);
 

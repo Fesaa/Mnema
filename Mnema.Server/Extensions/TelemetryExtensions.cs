@@ -45,6 +45,7 @@ public static class TelemetryExtensions
             services.AddSingleton<SearchMetrics>();
             services.AddSingleton<ReleaseMetrics>();
             services.AddSingleton<DownloadMetrics>();
+            services.AddSingleton<ImportMetrics>();
 
             if (configuration.MetricsPort == null) return;
 

@@ -1,5 +1,9 @@
 using System;
+using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -16,6 +20,18 @@ public static class AuthenticationExtensions
 {
     private const string DynamicHybrid = nameof(DynamicHybrid);
     public const string NoAuthentication = nameof(NoAuthentication);
+
+    /// <summary>
+    /// Signs the current request in with the persistent auth cookie, granting every role
+    /// </summary>
+    public static Task SignInWithAllRolesAsync(this HttpContext context)
+    {
+        var identity = new ClaimsIdentity(CookieAuthenticationDefaults.AuthenticationScheme);
+        identity.AddClaims(Roles.AllRoles.Select(r => new Claim(ClaimTypes.Role, r)));
+
+        return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = true });
+    }
 
     public static IServiceCollection AddAuthentication(this IServiceCollection services, IConfiguration configuration)
     {

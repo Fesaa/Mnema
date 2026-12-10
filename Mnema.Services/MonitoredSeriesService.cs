@@ -8,10 +8,18 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Connections;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Providers;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
+using Mnema.API.Notifications;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -50,6 +58,8 @@ public class MonitoredSeriesService(
             throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
         }
 
+        dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+
         series.Title = dto.Title;
         series.BaseDir = dto.BaseDir;
         series.Provider = dto.Provider;
@@ -77,6 +87,8 @@ public class MonitoredSeriesService(
             throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
         }
 
+        dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+
         var series = new MonitoredSeries
         {
             Title = dto.Title,
@@ -96,32 +108,31 @@ public class MonitoredSeriesService(
         };
 
         unitOfWork.MonitoredSeriesRepository.Add(series);
-
         await unitOfWork.CommitAsync(cancellationToken);
 
-        var jobId = BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, true, CancellationToken.None));
-        if (!string.IsNullOrEmpty(jobId))
-            jobId = BackgroundJob.ContinueJobWith(jobId, () => connectionService.CommunicateSeriesMonitored(series.Id, CancellationToken.None));
-
-        if (string.IsNullOrEmpty(series.ExternalId)) return series.Id;
-
-        if (string.IsNullOrEmpty(jobId))
-        {
-            BackgroundJob.Enqueue(() => StartDownload(series.Id, true, CancellationToken.None));
-        }
-        else
-        {
-            BackgroundJob.ContinueJobWith(jobId, () => StartDownload(series.Id, true, CancellationToken.None));
-        }
+        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
 
         return series.Id;
+    }
+
+    [AutomaticRetry(Attempts = 1)]
+    public async Task SetupNewSeries(Guid id, bool startDownload, CancellationToken ct = default)
+    {
+        await EnrichWithMetadata(id, true, ct);
+        await connectionService.CommunicateSeriesMonitored(id, ct);
+
+        if (startDownload)
+        {
+            await StartDownload(id, true, ct);
+        }
     }
 
     public async Task UpdateFileMetadata(Guid id, string file, FileMetadataDto metadata, CancellationToken cancellationToken)
     {
         file.EnsureValidUserFilePath();
 
-        var path = fileSystem.Path.Join(configuration.BaseDir, file);
+        var path = configuration.FullPath(file);
 
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, cancellationToken);
         if (series == null) throw new NotFoundException();
@@ -237,7 +248,7 @@ public class MonitoredSeriesService(
             try
             {
                 file.Key.EnsureValidUserFilePath();
-                var path = fileSystem.Path.Join(configuration.BaseDir, file.Key);
+                var path = configuration.FullPath(file.Key);
 
                 var chapters = file.ToList();
                 Chapter? upstreamChapter = null;
@@ -352,8 +363,8 @@ public class MonitoredSeriesService(
                 rename.CurrentPath.EnsureValidUserFilePath();
                 rename.NewPath.EnsureValidUserFilePath();
 
-                var source = fileSystem.Path.Join(configuration.BaseDir, rename.CurrentPath);
-                var destination = fileSystem.Path.Join(configuration.BaseDir, rename.NewPath);
+                var source = configuration.FullPath(rename.CurrentPath);
+                var destination = configuration.FullPath(rename.NewPath);
 
                 if (!fileSystem.File.Exists(source))
                 {
@@ -581,6 +592,11 @@ public class MonitoredSeriesService(
                     Key = RequestConstants.ExternalIdKey.Key,
                     Field = "externalId",
                 },
+                new TextFieldDefinition
+                {
+                    Key = RequestConstants.DirectoryOverwrite.Key,
+                    Advanced = true,
+                },
                 new SwitchFieldDefinition
                 {
                     Key = RequestConstants.DisableScheduledDownloading.Key,
@@ -663,7 +679,7 @@ public class MonitoredSeriesService(
         // Must happen before scanning, the scanner parses files using the series' (content) format
         ApplyUpstreamContentFormat(mSeries, series.ContentFormat);
 
-        var path = Path.Join(mSeries.BaseDir, title);
+        var path = Path.Join(mSeries.BaseDir, mSeries.DirectoryName(title));
         var onDiskContent = scannerService.ScanDirectory(path, mSeries.ContentFormat, mSeries.Format, ct);
 
         SyncChapters(mSeries, series.Chapters, onDiskContent);
@@ -714,7 +730,7 @@ public class MonitoredSeriesService(
 
         var unMatchedFiles = onDiskContent.Where(file => !matchedFiles.Contains(file)).Select(file => new RawFile
         {
-            Path = file.Path.RemovePrefix(configuration.BaseDir),
+            Path = configuration.UserPath(file.Path),
             Chapter = file.ChapterMarker,
             Volume = file.VolumeMarker,
             ComicInfo = file.ComicInfo
@@ -744,7 +760,7 @@ public class MonitoredSeriesService(
 
         var mChapter = existingChapter ?? new MonitoredChapter();
         PatchChapterMetadata(mChapter, upstreamChapter);
-        mChapter.FilePath = matchingFile?.Path.RemovePrefix(configuration.BaseDir);
+        mChapter.FilePath = matchingFile?.Path is null ? null : configuration.UserPath(matchingFile.Path);
         mChapter.ComicInfo = matchingFile?.ComicInfo;
         mChapter.Status = DetermineStatus(matchingFile, upstreamChapter);
 

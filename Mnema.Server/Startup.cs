@@ -29,6 +29,9 @@ using Mnema.Services.Extensions;
 using NeoSmart.Caching.Sqlite;
 using Scalar.AspNetCore;
 using Serilog;
+using Mnema.Common.Helpers;
+using Mnema.Integrations;
+using Mnema.Integrations.Kavita;
 
 namespace Mnema.Server;
 
@@ -59,6 +62,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
         });
 
         services.AddProviders();
+        services.AddExternalIntegrations();
         services.AddMnemaServices(AuthDisabled);
         services.AddMetadataProviders(configuration, appConfig);
 
@@ -229,14 +233,14 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
             logger.LogWarning("Creating download directory as it does not exist");
             fileSystem.Directory.CreateDirectory(config.DownloadDir);
         }
-        if (!fileSystem.Directory.Exists(config.BaseDir))
+        if (!PathHelper.IsRootMode(config.BaseDir) && !fileSystem.Directory.Exists(config.BaseDir))
         {
             logger.LogWarning("Creating base directory as it does not exist");
             fileSystem.Directory.CreateDirectory(config.BaseDir);
         }
 
         logger.LogInformation("Application configuration:");
-        logger.LogInformation("  BaseDir: {BaseDir}", config.BaseDir);
+        logger.LogInformation("  BaseDir: {BaseDir}", PathHelper.IsRootMode(config.BaseDir) ? "(none, whole file system)" : config.BaseDir);
         logger.LogInformation("  DownloadDir: {DownloadDir}", config.DownloadDir);
     }
 }

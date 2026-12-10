@@ -18,6 +18,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mnema.Tests", "Mnema.Tests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mnema.Metadata", "Mnema.Metadata\Mnema.Metadata.csproj", "{75090C74-0919-4D81-95A2-F0BABA6EF906}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mnema.Integrations", "Mnema.Integrations\Mnema.Integrations.csproj", "{04B4F414-61FC-49C4-B91B-5A3F993649F6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -60,5 +62,9 @@ Global
 		{75090C74-0919-4D81-95A2-F0BABA6EF906}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{75090C74-0919-4D81-95A2-F0BABA6EF906}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{75090C74-0919-4D81-95A2-F0BABA6EF906}.Release|Any CPU.Build.0 = Release|Any CPU
+		{04B4F414-61FC-49C4-B91B-5A3F993649F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{04B4F414-61FC-49C4-B91B-5A3F993649F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{04B4F414-61FC-49C4-B91B-5A3F993649F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{04B4F414-61FC-49C4-B91B-5A3F993649F6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

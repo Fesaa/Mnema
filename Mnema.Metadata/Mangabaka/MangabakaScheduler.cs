@@ -17,7 +17,7 @@ using Lucene.Net.Util;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
+using Mnema.API.Scheduling;
 using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -67,6 +67,19 @@ public class MangabakaScheduler(
 
     public const LuceneVersion Version = LuceneVersion.LUCENE_48;
 
+    private static int _busy;
+
+    /// <summary>
+    /// True once the database and index exist, and neither is being (re)built.
+    /// Searching before this returns nothing useful
+    /// </summary>
+    public static bool IsReady(ApplicationConfiguration configuration)
+    {
+        return Volatile.Read(ref _busy) == 0
+               && File.Exists(Path.Join(configuration.PersistentStorage, DatabaseName))
+               && Directory.Exists(Path.Join(configuration.PersistentStorage, LuceneIndexName));
+    }
+
     private static readonly RecurringJobOptions RecurringJobOptions = new() { TimeZone = TimeZoneInfo.Local };
 
     public async Task EnsureScheduledAsync(CancellationToken cancellationToken)
@@ -95,6 +108,19 @@ public class MangabakaScheduler(
     }
 
     public async Task DownloadDatabase(CancellationToken ct)
+    {
+        Interlocked.Increment(ref _busy);
+        try
+        {
+            await DownloadDatabaseCore(ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _busy);
+        }
+    }
+
+    private async Task DownloadDatabaseCore(CancellationToken ct)
     {
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
         var tempPath = Path.Join(configuration.PersistentStorage, $"{DatabaseName}.tar.gz");
@@ -132,7 +158,7 @@ public class MangabakaScheduler(
                 File.Delete(tempPath);
         }
 
-        logger.LogDebug("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
+        logger.LogInformation("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
 
         await EnsureSourceIndexesAsync(ct);
         await ReIndexLucene(ct);
@@ -140,7 +166,7 @@ public class MangabakaScheduler(
 
     private async Task EnsureSourceIndexesAsync(CancellationToken cancellationToken)
     {
-        logger.LogInformation("Creating source ID indexes on series table");
+        logger.LogDebug("Creating source ID indexes on series table");
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
         await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
         await connection.OpenAsync(cancellationToken);
@@ -158,12 +184,25 @@ public class MangabakaScheduler(
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        logger.LogInformation("Source ID indexes ready");
+        logger.LogDebug("Source ID indexes ready");
     }
 
     private async Task ReIndexLucene(CancellationToken ct)
     {
-        logger.LogInformation("Reindexing {Index}", LuceneIndexName);
+        Interlocked.Increment(ref _busy);
+        try
+        {
+            await ReIndexLuceneCore(ct);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _busy);
+        }
+    }
+
+    private async Task ReIndexLuceneCore(CancellationToken ct)
+    {
+        logger.LogDebug("Reindexing {Index}", LuceneIndexName);
         var sw = Stopwatch.StartNew();
 
         using var scope = scopeFactory.CreateScope();
@@ -206,7 +245,7 @@ public class MangabakaScheduler(
 
         searchManager.MaybeRefresh();
 
-        logger.LogDebug("Reindexing {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
+        logger.LogInformation("Reindexed {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
     }
 
     private static async IAsyncEnumerable<MangabakaIndexerSeries> BatchedSeries(MangabakaDbContext ctx,

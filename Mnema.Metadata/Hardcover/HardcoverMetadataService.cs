@@ -1,7 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Common.Helpers;
 using Mnema.Metadata.Extensions;
@@ -180,7 +180,7 @@ public class HardcoverMetadataService(
             Tags = [],
             People = chapters.SelectMany(c => c.People).DistinctBy(p => p.Name).ToList(),
             HighestVolumeNumber = series.IsCompleted ?? false ? series.BooksCount : null,
-            CoverUrl = series.BookSeries.FirstOrDefault(b => b.Book.Image != null)?.Book.Image?.Url,
+            CoverUrl = series.BookSeries.FirstOrDefault(b => b.Book?.Image != null)?.Book?.Image?.Url,
             RefUrl = $"{HardcoverBaseUrl}/id/series/{series.Id}",
             Links = [$"{HardcoverBaseUrl}/id/series/{series.Id}"],
             Chapters = chapters,

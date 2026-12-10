@@ -148,6 +148,14 @@ export class MonitoredSeriesComponent implements OnInit {
 
     return m;
   });
+  private directoryName = computed(() => {
+    const directoryOverwrite = this.series().metadata['directory_overwrite'];
+    if (directoryOverwrite && directoryOverwrite.length > 0) {
+      return directoryOverwrite[0];
+    }
+
+    return this.series().titleOverride;
+  })
 
   protected missingHardcoverId = computed(() => !this.series().hardcoverId);
   protected missingMangabakaId = computed(() => !this.series().mangaBakaId);
@@ -663,9 +671,10 @@ export class MonitoredSeriesComponent implements OnInit {
   }
 
   protected openBaseDir() {
-    if (!this.series().titleOverride) return;
+    const directory = this.directoryName();
+    if (!directory) return;
 
-    this.modalService.getDirectory$(this.series().baseDir + '/' + this.series().titleOverride, {
+    this.modalService.getDirectory$(this.series().baseDir + '/' + directory, {
       showFiles: true, copy: false, filter: true, create: false
     }).subscribe();
   }

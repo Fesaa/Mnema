@@ -2,21 +2,37 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API.Content;
 using Mnema.API.Metadata;
 using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Metrics;
+using Mnema.Metadata.Mangabaka;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.External;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
 namespace Mnema.Server.Controllers;
 
-public class MetadataController(IServiceProvider serviceProvider, SearchMetrics searchMetrics): BaseApiController
+public class MetadataController(
+    IServiceProvider serviceProvider,
+    SearchMetrics searchMetrics,
+    ApplicationConfiguration applicationConfiguration,
+    IConfiguration configuration): BaseApiController
 {
+
+    [HttpGet("status")]
+    public ActionResult<MetadataStatusDto> GetStatus()
+    {
+        return Ok(new MetadataStatusDto
+        {
+            MangabakaReady = MangabakaScheduler.IsReady(applicationConfiguration),
+            HardcoverConfigured = !string.IsNullOrEmpty(configuration.GetSection("Authentication").GetValue<string>("Hardcover")),
+        });
+    }
 
     [HttpGet("get-series")]
     public async Task<ActionResult<Series>> GetSeriesMetadataById([FromQuery] MetadataProvider provider, [FromQuery] string externalId)

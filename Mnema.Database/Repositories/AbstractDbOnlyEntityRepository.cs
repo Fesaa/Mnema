@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities.Interfaces;
@@ -14,6 +14,7 @@ namespace Mnema.Database.Repositories;
 public class AbstractDbOnlyEntityRepository<TEntity>(MnemaDataContext ctx): IDbOnlyEntityRepository<TEntity>
 where TEntity: class, IDatabaseEntity
 {
+    protected MnemaDataContext Ctx => ctx;
     protected DbSet<TEntity> DbSet => ctx.Set<TEntity>();
 
     public Task<TEntity?> GetById(Guid id, CancellationToken ct = default)
@@ -31,6 +32,11 @@ where TEntity: class, IDatabaseEntity
     public Task<List<TEntity>> GetAll(CancellationToken ct = default)
     {
         return DbSet.ToListAsync(ct);
+    }
+
+    public Task<bool> AnyAsync(CancellationToken ct = default)
+    {
+        return DbSet.AnyAsync(ct);
     }
 
     public Task<bool> Exists(Guid id, CancellationToken ct = default)

@@ -15,9 +15,17 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
-using Mnema.API.External;
+using Mnema.API.Connections;
+using Mnema.API.Content.Covers;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
+using Mnema.API.Notifications;
+using Mnema.API.Scheduling;
+using Mnema.API.Search;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -74,6 +82,18 @@ public class MonitoredSeriesController(
             HttpContext.RequestAborted));
     }
 
+    [HttpGet("any")]
+    public async Task<ActionResult<bool>> HasMonitoredSeries()
+    {
+        return Ok(await unitOfWork.MonitoredSeriesRepository.AnyAsync(HttpContext.RequestAborted));
+    }
+
+    [HttpGet("any-without-external-id")]
+    public async Task<ActionResult<bool>> AnyWithoutExternalId()
+    {
+        return Ok(await unitOfWork.MonitoredSeriesRepository.AnyWithoutExternalIdAsync(HttpContext.RequestAborted));
+    }
+
     [HttpGet("providers")]
     public async Task<ActionResult<List<Provider>>> InUseProviders()
     {
@@ -90,19 +110,19 @@ public class MonitoredSeriesController(
     }
 
     [HttpPost("update")]
-    public async Task<IActionResult> Update([FromBody] CreateOrUpdateMonitoredSeriesDto updateDto)
+    public async Task<ActionResult<Guid>> Update([FromBody] CreateOrUpdateMonitoredSeriesDto updateDto)
     {
         await monitoredSeriesService.UpdateMonitoredSeries(updateDto, HttpContext.RequestAborted);
 
-        return Ok();
+        return Ok(updateDto.Id);
     }
 
     [HttpPost("new")]
-    public async Task<IActionResult> Create([FromBody] CreateOrUpdateMonitoredSeriesDto createDto)
+    public async Task<ActionResult<Guid>> Create([FromBody] CreateOrUpdateMonitoredSeriesDto createDto)
     {
-        await monitoredSeriesService.CreateMonitoredSeries(createDto, HttpContext.RequestAborted);
+        var newId = await monitoredSeriesService.CreateMonitoredSeries(createDto, HttpContext.RequestAborted);
 
-        return Ok();
+        return Ok(newId);
     }
 
     [HttpGet("{id:guid}/resolved-series")]

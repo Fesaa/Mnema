@@ -1,0 +1,25 @@
+using Microsoft.Extensions.DependencyInjection;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Settings;
+using Mnema.Integrations.Kavita;
+using Mnema.Integrations.QBittorrent;
+using Mnema.Models.Entities.Content;
+
+namespace Mnema.Integrations;
+
+
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddExternalIntegrations(this IServiceCollection services)
+    {
+        services.AddSingleton<IQBitClient, QBitClient>();
+
+        services.AddHttpClient(KavitaApiClientFactory.HttpClientName);
+        services.AddSingleton<IKavitaApiClientFactory, KavitaApiClientFactory>();
+        services.AddKeyedScoped<IConfigurationProvider, KavitaConfigurationProvider>(IntegrationType.Kavita);
+        services.AddKeyedScoped<IImportService, KavitaImportService>(IntegrationType.Kavita);
+
+        return services;
+    }
+}

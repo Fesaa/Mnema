@@ -15,6 +15,14 @@ From this page you can decide to trigger a download, edit its options and other 
     Metadata is refreshed every 7 days, you may trigger the job early via the hangfire dashboard. Or click on the last refresh date to refresh a specific series
 </tip>
 
+### Directory name
+
+By default the series' directory is named after the series' title, relative to the base directory of the series. If your
+directory is named differently, you may set a custom directory name. It only replaces the title in the directory, files are still named after the series title.
+
+Parent directories belong in the base directory:
+for `/media/Books/Author Name/Custom Title` use `Books/Author Name` as base directory and `Custom Title` as directory name.
+
 ## Chapters
 
 Everything is considered a chapter, so for volume release you'll find them here too. You can view and edit all chapters here

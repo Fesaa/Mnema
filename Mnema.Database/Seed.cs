@@ -5,8 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities;
@@ -24,6 +24,30 @@ public static class Seed
         new() { Key = ServerSettingKeys.InstallDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
     ];
+
+    public static IReadOnlyList<Page> DefaultPages()
+    {
+        return [
+            new Page
+            {
+                Title = "Nyaa",
+                Icon = "fa fa-cat",
+                SortValue = 0,
+                Provider = Provider.Nyaa,
+                CustomRootDir = string.Empty,
+                DefaultOptions = new MetadataBag()
+            },
+            new Page
+            {
+                Title = "Mangadex",
+                Icon = "fa fa-heart",
+                SortValue = 1,
+                Provider = Provider.Mangadex,
+                CustomRootDir = string.Empty,
+                DefaultOptions = new MetadataBag()
+            }
+        ];
+    }
 
     public static async Task SeedDatabase(this MnemaDataContext ctx)
     {
@@ -43,7 +67,9 @@ public static class Seed
 
     private static async Task SeedMetadataProviderSettings(MnemaDataContext ctx)
     {
+        #pragma warning disable CS0618
         var providers = Enum.GetValues<MetadataProvider>().Where(p => p != MetadataProvider.Upsteam);
+        #pragma warning restore CS0618
         var existing = await ctx.MetadataProviderSettings.Select(s => s.MetadataProvider).ToListAsync();
         var maxPriority = await ctx.MetadataProviderSettings
             .OrderByDescending(s => s.Priority)
@@ -118,12 +144,16 @@ public static class Seed
         {
             ImageFormat = ImageFormat.Upstream,
             CoverFallbackMethod = CoverFallbackMethod.First,
+            #pragma warning disable CS0618
             ConvertToGenreList = [],
+            #pragma warning restore CS0618
             BlackListedTags = [],
             WhiteListedTags = [],
             AgeRatingMappings = [],
             MetadataFieldMappings = [],
+            #pragma warning disable CS0618
             TagMappings = [],
+            #pragma warning restore CS0618
             PinSubscriptionTitles = true,
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,

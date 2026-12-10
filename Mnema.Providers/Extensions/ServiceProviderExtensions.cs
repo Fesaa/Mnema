@@ -2,9 +2,14 @@ using System;
 using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Providers;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Metadata;
+using Mnema.API.Scheduling;
+using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Integrations.QBittorrent;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Providers.Cleanup;
@@ -42,9 +47,8 @@ public static class ServiceProviderExtensions
 
             #region qBit Torrent
 
-            services.AddSingleton<IQBitClient, QBitClient>();
             services.AddSingleton<QBitContentManager>();
-            services.AddKeyedSingleton<IConfigurationProvider>(DownloadClientType.QBittorrent,
+            services.AddKeyedSingleton<IConfigurationProvider>(IntegrationType.QBittorrent,
                 (s, _) => s.GetRequiredService<QBitContentManager>());
             services.AddHostedService<TorrentWatcherService>();
 
@@ -76,8 +80,10 @@ public static class ServiceProviderExtensions
 
             #region Weebdex
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, NoOpContentManager>(Provider.Weebdex);
             services.AddRepository<NoOpRepository>(Provider.Weebdex);
+            #pragma warning restore CS0618
 
             #endregion
 
@@ -111,22 +117,28 @@ public static class ServiceProviderExtensions
 
             #region Bato
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, NoOpContentManager>(Provider.Bato);
             services.AddRepository<NoOpRepository>(Provider.Bato);
+            #pragma warning restore CS0618
 
             #endregion
 
             #region Comix
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.Comix);
             services.AddRepository<NoOpRepository>(Provider.Comix);
+            #pragma warning restore CS0618
 
             #endregion
 
             #region Kagane
 
+            #pragma warning disable CS0618
             services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.Kagane);
             services.AddRepository<NoOpRepository>(Provider.Kagane);
+            #pragma warning restore CS0618
 
             #endregion
 
@@ -140,7 +152,7 @@ public static class ServiceProviderExtensions
             services.AddHttpClient(nameof(Provider.MadoKami), ConfigureDefaultClient("https://manga.madokami.al/"))
                 .AddHttpMessageHandler<MadokamiBasicAuthHandler>();
 
-            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(DownloadClientType.Madokami);
+            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(IntegrationType.Madokami);
 
             #endregion
 

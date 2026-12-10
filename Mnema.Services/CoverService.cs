@@ -10,8 +10,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Covers;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -193,7 +196,7 @@ public class CoverService(
 
         chapter.FilePath.EnsureValidUserFilePath();
 
-        var path = fileSystem.Path.Join(configuration.BaseDir, chapter.FilePath);
+        var path = configuration.FullPath(chapter.FilePath);
         if (!fileSystem.File.Exists(path)) return null;
 
         var extension = fileSystem.Path.GetExtension(path);

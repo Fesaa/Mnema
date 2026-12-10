@@ -10,11 +10,12 @@ using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Content.Providers;
 using Mnema.API.Metrics;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Helpers;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
@@ -101,10 +102,13 @@ internal partial class Publication
                 var paths = QueuedChapters
                     .Select(id => Series.Chapters.FirstOrDefault(c => c.Id == id))
                     .WhereNotNull()
-                    .Select(c => ChapterPath(c) + "cbz")
+                    .Select(c => _configuration.FullPath(ChapterUserPath(c)) + ".cbz")
                     .ToList();
 
-                ToRemovePaths = ToRemovePaths.Where(paths.Contains).ToList();
+                ToRemovePaths = ToRemovePaths
+                    .Where(p => paths.Any(other => string.Equals(
+                        PathHelper.Normalize(p), PathHelper.Normalize(other), PathHelper.PlatformComparison)))
+                    .ToList();
             }
         }
 
@@ -186,7 +190,9 @@ internal partial class Publication
         _fileSystem.Directory.CreateDirectory(chapterPath);
 
         // Mark as downloaded as soon as the directory is created as we need to remove it in case of an error
-        DownloadedPaths.Add(chapterPath.RemovePrefix(_configuration.DownloadDir));
+        var userPath = ChapterUserPath(chapter);
+        DownloadedPaths.Add(userPath);
+        _stagingPaths[userPath] = chapterPath;
 
         try
         {
@@ -236,7 +242,6 @@ internal partial class Publication
 
             _logger.LogDebug("[{Title}/{Id}] Some tasks failed to complete, retrying. Count: {Count}", Title, Id,
                 failedTasks.Count);
-            _failedDownloadsTracker += failedTasks.Count;
 
             var retryChannel = Channel.CreateUnbounded<DownloadWork>();
             foreach (var task in failedTasks) retryChannel.Writer.TryWrite(task);

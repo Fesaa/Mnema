@@ -1,4 +1,4 @@
-using Mnema.API.Content;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.External;

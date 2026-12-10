@@ -1,6 +1,6 @@
 using System;
 
-namespace Mnema.API.Repositories;
+namespace Mnema.Models.Entities.Attributes;
 
 [AttributeUsage(AttributeTargets.Property)]
 public class JsonColumnAttribute : Attribute

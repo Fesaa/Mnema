@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
-using Mnema.API;
+using Mnema.API.Notifications;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 

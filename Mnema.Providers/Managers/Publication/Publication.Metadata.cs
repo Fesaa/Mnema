@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using System.Xml.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Metadata;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;

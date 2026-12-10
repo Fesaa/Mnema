@@ -9,7 +9,7 @@ namespace Mnema.Server.Logging;
 public static class SerilogOptions
 {
     public const string OutputTemplate =
-        "[Mnema] [{@t:yyyy-MM-dd HH:mm:ss.fff zzz}] ({SourceContext}) [{@l}] {@m:lj}\n{@x}";
+        "[Mnema] [{@t:yyyy-MM-dd HH:mm:ss zzz}] ({SourceContext}) [{@l}] {@m:lj}\n{@x}";
 
     public const string LogFile = "config/logs/mnema.log";
 

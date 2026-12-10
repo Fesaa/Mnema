@@ -29,7 +29,7 @@ export enum ConnectionEvent {
   SeriesMonitored = 4,
   SeriesUnmonitored = 5,
   TooManyForAutomatedDownload = 6,
-  DownloadClientEvents = 7,
+  IntegrationEvents = 7,
   Exception = 8,
   GenericDownloadInfo = 9,
   ProviderSettingEvents= 10,

@@ -1,6 +1,6 @@
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API;
+using Mnema.API.Monitoring;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Database.Extensions;

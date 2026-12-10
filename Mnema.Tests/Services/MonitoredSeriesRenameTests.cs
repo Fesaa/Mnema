@@ -3,8 +3,13 @@ using System.IO.Abstractions;
 using System.Linq;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Connections;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
+using Mnema.API.Notifications;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.User;
@@ -160,8 +165,10 @@ public class MonitoredSeriesRenameTests
         WhiteListedTags = [],
         AgeRatingMappings = [],
         MetadataFieldMappings = [],
+        #pragma warning disable CS0618
         ConvertToGenreList = [],
         TagMappings = [],
+        #pragma warning restore CS0618
         PinSubscriptionTitles = false,
         ChapterFileFormat = INamingService.DefaultChapterFormat,
         OneShotFileFormat = INamingService.DefaultOneShotFormat,

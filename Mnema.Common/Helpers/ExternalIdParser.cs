@@ -47,23 +47,6 @@ public static class ExternalIdParser
         return ExtractId<int?>(weblinks, HardcoverSeriesWebsite) ?? 0;
     }
 
-    public static int GetHardcoverBookId(string? weblinks)
-    {
-        return ExtractId<int?>(weblinks, HardcoverBookWebsite) ?? 0;
-    }
-
-    public static string GetHardcoverStaffId(string? url)
-    {
-        try
-        {
-            return ExtractId<string?>(url, HardcoverStaffWebsite) ?? string.Empty;
-        }
-        catch (Exception ex)
-        {
-            return string.Empty;
-        }
-    }
-
     /// <summary>
     /// Extract an ID from a given weblink
     /// </summary>
@@ -103,34 +86,5 @@ public static class ExternalIdParser
         }
 
         return default;
-    }
-
-
-    /// <summary>
-    /// Generate a URL from a given ID and website
-    /// </summary>
-    /// <typeparam name="T">Type of the ID (e.g., int, long, string)</typeparam>
-    /// <param name="id">The ID to embed in the URL</param>
-    /// <param name="website">The base website URL</param>
-    /// <returns>The generated URL or null if the website is not supported</returns>
-    public static string? GenerateUrl<T>(T id, string website)
-    {
-        if (!WeblinkExtractionMap.ContainsKey(website))
-        {
-            return null; // Unsupported website
-        }
-
-        if (Equals(id, default(T)))
-        {
-            throw new ArgumentNullException(nameof(id), "ID cannot be null.");
-        }
-
-        // Ensure the type of the ID matches supported types
-        if (typeof(T) == typeof(int) || typeof(T) == typeof(long) || typeof(T) == typeof(string))
-        {
-            return $"{website}{id}";
-        }
-
-        throw new ArgumentException("Unsupported ID type. Supported types are int, long, and string.", nameof(id));
     }
 }

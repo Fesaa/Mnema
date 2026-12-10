@@ -1,3 +1,5 @@
+// Legacy migration: reads obsolete members on purpose
+#pragma warning disable CS0618,CS0612
 using System;
 using System.Collections.Generic;
 using System.Linq;

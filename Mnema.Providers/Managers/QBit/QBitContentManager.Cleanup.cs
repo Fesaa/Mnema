@@ -8,10 +8,14 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Mnema.API;
-using Mnema.API.Content;
-using Mnema.API.External;
+using Mnema.API.Connections;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Data;
+using Mnema.API.Monitoring;
+using Mnema.API.Notifications;
+using Mnema.API.Scheduling;
 using Mnema.Common.Extensions;
+using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 
@@ -122,7 +126,7 @@ internal partial class QBitContentManager
 
         if (torrentInfo == null)
         {
-            logger.LogWarning("Torrent to get no longer exists on the download client: {Id}", hash);
+            logger.LogWarning("Torrent to get no longer exists on the integration: {Id}", hash);
 
             await unitOfWork.ExternalDownloadRepository.DeleteByExternalId(hash, ct);
             return (null!, []);

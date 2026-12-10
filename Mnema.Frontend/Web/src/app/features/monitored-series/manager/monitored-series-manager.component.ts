@@ -5,22 +5,35 @@ import {PageService} from "@mnema/_services/page.service";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
 import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {debounceTime, distinctUntilChanged, tap} from "rxjs";
+import {debounceTime, distinctUntilChanged, switchMap, tap} from "rxjs";
 import {Provider} from "@mnema/_models/page";
+import {
+  IntegrationWarningComponent,
+  WarningSource
+} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {ActivatedRoute, Router, RouterLink} from "@angular/router";
 import {PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
-import {querySignal} from "@mnema/shared/signals";
+import {localStorageSignal, querySignal} from "@mnema/shared/signals";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ModalService} from "@mnema/_services/modal.service";
+import {TranslocoService} from "@jsverse/transloco";
 import {Clipboard} from "@angular/cdk/clipboard";
 import {CalendarService} from "@mnema/features/monitored-series/manager/calendar.service";
 import {ToastService} from "@mnema/_services/toast.service";
+import {debounce, form, FormField} from "@angular/forms/signals";
+import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 
 type Filter = {
   filterText: string;
-  provider: Provider | null;
+  provider: Provider | -1;
+}
+
+enum View {
+  Table = 0,
+  Grid = 1
 }
 
 @Component({
@@ -33,6 +46,9 @@ type Filter = {
     UtcToLocalTimePipe,
     ProviderNamePipe,
     NgbTooltip,
+    IntegrationWarningComponent,
+    FormField,
+    SettingSelectComponent,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',
@@ -42,55 +58,43 @@ export class MonitoredSeriesManagerComponent implements OnInit {
 
   private readonly navService = inject(NavService);
   protected readonly monitoredSeriesService = inject(MonitoredSeriesService);
-  private readonly pageService = inject(PageService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly clipboard = inject(Clipboard);
   private readonly calendarService = inject(CalendarService);
   private readonly toastService = inject(ToastService);
+  private readonly modalService = inject(ModalService);
+  private readonly transLoco = inject(TranslocoService);
 
   hasAny = signal(false);
+  anyWithoutExternalId = signal(false);
   providers = signal<Provider[]>([]);
+
+  viewModel = localStorageSignal<View>('mnema-monitored-series-view', View.Grid);
 
   filterQuery = querySignal<Filter>({
     filterText: '',
-    provider: null,
+    provider: -1,
   }, this.route, this.router);
 
-  filterForm = new FormGroup({
-    filterText: new FormControl(''),
-    provider: new FormControl<Provider | null>(null),
+  filterForm = form(this.filterQuery, path => {
+    debounce(path, 400);
+  });
+
+  protected readonly isFiltered = computed(() => {
+    const query = this.filterQuery();
+    return !!query.filterText || (query.provider !== null && query.provider !== undefined);
   });
 
   pageLoader = computed(() => {
     const query = this.filterQuery();
     return (pn: number, ps: number) =>
-      this.monitoredSeriesService.all(query.filterText, query.provider, pn, ps);
+      this.monitoredSeriesService.all(query.filterText, query.provider === -1 ? null : query.provider, pn, ps);
   });
   pageReloader = new EventEmitter<void>();
 
-  constructor() {
-    this.filterForm.valueChanges.pipe(
-      debounceTime(400),
-      distinctUntilChanged(),
-      takeUntilDestroyed()
-    ).subscribe(val => {
-      this.filterQuery.set({
-        filterText: val.filterText ?? '',
-        provider: val.provider ?? null
-      });
-    });
-
-    effect(() => {
-      const query = this.filterQuery();
-      this.filterForm.patchValue({
-        filterText: query.filterText,
-        provider: query.provider ? parseInt(query.provider + '') : null,
-      }, { emitEvent: false });
-    });
-  }
-
   ngOnInit(): void {
+    this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));
     this.navService.setNavVisibility(true);
     this.monitoredSeriesService.getInUseProviders().subscribe(p => this.providers.set(p));
   }
@@ -107,6 +111,22 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     return null;
   }
 
+  delete(series: MonitoredSeries) {
+    this.modalService.confirm$({
+      question: this.transLoco.translate('series.list.confirm-delete', {title: series.title})
+    }, true).pipe(
+      switchMap(() => this.monitoredSeriesService.delete(series.id)),
+      tap(() => {
+        this.toastService.successLoco('series.list.toasts.delete.success', {name: series.title});
+        this.pageReloader.emit();
+      }),
+    ).subscribe();
+  }
+
+  ownedChapters(series: MonitoredSeries) {
+    return series.chapters.filter(c => !!c.filePath).length;
+  }
+
   copyCalendarLink() {
     this.calendarService.getCalenderLink().pipe(
       tap(url => this.clipboard.copy(url)),
@@ -116,4 +136,6 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     ).subscribe();
   }
 
+  protected readonly WarningSource = WarningSource;
+  protected readonly View = View;
 }

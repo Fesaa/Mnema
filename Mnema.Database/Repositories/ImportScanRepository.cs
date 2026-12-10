@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
-using Mnema.API.Repositories;
+using Mnema.API.Content.Scanning;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.DTOs.Scanner;
@@ -20,9 +20,9 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
 {
     protected override IQueryable<ImportScan> EntityWithIncludes(IQueryable<ImportScan> query, ImportScanIncludes flags)
     {
-        if (flags.HasFlag(ImportScanIncludes.DirectoryImports))
+        if (flags.HasFlag(ImportScanIncludes.Results))
         {
-            query = query.Include(s => s.DirectoryImportResults);
+            query = query.Include(s => s.Results);
         }
 
         if (flags.HasFlag(ImportScanIncludes.ImportErrors))
@@ -35,37 +35,42 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
 
     public Task<PagedList<ImportScanShallowDto>> GetShallowScansPaged(PaginationParams paginationParams, CancellationToken cancellationToken)
     {
-        return ctx.ImportScans
-            .ProjectTo<ImportScanShallowDto>(mapper.ConfigurationProvider)
+        return Ctx.ImportScans
+            .ProjectTo<ImportScanShallowDto>(Mapper.ConfigurationProvider)
             .OrderByDescending(x => x.CreatedUtc)
             .AsPagedList(paginationParams, cancellationToken);
     }
 
     public Task<ImportScanShallowDto?> GetShallowScan(Guid id, CancellationToken cancellationToken)
     {
-        return ctx.ImportScans
+        return Ctx.ImportScans
             .Where(s => s.Id == id)
-            .ProjectTo<ImportScanShallowDto>(mapper.ConfigurationProvider)
+            .ProjectTo<ImportScanShallowDto>(Mapper.ConfigurationProvider)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public Task<PagedList<DirectoryImportResultDto>> GetDirectoryImportsPaged(Guid scanId, DirectoryImportStatus? status, string? search, PaginationParams paginationParams, CancellationToken cancellationToken)
+    public Task<PagedList<ImportScanResultDto>> GetResultsPaged(Guid scanId, ImportResultStatus? status, ImportMatchConfidence? matchConfidence, string? search, PaginationParams paginationParams, CancellationToken cancellationToken)
     {
-        var query = ctx.DirectoryImportResults.Where(d => d.ImportScanId == scanId);
+        var query = Ctx.ImportScanResults.Where(d => d.ImportScanId == scanId);
 
         if (status != null)
         {
             query = query.Where(d => d.Status == status);
         }
 
+        if (matchConfidence != null)
+        {
+            query = query.Where(d => d.MatchConfidence == matchConfidence);
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLower();
-            query = query.Where(d => d.ParsedSeriesName.ToLower().Contains(term) || d.Directory.ToLower().Contains(term));
+            query = query.Where(d => d.ParsedSeriesName.ToLower().Contains(term) || d.ExternalId.ToLower().Contains(term));
         }
 
         return query
-            .ProjectTo<DirectoryImportResultDto>(mapper.ConfigurationProvider)
+            .ProjectTo<ImportScanResultDto>(Mapper.ConfigurationProvider)
             .OrderBy(x => x.Status)
             .ThenBy(x => x.QueuePosition)
             .AsPagedList(paginationParams, cancellationToken);
@@ -73,49 +78,79 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
 
     public Task<PagedList<ImportErrorDto>> GetImportErrorsPaged(Guid scanId, PaginationParams paginationParams, CancellationToken cancellationToken)
     {
-        return ctx.ImportErrors
+        return Ctx.ImportErrors
             .Where(e => e.ImportScanId == scanId)
-            .ProjectTo<ImportErrorDto>(mapper.ConfigurationProvider)
+            .ProjectTo<ImportErrorDto>(Mapper.ConfigurationProvider)
             .OrderByDescending(x => x.CreatedUtc)
             .AsPagedList(paginationParams, cancellationToken);
     }
 
     public Task<bool> HasNonFinishedScan(string root, CancellationToken cancellationToken)
     {
-        return ctx.ImportScans
-            .Where(s => s.RootDir == root && s.Status != ImportScanStatus.Finished)
+        return Ctx.ImportScans
+            .Where(s => s.Source == ImportScanSource.Directory && s.RootDir == root && s.Status != ImportScanStatus.Finished)
+            .AnyAsync(cancellationToken);
+    }
+
+    public Task<bool> HasNonFinishedScan(Guid integrationId, CancellationToken cancellationToken)
+    {
+        // Don't block on old scans (may be bugged?)
+        var staleBefore = DateTime.UtcNow.AddHours(-12);
+
+        return Ctx.ImportScans
+            .Where(s => s.Source == ImportScanSource.Integration && s.IntegrationId == integrationId && s.Status == ImportScanStatus.Started
+                        && s.StartedUtc > staleBefore)
             .AnyAsync(cancellationToken);
     }
 
     public Task<HashSet<string>> GetAlreadyLinkedDirectoriesForRoot(string root, CancellationToken cancellationToken)
     {
-        return ctx.DirectoryImportResults
-            .Where(d => d.ImportScan.RootDir == root)
+        return Ctx.ImportScanResults
+            .Where(d => d.ImportScan.Source == ImportScanSource.Directory && d.ImportScan.RootDir == root)
             .Where(d => d.MonitoredSeriesId != null)
-            .Select(d => d.Directory)
+            .Select(d => d.ExternalId)
             .ToHashSetAsync(cancellationToken);
     }
 
-    public async Task<int> GetMaxQueuePosition(Guid scanId, DirectoryImportStatus status,  CancellationToken cancellationToken)
+    public async Task<int> GetMaxQueuePosition(Guid scanId, ImportResultStatus status,  CancellationToken cancellationToken)
     {
-        return await ctx.DirectoryImportResults
+        return await Ctx.ImportScanResults
             .Where(d => d.ImportScanId == scanId && d.Status == status)
             .Select(d => (int?) d.QueuePosition)
             .MaxAsync(cancellationToken) ?? 0;
     }
 
-    public Task<DirectoryImportResult?> GetDirectoryImportResult(Guid id, CancellationToken cancellationToken)
+    public Task<List<Guid>> GetResultIds(Guid scanId, ImportResultStatus status, ImportMatchConfidence matchConfidence, CancellationToken cancellationToken)
     {
-        return ctx.DirectoryImportResults.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return Ctx.ImportScanResults
+            .Where(d => d.ImportScanId == scanId && d.Status == status && d.MatchConfidence == matchConfidence)
+            .OrderBy(d => d.QueuePosition)
+            .Select(d => d.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<ImportScanResult?> GetImportScanResult(Guid id, CancellationToken cancellationToken)
+    {
+        return Ctx.ImportScanResults.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
     public Task<ImportError?> GetImportError(Guid id, CancellationToken cancellationToken)
     {
-        return ctx.ImportErrors.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        return Ctx.ImportErrors.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public Task MarkFailed(Guid id, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        return Ctx.ImportScans.Where(s => s.Id == id)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, ImportScanStatus.Failed)
+                .SetProperty(x => x.FinishedUtc, now), cancellationToken);
     }
 
     public Task DeleteError(Guid id, CancellationToken cancellationToken)
     {
-        return ctx.ImportErrors.Where(x => x.Id == id).ExecuteDeleteAsync(cancellationToken);
+        return Ctx.ImportErrors.Where(x => x.Id == id).ExecuteDeleteAsync(cancellationToken);
     }
 }

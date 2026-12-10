@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Helpers;
 
 namespace Mnema.Common.Extensions;
 
@@ -144,7 +145,7 @@ public static class StringExtensions
 
         public void EnsureValidUserFilePath()
         {
-            if (s.Contains(".."))
+            if (PathHelper.ContainsTraversal(s))
                 throw new MnemaException("File paths must not contain ..");
         }
     }

@@ -5,8 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API;
-using Mnema.API.Content;
+using Mnema.API.Content.Providers;
+using Mnema.API.Data;
+using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
@@ -1172,10 +1173,10 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.NotNull(result);
         Assert.Equal(2, result.Chapters.Count);
 
-        var volume = Assert.Single(result.Chapters.Where(c => c.MetadataProvider == MetadataProvider.Hardcover));
+        var volume = Assert.Single(result.Chapters, c => c.MetadataProvider == MetadataProvider.Hardcover);
         Assert.Equal("hardcover-volume-1", volume.Id);
 
-        var chapter = Assert.Single(result.Chapters.Where(c => c.MetadataProvider == MetadataProvider.Upstream));
+        var chapter = Assert.Single(result.Chapters, c => c.MetadataProvider == MetadataProvider.Upstream);
         Assert.Equal("upstream-ch1", chapter.Id);
     }
 }

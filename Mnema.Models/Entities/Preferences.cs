@@ -22,8 +22,10 @@ public class Preferences: IDatabaseEntity
     public required IList<MetadataFieldMappingDto> MetadataFieldMappings { get; set; }
     public required IList<LinkFilter> LinkFilters { get; set; }
 
+    #pragma warning disable CS9042
     [Obsolete("Use MetadataFieldMappings")]
     public required IList<string> ConvertToGenreList { get; set; }
     [Obsolete("Use MetadataFieldMappings")]
     public required IList<TagMappingDto> TagMappings { get; set; }
+    #pragma warning restore CS9042
 }

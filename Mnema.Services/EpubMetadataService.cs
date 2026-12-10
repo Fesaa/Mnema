@@ -7,7 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using Mnema.API.Content;
+using Mnema.API.Metadata;
 using Mnema.Common.Extensions;
 using Mnema.Models.External;
 

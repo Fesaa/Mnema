@@ -2,7 +2,7 @@ using System.IO.Abstractions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Mnema.API.Content;
+using Mnema.API.Metadata;
 using Mnema.Models.Enums;
 
 namespace Mnema.Providers.Cleanup;
