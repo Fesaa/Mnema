@@ -137,7 +137,7 @@ internal partial class Publication(
 
             try
             {
-                var src = _fileSystem.Path.Join(_configuration.DownloadDir, path);
+                var src = _stagingPaths.GetValueOrDefault(path) ?? _fileSystem.Path.Join(StagingRoot, path);
                 var dest = _configuration.FullPath(path) + ".cbz";
 
                 if (!_fileSystem.Directory.Exists(src))
@@ -157,6 +157,16 @@ internal partial class Publication(
             {
                 _logger.LogError(ex, "[{Title}/{Id}] An exception occured finishing up a chapter at {Path}", Title, Id, path);
             }
+        }
+
+        try
+        {
+            if (_fileSystem.Directory.Exists(StagingRoot) && !_fileSystem.Directory.EnumerateFileSystemEntries(StagingRoot).Any())
+                _fileSystem.Directory.Delete(StagingRoot);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[{Title}/{Id}] Failed to remove staging directory {Dir}", Title, Id, StagingRoot);
         }
 
         _logger.LogDebug("[{Title}/{Id}] Cleanup finished in {Elapsed}, removed {Deleted} old files, added {New} new files",
