@@ -685,6 +685,8 @@
     },
     "list": {
       "title": "Title",
+      "provider": "Provider",
+      "chapters": "Chapters",
       "filter": "Filter...",
       "search": "Search",
       "providers": "Providers",
@@ -702,6 +704,7 @@
       },
       "actions": {
         "label": "Actions",
+        "open": "Open",
         "edit": "Edit",
         "delete": "Delete",
         "add": "Add Series"

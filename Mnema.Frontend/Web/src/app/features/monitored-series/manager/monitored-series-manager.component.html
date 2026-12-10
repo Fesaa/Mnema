@@ -21,6 +21,9 @@
         <button type="button" class="btn btn-icon btn-secondary" [ngbTooltip]="t('calendar.tooltip')" (click)="copyCalendarLink()">
           <i class="fa fa-calendar"></i>
         </button>
+        <button type="button" class="btn btn-icon" (click)="viewModel.set(viewModel() === View.Grid ? View.Table : View.Grid)">
+          <i class="fa {{viewModel() === View.Grid ? 'fa-border-all' : 'fa-table'}}"></i>
+        </button>
       </div>
     </form>
 
@@ -37,39 +40,79 @@
   >
     <ng-template #items let-series>
       @if (hasAny()) {
-        <div class="series-grid">
-          @for (item of series; track item.id) {
-            <div class="series-card">
-              <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
-                <div class="series-cover-wrapper">
-                  @if (item.coverUrl) {
-                    <img [src]="item.coverUrl" [alt]="item.title" class="series-cover">
-                  } @else {
-                    <div class="series-cover-placeholder">
-                      <i class="fa fa-book"></i>
+        @switch (viewModel()) {
+          @case (View.Grid) {
+            <div class="series-grid">
+              @for (item of series; track item.id) {
+                <div class="series-card">
+                  <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
+                    <div class="series-cover-wrapper">
+                      @if (item.coverUrl) {
+                        <img [src]="item.coverUrl" [alt]="item.title" class="series-cover">
+                      } @else {
+                        <div class="series-cover-placeholder">
+                          <i class="fa fa-book"></i>
+                        </div>
+                      }
                     </div>
-                  }
-                </div>
 
-                <div class="series-info">
-                  <h5 class="series-title" [title]="item.title">{{ item.title }}</h5>
-                  @if (item.chapters && item.chapters.length > 0) {
-                    <div class="series-stats">
-                      <small class="text-muted">
-                        <i class="fa fa-list me-1"></i>{{ item.chapters.length }} chapters
-                      </small>
-                    </div>
-                  }
-                  @if (nextReleaseDate(item); as releaseDate) {
-                    <span>
+                    <div class="series-info">
+                      <h5 class="series-title" [title]="item.title">{{ item.title }}</h5>
+                      @if (item.chapters && item.chapters.length > 0) {
+                        <div class="series-stats">
+                          <small class="text-muted">
+                            <i class="fa fa-list me-1"></i>{{ item.chapters.length }} chapters
+                          </small>
+                        </div>
+                      }
+                      @if (nextReleaseDate(item); as releaseDate) {
+                        <span>
                       {{t('next-release-date', {date: releaseDate | utcToLocalTime:'shortDate'})}}
                     </span>
-                  }
+                      }
+                    </div>
+                  </a>
                 </div>
-              </a>
+              }
             </div>
           }
-        </div>
+          @case (View.Table) {
+            <div class="series-table">
+              <div class="series-table-header">
+                <div></div>
+                <div>{{ t('title') }}</div>
+                <div>{{ t('provider') }}</div>
+                <div>{{ t('chapters') }}</div>
+                <div class="text-end">{{ t('actions.label') }}</div>
+              </div>
+              @for (item of series; track item.id) {
+                <div class="series-table-row">
+                  @if (item.coverUrl) {
+                    <img [src]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
+                  } @else {
+                    <div class="table-cover table-cover-placeholder"><i class="fa fa-book"></i></div>
+                  }
+                  <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
+                  <div>{{ item.provider | providerName }}</div>
+                  <div>
+                    @if (item.chapters?.length) {
+                      {{ownedChapters(item)}} /
+                    }
+                    {{ item.chapters?.length ?? 0 }}
+                  </div>
+                  <div class="d-flex justify-content-end gap-2">
+                    <a class="btn btn-icon btn-outline-secondary" [routerLink]="'/monitored-series-detail/' + item.id" [ngbTooltip]="t('actions.open')">
+                      <i class="fa fa-arrow-up-right-from-square"></i>
+                    </a>
+                    <button type="button" class="btn btn-icon btn-outline-danger" [ngbTooltip]="t('actions.delete')" (click)="delete(item)">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
       } @else {
         <div class="empty-state">
           <div class="d-flex flex-column align-items-center text-center gap-3 text-muted">

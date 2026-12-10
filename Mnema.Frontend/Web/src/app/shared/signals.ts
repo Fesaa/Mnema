@@ -130,3 +130,37 @@ export function querySignal<T>(
 
   return _signal as WritableSignal<T>;
 }
+
+export function localStorageSignal<T>(storageKey: string, defaultValue: T): WritableSignal<T> {
+  const storedValue = getSafe<T>(storageKey);
+
+  const _signal = signal(storedValue ?? defaultValue);
+
+  effect(() => {
+    const value = _signal();
+    setSafe(storageKey, value);
+  })
+
+  return _signal;
+}
+
+function setSafe<T>(key: string, value: T) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error('Failed to store value in local storage', key, e);
+  }
+}
+
+function getSafe<T>(key: string) {
+  try {
+    const value = localStorage.getItem(key);
+    if (value) {
+      return JSON.parse(value) as T;
+    }
+    return null;
+  } catch (e) {
+    console.error('Failed to retrieve value from local storage', key, e);
+    return null;
+  }
+}

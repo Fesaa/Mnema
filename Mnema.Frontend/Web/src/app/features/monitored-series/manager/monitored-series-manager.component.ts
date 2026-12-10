@@ -5,7 +5,7 @@ import {PageService} from "@mnema/_services/page.service";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
 import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {debounceTime, distinctUntilChanged, tap} from "rxjs";
+import {debounceTime, distinctUntilChanged, switchMap, tap} from "rxjs";
 import {Provider} from "@mnema/_models/page";
 import {
   IntegrationWarningComponent,
@@ -16,8 +16,10 @@ import {PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.c
 import {TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
-import {querySignal} from "@mnema/shared/signals";
+import {localStorageSignal, querySignal} from "@mnema/shared/signals";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ModalService} from "@mnema/_services/modal.service";
+import {TranslocoService} from "@jsverse/transloco";
 import {Clipboard} from "@angular/cdk/clipboard";
 import {CalendarService} from "@mnema/features/monitored-series/manager/calendar.service";
 import {ToastService} from "@mnema/_services/toast.service";
@@ -27,6 +29,11 @@ import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/set
 type Filter = {
   filterText: string;
   provider: Provider | -1;
+}
+
+enum View {
+  Table = 0,
+  Grid = 1
 }
 
 @Component({
@@ -51,16 +58,19 @@ export class MonitoredSeriesManagerComponent implements OnInit {
 
   private readonly navService = inject(NavService);
   protected readonly monitoredSeriesService = inject(MonitoredSeriesService);
-  private readonly pageService = inject(PageService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly clipboard = inject(Clipboard);
   private readonly calendarService = inject(CalendarService);
   private readonly toastService = inject(ToastService);
+  private readonly modalService = inject(ModalService);
+  private readonly transLoco = inject(TranslocoService);
 
   hasAny = signal(false);
   anyWithoutExternalId = signal(false);
   providers = signal<Provider[]>([]);
+
+  viewModel = localStorageSignal<View>('mnema-monitored-series-view', View.Grid);
 
   filterQuery = querySignal<Filter>({
     filterText: '',
@@ -101,6 +111,22 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     return null;
   }
 
+  delete(series: MonitoredSeries) {
+    this.modalService.confirm$({
+      question: this.transLoco.translate('series.list.confirm-delete', {title: series.title})
+    }, true).pipe(
+      switchMap(() => this.monitoredSeriesService.delete(series.id)),
+      tap(() => {
+        this.toastService.successLoco('series.list.toasts.delete.success', {name: series.title});
+        this.pageReloader.emit();
+      }),
+    ).subscribe();
+  }
+
+  ownedChapters(series: MonitoredSeries) {
+    return series.chapters.filter(c => !!c.filePath).length;
+  }
+
   copyCalendarLink() {
     this.calendarService.getCalenderLink().pipe(
       tap(url => this.clipboard.copy(url)),
@@ -111,4 +137,5 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   }
 
   protected readonly WarningSource = WarningSource;
+  protected readonly View = View;
 }
