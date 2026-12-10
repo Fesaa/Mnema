@@ -1,0 +1,28 @@
+{
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Warning",
+      "Override": {
+        "Mnema": "Debug",
+        "Microsoft.EntityFrameworkCore.Model.Validation": "Fatal",
+        "Mnema.Metadata.Mangabaka.MangabakaMetadataService": "Verbose",
+      }
+    }
+  },
+  "ConnectionStrings": {
+    "Postgress": "",
+    "Sqlite": "Data Source=config/Mnema.db;",
+    "Rediss": ""
+  },
+  "DisableAuthentication": false,
+  "Application": {
+    "BaseDir": "config/content",
+    "DownloadDir": "config/downloads",
+    "PersistentStorage": "config",
+    "Host": "http://localhost:8080"
+  },
+  "AutoMapperLicense": "",
+  "Authentication": {
+    "Hardcover": ""
+  }
+}

@@ -57,6 +57,11 @@
     <ItemGroup>
         <Content Update="config/appsettings.native.json" CopyToPublishDirectory="Always" />
         <Content Update="config/appsettings.Development.json" CopyToPublishDirectory="Never" />
+        <Content Update="config\appsettings.Development.json.tmp">
+          <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+          <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+        </Content>
     </ItemGroup>
 
 </Project>

@@ -7,7 +7,9 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <KavitaSpec>$(MSBuildProjectDirectory)/Kavita/openapi/kavita.json</KavitaSpec>
+        <!-- Pinned commit of Kareadita/Kavita (develop). Bump to pick up new API surface -->
+        <KavitaRef>6afe1efb25ca3be009a83a6ce9bf0234d818f0d6</KavitaRef>
+        <KavitaSpecUrl>https://raw.githubusercontent.com/Kareadita/Kavita/$(KavitaRef)/openapi.json</KavitaSpecUrl>
         <KavitaOut>$(MSBuildProjectDirectory)/Kavita/Generated</KavitaOut>
     </PropertyGroup>
 
@@ -31,17 +33,15 @@
         <ProjectReference Include="..\Mnema.Common\Mnema.Common.csproj" />
         <ProjectReference Include="..\Mnema.Models\Mnema.Models.csproj" />
     </ItemGroup>
-
     <Target Name="GenerateKavitaClient"
             BeforeTargets="CoreCompile;BeforeBuild"
-            Inputs="$(KavitaSpec);$(MSBuildProjectFullPath)"
+            Inputs="$(MSBuildProjectFullPath)"
             Outputs="$(KavitaOut)/KavitaClient.cs">
         <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
               Command="dotnet tool restore" />
         <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
-              Command="dotnet kiota generate -l CSharp -d &quot;$(KavitaSpec)&quot; -o &quot;$(KavitaOut)&quot; -n Mnema.Integrations.Kavita.Client -c KavitaClient --include-path &quot;/api/Server/server-info-slim#GET&quot; --include-path &quot;/api/Account#GET&quot; --include-path &quot;/api/Library/libraries#GET&quot; --include-path &quot;/api/Series/v2#POST&quot; --include-path &quot;/api/Series/metadata#GET&quot; --include-path &quot;/api/Image/series-cover#GET&quot; --include-path &quot;/api/Library/scan-folder#POST&quot; --exclude-backward-compatible --clean-output" />
+              Command="dotnet kiota generate -l CSharp -d &quot;$(KavitaSpecUrl)&quot; -o &quot;$(KavitaOut)&quot; -n Mnema.Integrations.Kavita.Client -c KavitaClient --include-path &quot;/api/Server/server-info-slim#GET&quot; --include-path &quot;/api/Account#GET&quot; --include-path &quot;/api/Library/libraries#GET&quot; --include-path &quot;/api/Series/v2#POST&quot; --include-path &quot;/api/Series/metadata#GET&quot; --include-path &quot;/api/Image/series-cover#GET&quot; --include-path &quot;/api/Library/scan-folder#POST&quot; --exclude-backward-compatible --clean-output" />
 
-        <!-- The default Compile glob ran before generation, so add files that did not exist yet -->
         <ItemGroup>
             <Compile Include="$(KavitaOut)/**/*.cs" Exclude="@(Compile)" />
         </ItemGroup>
