@@ -119,10 +119,10 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var rows = await ctx.MonitoredSeries
             .Where(m => m.MangaBakaId != string.Empty || m.HardcoverId != string.Empty)
-            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId })
+            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
             .ToListAsync(cancellationToken);
 
-        var lookup = new ExternalIdLookup([], []);
+        var lookup = new ExternalIdLookup([], [], []);
         foreach (var row in rows)
         {
             if (int.TryParse(row.MangaBakaId, out var mangaBakaId) && mangaBakaId > 0)
@@ -130,6 +130,11 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
             if (int.TryParse(row.HardcoverId, out var hardcoverId) && hardcoverId > 0)
                 lookup.Hardcover.TryAdd(hardcoverId, row.Id);
+
+            foreach (var title in row.SearchTitles)
+            {
+                lookup.ByTitle.TryAdd(title.NormalizedTitle, row.Id);
+            }
         }
 
         return lookup;

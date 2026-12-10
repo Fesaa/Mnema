@@ -270,6 +270,12 @@ public class KavitaImportService(
             result.MonitoredSeriesId = byHardcover;
         }
 
+        if (known.ByTitle.TryGetValue(result.ParsedSeriesName.ToNormalized(), out var byTitle))
+        {
+            result.Status = ImportResultStatus.Skipped;
+            result.MonitoredSeriesId = byTitle;
+        }
+
         return result;
     }
 
