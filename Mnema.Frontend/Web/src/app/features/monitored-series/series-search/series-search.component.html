@@ -21,20 +21,21 @@
     </div>
   }
 
-  <form class="mb-6 row" [formGroup]="searchForm">
+  <form class="mb-6 row">
     <div class="col-md-8 col-sm-6">
       <input
         class="form-control"
         type="text"
-        formControlName="query"
+        [formField]="searchForm.query"
         [placeholder]="t('search')"
       >
     </div>
     <div class="col-md-4 col-sm-6">
-      <select class="form-control form-select" formControlName="provider">
-        <option [ngValue]="MetadataProvider.Hardcover">Hardcover</option>
-        <option [ngValue]="MetadataProvider.Mangabaka">Mangabaka</option>
-      </select>
+      <app-setting-select [formField]="searchForm.provider" [options]="[MetadataProvider.Hardcover, MetadataProvider.Mangabaka]">
+        <ng-template #template let-provider>
+          {{provider | metadataProvider}}
+        </ng-template>
+      </app-setting-select>
     </div>
   </form>
 

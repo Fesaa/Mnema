@@ -5,7 +5,6 @@ import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from 'luxon';
 import {filter, finalize, Observable, switchMap, tap} from "rxjs";
 import {
-  ImportScanResult,
   ImportResultStatus,
   ImportMatchConfidence,
   ImportScan,
@@ -87,12 +86,6 @@ export class ImportScanOverviewComponent {
 
   protected readonly isRunning = computed(() =>
     this.current().status === ImportScanStatus.Queued || this.current().status === ImportScanStatus.Started);
-
-  protected readonly resolvedCount = computed(() => this.current().importedCount + this.current().rejectedCount + this.current().skippedCount);
-
-  protected readonly importedPercent = computed(() => this.percentOfFound(this.current().importedCount));
-  protected readonly rejectedPercent = computed(() => this.percentOfFound(this.current().rejectedCount));
-
   protected readonly isIntegration = computed(() => this.current().source === ImportScanSource.Integration);
 
   protected readonly folderName = computed(() => {
@@ -185,12 +178,6 @@ export class ImportScanOverviewComponent {
     ).subscribe();
   }
 
-  private percentOfFound(count: number) {
-    const found = this.current().resultCount;
-    return found === 0 ? 0 : (count / found) * 100;
-  }
-
   protected readonly ImportResultStatus = ImportResultStatus;
-  protected readonly ImportMatchConfidence = ImportMatchConfidence;
   protected readonly ImportScanStatus = ImportScanStatus;
 }

@@ -18,10 +18,12 @@ import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {Clipboard} from "@angular/cdk/clipboard";
 import {CalendarService} from "@mnema/features/monitored-series/manager/calendar.service";
 import {ToastService} from "@mnema/_services/toast.service";
+import {debounce, form, FormField} from "@angular/forms/signals";
+import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 
 type Filter = {
   filterText: string;
-  provider: Provider | null;
+  provider: Provider | -1;
 }
 
 @Component({
@@ -35,6 +37,8 @@ type Filter = {
     ProviderNamePipe,
     NgbTooltip,
     QbitWarningComponent,
+    FormField,
+    SettingSelectComponent,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',
@@ -57,12 +61,11 @@ export class MonitoredSeriesManagerComponent implements OnInit {
 
   filterQuery = querySignal<Filter>({
     filterText: '',
-    provider: null,
+    provider: -1,
   }, this.route, this.router);
 
-  filterForm = new FormGroup({
-    filterText: new FormControl(''),
-    provider: new FormControl<Provider | null>(null),
+  filterForm = form(this.filterQuery, path => {
+    debounce(path, 400);
   });
 
   protected readonly isFiltered = computed(() => {
@@ -73,30 +76,9 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   pageLoader = computed(() => {
     const query = this.filterQuery();
     return (pn: number, ps: number) =>
-      this.monitoredSeriesService.all(query.filterText, query.provider, pn, ps);
+      this.monitoredSeriesService.all(query.filterText, query.provider === -1 ? null : query.provider, pn, ps);
   });
   pageReloader = new EventEmitter<void>();
-
-  constructor() {
-    this.filterForm.valueChanges.pipe(
-      debounceTime(400),
-      distinctUntilChanged(),
-      takeUntilDestroyed()
-    ).subscribe(val => {
-      this.filterQuery.set({
-        filterText: val.filterText ?? '',
-        provider: val.provider ?? null
-      });
-    });
-
-    effect(() => {
-      const query = this.filterQuery();
-      this.filterForm.patchValue({
-        filterText: query.filterText,
-        provider: query.provider ? parseInt(query.provider + '') : null,
-      }, { emitEvent: false });
-    });
-  }
 
   ngOnInit(): void {
     this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));

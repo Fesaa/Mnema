@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, EventE
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
-import {ActivatedRoute} from "@angular/router";
+import {ActivatedRoute, Router} from "@angular/router";
 import {debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap, timer} from "rxjs";
 import {EMPTY_PAGE} from "@mnema/_models/paged-list";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
@@ -15,7 +15,7 @@ import {
   CompactSeriesInfoComponent
 } from "@mnema/features/monitored-series/_components/compact-series-info/compact-series-info.component";
 import {
-  MetadataProvider,
+  MetadataProvider, MetadataProviders,
   MetadataSearchResult,
   MetadataService
 } from "@mnema/features/monitored-series/metadata.service";
@@ -24,6 +24,10 @@ import {
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
 import {QbitWarningComponent} from "@mnema/shared/_component/qbit-warning/qbit-warning.component";
 import {Series} from "@mnema/page/_components/series-info/_types";
+import {querySignal} from "@mnema/shared/signals";
+import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
+import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
+import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 
 @Component({
   selector: 'app-series-search',
@@ -34,6 +38,9 @@ import {Series} from "@mnema/page/_components/series-info/_types";
     CompactSeriesInfoComponent,
     TranslocoDirective,
     QbitWarningComponent,
+    FormField,
+    SettingSelectComponent,
+    MetadataProviderPipe,
   ],
   templateUrl: './series-search.component.html',
   styleUrl: './series-search.component.scss',
@@ -45,19 +52,32 @@ export class SeriesSearchComponent implements OnInit {
   private readonly modalService = inject(ModalService);
   private readonly pageService = inject(PageService);
   private readonly route = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   metadata = signal<Map<Provider, FormControlDefinition[]>>(new Map());
 
-  searchForm = new FormGroup({
-    query: new FormControl('', {nonNullable: true, validators: [Validators.required]}),
-    provider: new FormControl(MetadataProvider.Mangabaka, {nonNullable: true, validators: [Validators.required]}),
-  });
+  searchModel = querySignal({
+    query: '',
+    provider: MetadataProvider.Mangabaka
+  }, this.route, this.router);
 
-  private readonly selectedProvider = toSignal(
-    this.searchForm.controls.provider.valueChanges.pipe(startWith(this.searchForm.controls.provider.value)),
-    {requireSync: true},
-  );
+  searchForm = form(this.searchModel, path => {
+    required(path.query);
+    debounce(path.query, 300);
+    disabled(path.query, { when: ctx => {
+      if (ctx.valueOf(path.provider) === MetadataProvider.Mangabaka && this.mangabakaUnavailable()) {
+        return true;
+      }
+
+      if (ctx.valueOf(path.provider) === MetadataProvider.Hardcover && this.hardcoverUnavailable()) {
+        return true;
+      }
+
+        return false;
+    }});
+
+    required(path.provider);
+  });
 
   // Re-checked every 10s while Mangabaka is still downloading/indexing, so search unlocks by itself
   private readonly status = toSignal(
@@ -65,21 +85,12 @@ export class SeriesSearchComponent implements OnInit {
   );
 
   protected readonly mangabakaUnavailable = computed(
-    () => this.selectedProvider() === MetadataProvider.Mangabaka && this.status()?.mangabakaReady === false);
+    () => this.searchModel().provider === MetadataProvider.Mangabaka && this.status()?.mangabakaReady === false);
   protected readonly hardcoverUnavailable = computed(
-    () => this.selectedProvider() === MetadataProvider.Hardcover && this.status()?.hardcoverConfigured === false);
-
-  searchOptions = toSignal(this.searchForm.valueChanges.pipe(
-    distinctUntilChanged(),
-    debounceTime(200),
-    map(v => ({
-      query: v.query ?? '',
-      provider: v.provider ?? MetadataProvider.Mangabaka,
-    })),
-  ), { initialValue: { query: '', provider: MetadataProvider.Mangabaka } });
+    () => this.searchModel().provider === MetadataProvider.Hardcover && this.status()?.hardcoverConfigured === false);
 
   pageLoader = computed<PageLoader<MetadataSearchResult>>(() => {
-    const searchOptions = this.searchOptions();
+    const searchOptions = this.searchModel();
 
     if (!searchOptions.query) {
       return () => of(EMPTY_PAGE);
@@ -94,43 +105,6 @@ export class SeriesSearchComponent implements OnInit {
   });
 
   pageReloader = new EventEmitter<void>();
-
-  constructor() {
-    effect(() => {
-      if (this.selectedProvider() !== MetadataProvider.Mangabaka) return;
-
-      const query = this.searchForm.controls.query;
-      if (this.mangabakaUnavailable()) {
-        query.disable({emitEvent: false});
-      } else {
-        query.enable({emitEvent: false});
-      }
-    });
-    effect(() => {
-      if (this.selectedProvider() !== MetadataProvider.Hardcover) return;
-
-      const query = this.searchForm.controls.query;
-      if (this.hardcoverUnavailable()) {
-        query.disable({emitEvent: false});
-      } else {
-        query.enable({emitEvent: false});
-      }
-    })
-
-    this.route.queryParamMap.pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(params => {
-      const query = params.get('query');
-      if (query === null) return;
-
-      this.searchForm.patchValue({
-        query,
-        provider: Number(params.get('provider')) === MetadataProvider.Mangabaka
-          ? MetadataProvider.Mangabaka
-          : MetadataProvider.Hardcover,
-      });
-    });
-  }
 
   ngOnInit(){
     this.pageService.monitoredSeriesMetadata().pipe(
@@ -154,8 +128,8 @@ export class SeriesSearchComponent implements OnInit {
       contentFormat: 0,
       format: 0,
       titleOverride: '',
-      hardcoverId: this.searchOptions().provider === MetadataProvider.Hardcover ? series.id : '',
-      mangaBakaId: this.searchOptions().provider === MetadataProvider.Mangabaka ? series.id : '',
+      hardcoverId: this.searchModel().provider === MetadataProvider.Hardcover ? series.id : '',
+      mangaBakaId: this.searchModel().provider === MetadataProvider.Mangabaka ? series.id : '',
       externalId: '',
       summary: "",
       lastDataRefreshUtc: '',

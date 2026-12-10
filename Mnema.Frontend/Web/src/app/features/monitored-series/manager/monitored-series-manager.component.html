@@ -2,16 +2,19 @@
   <app-qbit-warning class="d-block mt-3" [enabled]="anyWithoutExternalId()" />
 
   <div class="mb-4">
-    <form [formGroup]="filterForm" class="d-flex flex-column flex-md-row gap-2">
-      <input class="form-control flex-grow-1" [placeholder]="t('filter')" formControlName="filterText">
+    <form class="d-flex flex-column flex-md-row gap-2">
+      <input class="form-control flex-grow-1" [placeholder]="t('filter')" [formField]="filterForm.filterText">
 
       <div class="d-flex gap-2">
-        <select class="form-select provider-select" formControlName="provider">
-          <option [ngValue]="null">All</option>
-          @for (provider of providers(); track provider) {
-            <option [ngValue]="provider">{{ provider | providerName }}</option>
-          }
-        </select>
+        <app-setting-select [formField]="filterForm.provider" [options]="[-1, ...providers()]" extraClasses="provider-select">
+          <ng-template #template let-provider>
+            @if (provider === -1) {
+              All
+            } @else {
+              {{ provider | providerName }}
+            }
+          </ng-template>
+        </app-setting-select>
 
         <button type="button" class="btn btn-icon btn-secondary" [ngbTooltip]="t('calendar.tooltip')" (click)="copyCalendarLink()">
           <i class="fa fa-calendar"></i>
