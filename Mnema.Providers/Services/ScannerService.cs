@@ -177,6 +177,11 @@ public class ScannerService(
             throw new BadRequestException("Cannot retry generic exceptions");
         }
 
+        if (scan.Source != ImportScanSource.Directory)
+        {
+            throw new BadRequestException("Only errors of directory scans can be retried, start a new import instead");
+        }
+
         var alreadyScanned = scan.Results.Select(r => r.ExternalId).ToHashSet();
 
         await ProcessDirectory(scan, configuration.FullPath(error.Reference), alreadyScanned, cancellationToken);

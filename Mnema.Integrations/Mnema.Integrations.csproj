@@ -19,6 +19,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
+        <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
         <PackageReference Include="Microsoft.Kiota.Abstractions" Version="2.2.0" />
         <PackageReference Include="Microsoft.Kiota.Http.HttpClientLibrary" Version="2.2.0" />
         <PackageReference Include="Microsoft.Kiota.Serialization.Json" Version="2.2.0" />

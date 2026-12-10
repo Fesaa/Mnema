@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.IO.Abstractions;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +33,8 @@ public class KavitaImportService(
     IMangabakaMetadataService mangabakaMetadataService,
     IMessageService messageService,
     ApplicationConfiguration configuration,
-    ImportMetrics importMetrics
+    ImportMetrics importMetrics,
+    IFileSystem fileSystem
 ) : IImportService
 {
     public static readonly IMetadataKey<List<int>> Libraries = MetadataKeys.Ints(nameof(Libraries));
@@ -285,7 +288,48 @@ public class KavitaImportService(
             result.MonitoredSeriesId = byTitle;
         }
 
+        VerifySeriesFolder(folder, mappings);
+
         return result;
+    }
+
+    /// <summary>
+    /// Makes sure the folder of the series, as Kavita reports it, can be found by Mnema and contains files.
+    /// Without this, a missing (or wrong) path mapping would import series pointing at a directory that does not exist
+    /// </summary>
+    /// <exception cref="BadRequestException">If the folder cannot be found or is empty</exception>
+    private void VerifySeriesFolder(string? kavitaFolder, IReadOnlyList<KavitaPathMapping> mappings)
+    {
+        if (string.IsNullOrWhiteSpace(kavitaFolder))
+            throw new BadRequestException("Kavita did not report a folder for this series");
+
+        var mnemaPath = KavitaPathMapper.ToMnema(kavitaFolder, mappings);
+        if (!PathHelper.IsRootMode(configuration.BaseDir) && !PathHelper.IsUnder(mnemaPath, configuration.BaseDir))
+        {
+            throw new BadRequestException(
+                $"The folder '{kavitaFolder}' is not inside Mnema's base directory. Check the path mappings of the Kavita integration");
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = configuration.FullPath(configuration.UserPath(mnemaPath));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new BadRequestException($"The folder '{kavitaFolder}' is not a valid path: {ex.Message}");
+        }
+
+        if (!fileSystem.Directory.Exists(fullPath))
+        {
+            throw new BadRequestException(
+                $"Could not find the folder '{kavitaFolder}' on disk (looked at '{fullPath}'). Check the path mappings of the Kavita integration");
+        }
+
+        if (!fileSystem.Directory.EnumerateFiles(fullPath, "*", SearchOption.AllDirectories).Any())
+        {
+            throw new BadRequestException($"The folder '{kavitaFolder}' (at '{fullPath}') does not contain any files");
+        }
     }
 
     private static (ContentFormat, Format) FormatsOf(LibraryDto library)

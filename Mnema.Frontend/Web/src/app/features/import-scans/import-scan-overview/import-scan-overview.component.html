@@ -89,7 +89,7 @@
         @for (item of items; track item.id) {
           @if (tab() === 'errors') {
             <div class="p-2">
-              <app-import-error-card [error]="$any(item)" (action)="refreshAfterChange()" />
+              <app-import-error-card [error]="$any(item)" [source]="current().source" (action)="refreshAfterChange()" />
             </div>
           } @else {
             <app-import-scan-result-row [scan]="current()" [result]="$any(item)" (changed)="refreshAfterChange()" />

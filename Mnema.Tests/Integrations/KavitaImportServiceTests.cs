@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -12,6 +13,7 @@ using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Helpers;
 using Mnema.Database;
 using Mnema.Integrations.Kavita;
 using Mnema.Integrations.Kavita.Client.Models;
@@ -31,6 +33,9 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
     private readonly IKavitaApiClient _client = Substitute.For<IKavitaApiClient>();
     private readonly IMangabakaMetadataService _mangaBaka = Substitute.For<IMangabakaMetadataService>();
     private readonly IMessageService _messages = Substitute.For<IMessageService>();
+    private readonly MockFileSystem _fileSystem = new();
+    private ApplicationConfiguration _configuration = new();
+    private List<KavitaPathMapping> _mappings = [];
 
     private async Task<(KavitaImportService Service, IUnitOfWork UnitOfWork, MnemaDataContext Context, Integration Integration)>
         Setup(string baseDir = "", List<KavitaPathMapping>? mappings = null)
@@ -58,20 +63,38 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
             new() { Id = 2, Name = "Books", Type = 2 },
         });
 
+        _configuration = new ApplicationConfiguration { BaseDir = baseDir };
+        _mappings = mappings ?? [];
+
         var service = new KavitaImportService(Substitute.For<ILogger<KavitaImportService>>(), unitOfWork, factory,
-            _mangaBaka, _messages, new ApplicationConfiguration { BaseDir = baseDir }, TestMetrics.Import());
+            _mangaBaka, _messages, _configuration, TestMetrics.Import(), _fileSystem);
 
         return (service, unitOfWork, context, integration);
     }
 
+    private void CreateFolder(string kavitaFolder)
+    {
+        var mnemaPath = KavitaPathMapper.ToMnema(kavitaFolder, _mappings);
+        var fullPath = _configuration.FullPath(_configuration.UserPath(mnemaPath));
+        _fileSystem.AddFile(_fileSystem.Path.Join(fullPath, "Vol. 1.cbz"), new MockFileData("x"));
+    }
+
     private void SetSeries(int libraryId, params SeriesDto[] series)
     {
+        foreach (var s in series)
+        {
+            if (s.FolderPath == null && s.LowestFolderPath == null && !s.Name!.StartsWith("NoFolder"))
+                s.FolderPath = $"/default/{s.Name}";
+
+            if (s.FolderPath != null && !s.FolderPath.Contains("Missing") && !s.FolderPath.Contains("Empty"))
+                CreateFolder(s.FolderPath);
+        }
+
         _client.GetAllSeriesAsync(libraryId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => ToAsync(series));
     }
 
-    private static async IAsyncEnumerable<SeriesDto> ToAsync(IEnumerable<SeriesDto> series,
-        [EnumeratorCancellation] CancellationToken ct = default)
+    private static async IAsyncEnumerable<SeriesDto> ToAsync(IEnumerable<SeriesDto> series, [EnumeratorCancellation] CancellationToken ct = default)
     {
         foreach (var s in series)
         {
@@ -293,16 +316,87 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
     }
 
     [Fact]
-    public async Task Import_SeriesWithoutFolder_HasNoLocation()
+    public async Task Import_SeriesWithoutFolder_Fails()
     {
         var (service, _, context, _) = await Setup();
-        SetSeries(1, new SeriesDto { Id = 10, Name = "Folderless", MangaBakaId = 5 });
+        SetSeries(1, new SeriesDto { Id = 10, Name = "NoFolder", MangaBakaId = 5 });
 
         await service.Import(Request(1), CancellationToken.None);
 
-        var result = Assert.Single((await OnlyScan(context)).Results);
-        Assert.Equal(string.Empty, result.BaseDir);
-        Assert.Equal(string.Empty, result.DirectoryName);
+        var scan = await OnlyScan(context);
+        Assert.Empty(scan.Results);
+        var error = Assert.Single(scan.ImportErrors);
+        Assert.Equal(ImportErrorType.IntegrationFailure, error.Type);
+        Assert.Contains("10", error.Reference);
+    }
+
+    [Fact]
+    public async Task Import_FolderNotOnDisk_Fails()
+    {
+        var (service, _, context, _) = await Setup(mappings:
+        [
+            new KavitaPathMapping { Kavita = "/manga", Mnema = "/library/manga" },
+        ]);
+        SetSeries(1, new SeriesDto { Id = 10, Name = "Gone", MangaBakaId = 5, FolderPath = "/manga/Missing" });
+
+        await service.Import(Request(1), CancellationToken.None);
+
+        var scan = await OnlyScan(context);
+        Assert.Empty(scan.Results);
+        var error = Assert.Single(scan.ImportErrors);
+        Assert.Contains("/library/manga/Missing", error.Message);
+    }
+
+    [Fact]
+    public async Task Import_UnmappedFolderOutsideBaseDir_Fails()
+    {
+        var (service, _, context, _) = await Setup("/library", mappings:
+        [
+            new KavitaPathMapping { Kavita = "/manga", Mnema = "/library/manga" },
+        ]);
+        // The folder exists in Mnema's file system, but not under the base dir. It must not be used as is
+        _fileSystem.AddFile("/comics/Series/Vol. 1.cbz", new MockFileData("x"));
+        SetSeries(1, new SeriesDto { Id = 10, Name = "Unmapped", MangaBakaId = 5, FolderPath = "/comics/Series" });
+
+        await service.Import(Request(1), CancellationToken.None);
+
+        var scan = await OnlyScan(context);
+        Assert.Empty(scan.Results);
+        var error = Assert.Single(scan.ImportErrors);
+        Assert.Contains("path mappings", error.Message);
+    }
+
+    [Fact]
+    public async Task Import_EmptyFolder_Fails()
+    {
+        var (service, _, context, _) = await Setup();
+        _fileSystem.AddDirectory("/default/Empty");
+        SetSeries(1, new SeriesDto { Id = 10, Name = "Empty", MangaBakaId = 5, FolderPath = "/default/Empty" });
+
+        await service.Import(Request(1), CancellationToken.None);
+
+        var scan = await OnlyScan(context);
+        Assert.Empty(scan.Results);
+        Assert.Contains("does not contain any files", Assert.Single(scan.ImportErrors).Message);
+    }
+
+    [Fact]
+    public async Task Import_AlreadyMonitoredSeries_DoesNotNeedAFolder()
+    {
+        var (service, unitOfWork, context, _) = await Setup();
+        context.MonitoredSeries.Add(new MonitoredSeries
+        {
+            Title = "Known", NormalizedTitle = "known", ExternalId = string.Empty, MangaBakaId = "5", HardcoverId = string.Empty,
+            BaseDir = "", Summary = "", TitleOverride = "", ValidTitles = ["Known"], Metadata = new MetadataBag(),
+        });
+        await context.SaveChangesAsync();
+        SetSeries(1, new SeriesDto { Id = 10, Name = "NoFolder Known", MangaBakaId = 5 });
+
+        await service.Import(Request(1), CancellationToken.None);
+
+        var scan = await OnlyScan(context);
+        Assert.Empty(scan.ImportErrors);
+        Assert.Equal(ImportResultStatus.Skipped, Assert.Single(scan.Results).Status);
     }
 
     [Fact]

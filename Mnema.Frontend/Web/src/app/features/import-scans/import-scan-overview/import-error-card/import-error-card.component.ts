@@ -1,5 +1,5 @@
 import {Component, computed, inject, input, output, signal} from '@angular/core';
-import {ImportError, ImportErrorType} from "@mnema/features/import-scans/models";
+import {ImportError, ImportErrorType, ImportScanSource} from "@mnema/features/import-scans/models";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {
@@ -25,6 +25,8 @@ export class ImportErrorCardComponent {
   private readonly importScanService = inject(ImportScanService);
 
   error = input.required<ImportError>();
+  /** Only errors of directory scans can be retried */
+  source = input<ImportScanSource>(ImportScanSource.Directory);
   showStackTrace = signal(false);
 
   action = output<void>();
@@ -36,7 +38,7 @@ export class ImportErrorCardComponent {
     ImportErrorType.FailedToParseSeries,
   ]);
 
-  canRetry = computed(() => !this.noRetryTypes.has(this.error().type));
+  canRetry = computed(() => this.source() === ImportScanSource.Directory && !this.noRetryTypes.has(this.error().type));
   canOpenFolder = computed(() => this.folderActionTypes.has(this.error().type));
 
   protected openFolder() {
