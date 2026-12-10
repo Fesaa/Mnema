@@ -102,19 +102,19 @@ public class MonitoredSeriesController(
     }
 
     [HttpPost("update")]
-    public async Task<IActionResult> Update([FromBody] CreateOrUpdateMonitoredSeriesDto updateDto)
+    public async Task<ActionResult<Guid>> Update([FromBody] CreateOrUpdateMonitoredSeriesDto updateDto)
     {
         await monitoredSeriesService.UpdateMonitoredSeries(updateDto, HttpContext.RequestAborted);
 
-        return Ok();
+        return Ok(updateDto.Id);
     }
 
     [HttpPost("new")]
-    public async Task<IActionResult> Create([FromBody] CreateOrUpdateMonitoredSeriesDto createDto)
+    public async Task<ActionResult<Guid>> Create([FromBody] CreateOrUpdateMonitoredSeriesDto createDto)
     {
-        await monitoredSeriesService.CreateMonitoredSeries(createDto, HttpContext.RequestAborted);
+        var newId = await monitoredSeriesService.CreateMonitoredSeries(createDto, HttpContext.RequestAborted);
 
-        return Ok();
+        return Ok(newId);
     }
 
     [HttpGet("{id:guid}/resolved-series")]

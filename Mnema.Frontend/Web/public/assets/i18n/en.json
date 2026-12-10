@@ -262,7 +262,10 @@
       "AthreaScans": "Athrea Scans",
       "Kagane": "Kagane",
       "MadoKami": "Madokami",
-      "Comix": "Comix"
+      "Comix": "Comix",
+      "TopManhuaFan": "Top Manhua Fan",
+      "Manhwaus": "Manwha US",
+      "GenericFile": "Generic File"
     },
     "content-format-pipe": {
       "Manga": "Manga",
@@ -713,7 +716,7 @@
         "update": {
           "success": {
             "title": "Updated {{name}}",
-            "summary": ""
+            "summary": "Click to open series"
           },
           "error": {
             "title": "Failed to update {{name}}",
@@ -723,7 +726,7 @@
         "new": {
           "success": {
             "title": "Created monitored series {{name}}",
-            "summary": ""
+            "summary": "Click to open series"
           },
           "error": {
             "title": "Failed to create monitored series {{name}}",
@@ -1199,7 +1202,7 @@
       "status-rejected": "Rejected",
       "skipped-description": "This series is already monitored.",
       "import": "Import",
-      "import-manually": "Import...",
+      "import-manually": "Import manually",
       "confirm": "Confirm",
       "restore": "Restore",
       "reject": "Reject",

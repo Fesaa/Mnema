@@ -193,12 +193,12 @@ export class MonitoredSeriesService {
     return this.httpClient.get<Provider[]>(`${this.baseUrl}/providers`);
   }
 
-  new(s: MonitoredSeries): Observable<MonitoredSeries> {
-    return this.httpClient.post<MonitoredSeries>(`${this.baseUrl}/new`, s);
+  new(s: MonitoredSeries): Observable<string> {
+    return this.httpClient.post<string>(`${this.baseUrl}/new`, s);
   }
 
   update(s: MonitoredSeries) {
-    return this.httpClient.post<MonitoredSeries>(`${this.baseUrl}/update`, s);
+    return this.httpClient.post<string>(`${this.baseUrl}/update`, s);
   }
 
   get(id: string) {
