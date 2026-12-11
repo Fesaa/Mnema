@@ -191,6 +191,8 @@ public class ScannerService(
             await unitOfWork.CommitAsync(cancellationToken);
             await unitOfWork.ImportScanRepository.DeleteError(errorId, cancellationToken);
         }
+
+        await messageService.ScanFinished(scan.Id);
     }
 
     [Queue(HangfireQueue.ImportScanQueue)]
