@@ -13,7 +13,7 @@ import {
   signal,
   TemplateRef
 } from '@angular/core';
-import {NgTemplateOutlet} from "@angular/common";
+import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {EMPTY_PAGE, PagedList} from "../../../_models/paged-list";
 import {catchError, EMPTY, finalize, Observable, tap} from "rxjs";
@@ -26,6 +26,7 @@ export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable
   selector: 'app-paginator',
   imports: [
     NgTemplateOutlet,
+    DecimalPipe,
     TranslocoDirective,
     LoadingSpinnerComponent,
   ],

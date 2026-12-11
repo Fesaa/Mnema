@@ -126,6 +126,7 @@
   "components": {
     "paginator": {
       "pages": "Page {{currentPage}} of {{totalPages}}",
+      "total": "{{count}} total",
       "prev": "Previous",
       "next": "Next"
     },
