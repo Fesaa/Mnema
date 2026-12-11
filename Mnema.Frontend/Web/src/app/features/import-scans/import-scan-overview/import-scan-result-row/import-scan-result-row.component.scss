@@ -6,7 +6,7 @@
 // Keep in sync with the header in the overview
 .result-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem 7rem 11rem;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem 7rem 15rem;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
@@ -22,19 +22,21 @@
   }
 }
 
-.expand-toggle {
-  width: 1.25rem;
-}
-
 .id-pill {
   text-decoration: none;
 }
 
-.result-details {
-  padding: 0.5rem 0.75rem 0.75rem 2.5rem;
-  background: var(--surface-hover);
-}
+.folder-link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text-secondary);
 
-.file-row + .file-row {
-  border-top: 1px solid var(--surface-border);
+  &:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+  }
 }

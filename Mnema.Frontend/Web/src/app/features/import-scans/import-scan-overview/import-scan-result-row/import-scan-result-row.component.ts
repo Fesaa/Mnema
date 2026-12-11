@@ -27,6 +27,8 @@ import {
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {ContentFormat, Format, MonitoredSeries} from "@mnema/features/monitored-series/monitored-series.service";
 import {Provider} from "@mnema/_models/page";
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ImportScanFilesModalComponent} from "./import-scan-files-modal.component";
 
 type LinkProvider = 'mangabaka' | 'hardcover';
 
@@ -35,7 +37,7 @@ type LinkProvider = 'mangabaka' | 'hardcover';
  */
 @Component({
   selector: 'app-import-scan-result-row',
-  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgTemplateOutlet],
+  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgTemplateOutlet, NgbTooltip],
   templateUrl: './import-scan-result-row.component.html',
   styleUrl: './import-scan-result-row.component.scss',
   host: {class: 'result-item'},
@@ -58,16 +60,6 @@ export class ImportScanResultRowComponent {
    */
   changed = output<void>();
 
-  protected readonly expanded = signal(false);
-
-  protected readonly collapsedFileCount = 4;
-  protected readonly showAllFiles = signal(false);
-
-  protected readonly visibleFiles = computed(() => {
-    const files = this.result().files;
-    return this.showAllFiles() ? files : files.slice(0, this.collapsedFileCount);
-  });
-
   protected readonly path = computed(() => {
     const {baseDir, directoryName} = this.result();
     return [baseDir, directoryName].filter(p => !!p).join('/');
@@ -84,6 +76,12 @@ export class ImportScanResultRowComponent {
   });
 
   protected readonly isGuess = computed(() => this.result().matchConfidence === ImportMatchConfidence.Guessed);
+
+  protected openFolder() {
+    const [, component] = this.modalService.open(ImportScanFilesModalComponent, {size: 'lg', centered: true, scrollable: true});
+    component.files.set(this.result().files);
+    component.path.set(this.path());
+  }
 
   protected restore() {
     this.importScanService.restoreImportScanResult(this.result().id).pipe(
