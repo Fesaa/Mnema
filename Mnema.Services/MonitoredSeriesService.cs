@@ -89,7 +89,20 @@ public class MonitoredSeriesService(
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
 
-        var series = new MonitoredSeries
+        var series = NewSeries(dto);
+
+        unitOfWork.MonitoredSeriesRepository.Add(series);
+        await unitOfWork.CommitAsync(cancellationToken);
+
+        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+
+        return series.Id;
+    }
+
+    private static MonitoredSeries NewSeries(CreateOrUpdateMonitoredSeriesDto dto)
+    {
+        return new MonitoredSeries
         {
             Title = dto.Title,
             BaseDir = dto.BaseDir,
@@ -106,14 +119,68 @@ public class MonitoredSeriesService(
             Summary = string.Empty,
             Chapters = [],
         };
+    }
 
-        unitOfWork.MonitoredSeriesRepository.Add(series);
+    public async Task<List<Guid?>> CreateMonitoredSeries(IReadOnlyList<CreateOrUpdateMonitoredSeriesDto> dtos, CancellationToken cancellationToken = default)
+    {
+        var repository = unitOfWork.MonitoredSeriesRepository;
+
+        var externalIds = await repository.GetMonitoredExternalIds(dtos.Select(d => d.ExternalId).Where(id => !string.IsNullOrEmpty(id)).Distinct(), cancellationToken);
+        var titles = await repository.GetMonitoredTitles(dtos.SelectMany(d => d.ValidTitles).Select(t => t.ToNormalized()).Distinct(), cancellationToken);
+
+        var created = new List<MonitoredSeries?>(dtos.Count);
+        foreach (var dto in dtos)
+        {
+            var normalized = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
+
+            var duplicate = !string.IsNullOrEmpty(dto.ExternalId)
+                ? externalIds.Contains(dto.ExternalId)
+                : normalized.Any(t => titles.Contains((dto.Format, t)));
+
+            if (duplicate || !HasValidMetadata(dto))
+            {
+                created.Add(null);
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(dto.ExternalId))
+            {
+                externalIds.Add(dto.ExternalId);
+            }
+
+            foreach (var title in normalized)
+            {
+                titles.Add((dto.Format, title));
+            }
+
+            var series = NewSeries(dto);
+            repository.Add(series);
+            created.Add(series);
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
 
-        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
-        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+        foreach (var series in created.OfType<MonitoredSeries>())
+        {
+            var startDownload = !string.IsNullOrEmpty(series.ExternalId);
+            BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, startDownload, CancellationToken.None));
+        }
 
-        return series.Id;
+        return [.. created.Select(s => s?.Id)];
+    }
+
+    private bool HasValidMetadata(CreateOrUpdateMonitoredSeriesDto dto)
+    {
+        try
+        {
+            dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+            return true;
+        }
+        catch (BadRequestException ex)
+        {
+            logger.LogWarning(ex, "Not creating {Title}, its metadata is invalid", dto.Title);
+            return false;
+        }
     }
 
     [AutomaticRetry(Attempts = 1)]

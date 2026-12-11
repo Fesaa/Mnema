@@ -10,7 +10,7 @@ import {
   ImportMatchConfidence,
   ImportScan,
   ImportScanSource,
-  ImportScanStatus, ImportScanResult, ImportError
+  ImportScanStatus, ImportScanResult, ImportError, BulkImportResult
 } from "@mnema/features/import-scans/models";
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
 import {ImportScanStatusPipe} from "@mnema/features/import-scans/import-scan-status.pipe";
@@ -29,6 +29,7 @@ import {
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
 import {ToastService} from "@mnema/_services/toast.service";
+import {Tracker} from "@mnema/shared/data-structures/tracker";
 
 type ScanTab = 'series' | 'errors';
 type StatusFilter = ImportResultStatus | null;
@@ -66,7 +67,13 @@ export class ImportScanOverviewComponent {
   protected confidenceFilter = signal<ConfidenceFilter>(null);
   protected search = signal('');
   protected bulkImporting = signal(false);
+  protected bulkActing = signal(false);
   protected outdated = signal(false);
+  protected selectedImportScanResultTracker = Tracker.byId<ImportScanResult>();
+
+  protected allSelectedAutoImportable = computed(() => this.selectedImportScanResultTracker
+    .items()
+    .every(sr => sr.matchConfidence === ImportMatchConfidence.Exact));
 
   protected readonly filters: { key: string, value: StatusFilter }[] = [
     {key: 'filter-to-review', value: ImportResultStatus.Queued},
@@ -178,6 +185,38 @@ export class ImportScanOverviewComponent {
           this.toastService.successLoco('import.scan-overview.import-all-done', {}, result);
         }
       }),
+      tap(() => this.refresh()),
+    ).subscribe();
+  }
+
+  protected rejectSelected() {
+    this.runBulk(ids => this.importScanService.rejectMany(ids), 'reject-all');
+  }
+
+  protected skipSelected() {
+    this.runBulk(ids => this.importScanService.skipMany(ids), 'skip-all');
+  }
+
+  protected autoImportSelected() {
+    this.runBulk(ids => this.importScanService.autoAcceptMany(ids), 'auto-import-all');
+  }
+
+  private runBulk(action: (ids: string[]) => Observable<BulkImportResult>, key: string) {
+    const ids = this.selectedImportScanResultTracker.ids();
+    if (ids.length === 0) return;
+
+    this.bulkActing.set(true);
+    action(ids).pipe(
+      finalize(() => this.bulkActing.set(false)),
+      tap(result => {
+        const title = translate(`import.scan-overview.${key}`);
+        if (result.failed > 0) {
+          this.toastService.warningLoco('import.scan-overview.bulk-partial', {action: title}, result);
+        } else {
+          this.toastService.successLoco('import.scan-overview.bulk-done', {action: title}, result);
+        }
+      }),
+      tap(() => this.selectedImportScanResultTracker.reset()),
       tap(() => this.refresh()),
     ).subscribe();
   }

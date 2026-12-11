@@ -29,6 +29,7 @@ import {ContentFormat, Format, MonitoredSeries} from "@mnema/features/monitored-
 import {Provider} from "@mnema/_models/page";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ImportScanFilesModalComponent} from "./import-scan-files-modal.component";
+import {ReactiveFormsModule} from "@angular/forms";
 
 type LinkProvider = 'mangabaka' | 'hardcover';
 
@@ -37,7 +38,7 @@ type LinkProvider = 'mangabaka' | 'hardcover';
  */
 @Component({
   selector: 'app-import-scan-result-row',
-  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgTemplateOutlet, NgbTooltip],
+  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule],
   templateUrl: './import-scan-result-row.component.html',
   styleUrl: './import-scan-result-row.component.scss',
   host: {class: 'result-item'},
@@ -54,6 +55,8 @@ export class ImportScanResultRowComponent {
 
   scan = input.required<ImportScan>();
   result = model.required<ImportScanResult>();
+  selected = input.required<boolean>();
+  selectedChange = output<ImportScanResult>();
 
   /**
    * Something happened that changes what the scan looks like (counts, which filter the series belongs to)

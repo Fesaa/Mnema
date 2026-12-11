@@ -46,6 +46,9 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
     Task<PagedList<MonitoredChapterDto>> GetMissingChapters(PaginationParams pagination, CancellationToken cancellationToken = default);
     Task<bool> CheckDuplicateSeries(Guid? current, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
 
+    Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default);
+    Task<HashSet<(Format Format, string NormalizedTitle)>> GetMonitoredTitles(IEnumerable<string> normalizedTitles, CancellationToken cancellationToken = default);
+
     void RemoveRange(IEnumerable<MonitoredChapter> chapters);
 }
 

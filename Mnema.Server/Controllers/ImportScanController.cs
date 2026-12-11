@@ -67,6 +67,24 @@ public class ImportScanController(
         return await importScanService.AutoAcceptExactImports(id, HttpContext.RequestAborted);
     }
 
+    [HttpPost("reject-many")]
+    public async Task<BulkImportResultDto> RejectMany([FromBody] BulkImportScanResultsDto dto)
+    {
+        return await importScanService.RejectImports(dto.Ids, HttpContext.RequestAborted);
+    }
+
+    [HttpPost("skip-many")]
+    public async Task<BulkImportResultDto> SkipMany([FromBody] BulkImportScanResultsDto dto)
+    {
+        return await importScanService.SkipImports(dto.Ids, HttpContext.RequestAborted);
+    }
+
+    [HttpPost("auto-accept-many")]
+    public async Task<BulkImportResultDto> AutoAcceptMany([FromBody] BulkImportScanResultsDto dto)
+    {
+        return await importScanService.AutoAcceptImports(dto.Ids, HttpContext.RequestAborted);
+    }
+
     [HttpGet("paged")]
     public async Task<PagedList<ImportScanShallowDto>> GetShallowPaged([FromQuery] PaginationParams paginationParams)
     {

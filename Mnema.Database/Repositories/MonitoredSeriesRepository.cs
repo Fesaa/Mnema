@@ -218,6 +218,25 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .AnyAsync(cancellationToken);
     }
 
+    public Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default)
+    {
+        return Ctx.MonitoredSeries
+            .Where(s => externalIds.Contains(s.ExternalId))
+            .Select(s => s.ExternalId)
+            .ToHashSetAsync(cancellationToken);
+    }
+
+    public async Task<HashSet<(Format Format, string NormalizedTitle)>> GetMonitoredTitles(IEnumerable<string> normalizedTitles, CancellationToken cancellationToken = default)
+    {
+        var found = await Ctx.SearchTitles
+            .Where(t => normalizedTitles.Contains(t.NormalizedTitle))
+            .Join(Ctx.MonitoredSeries, t => t.MonitoredSeriesId, s => s.Id, (t, s) => new { s.Format, t.NormalizedTitle })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        return found.Select(t => (t.Format, t.NormalizedTitle)).ToHashSet();
+    }
+
     public void RemoveRange(IEnumerable<MonitoredChapter> chapters)
     {
         Ctx.MonitoredChapters.RemoveRange(chapters);

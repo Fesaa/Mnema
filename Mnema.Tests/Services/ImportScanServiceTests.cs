@@ -76,8 +76,8 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
 
         var monitoredSeriesService = Substitute.For<IMonitoredSeriesService>();
         monitoredSeriesService
-            .CreateMonitoredSeries(Arg.Any<CreateOrUpdateMonitoredSeriesDto>(), Arg.Any<CancellationToken>())
-            .Returns(series.Id);
+            .CreateMonitoredSeries(Arg.Any<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>().Select(_ => (Guid?) series.Id).ToList());
 
         var services = new ServiceCollection();
         if (importer != null) services.AddKeyedSingleton(IntegrationType.Kavita, importer);
@@ -89,7 +89,7 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
     private static CreateOrUpdateMonitoredSeriesDto Created(IMonitoredSeriesService service)
     {
         var call = Assert.Single(service.ReceivedCalls());
-        return (CreateOrUpdateMonitoredSeriesDto)call.GetArguments()[0]!;
+        return Assert.Single((IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>)call.GetArguments()[0]!);
     }
 
     [Fact]
@@ -325,13 +325,58 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
     }
 
     [Fact]
+    public async Task RejectImports_RejectsWhatItCanAndCountsTheRest()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+        var first = Pending("First");
+        var second = Pending("Second");
+        var skipped = Pending("Skipped", status: ImportResultStatus.Skipped);
+        await AddScan(unitOfWork, first, second, skipped);
+
+        var outcome = await service.RejectImports([first.Id, second.Id, skipped.Id, Guid.NewGuid()], CancellationToken.None);
+
+        Assert.Equal(new BulkImportResultDto(2, 2), outcome);
+
+        context.ChangeTracker.Clear();
+        var statuses = context.ImportScanResults.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
+        Assert.Equal(ImportResultStatus.Rejected, statuses["First"]);
+        Assert.Equal(ImportResultStatus.Rejected, statuses["Second"]);
+        Assert.Equal(ImportResultStatus.Skipped, statuses["Skipped"]);
+    }
+
+    [Fact]
+    public async Task AutoAcceptImports_OnlyImportsTheGivenResultsThatCanBe()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+        var exact = Pending("Exact");
+        var untouched = Pending("Untouched");
+        var none = Pending("None", confidence: ImportMatchConfidence.None);
+        await AddScan(unitOfWork, exact, untouched, none);
+
+        var outcome = await service.AutoAcceptImports([exact.Id, none.Id, exact.Id], CancellationToken.None);
+
+        Assert.Equal(new BulkImportResultDto(1, 1), outcome);
+
+        context.ChangeTracker.Clear();
+        var statuses = context.ImportScanResults.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
+        Assert.Equal(ImportResultStatus.Imported, statuses["Exact"]);
+        Assert.Equal(ImportResultStatus.Queued, statuses["Untouched"]);
+        Assert.Equal(ImportResultStatus.Queued, statuses["None"]);
+    }
+
+    [Fact]
     public async Task AutoAcceptExact_ADuplicateDoesNotStopTheOthers()
     {
         var (unitOfWork, context, _) = await CreateDatabase();
         var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        // The series that is a duplicate is not created, the other one is
+        var createdId = context.MonitoredSeries.Single().Id;
         monitoredSeriesService
-            .CreateMonitoredSeries(Arg.Is<CreateOrUpdateMonitoredSeriesDto>(d => d.Title == "Duplicate"), Arg.Any<CancellationToken>())
-            .Returns<Guid>(_ => throw new BadRequestException("You cannot monitor the same series twice"));
+            .CreateMonitoredSeries(Arg.Any<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>(), Arg.Any<CancellationToken>())
+            .Returns(call => call.Arg<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>()
+                .Select(d => d.Title == "Duplicate" ? null : (Guid?) createdId).ToList());
         var scan = await AddScan(unitOfWork, Pending("Duplicate"), Pending("Fine"));
 
         var outcome = await service.AutoAcceptExactImports(scan.Id, CancellationToken.None);

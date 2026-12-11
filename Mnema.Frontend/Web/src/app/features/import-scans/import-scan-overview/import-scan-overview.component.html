@@ -79,6 +79,26 @@
         {{ t('import-all') }}
       </button>
     </div>
+    @if (!selectedImportScanResultTracker.empty()) {
+      <div class="bulk-selection-toolbar d-flex flex-wrap align-items-center justify-content-end gap-2 p-2 mb-2">
+        <span class="small text-muted">{{t('selected-count', {count: selectedImportScanResultTracker.count()})}}</span>
+
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="bulkActing()" (click)="rejectSelected()">
+          <i class="fa fa-xmark"></i> {{t('reject-all')}}
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="bulkActing()" (click)="skipSelected()">
+          <i class="fa fa-forward"></i> {{t('skip-all')}}
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="bulkActing() || !allSelectedAutoImportable()" (click)="autoImportSelected()">
+          <i class="fa fa-bolt"></i> {{t('auto-import-all')}}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectedImportScanResultTracker.reset()">
+          {{t('clear')}}
+        </button>
+      </div>
+    }
   }
 
   <div class="result-table">
@@ -106,7 +126,13 @@
               <app-import-error-card [error]="$any(item)" [source]="current().source" (action)="refreshAfterChange()" />
             </div>
           } @else {
-            <app-import-scan-result-row [scan]="current()" [result]="$any(item)" (changed)="refreshAfterChange()" />
+            <app-import-scan-result-row
+              [selected]="selectedImportScanResultTracker.has(item)"
+              [scan]="current()"
+              [result]="$any(item)"
+              (changed)="refreshAfterChange()"
+              (selectedChange)="selectedImportScanResultTracker.toggle($event)"
+            />
           }
         }
       </ng-template>

@@ -3,6 +3,14 @@
   <div class="result-grid">
 
     <div class="d-flex align-items-center gap-2 min-w-0">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+        [id]="'select-' + result().id"
+        [checked]="selected()"
+        (change)="selectedChange.emit(result())"
+      />
       <div class="min-w-0">
         <div class="fw-semibold text-truncate user-select-none">{{ result().parsedSeriesName || result().externalId }}</div>
         @if (result().files.length > 0) {

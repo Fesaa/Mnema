@@ -1177,6 +1177,19 @@
       "confidence-none": "No",
       "import-all": "Import all that are ready",
       "confirm-import-all": "Import every series that has a MangaBaka or Hardcover id from its source? Series that are only a guess or have no id are left alone.",
+      "reject-all": "Reject all",
+      "skip-all": "Skip all",
+      "auto-import-all": "Auto import all",
+      "clear": "Clear",
+      "selected-count": "{{count}} selected",
+      "bulk-done": {
+        "title": "{{action}} finished",
+        "summary": "Updated {{succeeded}} series"
+      },
+      "bulk-partial": {
+        "title": "{{action}} finished with problems",
+        "summary": "Updated {{succeeded}} series, {{failed}} could not be updated"
+      },
       "import-all-done": {
         "title": "Import finished",
         "summary": "Imported {{imported}} series"

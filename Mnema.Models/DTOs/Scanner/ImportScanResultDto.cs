@@ -16,7 +16,6 @@ public class ImportScanResultDto: IDatabaseEntity
 
     public Guid ImportScanId { get; set; }
     public Guid? MonitoredSeriesId { get; set; }
-    public int QueuePosition { get; set; }
 
     /// <summary>
     /// Directory the series' directory lives in, relative to the global base dir. Becomes the BaseDir of the

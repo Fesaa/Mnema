@@ -72,7 +72,8 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
         return query
             .ProjectTo<ImportScanResultDto>(Mapper.ConfigurationProvider)
             .OrderBy(x => x.Status)
-            .ThenBy(x => x.QueuePosition)
+            .ThenBy(x => x.LastModifiedUtc)
+            .ThenBy(x => x.Id)
             .AsPagedList(paginationParams, cancellationToken);
     }
 
@@ -112,19 +113,12 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
             .ToHashSetAsync(cancellationToken);
     }
 
-    public async Task<int> GetMaxQueuePosition(Guid scanId, ImportResultStatus status,  CancellationToken cancellationToken)
-    {
-        return await Ctx.ImportScanResults
-            .Where(d => d.ImportScanId == scanId && d.Status == status)
-            .Select(d => (int?) d.QueuePosition)
-            .MaxAsync(cancellationToken) ?? 0;
-    }
-
     public Task<List<Guid>> GetResultIds(Guid scanId, ImportResultStatus status, ImportMatchConfidence matchConfidence, CancellationToken cancellationToken)
     {
         return Ctx.ImportScanResults
             .Where(d => d.ImportScanId == scanId && d.Status == status && d.MatchConfidence == matchConfidence)
-            .OrderBy(d => d.QueuePosition)
+            .OrderBy(d => d.LastModifiedUtc)
+            .ThenBy(d => d.Id)
             .Select(d => d.Id)
             .ToListAsync(cancellationToken);
     }
@@ -132,6 +126,35 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
     public Task<ImportScanResult?> GetImportScanResult(Guid id, CancellationToken cancellationToken)
     {
         return Ctx.ImportScanResults.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public Task<int> RejectResults(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var idList = ids.ToList();
+        var now = DateTime.UtcNow;
+
+        return Ctx.ImportScanResults
+            .Where(r => idList.Contains(r.Id) && r.Status != ImportResultStatus.Imported && r.Status != ImportResultStatus.Skipped)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, ImportResultStatus.Rejected)
+                .SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
+    }
+
+    public Task<int> SkipResults(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var idList = ids.ToList();
+        var now = DateTime.UtcNow;
+
+        return Ctx.ImportScanResults
+            .Where(r => idList.Contains(r.Id) && r.Status != ImportResultStatus.Imported && r.Status != ImportResultStatus.Skipped)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
+    }
+
+    public Task<List<ImportScanResult>> GetImportScanResults(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        return Ctx.ImportScanResults
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync(cancellationToken);
     }
 
     public Task<ImportError?> GetImportError(Guid id, CancellationToken cancellationToken)

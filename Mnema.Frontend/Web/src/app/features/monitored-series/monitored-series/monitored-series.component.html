@@ -187,7 +187,7 @@
 
         @if (activeChapterTab() === 'chapters') {
           @if (selectedChapters.ids().length > 0) {
-            <div class="chapter-selection-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-2">
+            <div class="bulk-selection-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-2">
               <span class="small text-muted">{{t('selected-count', {count: selectedChapters.ids().length})}}</span>
               <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="combineInProgress()" (click)="combineChapters()">
                 <i class="fa fa-layer-group"></i> {{t('combine-chapters')}}

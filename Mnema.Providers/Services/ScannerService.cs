@@ -344,7 +344,6 @@ public class ScannerService(
             ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(onDiskContent.ComicInfo?.Web),
             ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(onDiskContent.ComicInfo?.Web),
             Files = files.Select(f => configuration.UserPath(f)).ToList(),
-            QueuePosition = scan.Results.Count,
         };
 
         result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat.Value);
