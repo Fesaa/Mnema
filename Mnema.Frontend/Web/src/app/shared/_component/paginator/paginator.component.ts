@@ -13,7 +13,7 @@ import {
   signal,
   TemplateRef
 } from '@angular/core';
-import {NgTemplateOutlet} from "@angular/common";
+import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {EMPTY_PAGE, PagedList} from "../../../_models/paged-list";
 import {catchError, EMPTY, finalize, Observable, tap} from "rxjs";
@@ -26,6 +26,7 @@ export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable
   selector: 'app-paginator',
   imports: [
     NgTemplateOutlet,
+    DecimalPipe,
     TranslocoDirective,
     LoadingSpinnerComponent,
   ],
@@ -139,6 +140,13 @@ export class PaginatorComponent<T> implements OnInit {
         if (!silent) this.loading.set(false);
       }),
     ).subscribe(pagedList => {
+      // Current page is removed
+      if (pagedList.items.length === 0 && pagedList.totalCount > 0 && pageNumber > 0 && pagedList.totalPages > 0
+        && pageNumber >= pagedList.totalPages) {
+        this.loadPage(pagedList.totalPages - 1, silent);
+        return;
+      }
+
       const noResultKey = this.noResultsKey();
       const successKey = this.successKey();
 

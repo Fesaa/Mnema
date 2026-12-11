@@ -126,6 +126,7 @@
   "components": {
     "paginator": {
       "pages": "Page {{currentPage}} of {{totalPages}}",
+      "total": "{{count}} total",
       "prev": "Previous",
       "next": "Next"
     },
@@ -1157,6 +1158,11 @@
       "filter-rejected": "Rejected",
       "filter-all": "All",
       "filter-placeholder": "Filter...",
+      "outdated-refresh": "Outdated, refresh",
+      "confidence-any-tooltip": "Everything",
+      "confidence-exact-tooltip": "Matched by external id (or confident title)",
+      "confidence-guessed-tooltip": "Matched by title, validate before importing",
+      "confidence-none-tooltip": "Failed to match",
       "all-reviewed-title": "All series reviewed",
       "all-reviewed-description": "Every series has been imported or rejected.",
       "scanning-title": "Scanning...",
@@ -1167,10 +1173,23 @@
       "confidence-label": "Can import:",
       "confidence-any": "Any",
       "confidence-exact": "Yes",
-      "confidence-guessed": "Probably",
+      "confidence-guessed": "Guessed",
       "confidence-none": "No",
       "import-all": "Import all that are ready",
       "confirm-import-all": "Import every series that has a MangaBaka or Hardcover id from its source? Series that are only a guess or have no id are left alone.",
+      "reject-all": "Reject all",
+      "skip-all": "Skip all",
+      "auto-import-all": "Auto import all",
+      "clear": "Clear",
+      "selected-count": "{{count}} selected",
+      "bulk-done": {
+        "title": "{{action}} finished",
+        "summary": "Updated {{succeeded}} series"
+      },
+      "bulk-partial": {
+        "title": "{{action}} finished with problems",
+        "summary": "Updated {{succeeded}} series, {{failed}} could not be updated"
+      },
       "import-all-done": {
         "title": "Import finished",
         "summary": "Imported {{imported}} series"
@@ -1202,7 +1221,7 @@
       "expand": "Show details",
       "collapse": "Hide details",
       "confidence-exact": "Yes",
-      "confidence-guessed": "Probably",
+      "confidence-guessed": "Guessed",
       "confidence-none": "No",
       "status-imported": "Imported",
       "status-skipped": "Already monitored",
@@ -1214,6 +1233,9 @@
       "restore": "Restore",
       "reject": "Reject",
       "skip": "Skip",
+      "open-folder": "Show files",
+      "reject-tooltip": "Reject",
+      "skip-tooltip": "Skip",
       "monitored-series": "Series",
       "link": "Link",
       "change": "Change link",

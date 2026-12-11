@@ -24,9 +24,12 @@ public interface IImportScanRepository : INavigationalEntityRepository<ImportSca
 
     Task<HashSet<string>> GetAlreadyLinkedDirectoriesForRoot(string root, CancellationToken cancellationToken);
 
-    Task<int> GetMaxQueuePosition(Guid scanId, ImportResultStatus status, CancellationToken cancellationToken);
     Task<List<Guid>> GetResultIds(Guid scanId, ImportResultStatus status, ImportMatchConfidence matchConfidence, CancellationToken cancellationToken);
     Task<ImportScanResult?> GetImportScanResult(Guid id, CancellationToken cancellationToken);
+    Task<List<ImportScanResult>> GetImportScanResults(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+    Task<int> RejectResults(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
+    Task<int> SkipResults(IEnumerable<Guid> ids, CancellationToken cancellationToken);
     Task<ImportError?> GetImportError(Guid id, CancellationToken cancellationToken);
     Task DeleteError(Guid id, CancellationToken cancellationToken);
     Task MarkFailed(Guid id, CancellationToken cancellationToken);

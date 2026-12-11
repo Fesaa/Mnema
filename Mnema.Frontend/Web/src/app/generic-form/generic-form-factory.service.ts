@@ -447,8 +447,10 @@ export class GenericFormFactoryService extends LoggingService {
         return Array.isArray(value) ? value.map(v => this.transFormValue(v, control.valueType)) : [this.transFormValue(value, control.valueType)];
       case FormType.Text:
       case FormType.TextArea:
-      case FormType.Directory:
         return this.transFormValue(value, ValueType.String);
+      case FormType.Directory:
+        // Stored paths start with a /, which reads like a filesystem root. Remove to avoid confusion. To bad for people on Linux with fully shared root
+        return (this.transFormValue(value, ValueType.String) as string).replace(/^\/+/, '');
       case FormType.FieldRow:
       case FormType.Array:
         this.log(`Error: FormTypes.Array passed into transFormValueForFormType`);

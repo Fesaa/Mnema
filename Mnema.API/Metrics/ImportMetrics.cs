@@ -16,7 +16,6 @@ public sealed class ImportMetrics
     private readonly Histogram<double> _scanDuration;
     private readonly Counter<long> _scanResults;
     private readonly Counter<long> _scanErrors;
-    private readonly Histogram<double> _acceptDuration;
 
     public ImportMetrics(IMeterFactory meterFactory)
     {
@@ -31,10 +30,6 @@ public sealed class ImportMetrics
 
         _scanErrors = meter.CreateCounter<long>("mnema.import.scan.errors", unit: "{error}",
             description: "Errors recorded by import scans, by source and error type");
-
-        _acceptDuration = meter.CreateHistogram("mnema.import.accept.duration", unit: "s",
-            description: "Duration of accepting an import result as a monitored series, by mode (auto/manual) and outcome",
-            advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = MnemaMetrics.RequestBuckets });
     }
 
     /// <summary>
@@ -58,11 +53,5 @@ public sealed class ImportMetrics
         {
             _scanErrors.Add(group.Count(), source, MnemaMetrics.Tag("type", group.Key));
         }
-    }
-
-    public void RecordAccept(string mode, Exception? exception, TimeSpan duration)
-    {
-        _acceptDuration.Record(duration.TotalSeconds,
-            new KeyValuePair<string, object?>("mode", mode), MnemaMetrics.Outcome(exception));
     }
 }

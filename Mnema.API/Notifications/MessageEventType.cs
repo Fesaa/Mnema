@@ -19,4 +19,5 @@ public enum MessageEventType
     MetadataRefreshed,
     RefreshDashboard,
     ScanFinished,
+    ScanUpdated,
 }

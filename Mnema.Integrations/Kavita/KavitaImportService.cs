@@ -191,7 +191,7 @@ public class KavitaImportService(
             {
                 var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
 
-                var result = await CreateResult(series, library, known, scanMetadata, mappings, scan.Results.Count, ct);
+                var result = await CreateResult(series, library, known, scanMetadata, mappings, ct);
                 if (result != null) scan.Results.Add(result);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -203,6 +203,7 @@ public class KavitaImportService(
             if (++idx % CommitEvery == 0)
             {
                 await unitOfWork.CommitAsync(ct);
+                await messageService.ScanUpdated(scan.Id);
             }
         }
 
@@ -210,7 +211,7 @@ public class KavitaImportService(
     }
 
     private async Task<ImportScanResult?> CreateResult(SeriesDto series, LibraryDto library, ExternalIdLookup known,
-        MetadataBag scanMetadata, IReadOnlyList<KavitaPathMapping> mappings, int queuePosition, CancellationToken ct)
+        MetadataBag scanMetadata, IReadOnlyList<KavitaPathMapping> mappings, CancellationToken ct)
     {
         if (!series.Id.HasValue)
         {
@@ -254,7 +255,6 @@ public class KavitaImportService(
             ExternalId = series.Id.Value.ToString(),
             Status = ImportResultStatus.Queued,
             MatchConfidence = confidence,
-            QueuePosition = queuePosition,
             BaseDir = baseDir,
             DirectoryName = directoryName,
             ParsedSeriesName = name,

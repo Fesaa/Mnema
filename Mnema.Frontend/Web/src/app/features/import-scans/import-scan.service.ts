@@ -8,6 +8,7 @@ import {
   ImportScan,
   ImportMatchConfidence,
   ImportAllResult,
+  BulkImportResult,
   StartScanRequest,
   UpdateImportScanResult
 } from "@mnema/features/import-scans/models";
@@ -40,6 +41,18 @@ export class ImportScanService {
 
   autoAcceptExact(id: string) {
     return this.httpClient.post<ImportAllResult>(this.apiUrl + `/${id}/auto-accept-exact`, {});
+  }
+
+  rejectMany(ids: string[]) {
+    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/reject-many', {ids});
+  }
+
+  skipMany(ids: string[]) {
+    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/skip-many', {ids});
+  }
+
+  autoAcceptMany(ids: string[]) {
+    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/auto-accept-many', {ids});
   }
 
   getPagedScans(pageNumber: number, pageSize: number) {

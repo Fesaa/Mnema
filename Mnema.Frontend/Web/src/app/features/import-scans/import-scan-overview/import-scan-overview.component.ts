@@ -1,6 +1,7 @@
 import {Component, computed, DestroyRef, effect, EventEmitter, inject, input, linkedSignal, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from 'luxon';
 import {filter, finalize, Observable, switchMap, tap} from "rxjs";
@@ -9,7 +10,7 @@ import {
   ImportMatchConfidence,
   ImportScan,
   ImportScanSource,
-  ImportScanStatus, ImportScanResult, ImportError
+  ImportScanStatus, ImportScanResult, ImportError, BulkImportResult
 } from "@mnema/features/import-scans/models";
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
 import {ImportScanStatusPipe} from "@mnema/features/import-scans/import-scan-status.pipe";
@@ -28,6 +29,7 @@ import {
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
 import {ToastService} from "@mnema/_services/toast.service";
+import {Tracker} from "@mnema/shared/data-structures/tracker";
 
 type ScanTab = 'series' | 'errors';
 type StatusFilter = ImportResultStatus | null;
@@ -44,6 +46,7 @@ type ConfidenceFilter = ImportMatchConfidence | null;
     ImportScanResultRowComponent,
     ImportErrorCardComponent,
     IntegrationTypePipe,
+    NgbTooltip,
   ],
   templateUrl: './import-scan-overview.component.html',
   styleUrl: './import-scan-overview.component.scss',
@@ -64,6 +67,13 @@ export class ImportScanOverviewComponent {
   protected confidenceFilter = signal<ConfidenceFilter>(null);
   protected search = signal('');
   protected bulkImporting = signal(false);
+  protected bulkActing = signal(false);
+  protected outdated = signal(false);
+  protected selectedImportScanResultTracker = Tracker.byId<ImportScanResult>();
+
+  protected allSelectedAutoImportable = computed(() => this.selectedImportScanResultTracker
+    .items()
+    .every(sr => sr.matchConfidence === ImportMatchConfidence.Exact));
 
   protected readonly filters: { key: string, value: StatusFilter }[] = [
     {key: 'filter-to-review', value: ImportResultStatus.Queued},
@@ -106,8 +116,10 @@ export class ImportScanOverviewComponent {
     return `${Math.round(diff.seconds)}s`;
   });
 
+  private readonly scanId = computed(() => this.current().id);
+
   protected readonly pageLoader = computed(() => {
-    const id = this.current().id;
+    const id = this.scanId();
     const tab = this.tab();
     const status = this.statusFilter();
     const confidence = this.confidenceFilter();
@@ -133,6 +145,12 @@ export class ImportScanOverviewComponent {
       takeUntilDestroyed(this.destroyRef),
       filter(e => e.type === EventType.ScanFinished),
       tap(() => this.refresh()),
+    ).subscribe();
+
+    this.signalRService.events$.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      filter(e => e.type === EventType.ScanUpdated && e.data?.scanId === this.current().id),
+      tap(() => this.outdated.set(true)),
     ).subscribe();
   }
 
@@ -171,7 +189,40 @@ export class ImportScanOverviewComponent {
     ).subscribe();
   }
 
-  private refresh() {
+  protected rejectSelected() {
+    this.runBulk(ids => this.importScanService.rejectMany(ids), 'reject-all');
+  }
+
+  protected skipSelected() {
+    this.runBulk(ids => this.importScanService.skipMany(ids), 'skip-all');
+  }
+
+  protected autoImportSelected() {
+    this.runBulk(ids => this.importScanService.autoAcceptMany(ids), 'auto-import-all');
+  }
+
+  private runBulk(action: (ids: string[]) => Observable<BulkImportResult>, key: string) {
+    const ids = this.selectedImportScanResultTracker.ids();
+    if (ids.length === 0) return;
+
+    this.bulkActing.set(true);
+    action(ids).pipe(
+      finalize(() => this.bulkActing.set(false)),
+      tap(result => {
+        const title = translate(`import.scan-overview.${key}`);
+        if (result.failed > 0) {
+          this.toastService.warningLoco('import.scan-overview.bulk-partial', {action: title}, result);
+        } else {
+          this.toastService.successLoco('import.scan-overview.bulk-done', {action: title}, result);
+        }
+      }),
+      tap(() => this.selectedImportScanResultTracker.reset()),
+      tap(() => this.refresh()),
+    ).subscribe();
+  }
+
+  protected refresh() {
+    this.outdated.set(false);
     this.importScanService.getById(this.current().id).pipe(
       tap(scan => this.current.set(scan)),
       tap(() => this.reloader.emit()),

@@ -92,6 +92,11 @@ export interface ImportAllResult {
   failed: number;
 }
 
+export interface BulkImportResult {
+  succeeded: number;
+  failed: number;
+}
+
 export interface StartScanRequest {
   rootDir: string;
 }

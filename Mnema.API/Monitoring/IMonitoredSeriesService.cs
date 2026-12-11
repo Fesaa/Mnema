@@ -24,6 +24,7 @@ public interface IMonitoredSeriesService
 
     Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
     Task<Guid> CreateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
+    Task<List<Guid?>> CreateMonitoredSeries(IReadOnlyList<CreateOrUpdateMonitoredSeriesDto> dtos, CancellationToken cancellationToken = default);
     Task UpdateFileMetadata(Guid id, string path, FileMetadataDto metadata, CancellationToken cancellationToken);
 
     /// <summary>

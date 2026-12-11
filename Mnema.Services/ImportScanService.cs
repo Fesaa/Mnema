@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -75,11 +76,7 @@ public class ImportScanService(
             throw new BadRequestException();
         }
 
-        var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Rejected, cancellationToken);
-
         result.Status = ImportResultStatus.Rejected;
-        result.QueuePosition = max + 1;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -96,10 +93,7 @@ public class ImportScanService(
             throw new BadRequestException();
         }
 
-        var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Queued, cancellationToken);
-
-        result.QueuePosition = max + 1;
+        result.LastModifiedUtc = DateTime.UtcNow;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -116,11 +110,7 @@ public class ImportScanService(
             throw new BadRequestException();
         }
 
-        var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Queued, cancellationToken);
-
         result.Status = ImportResultStatus.Queued;
-        result.QueuePosition = max + 1;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -173,61 +163,121 @@ public class ImportScanService(
         var ids = await unitOfWork.ImportScanRepository
             .GetResultIds(scanId, ImportResultStatus.Queued, ImportMatchConfidence.Exact, cancellationToken);
 
-        var imported = 0;
-        var failed = 0;
+        var result = await AutoAcceptImports(ids, cancellationToken);
 
+        return new ImportAllResultDto(result.Succeeded, result.Failed);
+    }
+
+    public async Task<BulkImportResultDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var requested = ids.Distinct().ToList();
+        var rejected = await unitOfWork.ImportScanRepository.RejectResults(requested, cancellationToken);
+
+        return new BulkImportResultDto(rejected, requested.Count - rejected);
+    }
+
+    public async Task<BulkImportResultDto> SkipImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var requested = ids.Distinct().ToList();
+        var skipped = await unitOfWork.ImportScanRepository.SkipResults(requested, cancellationToken);
+
+        return new BulkImportResultDto(skipped, requested.Count - skipped);
+    }
+
+    public async Task<BulkImportResultDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var requested = ids.Distinct().ToList();
+        var failures = await AutoAcceptCore(requested, cancellationToken);
+
+        foreach (var (id, exception) in failures)
+        {
+            logger.LogWarning(exception, "Could not import result {Id}", id);
+        }
+
+        return new BulkImportResultDto(requested.Count - failures.Count, failures.Count);
+    }
+
+    public async Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
+    {
+        var failures = await AutoAcceptCore([id], cancellationToken);
+
+        if (failures.TryGetValue(id, out var exception))
+        {
+            throw exception;
+        }
+    }
+
+    private async Task<Dictionary<Guid, Exception>> AutoAcceptCore(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var failures = new Dictionary<Guid, Exception>();
+        if (ids.Count == 0) return failures;
+
+        var results = (await unitOfWork.ImportScanRepository.GetImportScanResults(ids, cancellationToken))
+            .ToDictionary(r => r.Id);
+
+        var accepted = new List<ImportScanResult>();
         foreach (var id in ids)
         {
-            try
+            if (!results.TryGetValue(id, out var result))
             {
-                await AutoAcceptImport(id, cancellationToken);
-                imported++;
+                failures[id] = new NotFoundException();
+                continue;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+
+            var problem = AutoAcceptProblem(result);
+            if (problem != null)
             {
-                logger.LogWarning(ex, "Could not import result {Id}", id);
-                failed++;
+                failures[id] = new BadRequestException(problem);
+                continue;
             }
+
+            accepted.Add(result);
         }
 
-        return new ImportAllResultDto(imported, failed);
-    }
-
-    public Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
-    {
-        return MnemaMetrics.TimeAsync(() => AutoAcceptImportCore(id, cancellationToken),
-            (ex, elapsed) => importMetrics.RecordAccept(ImportMetrics.AcceptAuto, ex, elapsed));
-    }
-
-    private async Task AutoAcceptImportCore(Guid id, CancellationToken cancellationToken)
-    {
-        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
-        if (result == null)
+        if (accepted.Count > 0)
         {
-            throw new NotFoundException();
+            var createdIds = await monitoredSeriesService.CreateMonitoredSeries( [.. accepted.Select(AutoAcceptDto)], cancellationToken);
+
+            for (var i = 0; i < accepted.Count; i++)
+            {
+                var result = accepted[i];
+                if (createdIds[i] is not { } monitoredSeriesId)
+                {
+                    failures[result.Id] = new BadRequestException("This series could not be created, it may already be monitored");
+                    continue;
+                }
+
+                result.Status = ImportResultStatus.Imported;
+                result.MonitoredSeriesId = monitoredSeriesId;
+            }
+
+            await unitOfWork.CommitAsync(cancellationToken);
         }
 
+        return failures;
+    }
+
+    private static string? AutoAcceptProblem(ImportScanResult result)
+    {
         if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
-        {
-            throw new BadRequestException("Already imported");
-        }
+            return "Already imported";
 
         if (string.IsNullOrEmpty(result.DirectoryName))
-        {
-            throw new BadRequestException("The directory of this series is unknown, import it manually");
-        }
+            return "The directory of this series is unknown, import it manually";
 
         if (string.IsNullOrEmpty(result.ParsedSeriesName))
-        {
-            throw new BadRequestException("Parsed series name is required");
-        }
+            return "Parsed series name is required";
 
         if (result is { ParsedHardcoverId: <= 0, ParsedMangaBakaId: <= 0 })
-        {
-            throw new BadRequestException("Parsed Hardcover or MangaBaka id is required");
-        }
+            return "Parsed Hardcover or MangaBaka id is required";
 
-        var monitoredSeriesId = await monitoredSeriesService.CreateMonitoredSeries(new CreateOrUpdateMonitoredSeriesDto
+        return null;
+    }
+
+    private static CreateOrUpdateMonitoredSeriesDto AutoAcceptDto(ImportScanResult result)
+    {
+        return new CreateOrUpdateMonitoredSeriesDto
         {
             Title = result.ParsedSeriesName,
             ValidTitles = [result.ParsedSeriesName],
@@ -240,24 +290,10 @@ public class ImportScanService(
             ExternalId = string.Empty,
             TitleOverride = result.ParsedSeriesName,
             Metadata = MetadataFor(result),
-        }, cancellationToken);
-
-        var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Imported, cancellationToken);
-
-        result.QueuePosition = max + 1;
-        result.Status = ImportResultStatus.Imported;
-        result.MonitoredSeriesId = monitoredSeriesId;
-        await unitOfWork.CommitAsync(cancellationToken);
+        };
     }
 
-    public Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
-    {
-        return MnemaMetrics.TimeAsync(() => AcceptImportCore(id, dto, cancellationToken),
-            (ex, elapsed) => importMetrics.RecordAccept(ImportMetrics.AcceptManual, ex, elapsed));
-    }
-
-    private async Task AcceptImportCore(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    public async Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
     {
         var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
         if (result == null)
@@ -272,10 +308,6 @@ public class ImportScanService(
 
         var monitoredSeriesId = await monitoredSeriesService.CreateMonitoredSeries(dto, cancellationToken);
 
-        var max = await unitOfWork.ImportScanRepository
-            .GetMaxQueuePosition(result.ImportScanId, ImportResultStatus.Imported, cancellationToken);
-
-        result.QueuePosition = max + 1;
         result.Status = ImportResultStatus.Imported;
         result.MonitoredSeriesId = monitoredSeriesId;
         await unitOfWork.CommitAsync(cancellationToken);

@@ -21,6 +21,8 @@ public class ImportScanResult: IDatabaseEntity, IEntityDate
     public required string ExternalId { get; set; }
     public required ImportResultStatus Status { get; set; }
     public ImportMatchConfidence MatchConfidence { get; set; }
+
+    [Obsolete("Not used anymore, results are ordered by LastModifiedUtc")]
     public int QueuePosition { get; set; }
 
     public Guid? MonitoredSeriesId { get; set; }

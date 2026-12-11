@@ -34,6 +34,15 @@
     }
   </div>
 
+  <div class="d-flex gap-1 my-3">
+    <button type="button" class="filter-chip rounded-pill" [class.active]="tab() === 'series'" (click)="tab.set('series')">
+      {{ t('series') }} ({{ current().resultCount }})
+    </button>
+    <button type="button" class="filter-chip rounded-pill" [class.active]="tab() === 'errors'" [disabled]="current().importErrorCount === 0" (click)="tab.set('errors')">
+      <i class="fa fa-triangle-exclamation me-1" [class.text-danger]="current().importErrorCount > 0"></i>{{ t('errors') }} ({{ current().importErrorCount }})
+    </button>
+  </div>
+
   @if (tab() === 'series') {
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
       <div class="d-flex flex-wrap gap-1">
@@ -47,13 +56,19 @@
       <div class="d-flex flex-wrap gap-1 align-items-center">
         <span class="small text-muted me-1">{{ t('confidence-label') }}</span>
         @for (f of confidenceFilters; track f.key) {
-          <button type="button" class="filter-chip rounded-pill" [class.active]="confidenceFilter() === f.value" (click)="confidenceFilter.set(f.value)">
+          <button type="button" class="filter-chip rounded-pill" [class.active]="confidenceFilter() === f.value" [ngbTooltip]="t(f.key + '-tooltip')" container="body" triggers="hover" #tip="ngbTooltip" (click)="tip.close(); confidenceFilter.set(f.value)">
             {{ t(f.key) }}
           </button>
         }
       </div>
 
       <input type="search" class="form-control form-control-sm search-input" [placeholder]="t('filter-placeholder')" (input)="setSearch($any($event.target).value)">
+
+      @if (outdated()) {
+        <button type="button" class="btn-text warning" (click)="refresh()">
+          <i class="fa fa-rotate me-1"></i>{{ t('outdated-refresh') }}
+        </button>
+      }
 
       <button type="button" class="btn btn-primary ms-auto" [disabled]="isRunning() || bulkImporting()" (click)="importAllExact()">
         @if (bulkImporting()) {
@@ -64,6 +79,26 @@
         {{ t('import-all') }}
       </button>
     </div>
+    @if (!selectedImportScanResultTracker.empty()) {
+      <div class="bulk-selection-toolbar d-flex flex-wrap align-items-center justify-content-end gap-2 p-2 mb-2">
+        <span class="small text-muted">{{t('selected-count', {count: selectedImportScanResultTracker.count()})}}</span>
+
+        <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="bulkActing()" (click)="rejectSelected()">
+          <i class="fa fa-xmark"></i> {{t('reject-all')}}
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="bulkActing()" (click)="skipSelected()">
+          <i class="fa fa-forward"></i> {{t('skip-all')}}
+        </button>
+
+        <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="bulkActing() || !allSelectedAutoImportable()" (click)="autoImportSelected()">
+          <i class="fa fa-bolt"></i> {{t('auto-import-all')}}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="selectedImportScanResultTracker.reset()">
+          {{t('clear')}}
+        </button>
+      </div>
+    }
   }
 
   <div class="result-table">
@@ -82,7 +117,6 @@
       [pageLoader]="pageLoader()"
       [pageSize]="10"
       [noResultsKey]="null"
-      [simplePagination]="true"
       [reloader]="reloader"
     >
       <ng-template let-items #items>
@@ -92,7 +126,13 @@
               <app-import-error-card [error]="$any(item)" [source]="current().source" (action)="refreshAfterChange()" />
             </div>
           } @else {
-            <app-import-scan-result-row [scan]="current()" [result]="$any(item)" (changed)="refreshAfterChange()" />
+            <app-import-scan-result-row
+              [selected]="selectedImportScanResultTracker.has(item)"
+              [scan]="current()"
+              [result]="$any(item)"
+              (changed)="refreshAfterChange()"
+              (selectedChange)="selectedImportScanResultTracker.toggle($event)"
+            />
           }
         }
       </ng-template>

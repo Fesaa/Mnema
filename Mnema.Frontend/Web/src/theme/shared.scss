@@ -301,6 +301,10 @@ a:hover {
   &.danger {
     color: var(--error-color);
   }
+
+  &.warning {
+    color: var(--warning-color);
+  }
 }
 
 .btn-link {
@@ -378,4 +382,11 @@ a:hover {
 
 .min-w-0 {
   min-width: 0;
+}
+
+
+.bulk-selection-toolbar {
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
 }

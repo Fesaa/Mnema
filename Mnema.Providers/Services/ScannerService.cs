@@ -191,6 +191,8 @@ public class ScannerService(
             await unitOfWork.CommitAsync(cancellationToken);
             await unitOfWork.ImportScanRepository.DeleteError(errorId, cancellationToken);
         }
+
+        await messageService.ScanFinished(scan.Id);
     }
 
     [Queue(HangfireQueue.ImportScanQueue)]
@@ -281,6 +283,7 @@ public class ScannerService(
             if (idx++ % 5 == 0)
             {
                 await unitOfWork.CommitAsync(cancellationToken);
+                await messageService.ScanUpdated(scan.Id);
             }
         }
 
@@ -341,7 +344,6 @@ public class ScannerService(
             ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(onDiskContent.ComicInfo?.Web),
             ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(onDiskContent.ComicInfo?.Web),
             Files = files.Select(f => configuration.UserPath(f)).ToList(),
-            QueuePosition = scan.Results.Count,
         };
 
         result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat.Value);

@@ -23,6 +23,7 @@
         <span class="pagination-text">
           {{t('pages', {currentPage: currentPageDisplay(), totalPages: totalPages()})}}
         </span>
+        <span class="pagination-total">{{t('total', {count: (pagedList().totalCount | number)})}}</span>
       </div>
     }
 
