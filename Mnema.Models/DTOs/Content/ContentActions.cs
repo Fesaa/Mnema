@@ -26,8 +26,12 @@ public static class ContentActions
         _ => StopOnly,
     };
 
+    private static readonly IReadOnlyList<ContentAction> WaitingPublication =
+        [ContentAction.SetContent, ContentAction.MarkReady, ContentAction.Stop];
+
     public static IReadOnlyList<ContentAction> ForPublication(ContentState state) => state switch
     {
+        ContentState.Waiting => WaitingPublication,
         ContentState.Downloading => BrowseAndStop,
         ContentState.Cleanup => None,
         _ => StopOnly,
