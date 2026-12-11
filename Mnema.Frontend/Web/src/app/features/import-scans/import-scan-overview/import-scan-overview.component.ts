@@ -106,8 +106,10 @@ export class ImportScanOverviewComponent {
     return `${Math.round(diff.seconds)}s`;
   });
 
+  private readonly scanId = computed(() => this.current().id);
+
   protected readonly pageLoader = computed(() => {
-    const id = this.current().id;
+    const id = this.scanId();
     const tab = this.tab();
     const status = this.statusFilter();
     const confidence = this.confidenceFilter();
