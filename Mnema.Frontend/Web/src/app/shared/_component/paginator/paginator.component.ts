@@ -139,6 +139,13 @@ export class PaginatorComponent<T> implements OnInit {
         if (!silent) this.loading.set(false);
       }),
     ).subscribe(pagedList => {
+      // Current page is removed
+      if (pagedList.items.length === 0 && pagedList.totalCount > 0 && pageNumber > 0 && pagedList.totalPages > 0
+        && pageNumber >= pagedList.totalPages) {
+        this.loadPage(pagedList.totalPages - 1, silent);
+        return;
+      }
+
       const noResultKey = this.noResultsKey();
       const successKey = this.successKey();
 
