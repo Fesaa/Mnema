@@ -56,7 +56,7 @@
       <div class="d-flex flex-wrap gap-1 align-items-center">
         <span class="small text-muted me-1">{{ t('confidence-label') }}</span>
         @for (f of confidenceFilters; track f.key) {
-          <button type="button" class="filter-chip rounded-pill" [class.active]="confidenceFilter() === f.value" (click)="confidenceFilter.set(f.value)">
+          <button type="button" class="filter-chip rounded-pill" [class.active]="confidenceFilter() === f.value" [ngbTooltip]="t(f.key + '-tooltip')" container="body" triggers="hover" #tip="ngbTooltip" (click)="tip.close(); confidenceFilter.set(f.value)">
             {{ t(f.key) }}
           </button>
         }

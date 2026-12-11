@@ -1,6 +1,7 @@
 import {Component, computed, DestroyRef, effect, EventEmitter, inject, input, linkedSignal, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from 'luxon';
 import {filter, finalize, Observable, switchMap, tap} from "rxjs";
@@ -44,6 +45,7 @@ type ConfidenceFilter = ImportMatchConfidence | null;
     ImportScanResultRowComponent,
     ImportErrorCardComponent,
     IntegrationTypePipe,
+    NgbTooltip,
   ],
   templateUrl: './import-scan-overview.component.html',
   styleUrl: './import-scan-overview.component.scss',
