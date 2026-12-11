@@ -203,6 +203,7 @@ public class KavitaImportService(
             if (++idx % CommitEvery == 0)
             {
                 await unitOfWork.CommitAsync(ct);
+                await messageService.ScanUpdated(scan.Id);
             }
         }
 

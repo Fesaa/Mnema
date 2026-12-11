@@ -301,6 +301,10 @@ a:hover {
   &.danger {
     color: var(--error-color);
   }
+
+  &.warning {
+    color: var(--warning-color);
+  }
 }
 
 .btn-link {

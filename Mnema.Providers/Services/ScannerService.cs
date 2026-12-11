@@ -283,6 +283,7 @@ public class ScannerService(
             if (idx++ % 5 == 0)
             {
                 await unitOfWork.CommitAsync(cancellationToken);
+                await messageService.ScanUpdated(scan.Id);
             }
         }
 

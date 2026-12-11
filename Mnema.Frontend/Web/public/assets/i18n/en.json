@@ -1158,6 +1158,7 @@
       "filter-rejected": "Rejected",
       "filter-all": "All",
       "filter-placeholder": "Filter...",
+      "outdated-refresh": "Outdated, refresh",
       "all-reviewed-title": "All series reviewed",
       "all-reviewed-description": "Every series has been imported or rejected.",
       "scanning-title": "Scanning...",

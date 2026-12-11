@@ -23,4 +23,5 @@ public interface IMessageService
 
     Task MetadataRefreshed(Guid seriesId);
     Task ScanFinished(Guid scanId);
+    Task ScanUpdated(Guid scanId);
 }

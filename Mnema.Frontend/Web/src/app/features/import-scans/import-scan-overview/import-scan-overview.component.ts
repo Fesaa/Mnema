@@ -64,6 +64,7 @@ export class ImportScanOverviewComponent {
   protected confidenceFilter = signal<ConfidenceFilter>(null);
   protected search = signal('');
   protected bulkImporting = signal(false);
+  protected outdated = signal(false);
 
   protected readonly filters: { key: string, value: StatusFilter }[] = [
     {key: 'filter-to-review', value: ImportResultStatus.Queued},
@@ -136,6 +137,12 @@ export class ImportScanOverviewComponent {
       filter(e => e.type === EventType.ScanFinished),
       tap(() => this.refresh()),
     ).subscribe();
+
+    this.signalRService.events$.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      filter(e => e.type === EventType.ScanUpdated && e.data?.scanId === this.current().id),
+      tap(() => this.outdated.set(true)),
+    ).subscribe();
   }
 
   protected setSearch(value: string) {
@@ -173,7 +180,8 @@ export class ImportScanOverviewComponent {
     ).subscribe();
   }
 
-  private refresh() {
+  protected refresh() {
+    this.outdated.set(false);
     this.importScanService.getById(this.current().id).pipe(
       tap(scan => this.current.set(scan)),
       tap(() => this.reloader.emit()),
