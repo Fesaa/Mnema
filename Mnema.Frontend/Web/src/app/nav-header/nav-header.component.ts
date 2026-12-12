@@ -36,13 +36,18 @@ export class NavHeaderComponent {
   protected readonly showNav = this.navService.showNav;
   protected readonly isMobile = computed(() => this.utilityService.breakPoint() <= Breakpoint.Mobile);
 
-  protected readonly primaryLinks = computed(() => [
-    this.buttonGroupService.downloadsLink(),
-    this.buttonGroupService.seriesLink(),
-  ]);
+  private readonly surface = computed(() => this.isMobile() ? 'mobile' : 'desktop');
+  private readonly placementOf = (button: Button) => button.placement?.[this.surface()] ?? 'menu';
+
+  /** Always visible, in the top bar or the tab bar */
+  protected readonly barLinks = computed(() => this.buttonGroupService.allGroups()
+    .flatMap(group => group.buttons)
+    .filter(button => this.placementOf(button) === 'bar'));
   protected readonly notificationsLink = this.buttonGroupService.notificationsLink;
-  protected readonly searchButtons = computed(() => this.buttonGroupService.searchGroup().buttons);
-  protected readonly addButtons = computed(() => this.buttonGroupService.addGroup().buttons);
+  protected readonly searchButtons = computed(() => this.buttonGroupService.searchGroup().buttons
+    .filter(button => this.placementOf(button) === 'menu'));
+  protected readonly addButtons = computed(() => this.buttonGroupService.addGroup().buttons
+    .filter(button => this.placementOf(button) === 'menu'));
   protected readonly pageCount = computed(() => this.pageService.pages().length);
 
   protected openPalette() {

@@ -20,6 +20,8 @@ import {
   ManualContentAddModalComponent
 } from "@mnema/dashboard/_components/manual-content-add-modal/manual-content-add-modal.component";
 
+export type ButtonPlacement = 'bar' | 'menu';
+
 export interface Button {
   icon: string;
   title: string;
@@ -29,6 +31,7 @@ export interface Button {
   requiredRoles?: Role[];
   badge?: string;
   tags?: string[];
+  placement?: Partial<Record<'desktop' | 'mobile', ButtonPlacement>>;
 }
 
 export enum ButtonGroupKey {
@@ -70,6 +73,7 @@ export class ButtonGroupService {
       icon: 'fa fa-download',
       requiredRoles: [Role.Subscriptions],
       navUrl: '/active-downloads',
+      placement: {desktop: 'bar', mobile: 'bar'},
       badge: count > 0 ? `${count}` : undefined,
     };
   });
@@ -82,6 +86,19 @@ export class ButtonGroupService {
       icon: 'fa fa-television',
       requiredRoles: [Role.Subscriptions],
       navUrl: '/monitored-series',
+      placement: {desktop: 'bar', mobile: 'bar'},
+    };
+  });
+
+  searchSeriesLink = computed<Button>(() => {
+    this.translationReloaded();
+
+    return {
+      title: translate('app.button-groups.search.search-series'),
+      icon: 'fa fa-magnifying-glass',
+      requiredRoles: [Role.Subscriptions],
+      navUrl: '/series-search',
+      placement: {desktop: 'bar'},
     };
   });
 
@@ -143,12 +160,7 @@ export class ButtonGroupService {
       icon: 'fa fa-magnifying-glass',
       buttons: [
         ...pages,
-        {
-          title: translate('app.button-groups.search.search-series'),
-          icon: 'fa fa-magnifying-glass',
-          requiredRoles: [Role.Subscriptions],
-          navUrl: '/series-search',
-        },
+        this.searchSeriesLink(),
         {
           title: translate('app.button-groups.search.missing-chapters'),
           icon: 'fa fa-puzzle-piece',
@@ -175,7 +187,8 @@ export class ButtonGroupService {
         {
           title: translate('app.button-groups.add.upload-files'),
           icon: 'fa fa-upload',
-          navUrl: '/dropped-content',
+          navUrl: '/series-search',
+          navExtras: { queryParams: { hint: 'upload' } },
         },
         {
           title: translate('app.button-groups.add.manual-add'),

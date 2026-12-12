@@ -9,7 +9,7 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core';
-import {ActivatedRoute, Router, RouterLink} from "@angular/router";
+import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {
   Cover,
@@ -30,6 +30,10 @@ import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
 import {ModalService} from "@mnema/_services/modal.service";
 import {EMPTY, filter, finalize, forkJoin, map, merge, switchMap, tap} from "rxjs";
 import {SeriesInfoComponent} from "@mnema/page/_components/series-info/series-info.component";
+import {
+  UploadFilesModalComponent,
+  UploadFilesModalOptions
+} from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {
   EditMonitoredSeriesModalComponent
@@ -67,7 +71,7 @@ import {
 @Component({
   selector: 'app-monitored-series',
   standalone: true,
-  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, RouterLink, ChapterRowComponent, VolumeGroupComponent],
+  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -567,6 +571,11 @@ export class MonitoredSeriesComponent implements OnInit {
         component.series.set(series);
       })
     ).subscribe();
+  }
+
+  importFiles() {
+    const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
+    component.monitoredSeries.set(this.series());
   }
 
   edit() {

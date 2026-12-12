@@ -115,8 +115,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<DroppedContent>()
-            .Navigation(dc => dc.MonitoredSeries)
-            .AutoInclude();
+            .HasIndex(dc => dc.MonitoredSeriesId);
         builder.Entity<MonitoredSeries>()
             .Navigation(ms => ms.SearchTitles)
             .AutoInclude();

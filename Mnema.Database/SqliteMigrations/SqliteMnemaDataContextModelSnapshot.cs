@@ -16,12 +16,12 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209215719_SqliteIntegrationsAndImportScans";
+    public override string LastMigrationId => "20261212143853_SqliteDroppedContentWithoutSeries";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {
@@ -161,13 +161,34 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("BaseDir")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CoverUrl")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Files")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT")
                     .HasDefaultValue("[]");
 
-                b.Property<Guid>("MonitoredSeriesId")
+                b.Property<string>("Metadata")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{}");
+
+                b.Property<Guid?>("MonitoredSeriesId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
@@ -937,17 +958,6 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("ServerSettings");
-            });
-
-        modelBuilder.Entity("Mnema.Models.Entities.Content.DroppedContent", b =>
-            {
-                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
-                    .WithMany()
-                    .HasForeignKey("MonitoredSeriesId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("MonitoredSeries");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredChapter", b =>

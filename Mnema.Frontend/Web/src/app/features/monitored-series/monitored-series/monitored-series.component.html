@@ -69,9 +69,9 @@
                       <i class="fa fa-ellipsis"></i>
                     </button>
                     <div ngbDropdownMenu>
-                      <a ngbDropdownItem routerLink="/dropped-content" [queryParams]="{'monitoredSeriesId': s.id}">
+                      <button type="button" ngbDropdownItem (click)="importFiles()">
                         <i class="fa fa-upload fa-fw me-2"></i>{{t('import-files')}}
-                      </a>
+                      </button>
                       <button type="button" ngbDropdownItem (click)="updateAllFileMetadata()">
                         <i class="fa fa-pencil me-1"></i>{{t('update-file-metadata')}}
                       </button>

@@ -16,7 +16,7 @@
   }
 }
 
-@if (totalPages() > 1) {
+@if (totalPages() > 1 && !(loading() && hideOnLoading())) {
   <div class="pagination-container" *transloco="let t; prefix: 'components.paginator'">
     @if (!simplePagination()) {
       <div class="pagination-info">

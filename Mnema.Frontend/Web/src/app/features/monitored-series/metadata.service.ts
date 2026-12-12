@@ -1,3 +1,4 @@
+import type {ContentFormat} from "@mnema/features/monitored-series/monitored-series.service";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {environment} from "@env/environment";
@@ -19,6 +20,7 @@ export const MetadataProviders = [MetadataProvider.Hardcover, MetadataProvider.M
 
 export interface MetadataSearchResult extends Series {
   monitoredSeriesId: string[];
+  contentFormat?: ContentFormat | null;
 }
 
 export interface MangabakaCollection {

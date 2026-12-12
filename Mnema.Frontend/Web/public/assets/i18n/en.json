@@ -564,12 +564,6 @@
       "cancel": "{{common.cancel}}",
       "confirm": "{{common.confirm}}"
     },
-    "dropped-content": {
-      "title": "Manually upload content",
-      "description": "Manually upload files to be processed by Mnema. Selected a monitored series, and click process!",
-      "monitored-series-selector-label": "Select the Monitored Series to upload files for",
-      "import": "Import"
-    },
     "add-from-url": {
       "title": "Add from URL",
       "url-label": "Series URL",
@@ -826,10 +820,6 @@
         }
       }
     },
-    "compact-info": {
-      "view-source": "Source",
-      "already-monitored": "Already monitored"
-    },
     "search": {
       "search": "Search...",
       "mangabaka-indexing": {
@@ -840,7 +830,16 @@
         "title": "No Hardcover token configured",
         "description": "Hardcover searches won't return anything until you set Authentication:Hardcover to your Hardcover API token and restart Mnema."
       },
-      "add-as-monitored": "Monitor Series",
+      "add-as-monitored": "Monitor",
+      "already-monitored": "Already monitored",
+      "upload-files": "Upload files",
+      "view-source": "Open on {{provider}}",
+      "volumes": "{{count}} volumes",
+      "upload-hint": {
+        "title": "Search for the series first",
+        "description": "Files are matched against the metadata of a series. Search for the series you want to upload files for, then click Upload files on the result.",
+        "dismiss": "Dismiss"
+      },
       "empty": {
         "title": "No results found for your query",
         "description": ""
@@ -1108,6 +1107,15 @@
         "label": "Content Rating"
       }
     }
+  },
+  "upload-files-modal": {
+    "title": "Import files",
+    "base-dir-title": "Base directory",
+    "base-dir-tooltip": "Directory to store the series directory in",
+    "uploading": "Uploading...",
+    "failed": "Uploading failed. Check the logs and try again.",
+    "close": "Close",
+    "import": "Import"
   },
   "metadata-search": {
     "title": "Link series on {{provider}}",

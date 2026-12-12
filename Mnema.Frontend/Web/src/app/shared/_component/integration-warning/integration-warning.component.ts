@@ -23,7 +23,6 @@ export enum WarningSource {
     RouterLink,
     TranslocoDirective,
     IntegrationTypePipe,
-    IntegrationIconComponent,
   ],
   templateUrl: './integration-warning.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

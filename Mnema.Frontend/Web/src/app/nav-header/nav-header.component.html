@@ -8,7 +8,7 @@
       </header>
 
       <nav class="tab-bar" [attr.aria-label]="t('navigation-alt')">
-        @for (link of primaryLinks(); track link.navUrl) {
+        @for (link of barLinks(); track link.navUrl) {
           <a class="tab d-flex flex-column align-items-center justify-content-center gap-1 text-decoration-none"
              [routerLink]="link.navUrl" routerLinkActive="active">
             <i [class]="link.icon" aria-hidden="true"></i>
@@ -36,7 +36,7 @@
         <a class="brand text-decoration-none me-3" routerLink="/active-downloads">{{ t('brand-label') }}</a>
 
         <nav class="d-flex align-items-center gap-1" [attr.aria-label]="t('navigation-alt')">
-          @for (link of primaryLinks(); track link.navUrl) {
+          @for (link of barLinks(); track link.navUrl) {
             <a class="nav-item d-flex align-items-center gap-2 text-decoration-none"
                [routerLink]="link.navUrl" routerLinkActive="active">
               {{ link.title }}

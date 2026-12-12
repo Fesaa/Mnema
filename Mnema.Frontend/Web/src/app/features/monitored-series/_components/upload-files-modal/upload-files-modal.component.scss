@@ -1,0 +1,12 @@
+.cover {
+  width: 72px;
+  height: 104px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--bs-secondary-bg);
+  flex-shrink: 0;
+}
+
+.progress-bar {
+  background-color: var(--primary-color);
+}

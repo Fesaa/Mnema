@@ -1,3 +1,4 @@
+import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable, of, tap} from "rxjs";
@@ -304,6 +305,30 @@ export class MonitoredSeriesService {
   }
 
   async upload(id: string, files: NgxFileDropEntry[]) {
+    const formData = await this.toFormData(files);
+
+    return this.httpClient.post(`${this.baseUrl}/${id}/upload`, formData, {
+      reportUploadProgress: true,
+      observe: 'events'
+    });
+  }
+
+  /**
+   * Upload files for a series known only by its metadata provider id, without a monitored series
+   */
+  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[]) {
+    const formData = await this.toFormData(files);
+    formData.append('provider', provider.toString());
+    formData.append('externalId', externalId);
+    if (baseDir) formData.append('baseDir', baseDir);
+
+    return this.httpClient.post(`${this.baseUrl}/upload`, formData, {
+      reportUploadProgress: true,
+      observe: 'events'
+    });
+  }
+
+  private async toFormData(files: NgxFileDropEntry[]) {
     const formData = new FormData();
     const filePromises: Promise<void>[] = [];
 
@@ -311,23 +336,17 @@ export class MonitoredSeriesService {
       if (file.fileEntry.isFile) {
         const fileEntry = file.fileEntry as FileSystemFileEntry;
 
-        const promise = new Promise<void>((resolve) => {
+        filePromises.push(new Promise<void>((resolve) => {
           fileEntry.file((file: File) => {
             formData.append('files', file, file.name);
             resolve();
           });
-        });
-
-        filePromises.push(promise);
+        }));
       }
     }
 
     await Promise.all(filePromises);
-
-    return this.httpClient.post(`${this.baseUrl}/${id}/upload`, formData, {
-      reportUploadProgress: true,
-      observe: 'events'
-    });
+    return formData;
   }
 
 }
