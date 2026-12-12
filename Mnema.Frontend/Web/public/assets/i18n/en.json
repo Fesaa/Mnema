@@ -247,7 +247,7 @@
   "pipes": {
     "import-scan-status-pipe": {
       "Queued": "Queued",
-      "Started": "Started",
+      "Started": "In progress",
       "Finished": "Finished",
       "Failed": "Failed"
     },
