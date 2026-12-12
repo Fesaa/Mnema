@@ -4,7 +4,7 @@ set -euo pipefail
 RID="${1:-osx-arm64}"
 ARCHIVE="mnema-${RID}.tar.gz"
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 cleanup() {
