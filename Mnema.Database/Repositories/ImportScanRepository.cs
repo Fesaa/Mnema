@@ -72,7 +72,7 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
         return query
             .ProjectTo<ImportScanResultDto>(Mapper.ConfigurationProvider)
             .OrderBy(x => x.Status)
-            .ThenBy(x => x.LastModifiedUtc)
+            .ThenBy(x => x.CreatedUtc)
             .ThenBy(x => x.Id)
             .AsPagedList(paginationParams, cancellationToken);
     }
@@ -117,7 +117,7 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
     {
         return Ctx.ImportScanResults
             .Where(d => d.ImportScanId == scanId && d.Status == status && d.MatchConfidence == matchConfidence)
-            .OrderBy(d => d.LastModifiedUtc)
+            .OrderBy(d => d.CreatedUtc)
             .ThenBy(d => d.Id)
             .Select(d => d.Id)
             .ToListAsync(cancellationToken);
