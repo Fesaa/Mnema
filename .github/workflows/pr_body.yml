@@ -60,6 +60,7 @@ jobs:
             const groups = {
                 'Added': [],
                 'Changed': [],
+                'Removed': [],
                 'Fixed': []
             };
             
@@ -90,7 +91,7 @@ jobs:
             }
             
             if (!body) {
-                core.info('No commits found with prefixes: Added, Changed, Fixed');
+                core.info('No commits found with prefixes: Added, Changed, Removed, Fixed');
                 return;
             }
 
