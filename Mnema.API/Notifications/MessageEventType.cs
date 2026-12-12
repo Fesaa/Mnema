@@ -18,6 +18,5 @@ public enum MessageEventType
     BulkContentInfoUpdate,
     MetadataRefreshed,
     RefreshDashboard,
-    ScanFinished,
     ScanUpdated,
 }

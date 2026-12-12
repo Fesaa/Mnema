@@ -166,7 +166,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         Assert.Equal("Manga", first.Metadata.GetKey(KavitaImportService.LibraryName));
         Assert.Equal(KavitaLibraryType.Manga, first.Metadata.GetKey(KavitaImportService.LibraryType));
 
-        await _messages.Received(1).ScanFinished(scan.Id);
+        await _messages.Received(1).ScanUpdated(scan.Id, ImportScanStatus.Finished, null, null);
     }
 
     [Fact]
@@ -448,7 +448,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         var scan = await OnlyScan(context);
         Assert.Equal(ImportScanStatus.Failed, scan.Status);
         Assert.Single(scan.ImportErrors);
-        await _messages.Received(1).ScanFinished(scan.Id);
+        await _messages.Received(1).ScanUpdated(scan.Id, ImportScanStatus.Failed, null, null);
     }
 
     private static async IAsyncEnumerable<PagedList<SeriesDto>> Throwing()
@@ -495,7 +495,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         await service.Import(Request(1), CancellationToken.None);
 
         Assert.Single(context.ImportScans);
-        await _messages.DidNotReceive().ScanFinished(Arg.Any<Guid>());
+        await _messages.DidNotReceiveWithAnyArgs().ScanUpdated(default, default, default, default);
     }
 
     [Theory]

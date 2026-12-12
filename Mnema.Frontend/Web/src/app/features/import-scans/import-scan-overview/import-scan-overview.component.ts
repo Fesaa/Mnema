@@ -156,16 +156,15 @@ export class ImportScanOverviewComponent {
 
     this.signalRService.events$.pipe(
       takeUntilDestroyed(this.destroyRef),
-      filter(e => e.type === EventType.ScanFinished),
-      tap(() => this.refresh()),
-    ).subscribe();
-
-    this.signalRService.events$.pipe(
-      takeUntilDestroyed(this.destroyRef),
       filter(e => e.type === EventType.ScanUpdated && e.data?.scanId === this.current().id),
       tap(e => {
+        if (e.data.processed == null) {
+          this.refresh();
+          return;
+        }
+
         this.outdated.set(true);
-        this.progress.set({processed: e.data.processed ?? null, total: e.data.total ?? null});
+        this.progress.set({processed: e.data.processed, total: e.data.total ?? null});
       }),
     ).subscribe();
   }

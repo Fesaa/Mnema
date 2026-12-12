@@ -66,7 +66,8 @@ export class ImportScansListComponent implements OnInit {
 
   constructor() {
     this.signalRService.events$.pipe(
-      filter(e => e.type === EventType.ScanFinished),
+      // No progress means the status changed (started, finished), progress updates don't change the list
+      filter(e => e.type === EventType.ScanUpdated && e.data?.processed == null),
       tap(e => this.reloader.emit())
     ).subscribe();
   }

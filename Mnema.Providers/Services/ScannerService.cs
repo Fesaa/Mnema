@@ -192,7 +192,7 @@ public class ScannerService(
             await unitOfWork.ImportScanRepository.DeleteError(errorId, cancellationToken);
         }
 
-        await messageService.ScanFinished(scan.Id);
+        await messageService.ScanUpdated(scan.Id, scan.Status);
     }
 
     [Queue(HangfireQueue.ImportScanQueue)]
@@ -219,6 +219,7 @@ public class ScannerService(
 
         unitOfWork.ImportScanRepository.Add(importScan);
         await unitOfWork.CommitAsync(cancellationToken);
+        await messageService.ScanUpdated(importScan.Id, importScan.Status);
 
         var started = Stopwatch.GetTimestamp();
 
@@ -249,7 +250,7 @@ public class ScannerService(
 
             importMetrics.RecordScan(importScan, Stopwatch.GetElapsedTime(started));
 
-            await messageService.ScanFinished(importScan.Id);
+            await messageService.ScanUpdated(importScan.Id, importScan.Status);
         }
     }
 
@@ -283,7 +284,7 @@ public class ScannerService(
             if (idx++ % 5 == 0)
             {
                 await unitOfWork.CommitAsync(cancellationToken);
-                await messageService.ScanUpdated(scan.Id);
+                await messageService.ScanUpdated(scan.Id, scan.Status, scan.Results.Count + scan.ImportErrors.Count);
             }
         }
 

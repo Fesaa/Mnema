@@ -134,6 +134,7 @@ public class KavitaImportService(
 
         unitOfWork.ImportScanRepository.Add(scan);
         await unitOfWork.CommitAsync(cancellationToken);
+        await messageService.ScanUpdated(scan.Id, scan.Status);
 
         var started = Stopwatch.GetTimestamp();
 
@@ -168,7 +169,7 @@ public class KavitaImportService(
 
             importMetrics.RecordScan(scan, Stopwatch.GetElapsedTime(started));
 
-            await messageService.ScanFinished(scan.Id);
+            await messageService.ScanUpdated(scan.Id, scan.Status);
         }
     }
 
@@ -184,7 +185,7 @@ public class KavitaImportService(
             {
                 scan.Metadata.SetKey(ImportScanKeys.TotalSeries, page.TotalCount);
                 await unitOfWork.CommitAsync(ct);
-                await messageService.ScanUpdated(scan.Id, 0, page.TotalCount);
+                await messageService.ScanUpdated(scan.Id, scan.Status, 0, page.TotalCount);
             }
 
             foreach (var series in page.Items)
@@ -212,7 +213,7 @@ public class KavitaImportService(
                 if (++idx % CommitEvery == 0)
                 {
                     await unitOfWork.CommitAsync(ct);
-                    await messageService.ScanUpdated(scan.Id, scan.Results.Count + scan.ImportErrors.Count, page.TotalCount);
+                    await messageService.ScanUpdated(scan.Id, scan.Status, scan.Results.Count + scan.ImportErrors.Count, page.TotalCount);
                 }
             }
         }

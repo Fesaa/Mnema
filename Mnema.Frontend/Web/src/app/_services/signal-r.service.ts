@@ -17,7 +17,6 @@ export enum EventType {
   BulkContentInfoUpdate = "BulkContentInfoUpdate",
   MetadataRefreshed= "MetadataRefreshed",
   RefreshDashboard = "RefreshDashboard",
-  ScanFinished = "ScanFinished",
   ScanUpdated = "ScanUpdated",
 }
 
@@ -147,13 +146,6 @@ export class SignalRService {
     this.hubConnection.on(EventType.ScanUpdated, (message) => {
       this.eventsSource.next({
         type: EventType.ScanUpdated,
-        data: message
-      });
-    });
-
-    this.hubConnection.on(EventType.ScanFinished, (message) => {
-      this.eventsSource.next({
-        type: EventType.ScanFinished,
         data: message
       });
     });
