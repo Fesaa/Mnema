@@ -34,6 +34,7 @@ internal class PageService(ILogger<PageService> logger, IUnitOfWork unitOfWork, 
             Provider = dto.Provider
         };
 
+        page.Title = dto.Title;
         page.Icon = dto.Icon;
         page.CustomRootDir = dto.CustomRootDir;
         page.Provider = dto.Provider;
