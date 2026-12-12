@@ -758,24 +758,18 @@ public class MonitoredSeriesService(
         await messageService.MetadataRefreshed(mSeries.Id);
     }
 
-    /// <summary>
-    /// Some metadata providers (MangaBaka) know the type of content, which takes precedence over what the user set
-    /// </summary>
     private static void ApplyUpstreamContentFormat(MonitoredSeries mSeries, ContentFormat? upstreamContentFormat)
     {
-        switch (upstreamContentFormat)
+        if (upstreamContentFormat == null)
+            return;
+
+        mSeries.ContentFormat = upstreamContentFormat.Value;
+        mSeries.Format = upstreamContentFormat switch
         {
-            case ContentFormat.Comic:
-            case ContentFormat.Manga:
-                mSeries.ContentFormat = ContentFormat.Manga;
-                mSeries.Format = Format.Archive;
-                break;
-            case ContentFormat.LightNovel:
-            case ContentFormat.Book:
-                mSeries.ContentFormat = ContentFormat.Book;
-                mSeries.Format = Format.Epub;
-                break;
-        }
+            ContentFormat.Comic or ContentFormat.Manga => Format.Archive,
+            ContentFormat.LightNovel or ContentFormat.Book => Format.Epub,
+            _ => mSeries.Format
+        };
     }
 
     internal void SyncChapters(MonitoredSeries mSeries, IList<Chapter> upstreamChapters, List<OnDiskContent> onDiskContent)
