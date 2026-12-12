@@ -10,7 +10,7 @@ jobs:
     permissions:
       pull-requests: write
       contents: read
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -41,8 +41,8 @@ jobs:
             
             if (bodyEdits.length > 0) {
                 const lastEdit = bodyEdits[bodyEdits.length - 1];
-                if (lastEdit.actor.type !== 'Bot' || !lastEdit.actor.login.includes('github-actions')) {
-                    core.info('PR body was manually edited. Skipping auto-generation to preserve manual changes.');
+                if (!lastEdit.actor.login.includes('github-actions')) {
+                    core.info('PR body was manually edited. Skipping auto-generation to preserve manual changes.', lastEdit.actor);
                     return;
                 }
             }
