@@ -196,6 +196,11 @@ public class KavitaImportService(
 
                 try
                 {
+                    if (series.LibraryId is not { } libraryId || !libraries.TryGetValue(libraryId, out var library))
+                    {
+                        throw new BadRequestException("Kavita returned a series of a library that was not selected");
+                    }
+
                     var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
 
                     var result = await CreateResult(series, library, known, scanMetadata, mappings, ct);

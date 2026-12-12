@@ -118,7 +118,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     private static int ReadTotalItems(HeadersInspectionHandlerOption inspection)
     {
-        var header = inspection.GetResponseHeaders()
+        var header = inspection.ResponseHeaders
             .FirstOrDefault(h => h.Key.Equals("Pagination", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault()
             ?? throw new KavitaApiException("Kavita did not return pagination information");
 

@@ -1,0 +1,97 @@
+<ng-container *transloco="let t; prefix: 'metadata-search'">
+
+  <div class="modal-header">
+    <h5 class="modal-title fw-semibold">{{ t('title', {provider: (provider() | metadataProvider)}) }}</h5>
+    <button type="button" class="btn-close" [attr.aria-label]="t('cancel')" (click)="close()"></button>
+  </div>
+
+  <div class="modal-body">
+    <input type="search" class="form-control" autocomplete="off"
+           [attr.aria-label]="t('search-label')" [placeholder]="t('search-placeholder')"
+           [ngModel]="query()" (ngModelChange)="onQuery($event)">
+
+    <div class="results mt-2">
+      @if (results().length > 0) {
+        <virtual-scroller #scroll [items]="results()" class="result-scroller">
+          <div #container>
+            @for (result of scroll.viewPortItems; track result.id) {
+              <div class="result-wrapper">
+                <div class="result" role="option" tabindex="0"
+                     [class.selected]="chosenId() === result.id"
+                     [attr.aria-selected]="chosenId() === result.id"
+                     (click)="select(result)" (keydown.enter)="select(result)">
+                  @if (result.coverUrl) {
+                    <img class="cover" [src]="result.coverUrl" [alt]="result.title" loading="lazy">
+                  } @else {
+                    <div class="cover"></div>
+                  }
+
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold text-truncate">{{ result.title }}</div>
+                    <div class="small text-muted text-truncate">
+                      @if (result.year) { {{ result.year }} · }#{{ result.id }}
+                    </div>
+                    @if (result.summary) {
+                      <div class="small text-muted summary">{{ result.summary }}</div>
+                    }
+                  </div>
+
+                  <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
+                    @if (result.monitoredSeriesId?.length) {
+                      <span class="pill muted">{{ t('monitored') }}</span>
+                    }
+                    @if (result.refUrl) {
+                      <a [href]="result.refUrl" rel="noreferrer nofollow noopener" target="_blank"
+                         [attr.aria-label]="t('open-source')" (click)="$event.stopPropagation()">
+                        <i class="fa fa-external-link-alt"></i>
+                      </a>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </virtual-scroller>
+      } @else {
+        <div class="p-4 text-center text-muted small">
+          @if (loading()) {
+            <i class="fa fa-spinner fa-spin me-1"></i>{{ t('searching') }}
+          } @else {
+            {{ t('no-results') }}
+          }
+        </div>
+      }
+    </div>
+
+    <div class="manual mt-3 pt-3">
+      <label class="small text-muted" for="manual-id">{{ t('manual-label') }}</label>
+      <div class="d-flex gap-2 align-items-center mt-1">
+        <input id="manual-id" class="form-control form-control-sm" autocomplete="off"
+               [class.is-invalid]="manualInvalid()"
+               [placeholder]="t('manual-placeholder')"
+               [ngModel]="manual()" (ngModelChange)="manual.set($event)">
+        @if (site()) {
+          <a class="small text-nowrap" [href]="site()" rel="noreferrer nofollow noopener" target="_blank">
+            {{ t('browse', {provider: (provider() | metadataProvider)}) }}
+            <i class="fa fa-external-link-alt ms-1"></i>
+          </a>
+        }
+      </div>
+      @if (manualInvalid()) {
+        <div class="small text-danger mt-1">{{ t('manual-invalid') }}</div>
+      }
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="close()">{{ t('cancel') }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="!chosenId()" (click)="link()">
+      @if (chosenId(); as id) {
+        {{ t('link-id', {id: id}) }}
+      } @else {
+        {{ t('link') }}
+      }
+    </button>
+  </div>
+
+</ng-container>

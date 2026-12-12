@@ -1,8 +1,8 @@
 import {NgTemplateOutlet} from "@angular/common";
-import {Component, computed, inject, input, model, output, signal, TemplateRef, viewChild} from '@angular/core';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {Component, computed, inject, input, model, output} from '@angular/core';
+import {TranslocoDirective} from '@jsverse/transloco';
 import {RouterLink} from "@angular/router";
-import {EMPTY, map, Observable, switchMap, tap} from "rxjs";
+import {map, Observable, switchMap, tap} from "rxjs";
 import {
   ImportMatchConfidence,
   ImportResultStatus,
@@ -12,15 +12,7 @@ import {
 } from "@mnema/features/import-scans/models";
 import {ImportScanService} from "@mnema/features/import-scans/import-scan.service";
 import {ModalService} from "@mnema/_services/modal.service";
-import {
-  MetadataProvider,
-  MetadataSearchResult,
-  MetadataService
-} from "@mnema/features/monitored-series/metadata.service";
-import {PagedList} from "@mnema/_models/paged-list";
-import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
-import {SentenceCasePipe} from "@mnema/_pipes/sentence-case.pipe";
-import {ToastService} from "@mnema/_services/toast.service";
+import {MetadataProvider, MetadataService} from "@mnema/features/monitored-series/metadata.service";
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
@@ -31,14 +23,12 @@ import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ImportScanFilesModalComponent} from "./import-scan-files-modal.component";
 import {ReactiveFormsModule} from "@angular/forms";
 
-type LinkProvider = 'mangabaka' | 'hardcover';
-
 /**
  * One series of a scan. Shows what is known about it, and offers what can be done about it.
  */
 @Component({
   selector: 'app-import-scan-result-row',
-  imports: [TranslocoDirective, SentenceCasePipe, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule],
+  imports: [TranslocoDirective, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule],
   templateUrl: './import-scan-result-row.component.html',
   styleUrl: './import-scan-result-row.component.scss',
   host: {class: 'result-item'},
@@ -47,11 +37,7 @@ export class ImportScanResultRowComponent {
 
   private readonly importScanService = inject(ImportScanService);
   private readonly modalService = inject(ModalService);
-  private readonly toastR = inject(ToastService);
   private readonly metadataService = inject(MetadataService);
-  private readonly transLoco = inject(TranslocoService);
-
-  searchInfoTemplate = viewChild.required<TemplateRef<any>>('searchInfoPreview');
 
   scan = input.required<ImportScan>();
   result = model.required<ImportScanResult>();
@@ -62,6 +48,8 @@ export class ImportScanResultRowComponent {
    * Something happened that changes what the scan looks like (counts, which filter the series belongs to)
    */
   changed = output<void>();
+
+  protected readonly MetadataProvider = MetadataProvider;
 
   protected readonly path = computed(() => {
     const {baseDir, directoryName} = this.result();
@@ -165,13 +153,10 @@ export class ImportScanResultRowComponent {
     return {directory_overwrite: [result.directoryName]};
   }
 
-  protected link(provider: LinkProvider) {
-    const metadataProvider = provider === 'mangabaka' ? MetadataProvider.Mangabaka : MetadataProvider.Hardcover;
-
-    this.metadataService.search(metadataProvider, this.result().parsedSeriesName, 0, 20).pipe(
-      switchMap(results => this.promptForChoice(results)),
-      map(sr => parseInt(sr.id)),
-      switchMap(id => this.update(provider === 'mangabaka' ? {parsedMangaBakaId: id} : {parsedHardcoverId: id})),
+  protected link(provider: MetadataProvider) {
+    this.metadataService.pickSeries(provider, this.result().parsedSeriesName).pipe(
+      map(id => parseInt(id)),
+      switchMap(id => this.update(provider === MetadataProvider.Mangabaka ? {parsedMangaBakaId: id} : {parsedHardcoverId: id})),
     ).subscribe();
   }
 
@@ -199,26 +184,6 @@ export class ImportScanResultRowComponent {
         this.changed.emit();
       }),
     );
-  }
-
-  private promptForChoice(results: PagedList<MetadataSearchResult>) {
-    if (results.totalCount == 0) {
-      this.toastR.warningLoco('series.detail.no-results');
-      return EMPTY;
-    }
-
-    const [modal, component] = this.modalService.open(ListSelectModalComponent<MetadataSearchResult>, {
-      size: "lg", centered: true
-    });
-
-    component.title.set(this.transLoco.translate('series.detail.select-search-result'));
-    component.inputItems.set(results.items.map(sr => ({label: sr.title, value: sr, url: sr.refUrl ?? undefined})));
-    component.itemsBeforeVirtual.set(8);
-    component.requireConfirmation.set(true);
-    component.itemTemplate.set(this.searchInfoTemplate());
-    component.disableHover.set(true);
-
-    return this.modalService.onClose$<MetadataSearchResult>(modal, true);
   }
 
   protected readonly ImportResultStatus = ImportResultStatus;

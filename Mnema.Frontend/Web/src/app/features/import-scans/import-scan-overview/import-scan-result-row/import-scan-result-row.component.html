@@ -24,11 +24,11 @@
     </div>
 
     <div>
-      <ng-container *ngTemplateOutlet="idCell; context: {provider: 'mangabaka', id: result().parsedMangaBakaId, url: 'https://mangabaka.org/' + result().parsedMangaBakaId}"/>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: MetadataProvider.Mangabaka, id: result().parsedMangaBakaId, url: 'https://mangabaka.org/' + result().parsedMangaBakaId}"/>
     </div>
 
     <div>
-      <ng-container *ngTemplateOutlet="idCell; context: {provider: 'hardcover', id: result().parsedHardcoverId, url: 'https://hardcover.app/id/series/' + result().parsedHardcoverId}"/>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: MetadataProvider.Hardcover, id: result().parsedHardcoverId, url: 'https://hardcover.app/id/series/' + result().parsedHardcoverId}"/>
     </div>
 
     <div>
@@ -114,7 +114,7 @@
   <ng-template #idCell let-provider="provider" let-id="id" let-url="url">
     @if (id > 0) {
       <div class="d-flex align-items-center gap-1">
-        <a class="pill id-pill" [class.warning]="isGuess() && provider === 'mangabaka'" [href]="url"
+        <a class="pill id-pill" [class.warning]="isGuess() && provider === MetadataProvider.Mangabaka" [href]="url"
            rel="noreferrer nofollow noopener" target="_blank" [title]="t('view')">
           #{{ id }}<i class="fa fa-arrow-up-right-from-square ms-1 small"></i>
         </a>
@@ -134,28 +134,3 @@
   </ng-template>
 
 </ng-container>
-
-<ng-template #searchInfoPreview let-item let-selectedItems="selectedItems">
-  <div class="d-flex gap-2 align-items-center" *transloco="let t;">
-    <img [src]="item.value.coverUrl" [alt]="item.label" style="width: 2.5rem; height: 4rem;">
-
-    <div class="d-flex flex-column gap-1">
-      <div class="fw-bold">
-        {{item.label | sentenceCase}}
-      </div>
-      <span class="text-muted">
-        {{item.value.summary}}
-      </span>
-      @if (item.url) {
-        <a [href]="item.url" rel="noreferrer nofollow noopener" target="_blank">
-          <i class="fa fa-external-link-alt"></i>
-          <span class="ms-2">{{t('common.source')}}</span>
-        </a>
-      }
-    </div>
-
-    @if (selectedItems && selectedItems.includes(item)) {
-      <span class="pill p-1 ms-1">{{t('common.selected')}}</span>
-    }
-  </div>
-</ng-template>

@@ -1109,6 +1109,22 @@
       }
     }
   },
+  "metadata-search": {
+    "title": "Link series on {{provider}}",
+    "search-label": "Search",
+    "search-placeholder": "Search by title",
+    "searching": "Searching",
+    "no-results": "No results. Try another title, or enter an id below.",
+    "monitored": "Already monitored",
+    "open-source": "Open on the provider's site",
+    "manual-label": "Not listed? Enter an id or paste the url of the series",
+    "manual-placeholder": "4821 or https://mangabaka.org/4821",
+    "manual-invalid": "Could not find an id in this. Use the number from the series' url.",
+    "browse": "Browse {{provider}}",
+    "cancel": "Cancel",
+    "link": "Link",
+    "link-id": "Link #{{id}}"
+  },
   "import": {
     "integration": {
       "kavita": {
