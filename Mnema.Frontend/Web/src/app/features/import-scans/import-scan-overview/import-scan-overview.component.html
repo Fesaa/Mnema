@@ -28,6 +28,10 @@
     }
     <span class="mx-1 dot-separator"></span>
     {{ t('started', {date: (current().startedUtc | utcToLocalTime)}) }}
+    @if (isRunning() && totalSeries() !== null) {
+      <span class="mx-1 dot-separator"></span>
+      {{ t('progress', {done: processedSeries(), total: totalSeries()}) }}
+    }
     @if (duration(); as duration) {
       <span class="mx-1 dot-separator"></span>
       {{ t('took', {duration: duration}) }}

@@ -96,6 +96,19 @@ export class ImportScanOverviewComponent {
 
   protected readonly isRunning = computed(() =>
     this.current().status === ImportScanStatus.Queued || this.current().status === ImportScanStatus.Started);
+  /**
+   * Pushed by the server while scanning. The total is also stored on the scan, for when the page is opened midway
+   */
+  protected progress = signal<{processed: number | null, total: number | null} | null>(null);
+  protected readonly totalSeries = computed(() => {
+    const pushed = this.progress()?.total;
+    if (pushed != null) return pushed;
+
+    const total = parseInt(this.current().metadata?.['TotalSeries']?.[0] ?? '');
+    return Number.isNaN(total) ? null : total;
+  });
+  protected readonly processedSeries = computed(() =>
+    this.progress()?.processed ?? this.current().resultCount + this.current().importErrorCount);
   protected readonly isIntegration = computed(() => this.current().source === ImportScanSource.Integration);
 
   protected readonly folderName = computed(() => {
@@ -150,7 +163,10 @@ export class ImportScanOverviewComponent {
     this.signalRService.events$.pipe(
       takeUntilDestroyed(this.destroyRef),
       filter(e => e.type === EventType.ScanUpdated && e.data?.scanId === this.current().id),
-      tap(() => this.outdated.set(true)),
+      tap(e => {
+        this.outdated.set(true);
+        this.progress.set({processed: e.data.processed ?? null, total: e.data.total ?? null});
+      }),
     ).subscribe();
   }
 

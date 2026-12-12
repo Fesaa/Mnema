@@ -114,7 +114,6 @@ public class KavitaImportService(
     public async Task Import(MetadataBag metadata, CancellationToken cancellationToken)
     {
         var (integration, client, libraries) = await LoadLibraries(metadata, cancellationToken);
-        var libraryIds = metadata.GetKey(Libraries);
 
         if (await unitOfWork.ImportScanRepository.HasNonFinishedScan(integration.Id, cancellationToken))
         {
@@ -142,10 +141,7 @@ public class KavitaImportService(
         {
             var known = await unitOfWork.MonitoredSeriesRepository.GetExternalIdLookup(cancellationToken);
 
-            foreach (var libraryId in libraryIds)
-            {
-                await ImportLibrary(client, scan, libraries[libraryId], metadata, known, cancellationToken);
-            }
+            await ImportSeries(client, scan, libraries, metadata, known, cancellationToken);
 
             scan.Status = ImportScanStatus.Finished;
         }
@@ -176,34 +172,48 @@ public class KavitaImportService(
         }
     }
 
-    private async Task ImportLibrary(IKavitaApiClient client, ImportScan scan, LibraryDto library,
+    private async Task ImportSeries(IKavitaApiClient client, ImportScan scan, IReadOnlyDictionary<int, LibraryDto> libraries,
         MetadataBag scanMetadata, ExternalIdLookup known, CancellationToken ct)
     {
         var idx = 0;
+        var libraryIds = scanMetadata.GetKey(Libraries);
 
-        await foreach (var series in client.GetAllSeriesAsync(library.Id!.Value, scanMetadata.GetKey(ExcludeCompleted), ct))
+        await foreach (var page in client.GetAllSeriesAsync(libraryIds, scanMetadata.GetKey(ExcludeCompleted), ct))
         {
-            ct.ThrowIfCancellationRequested();
-
-            var reference = $"{series.Id} ({series.Name})";
-
-            try
+            if (page.CurrentPage == 1)
             {
-                var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
-
-                var result = await CreateResult(series, library, known, scanMetadata, mappings, ct);
-                if (result != null) scan.Results.Add(result);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.LogError(ex, "Failed to import Kavita series {Series}", reference);
-                scan.ImportErrors.Add(ImportError.IntegrationFailure(reference, ex));
-            }
-
-            if (++idx % CommitEvery == 0)
-            {
+                scan.Metadata.SetKey(ImportScanKeys.TotalSeries, page.TotalCount);
                 await unitOfWork.CommitAsync(ct);
-                await messageService.ScanUpdated(scan.Id);
+                await messageService.ScanUpdated(scan.Id, 0, page.TotalCount);
+            }
+
+            foreach (var series in page.Items)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                var reference = $"{series.Id} ({series.Name})";
+
+                try
+                {
+                    var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
+
+                    var result = await CreateResult(series, library, known, scanMetadata, mappings, ct);
+                    if (result != null)
+                    {
+                        scan.Results.Add(result);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, "Failed to import Kavita series {Series}", reference);
+                    scan.ImportErrors.Add(ImportError.IntegrationFailure(reference, ex));
+                }
+
+                if (++idx % CommitEvery == 0)
+                {
+                    await unitOfWork.CommitAsync(ct);
+                    await messageService.ScanUpdated(scan.Id, scan.Results.Count + scan.ImportErrors.Count, page.TotalCount);
+                }
             }
         }
 

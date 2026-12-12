@@ -1,4 +1,5 @@
 using System;
+using Mnema.Common;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Enums;
@@ -13,6 +14,8 @@ public class ImportScanShallowDto : IDatabaseEntity
     public Guid? IntegrationId { get; set; }
     public IntegrationType? IntegrationType { get; set; }
     public required ImportScanStatus Status { get; set; }
+
+    public MetadataBag Metadata { get; set; } = new();
 
     public int ResultCount { get; set; }
     public int QueuedCount { get; set; }

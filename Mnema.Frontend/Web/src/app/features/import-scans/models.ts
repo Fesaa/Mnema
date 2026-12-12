@@ -17,6 +17,7 @@ export interface ImportScan {
   rejectedCount: number;
   skippedCount: number;
   importErrorCount: number;
+  metadata?: Record<string, string[]>;
   status: ImportScanStatus;
   startedUtc: string;
   finishedUtc?: string;

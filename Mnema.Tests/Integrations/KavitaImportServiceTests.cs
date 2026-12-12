@@ -79,10 +79,15 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         _fileSystem.AddFile(_fileSystem.Path.Join(fullPath, "Vol. 1.cbz"), new MockFileData("x"));
     }
 
+    private readonly List<SeriesDto> _allSeries = [];
+
     private void SetSeries(int libraryId, params SeriesDto[] series)
     {
         foreach (var s in series)
         {
+            s.LibraryId = libraryId;
+            _allSeries.Add(s);
+
             if (s.FolderPath == null && s.LowestFolderPath == null && !s.Name!.StartsWith("NoFolder"))
                 s.FolderPath = $"/default/{s.Name}";
 
@@ -90,16 +95,13 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
                 CreateFolder(s.FolderPath);
         }
 
-        _client.GetAllSeriesAsync(libraryId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(_ => ToAsync(series));
+        _client.GetAllSeriesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call => ToAsync(_allSeries.Where(x => call.Arg<IReadOnlyCollection<int>>().Contains(x.LibraryId!.Value)).ToList()));
     }
 
-    private static async IAsyncEnumerable<SeriesDto> ToAsync(IEnumerable<SeriesDto> series, [EnumeratorCancellation] CancellationToken ct = default)
+    private static async IAsyncEnumerable<PagedList<SeriesDto>> ToAsync(IReadOnlyCollection<SeriesDto> series, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        foreach (var s in series)
-        {
-            yield return s;
-        }
+        yield return new PagedList<SeriesDto>(series, series.Count, 1, Math.Max(series.Count, 1));
 
         await Task.CompletedTask;
     }
@@ -438,7 +440,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
     public async Task Import_KavitaDown_FailsTheScan()
     {
         var (service, _, context, _) = await Setup();
-        _client.GetAllSeriesAsync(1, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+        _client.GetAllSeriesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(_ => Throwing());
 
         await service.Import(Request(1), CancellationToken.None);
@@ -449,7 +451,7 @@ public class KavitaImportServiceTests(ITestOutputHelper testOutputHelper) : Data
         await _messages.Received(1).ScanFinished(scan.Id);
     }
 
-    private static async IAsyncEnumerable<SeriesDto> Throwing()
+    private static async IAsyncEnumerable<PagedList<SeriesDto>> Throwing()
     {
         await Task.CompletedTask;
         throw new KavitaApiException("Could not reach Kavita");

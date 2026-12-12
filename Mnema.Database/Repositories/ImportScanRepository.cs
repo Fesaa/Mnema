@@ -172,6 +172,17 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
                 .SetProperty(x => x.FinishedUtc, now), cancellationToken);
     }
 
+    public Task<int> FailUnfinishedScans(CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+
+        return Ctx.ImportScans
+            .Where(s => s.Status == ImportScanStatus.Started || s.Status == ImportScanStatus.Queued)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.Status, ImportScanStatus.Failed)
+                .SetProperty(x => x.FinishedUtc, now), cancellationToken);
+    }
+
     public Task DeleteError(Guid id, CancellationToken cancellationToken)
     {
         return Ctx.ImportErrors.Where(x => x.Id == id).ExecuteDeleteAsync(cancellationToken);

@@ -34,6 +34,8 @@ public interface IImportScanRepository : INavigationalEntityRepository<ImportSca
     Task DeleteError(Guid id, CancellationToken cancellationToken);
     Task MarkFailed(Guid id, CancellationToken cancellationToken);
 
+    Task<int> FailUnfinishedScans(CancellationToken cancellationToken);
+
 }
 
 [Flags]

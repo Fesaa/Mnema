@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -8,6 +10,8 @@ using System.Threading.Tasks;
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Integrations.Kavita.Client;
@@ -77,12 +81,11 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         return await Wrap(() => _client.Api.Library.Libraries.GetAsync(cancellationToken: cancellationToken)) ?? [];
     }
 
-    public async Task<IReadOnlyList<SeriesDto>> GetSeriesAsync(int libraryId, bool excludeCompleted = false,
-        int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
+    private static SeriesFilterV2Dto SeriesFilter(IReadOnlyCollection<int> libraryIds, bool excludeCompleted)
     {
         var statements = new List<SeriesFilterStatementDto>
         {
-            new() { Field = FieldLibraries, Comparison = ComparisonEqual, Value = libraryId.ToString() },
+            new() { Field = FieldLibraries, Comparison = ComparisonEqual, Value = string.Join(',', libraryIds) },
         };
 
         if (excludeCompleted)
@@ -95,31 +98,47 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             });
         }
 
-        var filter = new SeriesFilterV2Dto { Combination = CombinationAnd, Statements = statements };
+        return new SeriesFilterV2Dto { Combination = CombinationAnd, Statements = statements };
+    }
 
-        var series = await Wrap(() => _client.Api.Series.V2.PostAsync(filter, config =>
+    private async Task<PagedList<SeriesDto>> GetSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
+        int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
+    {
+        var inspection = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+
+        var series = await Wrap(() => _client.Api.Series.V2.PostAsync(SeriesFilter(libraryIds, excludeCompleted), config =>
         {
             config.QueryParameters.PageNumber = page;
             config.QueryParameters.PageSize = pageSize;
-        }, cancellationToken));
+            config.Options.Add(inspection);
+        }, cancellationToken)) ?? [];
 
-        return series ?? [];
+        return new PagedList<SeriesDto>(series, ReadTotalItems(inspection), page, pageSize);
     }
 
-    public async IAsyncEnumerable<SeriesDto> GetAllSeriesAsync(int libraryId, bool excludeCompleted = false,
+    private static int ReadTotalItems(HeadersInspectionHandlerOption inspection)
+    {
+        var header = inspection.GetResponseHeaders()
+            .FirstOrDefault(h => h.Key.Equals("Pagination", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault()
+            ?? throw new KavitaApiException("Kavita did not return pagination information");
+
+        using var json = JsonDocument.Parse(header);
+        return json.RootElement.GetProperty("totalItems").GetInt32();
+    }
+
+    public async IAsyncEnumerable<PagedList<SeriesDto>> GetAllSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         const int pageSize = 100;
 
         for (var page = 1;; page++)
         {
-            var batch = await GetSeriesAsync(libraryId, excludeCompleted, page, pageSize, cancellationToken);
-            foreach (var series in batch)
-            {
-                yield return series;
-            }
+            var batch = await GetSeriesAsync(libraryIds, excludeCompleted, page, pageSize, cancellationToken);
+            if (!batch.Items.Any()) yield break;
 
-            if (batch.Count < pageSize) yield break;
+            yield return batch;
+
+            if (page >= batch.TotalPages) yield break;
         }
     }
 
