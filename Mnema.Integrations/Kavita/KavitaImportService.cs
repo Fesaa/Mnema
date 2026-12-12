@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,8 @@ using Mnema.Models.Internal;
 
 namespace Mnema.Integrations.Kavita;
 
+public sealed record KavitaScanContext(Integration Integration, IKavitaApiClient Client, IReadOnlyDictionary<int, LibraryDto> Libraries, MetadataBag Metadata);
+
 public class KavitaImportService(
     ILogger<KavitaImportService> logger,
     IUnitOfWork unitOfWork,
@@ -35,7 +38,7 @@ public class KavitaImportService(
     ApplicationConfiguration configuration,
     ImportMetrics importMetrics,
     IFileSystem fileSystem
-) : IImportService
+) : IImportScanner<SeriesDto, KavitaScanContext>(logger, unitOfWork, messageService, mangabakaMetadataService, importMetrics), IImportService
 {
     public static readonly IMetadataKey<List<int>> Libraries = MetadataKeys.Ints(nameof(Libraries));
     public static readonly IMetadataKey<bool> ExcludeCompleted = MetadataKeys.Bool(nameof(ExcludeCompleted));
@@ -46,8 +49,6 @@ public class KavitaImportService(
     public static readonly IMetadataKey<string> LibraryName = MetadataKeys.String(nameof(LibraryName));
     public static readonly IMetadataKey<KavitaLibraryType> LibraryType = MetadataKeys.Enum<KavitaLibraryType>(nameof(LibraryType));
     public static readonly IMetadataKey<string?> FolderPath = MetadataKeys.OptionalString(nameof(FolderPath));
-
-    private const int CommitEvery = 25;
 
     public async Task<FormDefinition> GetImportForm(CancellationToken cancellationToken)
     {
@@ -91,7 +92,7 @@ public class KavitaImportService(
     private async Task<(Integration Integration, IKavitaApiClient Client, Dictionary<int, LibraryDto> Libraries)> LoadLibraries(
         MetadataBag metadata, CancellationToken cancellationToken)
     {
-        var integration = await unitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Kavita, cancellationToken);
+        var integration = await UnitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Kavita, cancellationToken);
         var client = await clientFactory.Create(cancellationToken);
         if (integration == null || client == null)
             throw new BadRequestException("Kavita has not been configured");
@@ -115,115 +116,61 @@ public class KavitaImportService(
     {
         var (integration, client, libraries) = await LoadLibraries(metadata, cancellationToken);
 
-        if (await unitOfWork.ImportScanRepository.HasNonFinishedScan(integration.Id, cancellationToken))
+        await RunScan(new KavitaScanContext(integration, client, libraries, metadata), cancellationToken);
+    }
+
+    protected override int CommitEvery => 25;
+
+    protected override Task<bool> HasUnfinishedScan(KavitaScanContext run, CancellationToken cancellationToken)
+    {
+        return UnitOfWork.ImportScanRepository.HasNonFinishedScan(run.Integration.Id, cancellationToken);
+    }
+
+    protected override void ConfigureScan(KavitaScanContext run, ImportScan scan)
+    {
+        scan.Source = ImportScanSource.Integration;
+        scan.IntegrationId = run.Integration.Id;
+        scan.Metadata = run.Metadata;
+    }
+
+    protected override async IAsyncEnumerable<ImportScanEntry<SeriesDto>> Enumerate(KavitaScanContext run, ImportScan scan,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var libraryIds = run.Metadata.GetKey(Libraries);
+
+        await foreach (var page in run.Client.GetAllSeriesAsync(libraryIds, run.Metadata.GetKey(ExcludeCompleted), cancellationToken))
         {
-            logger.LogWarning("Import already in progress for Kavita. Not processing further");
-            return;
-        }
-
-        var scan = new ImportScan
-        {
-            Source = ImportScanSource.Integration,
-            IntegrationId = integration.Id,
-            Metadata = metadata,
-            Status = ImportScanStatus.Started,
-            Results = [],
-            ImportErrors = [],
-            StartedUtc = DateTime.UtcNow,
-        };
-
-        unitOfWork.ImportScanRepository.Add(scan);
-        await unitOfWork.CommitAsync(cancellationToken);
-        await messageService.ScanUpdated(scan.Id, scan.Status);
-
-        var started = Stopwatch.GetTimestamp();
-
-        try
-        {
-            var known = await unitOfWork.MonitoredSeriesRepository.GetExternalIdLookup(cancellationToken);
-
-            await ImportSeries(client, scan, libraries, metadata, known, cancellationToken);
-
-            scan.Status = ImportScanStatus.Finished;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Kavita import failed");
-            scan.ImportErrors.Add(ImportError.IntegrationFailure("Kavita", ex));
-            scan.Status = ImportScanStatus.Failed;
-        }
-        finally
-        {
-            scan.FinishedUtc = DateTime.UtcNow;
-
-            try
+            foreach (var series in page.Items)
             {
-                await unitOfWork.CommitAsync(CancellationToken.None);
+                yield return new ImportScanEntry<SeriesDto>(series, page.TotalCount);
             }
-            catch (Exception ex)
-            {
-                // Ensure the scan is still marked as failed
-                logger.LogError(ex, "Failed to save the final state of the Kavita import scan");
-                await unitOfWork.ImportScanRepository.MarkFailed(scan.Id, CancellationToken.None);
-            }
-
-            importMetrics.RecordScan(scan, Stopwatch.GetElapsedTime(started));
-
-            await messageService.ScanUpdated(scan.Id, scan.Status);
         }
     }
 
-    private async Task ImportSeries(IKavitaApiClient client, ImportScan scan, IReadOnlyDictionary<int, LibraryDto> libraries,
-        MetadataBag scanMetadata, ExternalIdLookup known, CancellationToken ct)
+    protected override ImportError ErrorFor(SeriesDto series, Exception exception)
     {
-        var idx = 0;
-        var libraryIds = scanMetadata.GetKey(Libraries);
+        return ImportError.IntegrationFailure($"{series.Id} ({series.Name})", exception);
+    }
 
-        await foreach (var page in client.GetAllSeriesAsync(libraryIds, scanMetadata.GetKey(ExcludeCompleted), ct))
+    protected override ImportError FailureFor(KavitaScanContext run, Exception exception)
+    {
+        return ImportError.IntegrationFailure(nameof(IntegrationType.Kavita), exception);
+    }
+
+    protected override async Task Process(KavitaScanContext run, ImportScan scan, SeriesDto series, ExternalIdLookup known, CancellationToken cancellationToken)
+    {
+        if (series.LibraryId is not { } libraryId || !run.Libraries.TryGetValue(libraryId, out var library))
         {
-            if (page.CurrentPage == 1)
-            {
-                scan.Metadata.SetKey(ImportScanKeys.TotalSeries, page.TotalCount);
-                await unitOfWork.CommitAsync(ct);
-                await messageService.ScanUpdated(scan.Id, scan.Status, 0, page.TotalCount);
-            }
-
-            foreach (var series in page.Items)
-            {
-                ct.ThrowIfCancellationRequested();
-
-                var reference = $"{series.Id} ({series.Name})";
-
-                try
-                {
-                    if (series.LibraryId is not { } libraryId || !libraries.TryGetValue(libraryId, out var library))
-                    {
-                        throw new BadRequestException("Kavita returned a series of a library that was not selected");
-                    }
-
-                    var mappings = client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
-
-                    var result = await CreateResult(series, library, known, scanMetadata, mappings, ct);
-                    if (result != null)
-                    {
-                        scan.Results.Add(result);
-                    }
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "Failed to import Kavita series {Series}", reference);
-                    scan.ImportErrors.Add(ImportError.IntegrationFailure(reference, ex));
-                }
-
-                if (++idx % CommitEvery == 0)
-                {
-                    await unitOfWork.CommitAsync(ct);
-                    await messageService.ScanUpdated(scan.Id, scan.Status, scan.Results.Count + scan.ImportErrors.Count, page.TotalCount);
-                }
-            }
+            throw new BadRequestException("Kavita returned a series of a library that was not selected");
         }
 
-        await unitOfWork.CommitAsync(ct);
+        var mappings = run.Client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
+
+        var result = await CreateResult(series, library, known, run.Metadata, mappings, cancellationToken);
+        if (result is not null)
+        {
+            scan.Results.Add(result);
+        }
     }
 
     private async Task<ImportScanResult?> CreateResult(SeriesDto series, LibraryDto library, ExternalIdLookup known,
@@ -231,7 +178,7 @@ public class KavitaImportService(
     {
         if (!series.Id.HasValue)
         {
-            logger.LogWarning("Kavita returned a series without id in library {Library}, ignoring", library.Name);
+            Logger.LogWarning("Kavita returned a series without id in library {Library}, ignoring", library.Name);
             return null;
         }
 
@@ -243,11 +190,9 @@ public class KavitaImportService(
 
         if (mangaBakaId <= 0 && (series.AniListId > 0 || series.MalId > 0))
         {
-            var found = await mangabakaMetadataService.FindMangabakaSeries(
+            mangaBakaId = await ResolveMangaBakaId(mangaBakaId,
                 series.AniListId > 0 ? series.AniListId : null,
                 series.MalId > 0 ? series.MalId.ToString() : null, ct);
-
-            if (found != null) mangaBakaId = found.Value;
         }
 
         var folder = series.FolderPath ?? series.LowestFolderPath;
@@ -288,21 +233,7 @@ public class KavitaImportService(
         result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat);
         result.Metadata.SetKey(ImportResultKeys.Format, format);
 
-        if (mangaBakaId > 0 && known.MangaBaka.TryGetValue(mangaBakaId, out var byMangaBaka))
-        {
-            result.Status = ImportResultStatus.Skipped;
-            result.MonitoredSeriesId = byMangaBaka;
-        }
-        else if (hardcoverId > 0 && known.Hardcover.TryGetValue(hardcoverId, out var byHardcover))
-        {
-            result.Status = ImportResultStatus.Skipped;
-            result.MonitoredSeriesId = byHardcover;
-        }
-        else if (known.ByTitle.TryGetValue(result.ParsedSeriesName.ToNormalized(), out var byTitle))
-        {
-            result.Status = ImportResultStatus.Skipped;
-            result.MonitoredSeriesId = byTitle;
-        }
+        SkipIfMonitored(result, known);
 
         // Skipped series cannot be import, so they don't need to be correct. Lets not pollute the errors
         if (result.Status != ImportResultStatus.Skipped)
@@ -383,7 +314,7 @@ public class KavitaImportService(
 
         foreach (var title in titles)
         {
-            var id = await mangabakaMetadataService.FindMangabakaSeriesByTitle(title, contentFormat, ct);
+            var id = await MangaBakaMetadataService.FindMangabakaSeriesByTitle(title, contentFormat, ct);
             if (id != null) return id;
         }
 

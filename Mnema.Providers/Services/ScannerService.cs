@@ -6,6 +6,7 @@ using System.IO.Abstractions;
 using System.IO.Compression;
 using System.IO.Pipelines;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +22,7 @@ using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Metrics;
+using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
 using Mnema.Common.Exceptions;
@@ -47,7 +49,7 @@ public class ScannerService(
     IMangabakaMetadataService mangabakaMetadataService,
     IMetadataService metadataService,
     ImportMetrics importMetrics
-    ) : IScannerService
+    ) : IImportScanner<string, string>(logger, unitOfWork, messageService, mangabakaMetadataService, importMetrics), IScannerService
 {
 
     private static readonly BencodeParser BencodeParser = new();
@@ -86,7 +88,7 @@ public class ScannerService(
 
             var content = ParseContent(entry, contentFormat);
 
-            logger.LogTrace("Adding {FileName} to on disk content. (Vol. {Volume} Ch. {Chapter})", entry,
+            Logger.LogTrace("Adding {FileName} to on disk content. (Vol. {Volume} Ch. {Chapter})", entry,
                 content.Volume, content.Chapter);
 
             contents.Add(content);
@@ -166,10 +168,10 @@ public class ScannerService(
 
     public async Task Retry(Guid errorId, CancellationToken cancellationToken)
     {
-        var error = await unitOfWork.ImportScanRepository.GetImportError(errorId, cancellationToken);
+        var error = await UnitOfWork.ImportScanRepository.GetImportError(errorId, cancellationToken);
         if (error == null) return;
 
-        var scan = await unitOfWork.ImportScanRepository.GetById(error.ImportScanId, ImportScanIncludes.Results , cancellationToken);
+        var scan = await UnitOfWork.ImportScanRepository.GetById(error.ImportScanId, ImportScanIncludes.Results , cancellationToken);
         if (scan == null) return;
 
         if (error.Type is ImportErrorType.GenericException)
@@ -183,125 +185,112 @@ public class ScannerService(
         }
 
         var alreadyScanned = scan.Results.Select(r => r.ExternalId).ToHashSet();
+        var known = await UnitOfWork.MonitoredSeriesRepository.GetExternalIdLookup(cancellationToken);
 
-        await ProcessDirectory(scan, configuration.FullPath(error.Reference), alreadyScanned, cancellationToken);
-
-        if (unitOfWork.HasChanges())
+        await foreach (var directory in FindSeriesDirectories(scan, configuration.FullPath(error.Reference), alreadyScanned, cancellationToken))
         {
-            await unitOfWork.CommitAsync(cancellationToken);
-            await unitOfWork.ImportScanRepository.DeleteError(errorId, cancellationToken);
+            await Process(scan.RootDir ?? string.Empty, scan, directory, known, cancellationToken);
         }
 
-        await messageService.ScanUpdated(scan.Id, scan.Status);
+        if (UnitOfWork.HasChanges())
+        {
+            await UnitOfWork.CommitAsync(cancellationToken);
+            await UnitOfWork.ImportScanRepository.DeleteError(errorId, cancellationToken);
+        }
+
+        await MessageService.ScanUpdated(scan.Id, scan.Status);
     }
 
     [Queue(HangfireQueue.ImportScanQueue)]
     [DisableConcurrentExecution(timeoutInSeconds: 60 * 60)]
-    public async Task ScanRoot(string path, CancellationToken cancellationToken)
+    public Task ScanRoot(string path, CancellationToken cancellationToken)
     {
-        if (await unitOfWork.ImportScanRepository.HasNonFinishedScan(path, cancellationToken))
-        {
-            logger.LogWarning("Scan already in progress for {Path}. Not processing further", path);
-            return;
-        }
-
-        var toSkip = await unitOfWork.ImportScanRepository.GetAlreadyLinkedDirectoriesForRoot(path, cancellationToken);
-
-        var importScan = new ImportScan
-        {
-            Source = ImportScanSource.Directory,
-            RootDir = path,
-            Status = ImportScanStatus.Started,
-            Results = [],
-            ImportErrors = [],
-            StartedUtc = DateTime.UtcNow,
-        };
-
-        unitOfWork.ImportScanRepository.Add(importScan);
-        await unitOfWork.CommitAsync(cancellationToken);
-        await messageService.ScanUpdated(importScan.Id, importScan.Status);
-
-        var started = Stopwatch.GetTimestamp();
-
-        try
-        {
-            await ScanDirectory(importScan, configuration.FullPath(path), toSkip, cancellationToken);
-            importScan.Status = ImportScanStatus.Finished;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Scan failed for {Path}", path);
-            importScan.Status = ImportScanStatus.Failed;
-        }
-        finally
-        {
-            importScan.FinishedUtc = DateTime.UtcNow;
-
-            try
-            {
-                await unitOfWork.CommitAsync(cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                // Ensure the scan is still marked as failed
-                logger.LogError(ex, "Failed to save the final state of the import scan");
-                await unitOfWork.ImportScanRepository.MarkFailed(importScan.Id, CancellationToken.None);
-            }
-
-            importMetrics.RecordScan(importScan, Stopwatch.GetElapsedTime(started));
-
-            await messageService.ScanUpdated(importScan.Id, importScan.Status);
-        }
+        return RunScan(path, cancellationToken);
     }
 
-    private async Task ScanDirectory(ImportScan scan, string path, HashSet<string> alreadyScanned, CancellationToken cancellationToken)
+    protected override int CommitEvery => 5;
+
+    protected override Task<bool> HasUnfinishedScan(string root, CancellationToken cancellationToken)
     {
+        return UnitOfWork.ImportScanRepository.HasNonFinishedScan(root, cancellationToken);
+    }
+
+    protected override void ConfigureScan(string root, ImportScan scan)
+    {
+        scan.Source = ImportScanSource.Directory;
+        scan.RootDir = root;
+    }
+
+    protected override async IAsyncEnumerable<ImportScanEntry<string>> Enumerate(string root, ImportScan scan, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var path = configuration.FullPath(root);
         if (!fileSystem.Directory.Exists(path))
         {
-            logger.LogWarning("Directory {Path} does not exist, cannot process scan further", path);
+            Logger.LogWarning("Directory {Path} does not exist, cannot process scan further", path);
             scan.ImportErrors.Add(ImportError.UnknownDirectory(configuration.UserPath(path)));
-            return;
+            yield break;
         }
 
-        var idx = 0;
+        var alreadyScanned = await UnitOfWork.ImportScanRepository.GetAlreadyLinkedDirectoriesForRoot(root, cancellationToken);
 
         foreach (var directory in fileSystem.Directory.EnumerateDirectories(path, "*", SearchOption.TopDirectoryOnly))
         {
-            if (cancellationToken.IsCancellationRequested) return;
-
             if (alreadyScanned.Contains(configuration.UserPath(directory))) continue;
 
-            try
+            await foreach (var seriesDirectory in FindSeriesDirectories(scan, directory, alreadyScanned, cancellationToken))
             {
-                await ProcessDirectory(scan, directory, alreadyScanned, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to process directory {Path}", directory);
-                scan.ImportErrors.Add(ImportError.FromException(configuration.UserPath(directory), ex));
-            }
-
-            if (idx++ % 5 == 0)
-            {
-                await unitOfWork.CommitAsync(cancellationToken);
-                await messageService.ScanUpdated(scan.Id, scan.Status, scan.Results.Count + scan.ImportErrors.Count);
+                yield return new ImportScanEntry<string>(seriesDirectory);
             }
         }
-
-        await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private async Task ProcessDirectory(ImportScan scan, string path, HashSet<string> alreadyScanned, CancellationToken cancellationToken)
+    /// <summary>
+    /// A directory containing files is a series. Without any files, its subdirectories are searched instead
+    /// </summary>
+    private async IAsyncEnumerable<string> FindSeriesDirectories(ImportScan scan, string path, HashSet<string> alreadyScanned,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var files = fileSystem.Directory.EnumerateFiles(path, "*", SearchOption.TopDirectoryOnly)
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (SupportedFiles(path).Count > 0)
+        {
+            yield return path;
+            yield break;
+        }
+
+        Logger.LogTrace("No files found in directory {Path}, scanning subdirectories", path);
+
+        foreach (var directory in fileSystem.Directory.EnumerateDirectories(path, "*", SearchOption.TopDirectoryOnly))
+        {
+            if (alreadyScanned.Contains(configuration.UserPath(directory))) continue;
+
+            await foreach (var seriesDirectory in FindSeriesDirectories(scan, directory, alreadyScanned, cancellationToken))
+            {
+                yield return seriesDirectory;
+            }
+        }
+    }
+
+    private List<string> SupportedFiles(string path)
+    {
+        return fileSystem.Directory.EnumerateFiles(path, "*", SearchOption.TopDirectoryOnly)
             .Where(parserService.IsSupportedFile)
             .ToList();
-        if (files.Count == 0)
-        {
-            logger.LogTrace("No files found in directory {Path}, scanning subdirectories", path);
-            await ScanDirectory(scan, path, alreadyScanned, cancellationToken);
-            return;
-        }
+    }
+
+    protected override ImportError ErrorFor(string directory, Exception exception)
+    {
+        return ImportError.FromException(configuration.UserPath(directory), exception);
+    }
+
+    protected override ImportError FailureFor(string root, Exception exception)
+    {
+        return ImportError.FromException(root, exception);
+    }
+
+    protected override Task Process(string root, ImportScan scan, string path, ExternalIdLookup known, CancellationToken cancellationToken)
+    {
+        var files = SupportedFiles(path);
 
         var extensions = files
             .Select(f => fileSystem.Path.GetExtension(f))
@@ -310,30 +299,38 @@ public class ScannerService(
             .ToList();
         if (extensions.Count > 1)
         {
-            logger.LogWarning("Directory {Path} contains files with different extensions: {Extensions}", path, extensions);
+            Logger.LogWarning("Directory {Path} contains files with different extensions: {Extensions}", path, extensions);
             scan.ImportErrors.Add(ImportError.MixedContentFormats(configuration.UserPath(path), extensions));
-            return;
+            return Task.CompletedTask;
         }
 
         var contentFormat = extensions.FirstOrDefault()?.ContentFormatFromFileExt();
         if (contentFormat is null)
         {
-            logger.LogWarning("Directory {Path} contains files with unknown content format: {Extension}", path, extensions[0]);
+            Logger.LogWarning("Directory {Path} contains files with unknown content format", path);
             scan.ImportErrors.Add(ImportError.FailedToParseContentFormat(configuration.UserPath(path), PathHelper.ToRelative(files[0], path)));
-            return;
+            return Task.CompletedTask;
         }
 
         var onDiskContent = ParseContent(files[0], contentFormat.Value);
         if (string.IsNullOrEmpty(onDiskContent.SeriesName))
         {
-            logger.LogWarning("Directory {Path} contains files with unknown series name: {Extension}", path, extensions[0]);
+            Logger.LogWarning("Directory {Path} contains files with unknown series name: {Extension}", path, extensions[0]);
             scan.ImportErrors.Add(ImportError.FailedToParseSeries(configuration.UserPath(path), PathHelper.ToRelative(files[0], path)));
-            return;
+            return Task.CompletedTask;
         }
 
-        logger.LogTrace("Adding directory {Path} to scan. Series: {SeriesName}", path, onDiskContent.SeriesName);
+        return AddResult(scan, path, files, extensions[0], contentFormat.Value, onDiskContent, known, cancellationToken);
+    }
+
+    private async Task AddResult(ImportScan scan, string path, List<string> files, string extension,
+        ContentFormat contentFormat, OnDiskContent onDiskContent, ExternalIdLookup known, CancellationToken cancellationToken)
+    {
+        Logger.LogTrace("Adding directory {Path} to scan. Series: {SeriesName}", path, onDiskContent.SeriesName);
         var userPath = configuration.UserPath(path);
         var (baseDir, directoryName) = PathHelper.SplitLastSegment(userPath);
+
+        var web = onDiskContent.ComicInfo?.Web;
 
         var result = new ImportScanResult
         {
@@ -342,45 +339,21 @@ public class ScannerService(
             DirectoryName = directoryName,
             Status = ImportResultStatus.Queued,
             ParsedSeriesName = onDiskContent.SeriesName,
-            ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(onDiskContent.ComicInfo?.Web),
-            ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(onDiskContent.ComicInfo?.Web),
-            Files = files.Select(f => configuration.UserPath(f)).ToList(),
+            ParsedHardcoverId = ExternalIdParser.GetHardcoverSeriesId(web),
+            ParsedMangaBakaId = ExternalIdParser.GetMangaBakaId(web),
+            Files = files.Select(configuration.UserPath).ToList(),
         };
 
-        result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat.Value);
-        result.Metadata.SetKey(ImportResultKeys.Format, extensions[0] == ".epub" ? Format.Epub : Format.Archive);
+        result.Metadata.SetKey(ImportResultKeys.ContentFormat, contentFormat);
+        result.Metadata.SetKey(ImportResultKeys.Format, extension == ".epub" ? Format.Epub : Format.Archive);
 
-        if (result.ParsedMangaBakaId <= 0)
-        {
-            var aniListId = ExternalIdParser.GetAniListId(onDiskContent.ComicInfo?.Web);
-            var malId = ExternalIdParser.GetMalId(onDiskContent.ComicInfo?.Web);
+        result.ParsedMangaBakaId = await ResolveMangaBakaId(result.ParsedMangaBakaId,
+            ExternalIdParser.GetAniListId(web), ExternalIdParser.GetMalId(web), cancellationToken);
 
-            var mangaBakaId = await mangabakaMetadataService.FindMangabakaSeries(aniListId, malId, cancellationToken);
-            if (mangaBakaId != null)
-            {
-                result.ParsedMangaBakaId = mangaBakaId.Value;
-            }
-        }
+        result.MatchConfidence = ConfidenceOf(result);
 
-        result.MatchConfidence = result is { ParsedMangaBakaId: <= 0, ParsedHardcoverId: <= 0 }
-            ? ImportMatchConfidence.None
-            : ImportMatchConfidence.Exact;
-
-        await LinkMonitoredSeries(result, cancellationToken);
+        SkipIfMonitored(result, known);
 
         scan.Results.Add(result);
     }
-
-    private async Task LinkMonitoredSeries(ImportScanResult result, CancellationToken cancellationToken)
-    {
-        var match = await unitOfWork.MonitoredSeriesRepository.GetByMetadataIds(result.ParsedHardcoverId.ToString(), result.ParsedMangaBakaId.ToString(), cancellationToken)
-            ?? await unitOfWork.MonitoredSeriesRepository.GetByTitle(result.ParsedSeriesName, Provider.Nyaa, cancellationToken);
-
-        if (match != null)
-        {
-            result.MonitoredSeriesId = match.Id;
-            result.Status = ImportResultStatus.Imported;
-        }
-    }
-
 }
