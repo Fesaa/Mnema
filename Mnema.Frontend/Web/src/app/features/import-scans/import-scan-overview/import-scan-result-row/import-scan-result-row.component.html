@@ -97,7 +97,8 @@
           }
 
           @if (isGuess()) {
-            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="confirm()">
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="confirm()"
+                    [ngbTooltip]="t('confirm-tooltip')" container="body">
               <i class="fa fa-check me-1"></i>{{ t('confirm') }}
             </button>
           } @else if (canAutoAccept()) {

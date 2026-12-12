@@ -1231,6 +1231,7 @@
       "import": "Import",
       "import-manually": "Import manually",
       "confirm": "Confirm",
+      "confirm-tooltip": "Confirm and import",
       "restore": "Restore",
       "reject": "Reject",
       "skip": "Skip",

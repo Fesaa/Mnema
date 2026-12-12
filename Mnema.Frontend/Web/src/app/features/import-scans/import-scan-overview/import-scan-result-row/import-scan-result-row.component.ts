@@ -110,11 +110,11 @@ export class ImportScanResultRowComponent {
     ).subscribe();
   }
 
-  /**
-   * The user has checked the guess, and found it to be right
-   */
   protected confirm() {
-    this.update({}).subscribe();
+    this.update({}).pipe(
+      switchMap(() => this.importScanService.autoAcceptImportScanResult(this.result().id)),
+      tap(() => this.changed.emit()),
+    ).subscribe();
   }
 
   protected accept() {
