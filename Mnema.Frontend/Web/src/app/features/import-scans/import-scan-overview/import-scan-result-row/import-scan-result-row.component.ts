@@ -98,12 +98,6 @@ export class ImportScanResultRowComponent {
     ).subscribe();
   }
 
-  protected skip() {
-    this.importScanService.skipImportScanResult(this.result().id).pipe(
-      tap(() => this.changed.emit())
-    ).subscribe();
-  }
-
   protected autoAccept() {
     this.importScanService.autoAcceptImportScanResult(this.result().id).pipe(
       tap(() => this.changed.emit())

@@ -140,16 +140,6 @@ public class ImportScanRepository(MnemaDataContext ctx, IMapper mapper) : Abstra
                 .SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
     }
 
-    public Task<int> SkipResults(IEnumerable<Guid> ids, CancellationToken cancellationToken)
-    {
-        var idList = ids.ToList();
-        var now = DateTime.UtcNow;
-
-        return Ctx.ImportScanResults
-            .Where(r => idList.Contains(r.Id) && r.Status != ImportResultStatus.Imported && r.Status != ImportResultStatus.Skipped)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
-    }
-
     public Task<List<ImportScanResult>> GetImportScanResults(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         return Ctx.ImportScanResults

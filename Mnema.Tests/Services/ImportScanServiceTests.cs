@@ -287,7 +287,6 @@ public class ImportScanServiceTests(ITestOutputHelper testOutputHelper) : Databa
             new UpdateImportScanResultDto { ParsedSeriesName = "Other", ParsedHardcoverId = 1, ParsedMangaBakaId = 1 }, CancellationToken.None));
         // Rejecting and restoring would otherwise be a way around it
         await Assert.ThrowsAsync<BadRequestException>(() => service.RejectImport(skipped.Id, CancellationToken.None));
-        await Assert.ThrowsAsync<BadRequestException>(() => service.SkipImport(skipped.Id, CancellationToken.None));
         await Assert.ThrowsAsync<BadRequestException>(() => service.RestoreImport(skipped.Id, CancellationToken.None));
 
         Assert.Empty(monitoredSeriesService.ReceivedCalls());

@@ -80,23 +80,6 @@ public class ImportScanService(
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task SkipImport(Guid id, CancellationToken cancellationToken)
-    {
-        var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
-        if (result == null)
-        {
-            throw new NotFoundException();
-        }
-
-        if (result.Status is ImportResultStatus.Imported or ImportResultStatus.Skipped)
-        {
-            throw new BadRequestException();
-        }
-
-        result.LastModifiedUtc = DateTime.UtcNow;
-        await unitOfWork.CommitAsync(cancellationToken);
-    }
-
     public async Task RestoreImport(Guid id, CancellationToken cancellationToken)
     {
         var result = await unitOfWork.ImportScanRepository.GetImportScanResult(id, cancellationToken);
@@ -174,14 +157,6 @@ public class ImportScanService(
         var rejected = await unitOfWork.ImportScanRepository.RejectResults(requested, cancellationToken);
 
         return new BulkImportResultDto(rejected, requested.Count - rejected);
-    }
-
-    public async Task<BulkImportResultDto> SkipImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
-    {
-        var requested = ids.Distinct().ToList();
-        var skipped = await unitOfWork.ImportScanRepository.SkipResults(requested, cancellationToken);
-
-        return new BulkImportResultDto(skipped, requested.Count - skipped);
     }
 
     public async Task<BulkImportResultDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)

@@ -84,10 +84,6 @@
                   [ngbTooltip]="t('reject-tooltip')" container="body" [attr.aria-label]="t('reject')">
             <i class="fa fa-xmark"></i>
           </button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="skip()"
-                  [ngbTooltip]="t('skip-tooltip')" container="body" [attr.aria-label]="t('skip')">
-            <i class="fa fa-forward"></i>
-          </button>
 
           @if (canAutoAccept()) {
             <button type="button" class="btn btn-sm btn-outline-secondary" (click)="accept()"

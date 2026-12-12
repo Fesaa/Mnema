@@ -47,10 +47,6 @@ export class ImportScanService {
     return this.httpClient.post<BulkImportResult>(this.apiUrl + '/reject-many', {ids});
   }
 
-  skipMany(ids: string[]) {
-    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/skip-many', {ids});
-  }
-
   autoAcceptMany(ids: string[]) {
     return this.httpClient.post<BulkImportResult>(this.apiUrl + '/auto-accept-many', {ids});
   }
@@ -88,10 +84,6 @@ export class ImportScanService {
 
   rejectImportScanResult(id: string) {
     return this.httpClient.post(this.apiUrl + `/${id}/reject`, {});
-  }
-
-  skipImportScanResult(id: string) {
-    return this.httpClient.post(this.apiUrl + `/${id}/skip`, {});
   }
 
   restoreImportScanResult(id: string) {

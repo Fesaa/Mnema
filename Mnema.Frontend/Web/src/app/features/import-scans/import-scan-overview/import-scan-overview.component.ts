@@ -208,10 +208,6 @@ export class ImportScanOverviewComponent {
     this.runBulk(ids => this.importScanService.rejectMany(ids), 'reject-all');
   }
 
-  protected skipSelected() {
-    this.runBulk(ids => this.importScanService.skipMany(ids), 'skip-all');
-  }
-
   protected autoImportSelected() {
     this.runBulk(ids => this.importScanService.autoAcceptMany(ids), 'auto-import-all');
   }

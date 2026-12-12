@@ -73,12 +73,6 @@ public class ImportScanController(
         return await importScanService.RejectImports(dto.Ids, HttpContext.RequestAborted);
     }
 
-    [HttpPost("skip-many")]
-    public async Task<BulkImportResultDto> SkipMany([FromBody] BulkImportScanResultsDto dto)
-    {
-        return await importScanService.SkipImports(dto.Ids, HttpContext.RequestAborted);
-    }
-
     [HttpPost("auto-accept-many")]
     public async Task<BulkImportResultDto> AutoAcceptMany([FromBody] BulkImportScanResultsDto dto)
     {
@@ -126,14 +120,6 @@ public class ImportScanController(
     public async Task<IActionResult> Reject(Guid id)
     {
         await importScanService.RejectImport(id, HttpContext.RequestAborted);
-
-        return Ok();
-    }
-
-    [HttpPost("{id:guid}/skip")]
-    public async Task<IActionResult> Skip(Guid id)
-    {
-        await importScanService.SkipImport(id, HttpContext.RequestAborted);
 
         return Ok();
     }

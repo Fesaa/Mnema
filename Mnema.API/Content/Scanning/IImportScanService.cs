@@ -26,13 +26,11 @@ public interface IImportScanService
     Task<ImportAllResultDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken);
 
     Task RejectImport(Guid id, CancellationToken cancellationToken);
-    Task SkipImport(Guid id, CancellationToken cancellationToken);
     Task RestoreImport(Guid id, CancellationToken cancellationToken);
     Task UpdateImport(Guid id, UpdateImportScanResultDto dto, CancellationToken cancellationToken);
     Task AutoAcceptImport(Guid id, CancellationToken cancellationToken);
     Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken);
 
     Task<BulkImportResultDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
-    Task<BulkImportResultDto> SkipImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
     Task<BulkImportResultDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
 }
