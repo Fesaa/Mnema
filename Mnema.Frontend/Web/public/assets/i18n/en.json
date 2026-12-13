@@ -1306,6 +1306,10 @@
       "import-failed": {
         "title": "Could not import {{name}}",
         "summary": "{{reason}}"
+      },
+      "import-done": {
+        "title": "Imported {{name}}",
+        "summary": "The series was added to your monitored series"
       }
     }
   },

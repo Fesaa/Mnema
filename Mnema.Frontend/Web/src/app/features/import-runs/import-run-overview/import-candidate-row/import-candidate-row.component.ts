@@ -113,10 +113,13 @@ export class ImportCandidateRowComponent {
   }
 
   /**
-   * The series is marked with the reason by the server, this makes sure the user sees it right away
+   * The series is marked with the reason by the server, this makes sure the user sees the outcome right away
    */
   private reportFailure(outcome: ImportOutcome) {
-    if (outcome.failureReason == null) return;
+    if (outcome.failureReason == null) {
+      this.toastService.successLoco('import.result-row.import-done', {name: this.result().parsedSeriesName});
+      return;
+    }
 
     this.toastService.warningLoco('import.result-row.import-failed', {name: this.result().parsedSeriesName}, {
       reason: translate(`pipes.import-failure-reason-pipe.${importFailureReasonKey(outcome.failureReason)}`),
