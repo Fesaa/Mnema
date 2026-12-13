@@ -1,9 +1,6 @@
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Hangfire;
-using Mnema.API.Scheduling;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 
@@ -16,11 +13,7 @@ public interface IScannerService
 
     Task<ParsedTorrentInfo> ParseTorrentFile(string remoteUrl, CancellationToken cancellationToken);
 
-    [Queue(HangfireQueue.ImportScanQueue)]
-    [DisableConcurrentExecution(timeoutInSeconds: 60 * 60 * 60)]
-    Task ScanRoot(string path, CancellationToken cancellationToken);
-
-    Task Retry(Guid errorId, CancellationToken cancellationToken);
+    OnDiskContent ParseContent(string path, ContentFormat contentFormat);
 }
 
 public sealed record ParsedTorrentInfo(string Size, List<TorrentFile> Files);

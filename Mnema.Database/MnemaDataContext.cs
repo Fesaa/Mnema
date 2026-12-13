@@ -41,9 +41,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<ProviderSettings> ProviderSettings { get; set; }
     public DbSet<ExternalDownload> ExternalDownloads { get; set; }
     public DbSet<MetadataProviderSettings> MetadataProviderSettings { get; set; }
-    public DbSet<ImportScan> ImportScans { get; set; }
-    public DbSet<ImportScanResult> ImportScanResults { get; set; }
-    public DbSet<ImportError> ImportErrors { get; set; }
+    public DbSet<ImportRun> ImportRuns { get; set; }
+    public DbSet<ImportCandidate> ImportCandidates { get; set; }
+    public DbSet<ImportRunError> ImportRunErrors { get; set; }
     public DbSet<DroppedContent> DroppedContent { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -85,33 +85,33 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .PrimitiveCollection(k => k.Roles)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<ImportScanResult>()
+        builder.Entity<ImportCandidate>()
             .PrimitiveCollection(p => p.Files)
             .HasDefaultValue(new List<string>());
 
-        builder.Entity<ImportScanResult>()
+        builder.Entity<ImportCandidate>()
             .HasOne(x => x.MonitoredSeries)
             .WithMany()
             .HasForeignKey(x => x.MonitoredSeriesId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.Entity<ImportScanResult>()
-            .HasIndex(x => new { x.ImportScanId, x.ExternalId });
+        builder.Entity<ImportCandidate>()
+            .HasIndex(x => new { x.ImportRunId, x.ExternalId });
 
-        builder.Entity<ImportScan>()
+        builder.Entity<ImportRun>()
             .HasOne(x => x.Integration)
             .WithMany()
             .HasForeignKey(x => x.IntegrationId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.Entity<ImportScan>()
+        builder.Entity<ImportRun>()
             .HasMany(x => x.Results)
-            .WithOne(x => x.ImportScan)
+            .WithOne(x => x.ImportRun)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Entity<ImportScan>()
-            .HasMany(x => x.ImportErrors)
-            .WithOne(x => x.ImportScan)
+        builder.Entity<ImportRun>()
+            .HasMany(x => x.ImportRunErrors)
+            .WithOne(x => x.ImportRun)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Entity<DroppedContent>()

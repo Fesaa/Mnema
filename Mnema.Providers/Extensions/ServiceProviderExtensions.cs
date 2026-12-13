@@ -37,6 +37,7 @@ public static class ServiceProviderExtensions
         {
             services.AddScoped<IMetadataService, MetadataService>();
             services.AddScoped<IScannerService, ScannerService>();
+            services.AddScoped<IDirectoryImporter, DirectoryImporter>();
             services.AddScoped<ICleanupService, CleanupService>();
             services.AddScoped<PublicationCleanupService>();
             services.AddScoped<RawFileCleanupService>();

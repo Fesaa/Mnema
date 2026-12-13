@@ -91,7 +91,7 @@ internal class MessageService(IHubContext<MessageHub> ctx) : IMessageService
         });
     }
 
-    public async Task ScanUpdated(Guid scanId, ImportScanStatus status, int? processed = null, int? total = null)
+    public async Task ScanUpdated(Guid scanId, ImportRunStatus status, int? processed = null, int? total = null)
     {
         await Send(nameof(MessageEventType.ScanUpdated), new
         {

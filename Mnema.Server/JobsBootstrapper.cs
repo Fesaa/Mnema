@@ -15,7 +15,7 @@ public class JobsBootstrapper(IServiceScopeFactory scopeFactory) : IHostedServic
 
         // Scans run in this process, so any that are unfinished at startup were interrupted and will never complete
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        await unitOfWork.ImportScanRepository.FailUnfinishedScans(cancellationToken);
+        await unitOfWork.ImportRunRepository.FailUnfinishedScans(cancellationToken);
 
         var schedulers = scope.ServiceProvider.GetServices<IScheduled>();
 

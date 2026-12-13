@@ -46,7 +46,7 @@ public static class AuthenticationExtensions
             .AddPolicy(Roles.HangFire)
             .AddPolicy(Roles.CreateDirectory)
             .AddPolicy(Roles.ManageExternalConnections)
-            .AddPolicy(Roles.ImportScans);
+            .AddPolicy(Roles.ImportRuns);
 
         var noAuthEnabled = configuration.GetSection(NoAuthentication).Get<bool>();
         if (noAuthEnabled)

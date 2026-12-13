@@ -27,7 +27,7 @@ public interface IUnitOfWork
     IProviderSettingsRepository ProviderSettingsRepository { get; }
     IExternalDownloadRepository ExternalDownloadRepository { get; }
     IMetadataProviderSettingsRepository MetadataProviderSettingsRepository { get; }
-    IImportScanRepository ImportScanRepository { get; }
+    IImportRunRepository ImportRunRepository { get; }
     IDroppedContentRepository DroppedContentRepository { get; }
 
     Task<bool> CommitAsync(CancellationToken cancellationToken = default);

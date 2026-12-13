@@ -73,6 +73,7 @@ public class Program
                 await new MigrateValidTitles().RunAsync(services, context, logger);
                 await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
                 await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
+                await new MigrateImportScansRole().RunAsync(services, context, logger);
             }
             catch (Exception ex)
             {

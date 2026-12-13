@@ -55,14 +55,9 @@ public class ScannerServiceTest: IDisposable
             new FileSystem(),
             new ParserService(),
             new ApplicationConfiguration { BaseDir = _baseDir },
-            Substitute.For<INamingService>(),
             new HttpClient(),
             Substitute.For<IDistributedCache>(),
-            Substitute.For<IUnitOfWork>(),
-            Substitute.For<IMessageService>(),
-            Substitute.For<IMangabakaMetadataService>(),
-            metadataService,
-            TestMetrics.Import()
+            metadataService
         );
     }
 

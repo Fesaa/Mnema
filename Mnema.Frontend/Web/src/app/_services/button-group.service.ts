@@ -196,9 +196,9 @@ export class ButtonGroupService {
           onClick: () => this.modalService.open(ManualContentAddModalComponent, DefaultModalOptions),
         },
         {
-          title: translate('app.button-groups.add.import-scan'),
+          title: translate('app.button-groups.add.import-run'),
           icon: 'fa fa-file-import',
-          navUrl: '/import-scans',
+          navUrl: '/import-runs',
         },
       ],
     };

@@ -41,21 +41,21 @@ public class AutoMapperProfiles : Profile
         CreateMap<Cover, CoverDto>();
         CreateMap<AuthKey, AuthKeyDto>();
         CreateMap<MetadataProviderSettings, MetadataProviderSettingsV2Dto>();
-        CreateMap<ImportScan, ImportScanDto>();
-        CreateMap<ImportScanResult, ImportScanResultDto>();
-        CreateMap<ImportError, ImportErrorDto>();
-        CreateMap<ImportScan, ImportScanShallowDto>()
+        CreateMap<ImportRun, ImportRunDto>();
+        CreateMap<ImportCandidate, ImportCandidateDto>();
+        CreateMap<ImportRunError, ImportRunErrorDto>();
+        CreateMap<ImportRun, ImportRunShallowDto>()
             .ForMember(d => d.ResultCount, o
                 => o.MapFrom(s => s.Results.Count))
             .ForMember(d => d.QueuedCount, o
-                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Queued)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportCandidateStatus.Queued)))
             .ForMember(d => d.ImportedCount, o
-                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Imported)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportCandidateStatus.Imported)))
             .ForMember(d => d.RejectedCount, o
-                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Rejected)))
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportCandidateStatus.Rejected)))
             .ForMember(d => d.SkippedCount, o
-                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportResultStatus.Skipped)))
-            .ForMember(d => d.ImportErrorCount, o
-                => o.MapFrom(s => s.ImportErrors.Count));
+                => o.MapFrom(s => s.Results.Count(d => d.Status == ImportCandidateStatus.Skipped)))
+            .ForMember(d => d.ImportRunErrorCount, o
+                => o.MapFrom(s => s.ImportRunErrors.Count));
     }
 }

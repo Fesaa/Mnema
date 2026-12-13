@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
             .AddHttpMessageHandler(() => new HeadersInspectionHandler());
         services.AddSingleton<IKavitaApiClientFactory, KavitaApiClientFactory>();
         services.AddKeyedScoped<IConfigurationProvider, KavitaConfigurationProvider>(IntegrationType.Kavita);
-        services.AddKeyedScoped<IImportService, KavitaImportService>(IntegrationType.Kavita);
+        services.AddKeyedScoped<IIntegrationImporter, KavitaImporter>(IntegrationType.Kavita);
 
         return services;
     }
