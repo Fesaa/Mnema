@@ -182,9 +182,6 @@
     "directory-selector": {
       "selected": "Selected: ",
       "filter": "Filter...",
-      "status-all": "Showing all, click to show ongoing",
-      "status-ongoing": "Showing ongoing, click to show completed",
-      "status-completed": "Showing completed, click to show all",
       "dots": "{{components.shared.dots}}",
       "create": "Create",
       "cancel": "{{components.shared.cancel}}",
@@ -292,6 +289,13 @@
       "LightNovel": "Light novel",
       "Book": "Book",
       "Comic": "Comic"
+    },
+    "publication-status-pipe": {
+      "ongoing": "Ongoing",
+      "completed": "Completed",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "unknown": "Unknown"
     },
     "format-pipe": {
       "Archive": "Archive",
@@ -699,6 +703,7 @@
       "search": "Search",
       "providers": "Providers",
       "base-dir": "Base dir",
+      "status": "Status",
       "status-all": "All",
       "status-ongoing": "Ongoing Only",
       "status-completed": "Completed Only",

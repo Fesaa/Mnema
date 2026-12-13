@@ -27,6 +27,9 @@ import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {translate, TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
+import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
 import {EMPTY, filter, finalize, forkJoin, map, merge, switchMap, tap} from "rxjs";
 import {SeriesInfoComponent} from "@mnema/page/_components/series-info/series-info.component";
@@ -71,7 +74,7 @@ import {
 @Component({
   selector: 'app-monitored-series',
   standalone: true,
-  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent],
+  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,6 +105,21 @@ export class MonitoredSeriesComponent implements OnInit {
   protected selectedFilePath = signal('');
 
   protected readonly Format = Format;
+  protected readonly PublicationStatus = PublicationStatus;
+
+  protected publicationStatusColour(status: PublicationStatus): 'primary' | 'secondary' | 'error' | 'warning' {
+    switch (status) {
+      case PublicationStatus.Ongoing:
+        return 'primary';
+      case PublicationStatus.Paused:
+        return 'warning';
+      case PublicationStatus.Cancelled:
+        return 'error';
+      default:
+        return 'secondary';
+    }
+  }
+
   protected readonly MonitoredChapterStatus = MonitoredChapterStatus;
 
   protected failedCovers = signal<Set<string>>(new Set());

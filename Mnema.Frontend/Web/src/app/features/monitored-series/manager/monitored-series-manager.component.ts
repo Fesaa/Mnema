@@ -36,6 +36,8 @@ import {
   SettingSelectComponent
 } from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
+import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
+import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
 import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 
 type Filter = {
@@ -64,6 +66,8 @@ enum View {
     FormField,
     SettingSelectComponent,
     FormatPipe,
+    PublicationStatusPipe,
+    PublicationStatusIconPipe,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',

@@ -100,7 +100,7 @@
                       @if (item.chapters && item.chapters.length > 0) {
                         <div class="series-stats">
                           <small class="text-muted">
-                            <i class="fa fa-list me-1"></i>{{ item.chapters.length }} chapters
+                            <i class="fa fa-list me-1"></i>  {{ item.chapters.length }} chapters
                           </small>
                         </div>
                       }
@@ -121,6 +121,7 @@
                 <div></div>
                 <div>{{ t('title') }}</div>
                 <div>{{ t('provider') }}</div>
+                <div>{{ t('status') }}</div>
                 <div>{{ t('chapters') }}</div>
                 <div class="text-end">{{ t('actions.label') }}</div>
               </div>
@@ -133,6 +134,9 @@
                   }
                   <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
                   <div>{{ item.provider | providerName }}</div>
+                  <div class="text-truncate text-muted">
+                    <i class="fa fa-fw me-1 {{item.publicationStatus | publicationStatusIcon}}"></i>{{ item.publicationStatus | publicationStatus }}
+                  </div>
                   <div>
                     @if (item.chapters?.length) {
                       {{ownedChapters(item)}} /

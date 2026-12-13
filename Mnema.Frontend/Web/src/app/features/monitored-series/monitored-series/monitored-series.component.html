@@ -112,6 +112,11 @@
                 <app-badge padding="p-2" colour="secondary" cursor="pointer" (click)="openBaseDir()">
                   <i class="fa fa-folder-open"></i> {{s.baseDir}}
                 </app-badge>
+                @if (s.publicationStatus !== undefined && s.publicationStatus !== PublicationStatus.Unknown) {
+                  <app-badge padding="p-2" [colour]="publicationStatusColour(s.publicationStatus)">
+                    <i class="fa {{s.publicationStatus | publicationStatusIcon}}"></i> {{ s.publicationStatus | publicationStatus }}
+                  </app-badge>
+                }
                 <span class="small last-updated">
                   <i class="fa fa-calendar-alt"></i>
                   @if (s.lastDataRefreshUtc) {
