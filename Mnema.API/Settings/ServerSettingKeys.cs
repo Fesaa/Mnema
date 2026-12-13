@@ -29,6 +29,9 @@ public static class ServerSettingKeys
     public static readonly IMetadataKey<int> ImageConversionQuality =
         MetadataKeys.Int("imageConversionQuality", 80);
 
+    public static readonly IMetadataKey<int> LuceneVersion =
+        MetadataKeys.Int(nameof(LuceneVersion));
+
     public static readonly IMetadataKey<string> Password =
         MetadataKeys.String("password");
 }

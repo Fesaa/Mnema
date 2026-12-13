@@ -302,7 +302,10 @@ public class KavitaImporter(
     {
         var contentFormat = library.Type switch
         {
-            (int) KavitaLibraryType.Book or (int) KavitaLibraryType.LightNovel => ContentFormat.LightNovel,
+            (int) KavitaLibraryType.Book => ContentFormat.Book,
+            (int) KavitaLibraryType.Comic => ContentFormat.Comic,
+            (int) KavitaLibraryType.LightNovel => ContentFormat.LightNovel,
+            (int) KavitaLibraryType.ComicVine => ContentFormat.Comic,
             not null => ContentFormat.Manga,
             _ => (ContentFormat?) null,
         };
