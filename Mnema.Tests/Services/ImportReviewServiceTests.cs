@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Mnema.Tests.Common;
 using Mnema.Models.DTOs.Scanner;
 using System;
@@ -77,7 +78,7 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         var monitoredSeriesService = Substitute.For<IMonitoredSeriesService>();
         monitoredSeriesService
             .CreateMonitoredSeries(Arg.Any<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.Arg<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>().Select(_ => (Guid?) series.Id).ToList());
+            .Returns(call => call.Arg<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>().Select(_ => CreateMonitoredSeriesResult.Created(series.Id)).ToList());
 
         return (new ImportReviewService(Substitute.For<ILogger<ImportReviewService>>(), unitOfWork, monitoredSeriesService,
             TestMetrics.Import()), monitoredSeriesService);
@@ -252,8 +253,18 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         var pending = Pending("Nowhere", directoryName: "");
         await AddScan(unitOfWork, pending);
 
-        await Assert.ThrowsAsync<BadRequestException>(() => service.AutoAcceptImport(pending.Id, CancellationToken.None));
+        var outcome = await service.AutoAcceptImport(pending.Id, CancellationToken.None);
+
+        Assert.Equal(ImportFailureReason.UnknownDirectory, outcome.FailureReason);
         Assert.Empty(monitoredSeriesService.ReceivedCalls());
+        await AssertTainted(context, pending.Id, ImportFailureReason.UnknownDirectory);
+    }
+
+    private static async Task AssertTainted(MnemaDataContext context, Guid id, ImportFailureReason? reason)
+    {
+        context.ChangeTracker.Clear();
+        var stored = await context.ImportCandidates.SingleAsync(c => c.Id == id);
+        Assert.Equal(reason, stored.FailureReason);
     }
 
     [Theory]
@@ -266,8 +277,11 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         var handled = Pending("Done", status: status);
         await AddScan(unitOfWork, handled);
 
-        await Assert.ThrowsAsync<BadRequestException>(() => service.AutoAcceptImport(handled.Id, CancellationToken.None));
+        var outcome = await service.AutoAcceptImport(handled.Id, CancellationToken.None);
+
+        Assert.Equal(ImportFailureReason.AlreadyHandled, outcome.FailureReason);
         Assert.Empty(monitoredSeriesService.ReceivedCalls());
+        await AssertTainted(context, handled.Id, null);
     }
 
     [Fact]
@@ -278,8 +292,9 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         var skipped = Pending("Skipped", status: ImportCandidateStatus.Skipped);
         await AddScan(unitOfWork, skipped);
 
-        await Assert.ThrowsAsync<BadRequestException>(() => service.AcceptImport(skipped.Id,
-            new CreateOrUpdateMonitoredSeriesDto { Title = "Skipped", BaseDir = "" }, CancellationToken.None));
+        var accepted = await service.AcceptImport(skipped.Id,
+            new CreateOrUpdateMonitoredSeriesDto { Title = "Skipped", BaseDir = "" }, CancellationToken.None);
+        Assert.Equal(ImportFailureReason.AlreadyHandled, accepted.FailureReason);
         await Assert.ThrowsAsync<BadRequestException>(() => service.UpdateImport(skipped.Id,
             new UpdateImportCandidateDto { ParsedSeriesName = "Other", ParsedHardcoverId = 1, ParsedMangaBakaId = 1 }, CancellationToken.None));
         // Rejecting and restoring would otherwise be a way around it
@@ -308,7 +323,9 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
 
         var outcome = await service.AutoAcceptExactImports(scan.Id, CancellationToken.None);
 
-        Assert.Equal(new ImportAllResultDto(1, 1), outcome);
+        Assert.Equal(1, outcome.Succeeded);
+        Assert.Equal(1, outcome.Failed);
+        Assert.Equal(ImportFailureReason.UnknownDirectory, Assert.Single(outcome.Failures).FailureReason);
 
         context.ChangeTracker.Clear();
         var statuses = context.ImportCandidates.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
@@ -318,6 +335,8 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         Assert.Equal(ImportCandidateStatus.Skipped, statuses["Skipped"]);
         Assert.Equal(ImportCandidateStatus.Rejected, statuses["Rejected"]);
         Assert.Equal(ImportCandidateStatus.Queued, statuses["NoDirectory"]);
+        await AssertTainted(context, noDirectory.Id, ImportFailureReason.UnknownDirectory);
+        await AssertTainted(context, exact.Id, null);
     }
 
     [Fact]
@@ -332,7 +351,7 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
 
         var outcome = await service.RejectImports([first.Id, second.Id, skipped.Id, Guid.NewGuid()], CancellationToken.None);
 
-        Assert.Equal(new BulkImportResultDto(2, 2), outcome);
+        Assert.Equal((2, 2), (outcome.Succeeded, outcome.Failed));
 
         context.ChangeTracker.Clear();
         var statuses = context.ImportCandidates.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
@@ -353,7 +372,9 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
 
         var outcome = await service.AutoAcceptImports([exact.Id, none.Id, exact.Id], CancellationToken.None);
 
-        Assert.Equal(new BulkImportResultDto(1, 1), outcome);
+        Assert.Equal((1, 1), (outcome.Succeeded, outcome.Failed));
+        Assert.Equal(none.Id, Assert.Single(outcome.Failures).Id);
+        Assert.Equal(ImportFailureReason.MissingProviderId, outcome.Failures[0].FailureReason);
 
         context.ChangeTracker.Clear();
         var statuses = context.ImportCandidates.ToDictionary(r => r.ParsedSeriesName, r => r.Status);
@@ -372,12 +393,74 @@ public class ImportReviewServiceTests(ITestOutputHelper testOutputHelper) : Data
         monitoredSeriesService
             .CreateMonitoredSeries(Arg.Any<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>()
-                .Select(d => d.Title == "Duplicate" ? null : (Guid?) createdId).ToList());
+                .Select(d => d.Title == "Duplicate"
+                    ? CreateMonitoredSeriesResult.Failed(CreateMonitoredSeriesFailure.Duplicate)
+                    : CreateMonitoredSeriesResult.Created(createdId)).ToList());
         var scan = await AddScan(unitOfWork, Pending("Duplicate"), Pending("Fine"));
 
         var outcome = await service.AutoAcceptExactImports(scan.Id, CancellationToken.None);
 
-        Assert.Equal(new ImportAllResultDto(1, 1), outcome);
+        Assert.Equal((1, 1), (outcome.Succeeded, outcome.Failed));
+        Assert.Equal(ImportFailureReason.AlreadyMonitored, Assert.Single(outcome.Failures).FailureReason);
+        await AssertTainted(context, outcome.Failures[0].Id, ImportFailureReason.AlreadyMonitored);
+    }
+
+    [Fact]
+    public async Task TaintedCandidate_IsClearedByUpdateRestoreRejectAndImport()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, _) = CreateService(unitOfWork, context);
+        var tainted = Pending("Tainted", directoryName: "");
+        await AddScan(unitOfWork, tainted);
+        await service.AutoAcceptImport(tainted.Id, CancellationToken.None);
+        await AssertTainted(context, tainted.Id, ImportFailureReason.UnknownDirectory);
+
+        await service.UpdateImport(tainted.Id, new UpdateImportCandidateDto
+        {
+            ParsedSeriesName = "Tainted", ParsedHardcoverId = 0, ParsedMangaBakaId = 5,
+        }, CancellationToken.None);
+        await AssertTainted(context, tainted.Id, null);
+
+        await service.AutoAcceptImport(tainted.Id, CancellationToken.None);
+        await AssertTainted(context, tainted.Id, ImportFailureReason.UnknownDirectory);
+
+        await service.RejectImport(tainted.Id, CancellationToken.None);
+        await AssertTainted(context, tainted.Id, null);
+
+        await service.RestoreImport(tainted.Id, CancellationToken.None);
+        var manual = await service.AcceptImport(tainted.Id,
+            new CreateOrUpdateMonitoredSeriesDto { Title = "Tainted", BaseDir = "" }, CancellationToken.None);
+        Assert.True(manual.Succeeded);
+        await AssertTainted(context, tainted.Id, null);
+    }
+
+    [Fact]
+    public async Task Import_OfAnUnknownCandidate_ReportsNotFound()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+
+        var outcome = await service.AutoAcceptImport(Guid.NewGuid(), CancellationToken.None);
+
+        Assert.Equal(ImportFailureReason.NotFound, outcome.FailureReason);
+        Assert.Empty(monitoredSeriesService.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task Import_InvalidMetadata_TaintsTheCandidate()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        var (service, monitoredSeriesService) = CreateService(unitOfWork, context);
+        monitoredSeriesService
+            .CreateMonitoredSeries(Arg.Any<IReadOnlyList<CreateOrUpdateMonitoredSeriesDto>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => [CreateMonitoredSeriesResult.Failed(CreateMonitoredSeriesFailure.InvalidMetadata)]);
+        var pending = Pending("Invalid");
+        await AddScan(unitOfWork, pending);
+
+        var outcome = await service.AutoAcceptImport(pending.Id, CancellationToken.None);
+
+        Assert.Equal(ImportFailureReason.InvalidMetadata, outcome.FailureReason);
+        await AssertTainted(context, pending.Id, ImportFailureReason.InvalidMetadata);
     }
 
     [Fact]

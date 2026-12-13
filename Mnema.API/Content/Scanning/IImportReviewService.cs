@@ -10,14 +10,14 @@ namespace Mnema.API.Content.Scanning;
 
 public interface IImportReviewService
 {
-    Task<ImportAllResultDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken);
+    Task<BulkImportOutcomeDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken);
 
     Task RejectImport(Guid id, CancellationToken cancellationToken);
     Task RestoreImport(Guid id, CancellationToken cancellationToken);
     Task UpdateImport(Guid id, UpdateImportCandidateDto dto, CancellationToken cancellationToken);
-    Task AutoAcceptImport(Guid id, CancellationToken cancellationToken);
-    Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken);
+    Task<ImportOutcome> AutoAcceptImport(Guid id, CancellationToken cancellationToken);
+    Task<ImportOutcome> AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken);
 
-    Task<BulkImportResultDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
-    Task<BulkImportResultDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+    Task<BulkImportOutcomeDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+    Task<BulkImportOutcomeDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken);
 }

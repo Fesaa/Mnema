@@ -43,17 +43,25 @@
           <span class="pill muted">{{ t('status-rejected') }}</span>
         }
         @default {
-          @switch (result().matchConfidence) {
-            @case (ImportMatchConfidence.Exact) {
-              <span class="pill success">{{ t('confidence-exact') }}</span>
+          <div class="d-flex flex-column align-items-start gap-1">
+            @if (result().failureReason != null) {
+              <span class="pill danger text-nowrap" [ngbTooltip]="t('failed-tooltip', {reason: (result().failureReason! | importFailureReason)})" container="body">
+                <i class="fa fa-triangle-exclamation me-1"></i>{{ t('failed') }}
+              </span>
+            } @else {
+              @switch (result().matchConfidence) {
+                @case (ImportMatchConfidence.Exact) {
+                  <span class="pill success">{{ t('confidence-exact') }}</span>
+                }
+                @case (ImportMatchConfidence.Guessed) {
+                  <span class="pill warning">{{ t('confidence-guessed') }}</span>
+                }
+                @default {
+                  <span class="pill danger">{{ t('confidence-none') }}</span>
+                }
+              }
             }
-            @case (ImportMatchConfidence.Guessed) {
-              <span class="pill warning">{{ t('confidence-guessed') }}</span>
-            }
-            @default {
-              <span class="pill danger">{{ t('confidence-none') }}</span>
-            }
-          }
+          </div>
         }
       }
     </div>

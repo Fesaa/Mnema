@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261213000018_PostgresRenameImportScansToImportRuns")]
-partial class PostgresRenameImportScansToImportRuns
+[Migration("20261213001444_PostgresImportRunsAndFailureReason")]
+partial class PostgresImportRunsAndFailureReason
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -824,6 +824,9 @@ partial class PostgresRenameImportScansToImportRuns
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<int?>("FailureReason")
+                    .HasColumnType("integer");
 
                 b.PrimitiveCollection<List<string>>("Files")
                     .IsRequired()

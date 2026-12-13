@@ -17,7 +17,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213000018_PostgresRenameImportScansToImportRuns";
+    public override string LastMigrationId => "20261213001444_PostgresImportRunsAndFailureReason";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -826,6 +826,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasColumnType("text");
+
+                b.Property<int?>("FailureReason")
+                    .HasColumnType("integer");
 
                 b.PrimitiveCollection<List<string>>("Files")
                     .IsRequired()

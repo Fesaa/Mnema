@@ -37,6 +37,7 @@ export interface ImportCandidate {
   externalId: string;
   status: ImportCandidateStatus;
   matchConfidence: ImportMatchConfidence;
+  failureReason?: ImportFailureReason | null;
   importRunId: string;
   monitoredSeriesId: string;
   baseDir: string;
@@ -88,14 +89,28 @@ export enum ImportRunErrorType {
   IntegrationFailure = 5,
 }
 
-export interface ImportAllResult {
-  imported: number;
-  failed: number;
+export enum ImportFailureReason {
+  Unexpected = 0,
+  NotFound = 1,
+  AlreadyHandled = 2,
+  AlreadyMonitored = 3,
+  UnknownDirectory = 4,
+  MissingSeriesName = 5,
+  MissingProviderId = 6,
+  InvalidMetadata = 7,
 }
 
-export interface BulkImportResult {
+export interface ImportOutcome {
+  id: string;
+  monitoredSeriesId?: string | null;
+  failureReason?: ImportFailureReason | null;
+  succeeded: boolean;
+}
+
+export interface BulkImportOutcome {
   succeeded: number;
   failed: number;
+  failures: ImportOutcome[];
 }
 
 export interface StartScanRequest {

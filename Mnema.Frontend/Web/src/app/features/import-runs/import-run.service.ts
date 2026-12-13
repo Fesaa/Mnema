@@ -7,8 +7,8 @@ import {
   ImportRunError,
   ImportRun,
   ImportMatchConfidence,
-  ImportAllResult,
-  BulkImportResult,
+  BulkImportOutcome,
+  ImportOutcome,
   StartScanRequest,
   UpdateImportCandidate
 } from "@mnema/features/import-runs/models";
@@ -40,15 +40,15 @@ export class ImportRunService {
   }
 
   autoAcceptExact(id: string) {
-    return this.httpClient.post<ImportAllResult>(this.apiUrl + `/${id}/auto-accept-exact`, {});
+    return this.httpClient.post<BulkImportOutcome>(this.apiUrl + `/${id}/auto-accept-exact`, {});
   }
 
   rejectMany(ids: string[]) {
-    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/reject-many', {ids});
+    return this.httpClient.post<BulkImportOutcome>(this.apiUrl + '/reject-many', {ids});
   }
 
   autoAcceptMany(ids: string[]) {
-    return this.httpClient.post<BulkImportResult>(this.apiUrl + '/auto-accept-many', {ids});
+    return this.httpClient.post<BulkImportOutcome>(this.apiUrl + '/auto-accept-many', {ids});
   }
 
   getPagedScans(pageNumber: number, pageSize: number) {
@@ -91,11 +91,11 @@ export class ImportRunService {
   }
 
   autoAcceptImportCandidate(id: string) {
-    return this.httpClient.post(this.apiUrl + `/${id}/auto-accept`, {});
+    return this.httpClient.post<ImportOutcome>(this.apiUrl + `/${id}/auto-accept`, {});
   }
 
   acceptImportCandidate(id: string, req: MonitoredSeries) {
-    return this.httpClient.post(this.apiUrl + `/${id}/accept`, req);
+    return this.httpClient.post<ImportOutcome>(this.apiUrl + `/${id}/accept`, req);
   }
 
   updateImportCandidate(id: string, req: UpdateImportCandidate) {

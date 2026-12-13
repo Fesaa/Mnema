@@ -22,6 +22,8 @@ public class ImportCandidate: IDatabaseEntity, IEntityDate
     public required ImportCandidateStatus Status { get; set; }
     public ImportMatchConfidence MatchConfidence { get; set; }
 
+    public ImportFailureReason? FailureReason { get; set; }
+
     [Obsolete("Not used anymore, results are ordered by LastModifiedUtc")]
     public int QueuePosition { get; set; }
 

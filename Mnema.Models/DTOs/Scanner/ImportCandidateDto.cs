@@ -14,6 +14,8 @@ public class ImportCandidateDto: IDatabaseEntity
     public required ImportCandidateStatus Status { get; set; }
     public ImportMatchConfidence MatchConfidence { get; set; }
 
+    public ImportFailureReason? FailureReason { get; set; }
+
     public Guid ImportRunId { get; set; }
     public Guid? MonitoredSeriesId { get; set; }
 

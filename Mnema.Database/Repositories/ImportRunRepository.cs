@@ -137,6 +137,7 @@ public class ImportRunRepository(MnemaDataContext ctx, IMapper mapper) : Abstrac
             .Where(r => idList.Contains(r.Id) && r.Status != ImportCandidateStatus.Imported && r.Status != ImportCandidateStatus.Skipped)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(r => r.Status, ImportCandidateStatus.Rejected)
+                .SetProperty(r => r.FailureReason, (ImportFailureReason?)null)
                 .SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
     }
 

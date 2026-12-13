@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Hangfire;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
@@ -14,11 +11,8 @@ using Mnema.API.Monitoring;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Helpers;
-using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
-using Mnema.Models.DTOs.UI;
-using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Scanner;
 using Mnema.Models.Enums;
 
@@ -44,6 +38,7 @@ public class ImportReviewService(
         }
 
         result.Status = ImportCandidateStatus.Rejected;
+        result.FailureReason = null;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -61,6 +56,7 @@ public class ImportReviewService(
         }
 
         result.Status = ImportCandidateStatus.Queued;
+        result.FailureReason = null;
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
@@ -88,6 +84,7 @@ public class ImportReviewService(
         result.MatchConfidence = dto is { ParsedHardcoverId: <= 0, ParsedMangaBakaId: <= 0 }
             ? ImportMatchConfidence.None
             : ImportMatchConfidence.Exact;
+        result.FailureReason = null;
 
         await unitOfWork.CommitAsync(cancellationToken);
     }
@@ -108,111 +105,128 @@ public class ImportReviewService(
         return metadata;
     }
 
-    public async Task<ImportAllResultDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken)
+    public async Task<BulkImportOutcomeDto> AutoAcceptExactImports(Guid scanId, CancellationToken cancellationToken)
     {
         var ids = await unitOfWork.ImportRunRepository
             .GetResultIds(scanId, ImportCandidateStatus.Queued, ImportMatchConfidence.Exact, cancellationToken);
 
-        var result = await AutoAcceptImports(ids, cancellationToken);
-
-        return new ImportAllResultDto(result.Succeeded, result.Failed);
+        return await AutoAcceptImports(ids, cancellationToken);
     }
 
-    public async Task<BulkImportResultDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    public async Task<BulkImportOutcomeDto> RejectImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
         var requested = ids.Distinct().ToList();
         var rejected = await unitOfWork.ImportRunRepository.RejectResults(requested, cancellationToken);
 
-        return new BulkImportResultDto(rejected, requested.Count - rejected);
+        return new BulkImportOutcomeDto(rejected, requested.Count - rejected, []);
     }
 
-    public async Task<BulkImportResultDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    public async Task<BulkImportOutcomeDto> AutoAcceptImports(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
-        var requested = ids.Distinct().ToList();
-        var failures = await AutoAcceptCore(requested, cancellationToken);
+        var outcomes = await Import(ids.Distinct().ToList(), null, cancellationToken);
 
-        foreach (var (id, exception) in failures)
-        {
-            logger.LogWarning(exception, "Could not import result {Id}", id);
-        }
-
-        return new BulkImportResultDto(requested.Count - failures.Count, failures.Count);
+        return BulkImportOutcomeDto.From(outcomes);
     }
 
-    public async Task AutoAcceptImport(Guid id, CancellationToken cancellationToken)
+    public async Task<ImportOutcome> AutoAcceptImport(Guid id, CancellationToken cancellationToken)
     {
-        var failures = await AutoAcceptCore([id], cancellationToken);
-
-        if (failures.TryGetValue(id, out var exception))
-        {
-            throw exception;
-        }
+        return (await Import([id], null, cancellationToken))[0];
     }
 
-    private async Task<Dictionary<Guid, Exception>> AutoAcceptCore(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    public async Task<ImportOutcome> AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
     {
-        var started = Stopwatch.GetTimestamp();
-        var failures = new Dictionary<Guid, Exception>();
-        if (ids.Count == 0) return failures;
+        return (await Import([id], dto, cancellationToken))[0];
+    }
 
-        var results = (await unitOfWork.ImportRunRepository.GetImportCandidates(ids, cancellationToken))
-            .ToDictionary(r => r.Id);
+    private async Task<List<ImportOutcome>> Import(IReadOnlyList<Guid> ids, CreateOrUpdateMonitoredSeriesDto? manual, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0) return [];
 
-        var accepted = new List<ImportCandidate>();
+        var candidates = (await unitOfWork.ImportRunRepository.GetImportCandidates(ids, cancellationToken))
+            .ToDictionary(c => c.Id);
+
+        var outcomes = new Dictionary<Guid, ImportOutcome>();
+        var toCreate = new List<(ImportCandidate Candidate, CreateOrUpdateMonitoredSeriesDto Dto)>();
+
         foreach (var id in ids)
         {
-            if (!results.TryGetValue(id, out var result))
+            if (!candidates.TryGetValue(id, out var candidate))
             {
-                failures[id] = new NotFoundException();
+                outcomes[id] = ImportOutcome.Failure(id, ImportFailureReason.NotFound);
                 continue;
             }
 
-            var problem = AutoAcceptProblem(result);
+            if (candidate.Status is ImportCandidateStatus.Imported or ImportCandidateStatus.Skipped)
+            {
+                outcomes[id] = ImportOutcome.Failure(id, ImportFailureReason.AlreadyHandled);
+                continue;
+            }
+
+            var problem = manual == null ? AutoAcceptProblem(candidate) : null;
             if (problem != null)
             {
-                failures[id] = new BadRequestException(problem);
+                outcomes[id] = Taint(candidate, problem.Value);
                 continue;
             }
 
-            accepted.Add(result);
+            toCreate.Add((candidate, manual ?? AutoAcceptDto(candidate)));
         }
 
-        if (accepted.Count > 0)
+        if (toCreate.Count > 0)
         {
-            var createdIds = await monitoredSeriesService.CreateMonitoredSeries( [.. accepted.Select(AutoAcceptDto)], cancellationToken);
+            var created = await monitoredSeriesService.CreateMonitoredSeries([.. toCreate.Select(c => c.Dto)], cancellationToken);
 
-            for (var i = 0; i < accepted.Count; i++)
+            for (var i = 0; i < toCreate.Count; i++)
             {
-                var result = accepted[i];
-                if (createdIds[i] is not { } monitoredSeriesId)
+                var candidate = toCreate[i].Candidate;
+
+                if (created[i].Id is { } monitoredSeriesId)
                 {
-                    failures[result.Id] = new BadRequestException("This series could not be created, it may already be monitored");
+                    candidate.Status = ImportCandidateStatus.Imported;
+                    candidate.MonitoredSeriesId = monitoredSeriesId;
+                    candidate.FailureReason = null;
+                    outcomes[candidate.Id] = ImportOutcome.Success(candidate.Id, monitoredSeriesId);
                     continue;
                 }
 
-                result.Status = ImportCandidateStatus.Imported;
-                result.MonitoredSeriesId = monitoredSeriesId;
+                outcomes[candidate.Id] = Taint(candidate, created[i].Failure switch
+                {
+                    CreateMonitoredSeriesFailure.Duplicate => ImportFailureReason.AlreadyMonitored,
+                    CreateMonitoredSeriesFailure.InvalidMetadata => ImportFailureReason.InvalidMetadata,
+                    _ => ImportFailureReason.Unexpected,
+                });
             }
-
-            await unitOfWork.CommitAsync(cancellationToken);
         }
 
-        return failures;
+        await unitOfWork.CommitAsync(cancellationToken);
+
+        var ordered = ids.Select(id => outcomes[id]).ToList();
+
+        foreach (var failure in ordered.Where(o => !o.Succeeded))
+        {
+            logger.LogWarning("Could not import candidate {Id}: {Reason}", failure.Id, failure.FailureReason);
+        }
+
+        return ordered;
     }
 
-    private static string? AutoAcceptProblem(ImportCandidate result)
+    private static ImportOutcome Taint(ImportCandidate candidate, ImportFailureReason reason)
     {
-        if (result.Status is ImportCandidateStatus.Imported or ImportCandidateStatus.Skipped)
-            return "Already imported";
+        candidate.FailureReason = reason;
 
+        return ImportOutcome.Failure(candidate.Id, reason);
+    }
+
+    private static ImportFailureReason? AutoAcceptProblem(ImportCandidate result)
+    {
         if (string.IsNullOrEmpty(result.DirectoryName))
-            return "The directory of this series is unknown, import it manually";
+            return ImportFailureReason.UnknownDirectory;
 
         if (string.IsNullOrEmpty(result.ParsedSeriesName))
-            return "Parsed series name is required";
+            return ImportFailureReason.MissingSeriesName;
 
         if (result is { ParsedHardcoverId: <= 0, ParsedMangaBakaId: <= 0 })
-            return "Parsed Hardcover or MangaBaka id is required";
+            return ImportFailureReason.MissingProviderId;
 
         return null;
     }
@@ -233,25 +247,5 @@ public class ImportReviewService(
             TitleOverride = result.ParsedSeriesName,
             Metadata = MetadataFor(result),
         };
-    }
-
-    public async Task AcceptImport(Guid id, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
-    {
-        var result = await unitOfWork.ImportRunRepository.GetImportCandidate(id, cancellationToken);
-        if (result == null)
-        {
-            throw new NotFoundException();
-        }
-
-        if (result.Status is ImportCandidateStatus.Imported or ImportCandidateStatus.Skipped)
-        {
-            throw new BadRequestException();
-        }
-
-        var monitoredSeriesId = await monitoredSeriesService.CreateMonitoredSeries(dto, cancellationToken);
-
-        result.Status = ImportCandidateStatus.Imported;
-        result.MonitoredSeriesId = monitoredSeriesId;
-        await unitOfWork.CommitAsync(cancellationToken);
     }
 }

@@ -1,6 +1,6 @@
 import {NgTemplateOutlet} from "@angular/common";
 import {Component, computed, inject, input, model, output} from '@angular/core';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {translate, TranslocoDirective} from '@jsverse/transloco';
 import {RouterLink} from "@angular/router";
 import {map, Observable, switchMap, tap} from "rxjs";
 import {
@@ -8,8 +8,14 @@ import {
   ImportCandidateStatus,
   ImportRun,
   ImportCandidate,
+  ImportOutcome,
   UpdateImportCandidate
 } from "@mnema/features/import-runs/models";
+import {ToastService} from "@mnema/_services/toast.service";
+import {
+  ImportFailureReasonPipe,
+  importFailureReasonKey
+} from "@mnema/features/import-runs/import-failure-reason.pipe";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ModalService} from "@mnema/_services/modal.service";
 import {MetadataProvider, MetadataService} from "@mnema/features/monitored-series/metadata.service";
@@ -28,16 +34,17 @@ import {ReactiveFormsModule} from "@angular/forms";
  */
 @Component({
   selector: 'app-import-candidate-row',
-  imports: [TranslocoDirective, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule],
+  imports: [TranslocoDirective, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule, ImportFailureReasonPipe],
   templateUrl: './import-candidate-row.component.html',
   styleUrl: './import-candidate-row.component.scss',
-  host: {class: 'result-item'},
+  host: {class: 'result-item', '[class.tainted]': 'failed()'},
 })
 export class ImportCandidateRowComponent {
 
   private readonly importRunService = inject(ImportRunService);
   private readonly modalService = inject(ModalService);
   private readonly metadataService = inject(MetadataService);
+  private readonly toastService = inject(ToastService);
 
   scan = input.required<ImportRun>();
   result = model.required<ImportCandidate>();
@@ -56,7 +63,9 @@ export class ImportCandidateRowComponent {
     return [baseDir, directoryName].filter(p => !!p).join('/');
   });
 
-  protected readonly canAutoAccept = computed(() => this.result().parsedHardcoverId > 0 || this.result().parsedMangaBakaId > 0);
+  protected readonly canAutoAccept = computed(() => (
+    this.result().parsedHardcoverId > 0 || this.result().parsedMangaBakaId > 0)
+    && !this.failed());
 
   /**
    * Whether the links can still be changed
@@ -66,6 +75,8 @@ export class ImportCandidateRowComponent {
     return status !== ImportCandidateStatus.Imported && status !== ImportCandidateStatus.Skipped;
   });
 
+
+  protected readonly failed = computed(() => this.result().failureReason != null);
   protected readonly isGuess = computed(() => this.result().matchConfidence === ImportMatchConfidence.Guessed);
 
   protected openFolder() {
@@ -88,6 +99,7 @@ export class ImportCandidateRowComponent {
 
   protected autoAccept() {
     this.importRunService.autoAcceptImportCandidate(this.result().id).pipe(
+      tap(outcome => this.reportFailure(outcome)),
       tap(() => this.changed.emit())
     ).subscribe();
   }
@@ -95,8 +107,20 @@ export class ImportCandidateRowComponent {
   protected confirm() {
     this.update({}).pipe(
       switchMap(() => this.importRunService.autoAcceptImportCandidate(this.result().id)),
+      tap(outcome => this.reportFailure(outcome)),
       tap(() => this.changed.emit()),
     ).subscribe();
+  }
+
+  /**
+   * The series is marked with the reason by the server, this makes sure the user sees it right away
+   */
+  private reportFailure(outcome: ImportOutcome) {
+    if (outcome.failureReason == null) return;
+
+    this.toastService.warningLoco('import.result-row.import-failed', {name: this.result().parsedSeriesName}, {
+      reason: translate(`pipes.import-failure-reason-pipe.${importFailureReasonKey(outcome.failureReason)}`),
+    });
   }
 
   protected accept() {
@@ -127,6 +151,7 @@ export class ImportCandidateRowComponent {
 
     this.modalService.onClose$<MonitoredSeries>(modal).pipe(
       switchMap(s => this.importRunService.acceptImportCandidate(result.id, s)),
+      tap(outcome => this.reportFailure(outcome)),
       tap(() => this.changed.emit()),
     ).subscribe();
   }

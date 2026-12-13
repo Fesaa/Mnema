@@ -63,19 +63,19 @@ public class ImportRunController(
     }
 
     [HttpPost("{id:guid}/auto-accept-exact")]
-    public async Task<ImportAllResultDto> AutoAcceptExact(Guid id)
+    public async Task<BulkImportOutcomeDto> AutoAcceptExact(Guid id)
     {
         return await importReviewService.AutoAcceptExactImports(id, HttpContext.RequestAborted);
     }
 
     [HttpPost("reject-many")]
-    public async Task<BulkImportResultDto> RejectMany([FromBody] BulkImportCandidatesDto dto)
+    public async Task<BulkImportOutcomeDto> RejectMany([FromBody] BulkImportCandidatesDto dto)
     {
         return await importReviewService.RejectImports(dto.Ids, HttpContext.RequestAborted);
     }
 
     [HttpPost("auto-accept-many")]
-    public async Task<BulkImportResultDto> AutoAcceptMany([FromBody] BulkImportCandidatesDto dto)
+    public async Task<BulkImportOutcomeDto> AutoAcceptMany([FromBody] BulkImportCandidatesDto dto)
     {
         return await importReviewService.AutoAcceptImports(dto.Ids, HttpContext.RequestAborted);
     }
@@ -142,19 +142,15 @@ public class ImportRunController(
     }
 
     [HttpPost("{id:guid}/auto-accept")]
-    public async Task<IActionResult> AutoAccept(Guid id)
+    public async Task<ImportOutcome> AutoAccept(Guid id)
     {
-        await importReviewService.AutoAcceptImport(id, HttpContext.RequestAborted);
-
-        return Ok();
+        return await importReviewService.AutoAcceptImport(id, HttpContext.RequestAborted);
     }
 
     [HttpPost("{id:guid}/accept")]
-    public async Task<IActionResult> Accept(Guid id, [FromBody] CreateOrUpdateMonitoredSeriesDto dto)
+    public async Task<ImportOutcome> Accept(Guid id, [FromBody] CreateOrUpdateMonitoredSeriesDto dto)
     {
-        await importReviewService.AcceptImport(id, dto, HttpContext.RequestAborted);
-
-        return Ok();
+        return await importReviewService.AcceptImport(id, dto, HttpContext.RequestAborted);
     }
 
     [HttpDelete("error/{id:guid}/dismiss")]

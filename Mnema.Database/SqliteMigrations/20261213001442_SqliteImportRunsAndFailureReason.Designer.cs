@@ -12,8 +12,8 @@ using Mnema.Database;
 namespace Mnema.Database.SqliteMigrations;
 
 [DbContext(typeof(SqliteMnemaDataContext))]
-[Migration("20261213000015_SqliteRenameImportScansToImportRuns")]
-partial class SqliteRenameImportScansToImportRuns
+[Migration("20261213001442_SqliteImportRunsAndFailureReason")]
+partial class SqliteImportRunsAndFailureReason
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -815,6 +815,9 @@ partial class SqliteRenameImportScansToImportRuns
                 b.Property<string>("ExternalId")
                     .IsRequired()
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("FailureReason")
+                    .HasColumnType("INTEGER");
 
                 b.PrimitiveCollection<string>("Files")
                     .IsRequired()

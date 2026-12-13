@@ -251,6 +251,16 @@
       "Finished": "Finished",
       "Failed": "Failed"
     },
+    "import-failure-reason-pipe": {
+      "unexpected": "Unexpected error",
+      "not-found": "Series no longer exists",
+      "already-handled": "Already imported",
+      "already-monitored": "Already monitored",
+      "unknown-directory": "Directory unknown",
+      "missing-series-name": "Series name missing",
+      "missing-provider-id": "No MangaBaka or Hardcover id",
+      "invalid-metadata": "Invalid metadata"
+    },
     "import-run-error-type-pipe": {
       "unknown-directory": "Directory not found",
       "generic-exception": "Unexpected error",
@@ -1218,12 +1228,26 @@
         "title": "Import finished",
         "summary": "Imported {{imported}} series"
       },
-      "import-all-partial": {
-        "title": "Import finished with problems",
-        "summary": "Imported {{imported}} series, {{failed}} could not be imported"
-      },
       "column-series": "Series",
       "column-import": "Can import"
+    },
+    "failures-modal": {
+      "title": "Some series could not be imported",
+      "summary": "{{succeeded}} imported, {{failed}} failed",
+      "description": "The series that failed are marked in the list. Fix what is wrong and import them again, or reject them.",
+      "keep": "Keep them",
+      "reject": "Reject {{count}} series",
+      "close": "Close",
+      "hints": {
+        "unexpected": "Something went wrong, check the logs for details.",
+        "not-found": "The series was removed while importing.",
+        "already-handled": "These series were imported or skipped already.",
+        "already-monitored": "A series with the same id or title is already monitored.",
+        "unknown-directory": "The directory of the series is unknown, import it manually.",
+        "missing-series-name": "The series has no name, edit it first.",
+        "missing-provider-id": "Link the series to MangaBaka or Hardcover first.",
+        "invalid-metadata": "The details from the source cannot be used, import it manually."
+      }
     },
     "error-overview": {
       "error": "Error",
@@ -1265,7 +1289,13 @@
       "view": "View",
       "files": "Files",
       "show-all-files": "Show all {{count}} files",
-      "show-fewer-files": "Show fewer files"
+      "show-fewer-files": "Show fewer files",
+      "failed": "Failed",
+      "failed-tooltip": "Could not be imported: {{reason}}",
+      "import-failed": {
+        "title": "Could not import {{name}}",
+        "summary": "{{reason}}"
+      }
     }
   },
   "notifications": {

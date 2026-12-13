@@ -4,13 +4,13 @@ import {RouterLink} from '@angular/router';
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from 'luxon';
-import {filter, finalize, Observable, switchMap, tap} from "rxjs";
+import {filter, finalize, merge, Observable, switchMap, take, tap} from "rxjs";
 import {
   ImportCandidateStatus,
   ImportMatchConfidence,
   ImportRun,
   ImportSource,
-  ImportRunStatus, ImportCandidate, ImportRunError, BulkImportResult
+  ImportRunStatus, ImportCandidate, ImportRunError, BulkImportOutcome
 } from "@mnema/features/import-runs/models";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ImportRunStatusPipe} from "@mnema/features/import-runs/import-run-status.pipe";
@@ -30,6 +30,10 @@ import {
 import {ModalService} from "@mnema/_services/modal.service";
 import {ToastService} from "@mnema/_services/toast.service";
 import {Tracker} from "@mnema/shared/data-structures/tracker";
+import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {
+  ImportFailuresModalComponent
+} from "@mnema/features/import-runs/import-run-overview/import-failures-modal/import-failures-modal.component";
 
 type ScanTab = 'series' | 'errors';
 type StatusFilter = ImportCandidateStatus | null;
@@ -194,12 +198,29 @@ export class ImportRunOverviewComponent {
         finalize(() => this.bulkImporting.set(false)),
       )),
       tap(result => {
-        if (result.failed > 0) {
-          this.toastService.warningLoco('import.scan-overview.import-all-partial', {}, result);
+        if (result.failed === 0) {
+          this.toastService.successLoco('import.scan-overview.import-all-done', {}, {imported: result.succeeded});
         } else {
-          this.toastService.successLoco('import.scan-overview.import-all-done', {}, result);
+          this.reportFailures(result);
         }
       }),
+      tap(() => this.refresh()),
+    ).subscribe();
+  }
+
+  private reportFailures(result: BulkImportOutcome) {
+    if (result.failures.length === 0) {
+      this.toastService.warningLoco('import.scan-overview.bulk-partial', {action: translate('import.scan-overview.reject-all')}, result);
+      return;
+    }
+
+    const [modal, component] = this.modalService.open(ImportFailuresModalComponent, {...DefaultModalOptions, size: 'lg', fullscreen: 'md'});
+    component.failures.set(result.failures);
+    component.succeeded.set(result.succeeded);
+
+    merge(modal.closed, modal.dismissed).pipe(
+      take(1),
+      tap(() => this.selectedImportCandidateTracker.reset()),
       tap(() => this.refresh()),
     ).subscribe();
   }
@@ -212,7 +233,7 @@ export class ImportRunOverviewComponent {
     this.runBulk(ids => this.importRunService.autoAcceptMany(ids), 'auto-import-all');
   }
 
-  private runBulk(action: (ids: string[]) => Observable<BulkImportResult>, key: string) {
+  private runBulk(action: (ids: string[]) => Observable<BulkImportOutcome>, key: string) {
     const ids = this.selectedImportCandidateTracker.ids();
     if (ids.length === 0) return;
 
@@ -221,7 +242,9 @@ export class ImportRunOverviewComponent {
       finalize(() => this.bulkActing.set(false)),
       tap(result => {
         const title = translate(`import.scan-overview.${key}`);
-        if (result.failed > 0) {
+        if (result.failed > 0 && result.failures.length > 0) {
+          this.reportFailures(result);
+        } else if (result.failed > 0) {
           this.toastService.warningLoco('import.scan-overview.bulk-partial', {action: title}, result);
         } else {
           this.toastService.successLoco('import.scan-overview.bulk-done', {action: title}, result);

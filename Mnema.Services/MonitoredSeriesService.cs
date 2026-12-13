@@ -121,14 +121,14 @@ public class MonitoredSeriesService(
         };
     }
 
-    public async Task<List<Guid?>> CreateMonitoredSeries(IReadOnlyList<CreateOrUpdateMonitoredSeriesDto> dtos, CancellationToken cancellationToken = default)
+    public async Task<List<CreateMonitoredSeriesResult>> CreateMonitoredSeries(IReadOnlyList<CreateOrUpdateMonitoredSeriesDto> dtos, CancellationToken cancellationToken = default)
     {
         var repository = unitOfWork.MonitoredSeriesRepository;
 
         var externalIds = await repository.GetMonitoredExternalIds(dtos.Select(d => d.ExternalId).Where(id => !string.IsNullOrEmpty(id)).Distinct(), cancellationToken);
         var titles = await repository.GetMonitoredTitles(dtos.SelectMany(d => d.ValidTitles).Select(t => t.ToNormalized()).Distinct(), cancellationToken);
 
-        var created = new List<MonitoredSeries?>(dtos.Count);
+        var created = new List<(MonitoredSeries? Series, CreateMonitoredSeriesFailure? Failure)>(dtos.Count);
         foreach (var dto in dtos)
         {
             var normalized = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
@@ -137,9 +137,15 @@ public class MonitoredSeriesService(
                 ? externalIds.Contains(dto.ExternalId)
                 : normalized.Any(t => titles.Contains((dto.Format, t)));
 
-            if (duplicate || !HasValidMetadata(dto))
+            if (duplicate)
             {
-                created.Add(null);
+                created.Add((null, CreateMonitoredSeriesFailure.Duplicate));
+                continue;
+            }
+
+            if (!HasValidMetadata(dto))
+            {
+                created.Add((null, CreateMonitoredSeriesFailure.InvalidMetadata));
                 continue;
             }
 
@@ -155,18 +161,20 @@ public class MonitoredSeriesService(
 
             var series = NewSeries(dto);
             repository.Add(series);
-            created.Add(series);
+            created.Add((series, null));
         }
 
         await unitOfWork.CommitAsync(cancellationToken);
 
-        foreach (var series in created.OfType<MonitoredSeries>())
+        foreach (var series in created.Select(c => c.Series).OfType<MonitoredSeries>())
         {
             var startDownload = !string.IsNullOrEmpty(series.ExternalId);
             BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, startDownload, CancellationToken.None));
         }
 
-        return [.. created.Select(s => s?.Id)];
+        return [.. created.Select(c => c.Series is { } series
+            ? CreateMonitoredSeriesResult.Created(series.Id)
+            : CreateMonitoredSeriesResult.Failed(c.Failure!.Value))];
     }
 
     private bool HasValidMetadata(CreateOrUpdateMonitoredSeriesDto dto)
