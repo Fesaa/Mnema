@@ -186,7 +186,6 @@ public class CoverServiceTests : IDisposable
                 BaseDir = _baseDir,
                 DownloadDir = _baseDir,
                 PersistentStorage = _baseDir,
-                Host = "http://localhost",
             });
     }
 

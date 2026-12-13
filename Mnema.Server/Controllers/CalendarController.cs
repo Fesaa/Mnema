@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Auth;
 using Mnema.API.Data;
 using Mnema.API.Monitoring;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs;
 using Mnema.Models.Internal;
@@ -17,7 +18,7 @@ namespace Mnema.Server.Controllers;
 [Authorize(Roles = Roles.Calendar)]
 public class CalendarController(ILogger<CalendarController> logger, IUnitOfWork unitOfWork,
     IAuthKeyService authKeyService, ICalendarService calendarService, IDistributedCache cache,
-    ApplicationConfiguration applicationConfiguration) : BaseApiController
+    ISettingsService settingsService) : BaseApiController
 {
     [HttpGet]
     public async Task<IActionResult> GetCalendar()
@@ -69,11 +70,13 @@ public class CalendarController(ILogger<CalendarController> logger, IUnitOfWork 
             throw new BadRequestException("Failed to retrieve any authkey for user");
         }
 
-        if (string.IsNullOrEmpty(applicationConfiguration.Host))
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
+
+        if (string.IsNullOrEmpty(host))
         {
             throw new BadRequestException("No host configured, cannot auto generate calender url");
         }
 
-        return Ok($"{applicationConfiguration.Host.Trim('/')}/api/calendar?authkey={authKey.Key}");
+        return Ok($"{host.Trim('/')}/api/calendar?authkey={authKey.Key}");
     }
 }

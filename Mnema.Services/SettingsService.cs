@@ -127,6 +127,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.AutoDisableProviderAfter, dto.AutoDisableProviderAfter);
         bag.SetKey(ServerSettingKeys.ImageConversionLossless, dto.ImageConversionLossless);
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
+        bag.SetKey(ServerSettingKeys.Host, dto.Host);
 
         await SaveBagAsync(bag, ct);
     }

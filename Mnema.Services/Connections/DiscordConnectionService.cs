@@ -7,6 +7,7 @@ using Discord;
 using Discord.Webhook;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Data;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -21,8 +22,8 @@ namespace Mnema.Services.Connections;
 internal class DiscordConnectionService(
     ILogger<DiscordConnectionService> logger,
     HttpClient httpClient,
-    ApplicationConfiguration applicationConfiguration,
-    IUnitOfWork unitOfWork
+    IUnitOfWork unitOfWork,
+    ISettingsService settingsService
 ) : AbstractConnectionHandlerService
 {
     private static readonly IMetadataKey<string?> WebhookKey = MetadataKeys.OptionalString("webhook");
@@ -62,7 +63,7 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(info.ImageUrl))
             embed.WithImageUrl(info.ImageUrl);
 
-        await SendMessage(connection, [embed.Build()], MonitoredSeriesComponents(info.MonitoredSeriesId));
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }
 
     public override async Task CommunicateDownloadFinished(Connection connection, DownloadInfo info)
@@ -81,7 +82,7 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(info.ImageUrl))
             embed.WithImageUrl(info.ImageUrl);
 
-        await SendMessage(connection, [embed.Build()], MonitoredSeriesComponents(info.MonitoredSeriesId));
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }
 
     public override async Task CommunicateSubscriptionExhausted(Connection connection, DownloadInfo info)
@@ -100,7 +101,7 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(info.ImageUrl))
             embed.WithImageUrl(info.ImageUrl);
 
-        await SendMessage(connection, [embed.Build()], MonitoredSeriesComponents(info.MonitoredSeriesId));
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }
 
     public override async Task CommunicateDownloadInfo(Connection connection, DownloadInfo info, string title, string description)
@@ -119,7 +120,7 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(info.ImageUrl))
             embed.WithImageUrl(info.ImageUrl);
 
-        await SendMessage(connection, [embed.Build()], MonitoredSeriesComponents(info.MonitoredSeriesId));
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }
 
     public override async Task CommunicateSeriesMonitored(Connection connection, MonitoredSeries series)
@@ -137,7 +138,7 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(series.CoverUrl) && series.CoverUrl.StartsWith("http"))
             embed.WithImageUrl(series.CoverUrl);
 
-        await SendMessage(connection, [embed.Build()], MonitoredSeriesComponents(series.Id));
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(series.Id));
     }
 
     public override async Task CommunicateSeriesUnmonitored(Connection connection, MonitoredSeries series)
@@ -160,6 +161,8 @@ internal class DiscordConnectionService(
 
     public override async Task CommunicateTooManyForAutomatedDownload(Connection connection, MonitoredSeries series, int amount)
     {
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
+
         var embed = new EmbedBuilder()
             .WithTitle("Manual intervention required")
             .WithDescription(
@@ -174,19 +177,21 @@ internal class DiscordConnectionService(
         if (!string.IsNullOrEmpty(series.CoverUrl) && series.CoverUrl.StartsWith("http"))
             embed.WithImageUrl(series.CoverUrl);
 
-        if (string.IsNullOrEmpty(applicationConfiguration.Host))
+        if (string.IsNullOrEmpty(host))
             await SendMessage(connection, [embed.Build()]);
 
         await SendMessage(connection, [embed.Build()], new ComponentBuilder()
             .WithButton(new ButtonBuilder()
                 .WithLabel("Open Downloads")
-                .WithUrl($"{applicationConfiguration.Host}/active-downloads")
+                .WithUrl($"{host}/active-downloads")
                 .WithStyle(ButtonStyle.Link))
             .Build());
     }
 
     public override async Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
+
         var colour = client.IsFailed ? Color.Red : Color.Green;
 
         var embed = new EmbedBuilder()
@@ -199,26 +204,28 @@ internal class DiscordConnectionService(
             .WithFooter(new EmbedFooterBuilder().WithText($"ID: {client.Id}"))
             .Build();
 
-        if (string.IsNullOrEmpty(applicationConfiguration.Host))
+        if (string.IsNullOrEmpty(host))
             await SendMessage(connection, [embed]);
 
         var component = new ComponentBuilder()
             .WithButton(new ButtonBuilder()
                 .WithLabel("Manage Integrations")
-                .WithUrl($"{applicationConfiguration.Host}/settings/integrations")
+                .WithUrl($"{host}/settings/integrations")
                 .WithStyle(ButtonStyle.Link));
 
         await SendMessage(connection, [embed], component.Build());
     }
 
-    private MessageComponent? MonitoredSeriesComponents(Guid? id)
+    private async Task<MessageComponent?> MonitoredSeriesComponents(Guid? id)
     {
-        if (string.IsNullOrEmpty(applicationConfiguration.Host) || id == null) return null;
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
+
+        if (string.IsNullOrEmpty(host) || id == null) return null;
 
         return new ComponentBuilder()
             .WithButton(new ButtonBuilder()
                 .WithLabel("Manage Monitored Series")
-                .WithUrl($"{applicationConfiguration.Host}/monitored-series-detail/{id}")
+                .WithUrl($"{host}/monitored-series-detail/{id}")
                 .WithStyle(ButtonStyle.Link))
             .Build();
     }
@@ -314,6 +321,8 @@ internal class DiscordConnectionService(
 
     public override async Task CommunicateProviderEnabledSwitch(Connection connection, Provider provider)
     {
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
+
         var providerMetadata = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, CancellationToken.None);
         var modifier = providerMetadata.IsEnabled ? "Enabled" : "Disabled";
 
@@ -338,7 +347,7 @@ internal class DiscordConnectionService(
         await SendMessage(connection, [embed.Build()], new ComponentBuilder()
             .WithButton(new ButtonBuilder()
                 .WithLabel("Open Settings")
-                .WithUrl($"{applicationConfiguration.Host}/settings#server")
+                .WithUrl($"{host}/settings#server")
                 .WithStyle(ButtonStyle.Link))
             .Build());
     }

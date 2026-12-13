@@ -39,7 +39,7 @@
     @switch (control.fieldType) {
       @case (FormType.Switch) {
         <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline">
+                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline" class="switch-field">
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch" [id]="id" [formControlName]="formControlName"
                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">

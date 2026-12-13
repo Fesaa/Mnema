@@ -1528,6 +1528,8 @@
       "connections": "Connections",
       "integrations": "Integrations",
       "auth-keys": "Auth Keys",
+      "host-title": "Hostname",
+      "host-tooltip": "The hostname Mnema runs on. Used for Discord embads and the calendar copy button",
       "maxConcurrentImages-title": "Max images",
       "maxConcurrentImages-tooltip": "Amount of images(/chapter) downloaded at once, not shared between providers",
       "autoDisableProviderAfter-title": "Auto disable provider after",

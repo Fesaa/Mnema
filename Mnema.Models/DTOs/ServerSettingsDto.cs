@@ -16,6 +16,7 @@ public class ServerSettingsDto
 
 public class UpdateServerSettingsDto
 {
+    public string Host { get; set; }
     public int MaxConcurrentImages { get; set; }
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }

@@ -23,6 +23,8 @@ public static class Seed
         new() { Key = ServerSettingKeys.FirstInstalledVersion.Key, Value = "" },
         new() { Key = ServerSettingKeys.InstallDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
+        new() { Key = ServerSettingKeys.LuceneVersion.Key, Value = "1" },
+        new() { Key = ServerSettingKeys.Host.Key, Value = string.Empty },
     ];
 
     public static IReadOnlyList<Page> DefaultPages()

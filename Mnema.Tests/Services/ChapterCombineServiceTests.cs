@@ -39,7 +39,6 @@ public class ChapterCombineServiceTests : IDisposable
             BaseDir = _baseDir,
             DownloadDir = Path.Join(_baseDir, "downloads"),
             PersistentStorage = _baseDir,
-            Host = "localhost",
         };
 
         var metadataService = new MetadataService(

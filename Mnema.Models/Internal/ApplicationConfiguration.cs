@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel.DataAnnotations;
 using Mnema.Common.Helpers;
 
@@ -18,6 +19,7 @@ public sealed record ApplicationConfiguration
     [Required]
     public string PersistentStorage { get; init; }
 
+    [Obsolete("Use ServerSettingKeys.Host")]
     public string Host { get; init; }
 
     /// <summary>

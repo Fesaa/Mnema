@@ -34,4 +34,7 @@ public static class ServerSettingKeys
 
     public static readonly IMetadataKey<string> Password =
         MetadataKeys.String("password");
+
+    public static readonly IMetadataKey<string> Host =
+        MetadataKeys.String(nameof(Host));
 }
