@@ -19,15 +19,16 @@ namespace Mnema.Database.Repositories;
 public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     : AbstractNavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>(ctx, mapper), IMonitoredSeriesRepository
 {
-    public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(string query,
-        Provider? provider, PaginationParams pagination,
+    public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(
+        MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination,
         CancellationToken cancellationToken)
     {
-        var terms = NormalizedQueryTerms(query);
+        var terms = NormalizedQueryTerms(searchQueryDto.Query);
 
         return WhereTitleMatches(Ctx.MonitoredSeries, terms)
             .Includes(MonitoredSeriesIncludes.Chapters)
-            .WhereIf(provider.HasValue, m => m.Provider == provider)
+            .WhereIf(searchQueryDto.Provider.HasValue, m => m.Provider == searchQueryDto.Provider)
+            .WhereIf(searchQueryDto.Format.HasValue, m => m.Format == searchQueryDto.Format)
             .ProjectTo<MonitoredSeriesDto>(Mapper.ConfigurationProvider)
             .OrderBy(m => m.NormalizedTitle)
             .AsPagedList(pagination, cancellationToken);

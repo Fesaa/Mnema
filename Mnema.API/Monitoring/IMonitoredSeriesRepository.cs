@@ -14,7 +14,7 @@ namespace Mnema.API.Monitoring;
 
 public interface IMonitoredSeriesRepository: INavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>
 {
-    Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(string query, Provider? provider, PaginationParams pagination, CancellationToken cancellationToken);
+    Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination, CancellationToken cancellationToken);
     Task<List<MonitoredSeriesLookupDto>> LookupMonitoredSeries(string query, int limit, CancellationToken cancellationToken);
     Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default);
     Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default);

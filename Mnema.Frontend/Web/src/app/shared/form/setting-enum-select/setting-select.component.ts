@@ -8,6 +8,9 @@ export interface EnumOption<T> {
   title?: string;
 }
 
+export const EnumAll = -1;
+export type EnumAllType = typeof EnumAll;
+
 /**
  * A wrapper around a native select element that supports emitting non-string (enum) values.
  *

@@ -52,6 +52,8 @@ export enum Format {
   Epub = 1,
 }
 
+export const Formats = [Format.Archive, Format.Epub];
+
 export enum ContentFormat {
   Manga = 0,
   LightNovel = 1,
@@ -144,6 +146,12 @@ export interface UpdateFilesMetadataResult {
   errors: string[];
 }
 
+export interface MonitoredSeriesSearchQuery {
+  query: string;
+  provider: Provider | null;
+  format: Format | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -158,20 +166,12 @@ export class MonitoredSeriesService {
     return this.httpClient.delete(`${this.baseUrl}/${id}`, {responseType: 'text'});
   }
 
-  all(query: string, provider: Provider | null, pageNumber: number, pageSize: number) {
+  all(searchQuery: MonitoredSeriesSearchQuery, pageNumber: number, pageSize: number) {
     let params = new HttpParams()
       .set('pageNumber', pageNumber)
       .set('pageSize', pageSize);
 
-    if (query) {
-      params = params.set('query', query);
-    }
-
-    if (provider !== null) {
-      params = params.set('provider', provider);
-    }
-
-    return this.httpClient.get<PagedList<MonitoredSeries>>(`${this.baseUrl}/all`, { params });
+    return this.httpClient.post<PagedList<MonitoredSeries>>(`${this.baseUrl}/all`, searchQuery, { params });
   }
 
   lookup(query: string, limit: number = 5) {

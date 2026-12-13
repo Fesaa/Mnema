@@ -65,14 +65,14 @@ public class MonitoredSeriesController(
 
     private static readonly FileExtensionContentTypeProvider FileTypeProvider = new();
 
-    [HttpGet("all")]
-    public async Task<ActionResult<PagedList<MonitoredSeriesDto>>> GetAll([FromQuery] string query = "",
-        [FromQuery] Provider? provider = null,
+    [HttpPost("all")]
+    public async Task<ActionResult<PagedList<MonitoredSeriesDto>>> GetAll(
+        [FromBody] MonitoredSeriesSearchQueryDto searchQueryDto,
         [FromQuery] PaginationParams? paginationParams = null)
     {
         paginationParams ??= PaginationParams.Default;
 
-        return Ok(await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(query, provider, paginationParams, HttpContext.RequestAborted));
+        return Ok(await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(searchQueryDto, paginationParams, HttpContext.RequestAborted));
     }
 
     [HttpGet("lookup")]

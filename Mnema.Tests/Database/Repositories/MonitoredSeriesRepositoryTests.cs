@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common;
+using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Xunit.Abstractions;
@@ -91,8 +92,10 @@ public class MonitoredSeriesRepositoryTests(ITestOutputHelper testOutputHelper) 
             CreateSeries("Fullmetal Alchemist"));
         await context.SaveChangesAsync();
 
-        var results = await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(
-            "spice wolf", null, PaginationParams.Default, CancellationToken.None);
+        var results = await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(new MonitoredSeriesSearchQueryDto()
+        {
+            Query = "spice wolf"
+        }, PaginationParams.Default, CancellationToken.None);
 
         var result = Assert.Single(results.Items);
         Assert.Equal("Spice and Wolf", result.Title);
@@ -108,8 +111,10 @@ public class MonitoredSeriesRepositoryTests(ITestOutputHelper testOutputHelper) 
             CreateSeries("Fullmetal Alchemist"));
         await context.SaveChangesAsync();
 
-        var results = await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(
-            "", null, PaginationParams.Default, CancellationToken.None);
+        var results = await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(new MonitoredSeriesSearchQueryDto()
+        {
+            Query = string.Empty
+        }, PaginationParams.Default, CancellationToken.None);
 
         Assert.Equal(2, results.TotalCount);
     }
