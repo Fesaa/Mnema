@@ -99,7 +99,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   }, this.route, this.router);
 
   filterForm = form(this.filterQuery, path => {
-    debounce(path, 400);
+    debounce(path.filterText, 400);
   });
 
   protected readonly isFiltered = computed(() => {
