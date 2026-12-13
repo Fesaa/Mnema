@@ -123,7 +123,8 @@
     "wiki": "Visit the Wiki for more information",
     "source": "Source",
     "changes": "This content has been modified",
-    "dismiss-ttl": "Dismiss for {{ttl}} days"
+    "dismiss-ttl": "Dismiss for {{ttl}} days",
+    "no-matches": "Nothing matches your filter"
   },
   "components": {
     "paginator": {
