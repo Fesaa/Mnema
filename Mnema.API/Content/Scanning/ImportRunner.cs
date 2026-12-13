@@ -178,7 +178,7 @@ public abstract class ImportRunner<TItem, TContext>(
         {
             monitoredSeriesId = byHardcover;
         }
-        else if (known.ByTitle.TryGetValue(result.ParsedSeriesName.ToNormalized(), out var byTitle))
+        else if (known.ByTitle.TryGetValue((result.Metadata.GetKey(ImportCandidateKeys.Format) ?? Format.Archive, result.ParsedSeriesName.ToNormalized()), out var byTitle))
         {
             monitoredSeriesId = byTitle;
         }

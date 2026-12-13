@@ -88,8 +88,13 @@ public class ImportRunRepository(MnemaDataContext ctx, IMapper mapper) : Abstrac
 
     public Task<bool> HasNonFinishedScan(string root, CancellationToken cancellationToken)
     {
+        // Don't block on old scans (may be bugged?)
+        var staleBefore = DateTime.UtcNow.AddHours(-12);
+
         return Ctx.ImportRuns
-            .Where(s => s.Source == ImportSource.Directory && s.RootDir == root && s.Status != ImportRunStatus.Finished)
+            .Where(s => s.Source == ImportSource.Directory && s.RootDir == root
+                        && (s.Status == ImportRunStatus.Started || s.Status == ImportRunStatus.Queued)
+                        && s.StartedUtc > staleBefore)
             .AnyAsync(cancellationToken);
     }
 
@@ -128,24 +133,38 @@ public class ImportRunRepository(MnemaDataContext ctx, IMapper mapper) : Abstrac
         return Ctx.ImportCandidates.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
 
-    public Task<int> RejectResults(IEnumerable<Guid> ids, CancellationToken cancellationToken)
-    {
-        var idList = ids.ToList();
-        var now = DateTime.UtcNow;
+    private const int IdChunkSize = 500;
 
-        return Ctx.ImportCandidates
-            .Where(r => idList.Contains(r.Id) && r.Status != ImportCandidateStatus.Imported && r.Status != ImportCandidateStatus.Skipped)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(r => r.Status, ImportCandidateStatus.Rejected)
-                .SetProperty(r => r.FailureReason, (ImportFailureReason?)null)
-                .SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
+    public async Task<int> RejectResults(IEnumerable<Guid> ids, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var rejected = 0;
+
+        foreach (var idList in ids.Chunk(IdChunkSize))
+        {
+            rejected += await Ctx.ImportCandidates
+                .Where(r => idList.Contains(r.Id) && r.Status != ImportCandidateStatus.Imported && r.Status != ImportCandidateStatus.Skipped)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, ImportCandidateStatus.Rejected)
+                    .SetProperty(r => r.FailureReason, (ImportFailureReason?)null)
+                    .SetProperty(r => r.LastModifiedUtc, now), cancellationToken);
+        }
+
+        return rejected;
     }
 
-    public Task<List<ImportCandidate>> GetImportCandidates(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    public async Task<List<ImportCandidate>> GetImportCandidates(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
-        return Ctx.ImportCandidates
-            .Where(x => ids.Contains(x.Id))
-            .ToListAsync(cancellationToken);
+        var candidates = new List<ImportCandidate>(ids.Count);
+
+        foreach (var chunk in ids.Chunk(IdChunkSize))
+        {
+            candidates.AddRange(await Ctx.ImportCandidates
+                .Where(x => chunk.Contains(x.Id))
+                .ToListAsync(cancellationToken));
+        }
+
+        return candidates;
     }
 
     public Task<ImportRunError?> GetImportRunError(Guid id, CancellationToken cancellationToken)

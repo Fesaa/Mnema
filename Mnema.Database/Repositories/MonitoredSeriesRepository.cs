@@ -135,7 +135,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var rows = await Ctx.MonitoredSeries
             .Where(m => m.MangaBakaId != string.Empty || m.HardcoverId != string.Empty)
-            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
+            .Select(m => new { m.Id, m.Format, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
             .ToListAsync(cancellationToken);
 
         var lookup = new ExternalIdLookup([], [], []);
@@ -149,7 +149,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
             foreach (var title in row.SearchTitles)
             {
-                lookup.ByTitle.TryAdd(title.NormalizedTitle, row.Id);
+                lookup.ByTitle.TryAdd((row.Format, title.NormalizedTitle), row.Id);
             }
         }
 
@@ -234,23 +234,39 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .AnyAsync(cancellationToken);
     }
 
-    public Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default)
+    private const int QueryChunkSize = 500;
+
+    public async Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default)
     {
-        return Ctx.MonitoredSeries
-            .Where(s => externalIds.Contains(s.ExternalId))
-            .Select(s => s.ExternalId)
-            .ToHashSetAsync(cancellationToken);
+        var found = new HashSet<string>();
+
+        foreach (var chunk in externalIds.Chunk(QueryChunkSize))
+        {
+            found.UnionWith(await Ctx.MonitoredSeries
+                .Where(s => chunk.Contains(s.ExternalId))
+                .Select(s => s.ExternalId)
+                .ToListAsync(cancellationToken));
+        }
+
+        return found;
     }
 
     public async Task<HashSet<(Format Format, string NormalizedTitle)>> GetMonitoredTitles(IEnumerable<string> normalizedTitles, CancellationToken cancellationToken = default)
     {
-        var found = await Ctx.SearchTitles
-            .Where(t => normalizedTitles.Contains(t.NormalizedTitle))
-            .Join(Ctx.MonitoredSeries, t => t.MonitoredSeriesId, s => s.Id, (t, s) => new { s.Format, t.NormalizedTitle })
-            .Distinct()
-            .ToListAsync(cancellationToken);
+        var titles = new HashSet<(Format Format, string NormalizedTitle)>();
 
-        return found.Select(t => (t.Format, t.NormalizedTitle)).ToHashSet();
+        foreach (var chunk in normalizedTitles.Chunk(QueryChunkSize))
+        {
+            var found = await Ctx.SearchTitles
+                .Where(t => chunk.Contains(t.NormalizedTitle))
+                .Join(Ctx.MonitoredSeries, t => t.MonitoredSeriesId, s => s.Id, (t, s) => new { s.Format, t.NormalizedTitle })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            titles.UnionWith(found.Select(t => (t.Format, t.NormalizedTitle)));
+        }
+
+        return titles;
     }
 
     public void RemoveRange(IEnumerable<MonitoredChapter> chapters)

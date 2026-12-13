@@ -61,4 +61,4 @@ public enum MonitoredSeriesIncludes
 /// <summary>
 /// Ids of monitored series by their external (metadata provider) id
 /// </summary>
-public sealed record ExternalIdLookup(Dictionary<int, Guid> MangaBaka, Dictionary<int, Guid> Hardcover, Dictionary<string, Guid> ByTitle);
+public sealed record ExternalIdLookup(Dictionary<int, Guid> MangaBaka, Dictionary<int, Guid> Hardcover, Dictionary<(Format Format, string NormalizedTitle), Guid> ByTitle);

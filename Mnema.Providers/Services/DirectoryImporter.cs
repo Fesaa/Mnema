@@ -44,7 +44,7 @@ public class DirectoryImporter(
         var error = await UnitOfWork.ImportRunRepository.GetImportRunError(errorId, cancellationToken);
         if (error == null) return;
 
-        var scan = await UnitOfWork.ImportRunRepository.GetById(error.ImportRunId, ImportRunIncludes.Results , cancellationToken);
+        var scan = await UnitOfWork.ImportRunRepository.GetById(error.ImportRunId, ImportRunIncludes.Results | ImportRunIncludes.ImportRunErrors, cancellationToken);
         if (scan == null) return;
 
         if (error.Type is ImportRunErrorType.GenericException)
