@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Mnema.Database.SqliteMigrations;
+namespace Mnema.Database.Migrations;
 
 /// <inheritdoc />
-public partial class SqliteImportRunsAndFailureReason : Migration
+public partial class PostgresImportRunsFailureReasonAndPublicationStatus : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -130,13 +130,24 @@ public partial class SqliteImportRunsAndFailureReason : Migration
         migrationBuilder.AddColumn<int>(
             name: "FailureReason",
             table: "ImportCandidates",
-            type: "INTEGER",
+            type: "integer",
             nullable: true);
+
+        migrationBuilder.AddColumn<int>(
+            name: "PublicationStatus",
+            table: "MonitoredSeries",
+            type: "integer",
+            nullable: false,
+            defaultValue: 4);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropColumn(
+            name: "PublicationStatus",
+            table: "MonitoredSeries");
+
         migrationBuilder.DropColumn(
             name: "FailureReason",
             table: "ImportCandidates");

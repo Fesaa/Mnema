@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261213001444_PostgresImportRunsAndFailureReason")]
-partial class PostgresImportRunsAndFailureReason
+[Migration("20261213004400_PostgresImportRunsFailureReasonAndPublicationStatus")]
+partial class PostgresImportRunsFailureReasonAndPublicationStatus
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -405,6 +405,9 @@ partial class PostgresImportRunsAndFailureReason
                     .HasColumnType("text");
 
                 b.Property<int>("Provider")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PublicationStatus")
                     .HasColumnType("integer");
 
                 b.Property<string>("RefUrl")

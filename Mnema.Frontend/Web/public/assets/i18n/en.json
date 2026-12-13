@@ -182,6 +182,9 @@
     "directory-selector": {
       "selected": "Selected: ",
       "filter": "Filter...",
+      "status-all": "Showing all, click to show ongoing",
+      "status-ongoing": "Showing ongoing, click to show completed",
+      "status-completed": "Showing completed, click to show all",
       "dots": "{{components.shared.dots}}",
       "create": "Create",
       "cancel": "{{components.shared.cancel}}",
@@ -696,6 +699,9 @@
       "search": "Search",
       "providers": "Providers",
       "base-dir": "Base dir",
+      "status-all": "All",
+      "status-ongoing": "Ongoing Only",
+      "status-completed": "Completed Only",
       "calendar": {
         "tooltip": "Click to copy calender url",
         "link-copied": {

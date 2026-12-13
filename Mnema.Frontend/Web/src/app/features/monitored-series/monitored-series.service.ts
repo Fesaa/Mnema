@@ -1,4 +1,5 @@
 import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable, of, tap} from "rxjs";
@@ -28,6 +29,7 @@ export type MonitoredSeries = {
   externalId: string;
   titleOverride: string;
   validTitles: string[];
+  publicationStatus?: PublicationStatus;
   lastDataRefreshUtc: string;
   chapters: MonitoredChapter[];
   unMatchedChapters: RawFile[];
@@ -150,6 +152,7 @@ export interface MonitoredSeriesSearchQuery {
   query: string;
   provider: Provider | null;
   format: Format | null;
+  publicationStatus: PublicationStatus | null;
 }
 
 @Injectable({

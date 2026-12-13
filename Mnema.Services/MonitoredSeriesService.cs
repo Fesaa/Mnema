@@ -750,6 +750,7 @@ public class MonitoredSeriesService(
 
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
+        mSeries.PublicationStatus = series.Status;
 
         // Must happen before scanning, the scanner parses files using the series' (content) format
         ApplyUpstreamContentFormat(mSeries, series.ContentFormat);

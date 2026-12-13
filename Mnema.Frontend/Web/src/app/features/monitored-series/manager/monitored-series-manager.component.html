@@ -26,6 +26,36 @@
             }
           </ng-template>
         </app-setting-select>
+        @let status = filterQuery().publicationStatus;
+        <button type="button" class="btn btn-icon" [class.btn-outline-secondary]="status === EnumAll" [class.btn-primary]="status !== EnumAll"
+                [ngbTooltip]="statusTooltip" container="body"
+                (click)="cyclePublicationStatus()">
+          @switch (status) {
+            @case (PublicationStatus.Ongoing) {
+              <i class="fa fa-clock"></i>
+            }
+            @case (PublicationStatus.Completed) {
+              <i class="fa fa-circle-check"></i>
+            }
+            @default {
+              <i class="fa fa-layer-group"></i>
+            }
+          }
+        </button>
+        <!-- A template, as the text of a tooltip that is already open is not updated -->
+        <ng-template #statusTooltip>
+          @switch (filterQuery().publicationStatus) {
+            @case (PublicationStatus.Ongoing) {
+              {{ t('status-ongoing') }}
+            }
+            @case (PublicationStatus.Completed) {
+              {{ t('status-completed') }}
+            }
+            @default {
+              {{ t('status-all') }}
+            }
+          }
+        </ng-template>
 
         <button type="button" class="btn btn-icon btn-secondary" [ngbTooltip]="t('calendar.tooltip')" (click)="copyCalendarLink()">
           <i class="fa fa-calendar"></i>

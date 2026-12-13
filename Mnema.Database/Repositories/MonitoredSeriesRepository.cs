@@ -13,6 +13,7 @@ using Mnema.Database.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.Publication;
 
 namespace Mnema.Database.Repositories;
 
@@ -25,10 +26,24 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var terms = NormalizedQueryTerms(searchQueryDto.Query);
 
-        return WhereTitleMatches(Ctx.MonitoredSeries, terms)
+        var query = WhereTitleMatches(Ctx.MonitoredSeries, terms)
             .Includes(MonitoredSeriesIncludes.Chapters)
             .WhereIf(searchQueryDto.Provider.HasValue, m => m.Provider == searchQueryDto.Provider)
-            .WhereIf(searchQueryDto.Format.HasValue, m => m.Format == searchQueryDto.Format)
+            .WhereIf(searchQueryDto.Format.HasValue, m => m.Format == searchQueryDto.Format);
+
+        if (searchQueryDto.PublicationStatus is {} publicationStatus)
+        {
+            if (publicationStatus is PublicationStatus.Ongoing)
+            {
+                query = query.Where(m => m.PublicationStatus == PublicationStatus.Ongoing);
+            }
+            else
+            {
+                query = query.Where(m => m.PublicationStatus != PublicationStatus.Ongoing &&  m.PublicationStatus != PublicationStatus.Unknown);
+            }
+        }
+
+        return query
             .ProjectTo<MonitoredSeriesDto>(Mapper.ConfigurationProvider)
             .OrderBy(m => m.NormalizedTitle)
             .AsPagedList(pagination, cancellationToken);

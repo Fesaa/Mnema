@@ -16,7 +16,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213001442_SqliteImportRunsAndFailureReason";
+    public override string LastMigrationId => "20261213004355_SqliteImportRunsFailureReasonAndPublicationStatus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -400,6 +400,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Provider")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("PublicationStatus")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("RefUrl")

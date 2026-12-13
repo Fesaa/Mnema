@@ -36,11 +36,13 @@ import {
   SettingSelectComponent
 } from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 
 type Filter = {
   filterText: string;
   format: Format | EnumAllType;
   provider: Provider | EnumAllType;
+  publicationStatus: PublicationStatus | EnumAllType;
 }
 
 enum View {
@@ -89,6 +91,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     filterText: '',
     format: EnumAll,
     provider: EnumAll,
+    publicationStatus: EnumAll,
   }, this.route, this.router);
 
   filterForm = form(this.filterQuery, path => {
@@ -107,9 +110,26 @@ export class MonitoredSeriesManagerComponent implements OnInit {
         query: query.filterText,
         provider: query.provider === EnumAll ? null : query.provider,
         format: query.format === EnumAll ? null : query.format,
+        publicationStatus: query.publicationStatus === EnumAll ? null : query.publicationStatus,
       }, pn, ps);
   });
   pageReloader = new EventEmitter<void>();
+
+  protected readonly EnumAll = EnumAll;
+
+  /**
+   * Goes to the next filter: all, then ongoing, then completed, and back to all
+   */
+  protected cyclePublicationStatus() {
+    const current = this.filterQuery().publicationStatus;
+    const next = current === PublicationStatus.Ongoing
+      ? PublicationStatus.Completed
+      : current === PublicationStatus.Completed
+        ? EnumAll
+        : PublicationStatus.Ongoing;
+
+    this.filterForm.publicationStatus().value.set(next);
+  }
 
   ngOnInit(): void {
     this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));
@@ -157,4 +177,5 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   protected readonly WarningSource = WarningSource;
   protected readonly View = View;
   protected readonly Formats = Formats;
+  protected readonly PublicationStatus = PublicationStatus;
 }

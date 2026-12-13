@@ -12,8 +12,8 @@ using Mnema.Database;
 namespace Mnema.Database.SqliteMigrations;
 
 [DbContext(typeof(SqliteMnemaDataContext))]
-[Migration("20261213001442_SqliteImportRunsAndFailureReason")]
-partial class SqliteImportRunsAndFailureReason
+[Migration("20261213004355_SqliteImportRunsFailureReasonAndPublicationStatus")]
+partial class SqliteImportRunsFailureReasonAndPublicationStatus
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -398,6 +398,9 @@ partial class SqliteImportRunsAndFailureReason
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Provider")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("PublicationStatus")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("RefUrl")
