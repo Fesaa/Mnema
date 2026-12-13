@@ -18,11 +18,23 @@ has the path in Kavita, and the matching full path in Mnema. The most specific m
 |-------------|---------------|
 | `/manga`    | `/data/manga` |
 
+<warning>
+    If Kavita is unreachable, or rejects the url or API key, the integration will be locked and not used for 1h. You may
+    unlock it on the integrations page at any time.
+</warning>
+
 ### qBittorrent
 
 Most providers download via a native client inside Mnema, however torrents (Nyaa) are downloaded externally by qBittorrent.
 To download from a provider that uses torrents you must set up the qBittorrent integration with the URL of its web UI
-(it must be reachable from Mnema), and a username and password if it requires them.
+(it must be reachable from Mnema), and an API key.
+
+<note>
+    Mnema authenticates with an API key, which requires qBittorrent <b>5.2.0</b> or newer (WebAPI 2.14.1). Create a key in qBittorrent under <code>Options &gt; WebUI &gt; API Key</code>.
+
+</note>
+
+Use the validate button when editing the integration to check the URL and key before saving.
 
 Mnema adds its torrents to qBittorrent with the category `Mnema` and a tag for the provider, and tells qBittorrent where to
 save them. So qBittorrent must see your download directory at the same path as Mnema does (i.e. mount it identically when using Docker).

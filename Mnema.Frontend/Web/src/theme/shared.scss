@@ -243,6 +243,29 @@ a:hover {
   }
 }
 
+.btn-outline-neutral {
+  --bs-btn-color: var(--text-secondary);
+  --bs-btn-border-color: var(--text-secondary);
+  --bs-btn-hover-color: var(--text-light);
+  --bs-btn-hover-bg: var(--text-secondary);
+  --bs-btn-hover-border-color: var(--text-secondary);
+  --bs-btn-active-color: var(--text-light);
+  --bs-btn-active-bg: var(--text-secondary);
+  --bs-btn-active-border-color: var(--text-secondary);
+  --bs-btn-disabled-color: var(--text-secondary);
+  --bs-btn-disabled-border-color: var(--text-secondary);
+  --bs-btn-focus-shadow-rgb: 90, 90, 90;
+
+  border: 1px solid var(--text-secondary);
+  background-color: transparent;
+  color: var(--text-secondary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--text-secondary);
+    color: var(--text-light);
+  }
+}
+
 .btn-outline-danger {
   --bs-btn-color: var(--error-color);
   --bs-btn-border-color: var(--error-color);
@@ -300,6 +323,10 @@ a:hover {
 
   &.danger {
     color: var(--error-color);
+  }
+
+  &.warning {
+    color: var(--warning-color);
   }
 }
 
@@ -378,4 +405,11 @@ a:hover {
 
 .min-w-0 {
   min-width: 0;
+}
+
+
+.bulk-selection-toolbar {
+  background: var(--surface-hover);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
 }

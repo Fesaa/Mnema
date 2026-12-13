@@ -13,5 +13,10 @@ public interface IQBitClient : IDisposable
     Task<IReadOnlyList<TorrentContent>> GetTorrentContentsAsync(string hash, CancellationToken token = default);
     Task SetFilePriorityAsync(string hash, IEnumerable<int> indices, TorrentContentPriority priority, CancellationToken token = default);
     Task ResumeTorrentsAsync(IEnumerable<string> hashes, CancellationToken token = default);
-    void Invalidate();
+    /// <summary>
+    ///     Also works as a connection and credentials check
+    /// </summary>
+    Task<Version> GetWebApiVersionAsync(CancellationToken token = default);
+
+    bool IsLocked { get; }
 }

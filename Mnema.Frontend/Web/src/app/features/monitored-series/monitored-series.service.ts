@@ -1,3 +1,5 @@
+import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable, of, tap} from "rxjs";
@@ -27,6 +29,7 @@ export type MonitoredSeries = {
   externalId: string;
   titleOverride: string;
   validTitles: string[];
+  publicationStatus?: PublicationStatus;
   lastDataRefreshUtc: string;
   chapters: MonitoredChapter[];
   unMatchedChapters: RawFile[];
@@ -50,6 +53,8 @@ export enum Format {
   Archive = 0,
   Epub = 1,
 }
+
+export const Formats = [Format.Archive, Format.Epub];
 
 export enum ContentFormat {
   Manga = 0,
@@ -143,6 +148,13 @@ export interface UpdateFilesMetadataResult {
   errors: string[];
 }
 
+export interface MonitoredSeriesSearchQuery {
+  query: string;
+  provider: Provider | null;
+  format: Format | null;
+  publicationStatus: PublicationStatus | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -157,20 +169,12 @@ export class MonitoredSeriesService {
     return this.httpClient.delete(`${this.baseUrl}/${id}`, {responseType: 'text'});
   }
 
-  all(query: string, provider: Provider | null, pageNumber: number, pageSize: number) {
+  all(searchQuery: MonitoredSeriesSearchQuery, pageNumber: number, pageSize: number) {
     let params = new HttpParams()
       .set('pageNumber', pageNumber)
       .set('pageSize', pageSize);
 
-    if (query) {
-      params = params.set('query', query);
-    }
-
-    if (provider !== null) {
-      params = params.set('provider', provider);
-    }
-
-    return this.httpClient.get<PagedList<MonitoredSeries>>(`${this.baseUrl}/all`, { params });
+    return this.httpClient.post<PagedList<MonitoredSeries>>(`${this.baseUrl}/all`, searchQuery, { params });
   }
 
   lookup(query: string, limit: number = 5) {
@@ -304,6 +308,30 @@ export class MonitoredSeriesService {
   }
 
   async upload(id: string, files: NgxFileDropEntry[]) {
+    const formData = await this.toFormData(files);
+
+    return this.httpClient.post(`${this.baseUrl}/${id}/upload`, formData, {
+      reportUploadProgress: true,
+      observe: 'events'
+    });
+  }
+
+  /**
+   * Upload files for a series known only by its metadata provider id, without a monitored series
+   */
+  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[]) {
+    const formData = await this.toFormData(files);
+    formData.append('provider', provider.toString());
+    formData.append('externalId', externalId);
+    if (baseDir) formData.append('baseDir', baseDir);
+
+    return this.httpClient.post(`${this.baseUrl}/upload`, formData, {
+      reportUploadProgress: true,
+      observe: 'events'
+    });
+  }
+
+  private async toFormData(files: NgxFileDropEntry[]) {
     const formData = new FormData();
     const filePromises: Promise<void>[] = [];
 
@@ -311,23 +339,17 @@ export class MonitoredSeriesService {
       if (file.fileEntry.isFile) {
         const fileEntry = file.fileEntry as FileSystemFileEntry;
 
-        const promise = new Promise<void>((resolve) => {
+        filePromises.push(new Promise<void>((resolve) => {
           fileEntry.file((file: File) => {
             formData.append('files', file, file.name);
             resolve();
           });
-        });
-
-        filePromises.push(promise);
+        }));
       }
     }
 
     await Promise.all(filePromises);
-
-    return this.httpClient.post(`${this.baseUrl}/${id}/upload`, formData, {
-      reportUploadProgress: true,
-      observe: 'events'
-    });
+    return formData;
   }
 
 }

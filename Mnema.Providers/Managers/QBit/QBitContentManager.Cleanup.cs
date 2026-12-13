@@ -120,7 +120,7 @@ internal partial class QBitContentManager
         if (externalDownloads.Count == 0) return (null!, []);
 
         var query = new TorrentListQuery { Category = MnemaCategory, Hashes = [hash] };
-        var torrents = await qBitClient.GetTorrentsAsync(query, ct);
+        var torrents = await (await GetClient()).GetTorrentsAsync(query, ct);
 
         var torrentInfo = torrents.FirstOrDefault(t => t.Hash == hash);
 

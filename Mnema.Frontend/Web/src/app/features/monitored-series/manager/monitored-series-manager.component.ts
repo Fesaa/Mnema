@@ -1,6 +1,12 @@
 import {Component, computed, effect, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {NavService} from "@mnema/_services/nav.service";
-import {MonitoredChapterStatus, MonitoredSeries, MonitoredSeriesService} from "../monitored-series.service";
+import {
+  Format,
+  Formats,
+  MonitoredChapterStatus,
+  MonitoredSeries,
+  MonitoredSeriesService
+} from "../monitored-series.service";
 import {PageService} from "@mnema/_services/page.service";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
 import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
@@ -24,11 +30,21 @@ import {Clipboard} from "@angular/cdk/clipboard";
 import {CalendarService} from "@mnema/features/monitored-series/manager/calendar.service";
 import {ToastService} from "@mnema/_services/toast.service";
 import {debounce, form, FormField} from "@angular/forms/signals";
-import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
+import {
+  EnumAll,
+  EnumAllType,
+  SettingSelectComponent
+} from "@mnema/shared/form/setting-enum-select/setting-select.component";
+import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
+import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
+import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 
 type Filter = {
   filterText: string;
-  provider: Provider | -1;
+  format: Format | EnumAllType;
+  provider: Provider | EnumAllType;
+  publicationStatus: PublicationStatus | EnumAllType;
 }
 
 enum View {
@@ -49,6 +65,9 @@ enum View {
     IntegrationWarningComponent,
     FormField,
     SettingSelectComponent,
+    FormatPipe,
+    PublicationStatusPipe,
+    PublicationStatusIconPipe,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',
@@ -74,11 +93,13 @@ export class MonitoredSeriesManagerComponent implements OnInit {
 
   filterQuery = querySignal<Filter>({
     filterText: '',
-    provider: -1,
+    format: EnumAll,
+    provider: EnumAll,
+    publicationStatus: EnumAll,
   }, this.route, this.router);
 
   filterForm = form(this.filterQuery, path => {
-    debounce(path, 400);
+    debounce(path.filterText, 400);
   });
 
   protected readonly isFiltered = computed(() => {
@@ -89,9 +110,30 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   pageLoader = computed(() => {
     const query = this.filterQuery();
     return (pn: number, ps: number) =>
-      this.monitoredSeriesService.all(query.filterText, query.provider === -1 ? null : query.provider, pn, ps);
+      this.monitoredSeriesService.all({
+        query: query.filterText,
+        provider: query.provider === EnumAll ? null : query.provider,
+        format: query.format === EnumAll ? null : query.format,
+        publicationStatus: query.publicationStatus === EnumAll ? null : query.publicationStatus,
+      }, pn, ps);
   });
   pageReloader = new EventEmitter<void>();
+
+  protected readonly EnumAll = EnumAll;
+
+  /**
+   * Goes to the next filter: all, then ongoing, then completed, and back to all
+   */
+  protected cyclePublicationStatus() {
+    const current = this.filterQuery().publicationStatus;
+    const next = current === PublicationStatus.Ongoing
+      ? PublicationStatus.Completed
+      : current === PublicationStatus.Completed
+        ? EnumAll
+        : PublicationStatus.Ongoing;
+
+    this.filterForm.publicationStatus().value.set(next);
+  }
 
   ngOnInit(): void {
     this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));
@@ -138,4 +180,6 @@ export class MonitoredSeriesManagerComponent implements OnInit {
 
   protected readonly WarningSource = WarningSource;
   protected readonly View = View;
+  protected readonly Formats = Formats;
+  protected readonly PublicationStatus = PublicationStatus;
 }

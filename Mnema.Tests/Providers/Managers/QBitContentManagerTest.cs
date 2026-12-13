@@ -1,3 +1,4 @@
+using System.Threading;
 using System;
 using AutoMapper;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,12 +93,14 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
         scopeFactory.CreateScope().Returns(scope);
 
         var qBitClient = Substitute.For<IQBitClient>();
+        var qBitClientFactory = Substitute.For<IQBitClientFactory>();
+        qBitClientFactory.Create(Arg.Any<CancellationToken>()).Returns(qBitClient);
 
         var qBitContentManager = new QBitContentManager(
             Substitute.For<ILogger<QBitContentManager>>(),
             new ApplicationConfiguration() {DownloadDir = "/"},
             scopeFactory,
-            qBitClient);
+            qBitClientFactory);
 
         return new Services(qBitClient, qBitContentManager, messageService, cleanupService, parserService, scannerService, metadataResolver, unitOfWork);
     }

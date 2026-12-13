@@ -3,6 +3,7 @@ import {
   computed,
   ContentChild,
   contentChild,
+  DestroyRef,
   effect,
   EventEmitter,
   inject,
@@ -13,10 +14,10 @@ import {
   signal,
   TemplateRef
 } from '@angular/core';
-import {NgTemplateOutlet} from "@angular/common";
+import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {EMPTY_PAGE, PagedList} from "../../../_models/paged-list";
-import {catchError, EMPTY, finalize, Observable, tap} from "rxjs";
+import {catchError, EMPTY, finalize, Observable, Subscription, tap} from "rxjs";
 import {ToastService} from "../../../_services/toast.service";
 import {LoadingSpinnerComponent} from "../loading-spinner/loading-spinner.component";
 
@@ -26,6 +27,7 @@ export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable
   selector: 'app-paginator',
   imports: [
     NgTemplateOutlet,
+    DecimalPipe,
     TranslocoDirective,
     LoadingSpinnerComponent,
   ],
@@ -35,6 +37,7 @@ export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable
 export class PaginatorComponent<T> implements OnInit {
 
   private readonly toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ContentChild("items") itemsTemplate?: TemplateRef<any>;
   emptyTemplate = contentChild<TemplateRef<any>>('empty');
@@ -48,15 +51,22 @@ export class PaginatorComponent<T> implements OnInit {
   noResultsKey = input<string | null>('common.no-results');
   successKey = input<string | null>(null);
   hideOnLoading = input(false);
+  dimOnLoading = input(false);
 
   reloader = input<EventEmitter<void>>(new EventEmitter());
 
   pagedList = signal<PagedList<T>>(EMPTY_PAGE);
   loading = signal(false);
+  loadedOnce = signal(false);
   totalPages = computed(() => this.pagedList().totalPages);
 
   currentPage = computed(() => this.pagedList().currentPage);
   currentPageDisplay = computed(() => this.currentPage() + 1);
+
+  showPaginationControls = computed(() => this.totalPages() > 1
+    && !(this.loading() && (this.hideOnLoading() || (this.dimOnLoading() && !this.loadedOnce()))));
+  showSpinner = computed(() => this.loading()
+    && (this.hideOnLoading() || (this.dimOnLoading() && !this.loadedOnce())))
 
   visiblePages = computed(() => {
     const total = this.totalPages();
@@ -121,7 +131,11 @@ export class PaginatorComponent<T> implements OnInit {
     });
   }
 
+  private active?: Subscription;
+
   ngOnInit() {
+    this.destroyRef.onDestroy(() => this.active?.unsubscribe());
+
     this.reloader().pipe(
       tap(() => this.loadPage(this.currentPage(), true)),
     ).subscribe();
@@ -129,16 +143,32 @@ export class PaginatorComponent<T> implements OnInit {
 
   // A silent load keeps the current items on screen (no spinner), preserving scroll position
   private loadPage(pageNumber: number, silent = false) {
-    if (!silent) this.loading.set(true);
-    this.pageLoader()(pageNumber, this.pageSize()).pipe(
+    this.active?.unsubscribe();
+
+    if (!silent) {
+      this.loading.set(true);
+    }
+
+    this.active = this.pageLoader()(pageNumber, this.pageSize()).pipe(
       catchError(() => {
         this.noResults.emit();
         return EMPTY;
       }),
       finalize(() => {
-        if (!silent) this.loading.set(false);
+        if (!silent) {
+          this.loading.set(false);
+        }
       }),
     ).subscribe(pagedList => {
+      this.loadedOnce.set(true);
+
+      // Current page is removed
+      if (pagedList.items.length === 0 && pagedList.totalCount > 0 && pageNumber > 0 && pagedList.totalPages > 0
+        && pageNumber >= pagedList.totalPages) {
+        this.loadPage(pagedList.totalPages - 1, silent);
+        return;
+      }
+
       const noResultKey = this.noResultsKey();
       const successKey = this.successKey();
 

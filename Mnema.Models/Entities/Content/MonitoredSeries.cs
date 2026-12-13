@@ -37,6 +37,11 @@ public class MonitoredSeries: IEntityDate, IDatabaseEntity
     public Format Format { get; set; }
 
     /// <summary>
+    /// Whether the series is still being published, as reported by the metadata provider. Unknown until the metadata has been loaded
+    /// </summary>
+    public PublicationStatus PublicationStatus { get; set; } = PublicationStatus.Unknown;
+
+    /// <summary>
     /// Titles that are considered valid for this release. I.e., Translated, original, romanized, etc.
     /// </summary>
     /// <remarks>You can use the auto-complete in the UI to load from metadata providers</remarks>

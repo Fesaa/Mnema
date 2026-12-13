@@ -72,6 +72,10 @@ export class IntegrationSettingsComponent {
         component.formDefinition.set(form);
         component.initialValue.set(client ?? {type: type, metadata: {}});
         component.translationKey.set('settings.integration.edit');
+        component.validationConfiguration.set({
+          enabled: true,
+          endpoint: `Integration/validate?integrationType=${type}`
+        });
 
         return this.modalService.onClose$<Integration>(modal);
       }),

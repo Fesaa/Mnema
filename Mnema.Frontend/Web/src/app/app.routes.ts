@@ -31,8 +31,8 @@ export const routes: Routes = [
         loadChildren: () => import('./_routes/extra.routes').then(m => m.routes)
       },
       {
-        path: 'import-scans',
-        loadChildren: () => import('./features/import-scans/import-scans.routes').then(m => m.routes)
+        path: 'import-runs',
+        loadChildren: () => import('./features/import-runs/import-runs.routes').then(m => m.routes)
       }
     ]
   },

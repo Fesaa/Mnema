@@ -51,20 +51,11 @@ public interface IKavitaApiClient
     Task<IReadOnlyList<LibraryDto>> GetLibrariesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Returns one page of series in a library
+    ///     Every series of the given libraries
     /// </summary>
-    /// <param name="libraryId"></param>
+    /// <param name="libraryIds"></param>
     /// <param name="excludeCompleted">Let Kavita filter out series with publication status Completed</param>
-    /// <param name="page">1-based</param>
-    /// <param name="pageSize"></param>
-    /// <param name="cancellationToken"></param>
-    Task<IReadOnlyList<SeriesDto>> GetSeriesAsync(int libraryId, bool excludeCompleted = false, int page = 1,
-        int pageSize = 100, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    ///     Every series in a library, paging until exhausted
-    /// </summary>
-    IAsyncEnumerable<SeriesDto> GetAllSeriesAsync(int libraryId, bool excludeCompleted = false,
+    IAsyncEnumerable<PagedList<SeriesDto>> GetAllSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
         CancellationToken cancellationToken = default);
 
     Task<SeriesMetadataDto?> GetSeriesMetadataAsync(int seriesId, CancellationToken cancellationToken = default);

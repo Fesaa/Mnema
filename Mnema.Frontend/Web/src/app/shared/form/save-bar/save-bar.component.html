@@ -21,6 +21,24 @@
       }
     </span>
 
+    @if (validationConfiguration().enabled) {
+      <button type="button" class="btn"
+              [class.btn-outline-neutral]="!configurationValidationResponse()"
+              [class.btn-outline-secondary]="configurationValidationResponse()?.success === true"
+              [class.btn-outline-danger]="configurationValidationResponse()?.success === false"
+              [disabled]="isValidating() || saving()"
+              [ngbTooltip]="configurationValidationResponse()?.errorMessage"
+              (click)="validate()">
+        @if (isValidating()) {
+          <i class="fa fa-spinner fa-spin"></i>
+        } @else if (configurationValidationResponse(); as response) {
+          <i class="fa" [class.fa-circle-check]="response.success" [class.fa-circle-xmark]="!response.success"></i>
+        } @else {
+          <i class="fa fa-circle-question"></i>
+        }
+      </button>
+    }
+
     <button type="button" class="btn discard-btn" [disabled]="saving()" (click)="discard.emit()">
       {{ t('discard-label') }}
     </button>

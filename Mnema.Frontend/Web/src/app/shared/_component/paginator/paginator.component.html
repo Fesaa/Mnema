@@ -1,6 +1,4 @@
-@if (loading() && hideOnLoading()) {
-  <app-loading-spinner class="mt-4" />
-} @else {
+<ng-template #content>
   @if (items().length === 0 && handleEmpty() && !loading()) {
     @if (emptyTemplate(); as tmpl) {
       <ng-container [ngTemplateOutlet]="tmpl">
@@ -14,15 +12,29 @@
       <ng-content></ng-content>
     }
   }
+</ng-template>
+
+@if (showSpinner()) {
+  <app-loading-spinner class="mt-4" />
+} @else if (dimOnLoading()) {
+  <div class="paginator-content" [class.dimmed]="loading()" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <div class="paginator-progress" role="progressbar"></div>
+    }
+    <ng-container [ngTemplateOutlet]="content" />
+  </div>
+} @else {
+  <ng-container [ngTemplateOutlet]="content" />
 }
 
-@if (totalPages() > 1) {
+@if (showPaginationControls()) {
   <div class="pagination-container" *transloco="let t; prefix: 'components.paginator'">
     @if (!simplePagination()) {
       <div class="pagination-info">
         <span class="pagination-text">
           {{t('pages', {currentPage: currentPageDisplay(), totalPages: totalPages()})}}
         </span>
+        <span class="pagination-total">{{t('total', {count: (pagedList().totalCount | number)})}}</span>
       </div>
     }
 

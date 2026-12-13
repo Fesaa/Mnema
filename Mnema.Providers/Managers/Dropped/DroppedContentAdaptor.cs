@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using Mnema.API.Monitoring;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -10,8 +9,9 @@ namespace Mnema.Providers.Managers.Dropped;
 public class DroppedContentAdaptor(DroppedContent content): IContent
 {
     public string Id => content.Id.ToString();
-    public string Title => content.MonitoredSeries.Title;
-    public string DownloadDir => content.MonitoredSeriesId.ToString();
+    public string Title => content.Title;
+    public string DownloadDir => (content.MonitoredSeriesId ?? content.Id).ToString();
+
     /// Is always in cleanup, as the files are uploaded by the user
     public ContentState State => ContentState.Cleanup;
 
@@ -19,15 +19,15 @@ public class DroppedContentAdaptor(DroppedContent content): IContent
     {
         get
         {
-            var metadata = content.MonitoredSeries.MetadataForDownloadRequest();
+            var metadata = content.Metadata;
             metadata.SetKey(RequestConstants.DroppedContentId, content.Id);
 
             return new DownloadRequestDto
             {
                 Provider = Provider.GenericFile,
                 Id = Id,
-                BaseDir = content.MonitoredSeries.BaseDir,
-                TempTitle = content.MonitoredSeries.Title,
+                BaseDir = content.BaseDir,
+                TempTitle = content.Title,
                 Metadata = metadata,
             };
         }
@@ -38,9 +38,9 @@ public class DroppedContentAdaptor(DroppedContent content): IContent
         Provider = Provider.GenericFile,
         Id = Id,
         ContentState = State,
-        Name = content.MonitoredSeries.Title,
-        Description = content.MonitoredSeries.Summary,
-        ImageUrl = content.MonitoredSeries.CoverUrl,
+        Name = content.Title,
+        Description = content.Summary,
+        ImageUrl = content.CoverUrl,
         RefUrl = null,
         Size = ToFileSuffix(content.Files.Count),
         ReDownloadSize = string.Empty,
@@ -50,8 +50,8 @@ public class DroppedContentAdaptor(DroppedContent content): IContent
         Estimated = 0,
         SpeedType = SpeedType.Bytes,
         Speed = 0,
-        DownloadDir = content.MonitoredSeries.BaseDir,
-        MonitoredSeriesId = content.MonitoredSeries.Id,
+        DownloadDir = content.BaseDir,
+        MonitoredSeriesId = content.MonitoredSeriesId,
         AllowedActions = [],
     };
 

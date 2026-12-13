@@ -39,7 +39,7 @@ public static class Roles
     /// </summary>
     public const string ManageExternalConnections = nameof(ManageExternalConnections);
 
-    public const string ImportScans = nameof(ImportScans);
+    public const string ImportRuns = nameof(ImportRuns);
 
     public static ImmutableArray<string> AllRoles =
     [
@@ -50,6 +50,6 @@ public static class Roles
         CreateDirectory,
         ManageExternalConnections,
         Calendar,
-        ImportScans
+        ImportRuns
     ];
 }

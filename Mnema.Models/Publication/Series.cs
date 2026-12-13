@@ -33,6 +33,7 @@ public record Series
     /// <summary>
     /// The format of the content
     /// </summary>
-    /// <remarks>This is only set by <see cref="MetadataProvider.Mangabaka"/></remarks>
+    /// <remarks>Accurate for <see cref="MetadataProvider.Mangabaka"/></remarks>
+    /// <remarks>Best guess for <see cref="MetadataProvider.Hardcover"/></remarks>
     public ContentFormat? ContentFormat { get; set; }
 }

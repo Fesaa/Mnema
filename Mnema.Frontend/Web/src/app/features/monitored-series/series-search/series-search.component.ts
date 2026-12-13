@@ -12,9 +12,6 @@ import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {
-  CompactSeriesInfoComponent
-} from "@mnema/features/monitored-series/_components/compact-series-info/compact-series-info.component";
-import {
   MetadataProvider, MetadataProviders,
   MetadataSearchResult,
   MetadataService
@@ -31,6 +28,12 @@ import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
 import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
+import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
+import {
+  UploadFilesModalComponent,
+  UploadFilesModalOptions
+} from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
+
 
 @Component({
   selector: 'app-series-search',
@@ -38,12 +41,12 @@ import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
     PaginatorComponent,
     FormsModule,
     ReactiveFormsModule,
-    CompactSeriesInfoComponent,
     TranslocoDirective,
     IntegrationWarningComponent,
     FormField,
     SettingSelectComponent,
     MetadataProviderPipe,
+    ContentFormatPipe,
   ],
   templateUrl: './series-search.component.html',
   styleUrl: './series-search.component.scss',
@@ -109,10 +112,28 @@ export class SeriesSearchComponent implements OnInit {
 
   pageReloader = new EventEmitter<void>();
 
+  protected readonly showUploadHint = signal(this.route.snapshot.queryParamMap.get('hint') === 'upload');
   ngOnInit(){
     this.pageService.monitoredSeriesMetadata().pipe(
       tap(m => this.metadata.set(m))
     ).subscribe();
+  }
+
+  protected coverUrl(series: Series): string | null {
+    const url = series.coverUrl ?? series.chapters[0]?.coverUrl;
+    if (!url) return null;
+
+    return url.startsWith('proxy') ? '/api/' + url : url;
+  }
+
+  protected openMonitored(series: MetadataSearchResult) {
+    this.router.navigateByUrl('/monitored-series-detail/' + series.monitoredSeriesId[0]).catch(console.error);
+  }
+
+  upload(series: Series) {
+    const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
+    component.searchResult.set(series);
+    component.provider.set(this.searchModel().provider);
   }
 
   monitor(series: Series) {

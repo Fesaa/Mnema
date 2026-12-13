@@ -17,6 +17,45 @@
             }
           </ng-template>
         </app-setting-select>
+        <app-setting-select [formField]="filterForm.format" [options]="[-1, ...Formats]" extraClasses="provider-select">
+          <ng-template #template let-format>
+            @if (format === -1) {
+              All
+            } @else {
+              {{ format | format }}
+            }
+          </ng-template>
+        </app-setting-select>
+        @let status = filterQuery().publicationStatus;
+        <button type="button" class="btn btn-icon" [class.btn-outline-secondary]="status === EnumAll" [class.btn-primary]="status !== EnumAll"
+                [ngbTooltip]="statusTooltip" container="body"
+                (click)="cyclePublicationStatus()">
+          @switch (status) {
+            @case (PublicationStatus.Ongoing) {
+              <i class="fa fa-clock"></i>
+            }
+            @case (PublicationStatus.Completed) {
+              <i class="fa fa-circle-check"></i>
+            }
+            @default {
+              <i class="fa fa-layer-group"></i>
+            }
+          }
+        </button>
+        <!-- A template, as the text of a tooltip that is already open is not updated -->
+        <ng-template #statusTooltip>
+          @switch (filterQuery().publicationStatus) {
+            @case (PublicationStatus.Ongoing) {
+              {{ t('status-ongoing') }}
+            }
+            @case (PublicationStatus.Completed) {
+              {{ t('status-completed') }}
+            }
+            @default {
+              {{ t('status-all') }}
+            }
+          }
+        </ng-template>
 
         <button type="button" class="btn btn-icon btn-secondary" [ngbTooltip]="t('calendar.tooltip')" (click)="copyCalendarLink()">
           <i class="fa fa-calendar"></i>
@@ -36,7 +75,7 @@
     [pageSize]="20"
     [noResultsKey]="null"
     [handleEmpty]="false"
-    [hideOnLoading]="true"
+    [dimOnLoading]="true"
   >
     <ng-template #items let-series>
       @if (hasAny()) {
@@ -61,7 +100,7 @@
                       @if (item.chapters && item.chapters.length > 0) {
                         <div class="series-stats">
                           <small class="text-muted">
-                            <i class="fa fa-list me-1"></i>{{ item.chapters.length }} chapters
+                            <i class="fa fa-list me-1"></i>  {{ item.chapters.length }} chapters
                           </small>
                         </div>
                       }
@@ -82,6 +121,7 @@
                 <div></div>
                 <div>{{ t('title') }}</div>
                 <div>{{ t('provider') }}</div>
+                <div>{{ t('status') }}</div>
                 <div>{{ t('chapters') }}</div>
                 <div class="text-end">{{ t('actions.label') }}</div>
               </div>
@@ -94,6 +134,9 @@
                   }
                   <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
                   <div>{{ item.provider | providerName }}</div>
+                  <div class="text-truncate text-muted">
+                    <i class="fa fa-fw me-1 {{item.publicationStatus | publicationStatusIcon}}"></i>{{ item.publicationStatus | publicationStatus }}
+                  </div>
                   <div>
                     @if (item.chapters?.length) {
                       {{ownedChapters(item)}} /

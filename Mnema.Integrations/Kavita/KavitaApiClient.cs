@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -8,6 +10,8 @@ using System.Threading.Tasks;
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Http.HttpClientLibrary;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware;
+using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Integrations.Kavita.Client;
@@ -18,20 +22,25 @@ namespace Mnema.Integrations.Kavita;
 /// <summary>
 /// Kavita could not be used. The message is meant for the user, and is shown as is
 /// </summary>
-public class KavitaApiException(string message, Exception? inner = null) : BadRequestException(message, inner);
+/// <param name="isConnectionFailure">Kavita is unreachable, or rejected the connection itself (url or key), as opposed to a single request failing</param>
+public class KavitaApiException(string message, Exception? inner = null, bool isConnectionFailure = false) : BadRequestException(message, inner)
+{
+    public bool IsConnectionFailure { get; } = isConnectionFailure;
+}
 
 internal sealed class KavitaApiClient : IKavitaApiClient
 {
     // Values of Kavita's SeriesFilterField, FilterComparison and FilterCombination enums
     private const int FieldPublicationStatus = 2;
     private const int FieldLibraries = 19;
-    private const int ComparisonEqual = 0;
+    private const int ComparisonContains = 5;
     private const int ComparisonNotEqual = 9;
     private const int CombinationAnd = 1;
 
     private readonly KavitaClient _client;
+    private readonly Func<Task>? _lockIntegration;
 
-    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null)
+    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null, Func<Task>? lockIntegration = null)
     {
         EnsureHttpUrl(baseUrl);
 
@@ -42,6 +51,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             BaseUrl = baseUrl.TrimEnd('/'),
         });
 
+        _lockIntegration = lockIntegration;
         AuthenticationAuthKey = apiKey;
         Metadata = metadata ?? new MetadataBag();
     }
@@ -68,7 +78,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         }
         catch (HttpRequestException ex)
         {
-            throw new KavitaApiException("Could not reach Kavita, check the url", ex);
+            throw new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
         }
     }
 
@@ -77,12 +87,11 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         return await Wrap(() => _client.Api.Library.Libraries.GetAsync(cancellationToken: cancellationToken)) ?? [];
     }
 
-    public async Task<IReadOnlyList<SeriesDto>> GetSeriesAsync(int libraryId, bool excludeCompleted = false,
-        int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
+    private static SeriesFilterV2Dto SeriesFilter(IReadOnlyCollection<int> libraryIds, bool excludeCompleted)
     {
         var statements = new List<SeriesFilterStatementDto>
         {
-            new() { Field = FieldLibraries, Comparison = ComparisonEqual, Value = libraryId.ToString() },
+            new() { Field = FieldLibraries, Comparison = ComparisonContains, Value = string.Join(',', libraryIds) },
         };
 
         if (excludeCompleted)
@@ -95,31 +104,47 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             });
         }
 
-        var filter = new SeriesFilterV2Dto { Combination = CombinationAnd, Statements = statements };
+        return new SeriesFilterV2Dto { Combination = CombinationAnd, Statements = statements };
+    }
 
-        var series = await Wrap(() => _client.Api.Series.V2.PostAsync(filter, config =>
+    private async Task<PagedList<SeriesDto>> GetSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
+        int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
+    {
+        var inspection = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+
+        var series = await Wrap(() => _client.Api.Series.V2.PostAsync(SeriesFilter(libraryIds, excludeCompleted), config =>
         {
             config.QueryParameters.PageNumber = page;
             config.QueryParameters.PageSize = pageSize;
-        }, cancellationToken));
+            config.Options.Add(inspection);
+        }, cancellationToken)) ?? [];
 
-        return series ?? [];
+        return new PagedList<SeriesDto>(series, ReadTotalItems(inspection), page, pageSize);
     }
 
-    public async IAsyncEnumerable<SeriesDto> GetAllSeriesAsync(int libraryId, bool excludeCompleted = false,
+    private static int ReadTotalItems(HeadersInspectionHandlerOption inspection)
+    {
+        var header = inspection.ResponseHeaders
+            .FirstOrDefault(h => h.Key.Equals("Pagination", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault()
+            ?? throw new KavitaApiException("Kavita did not return pagination information");
+
+        using var json = JsonDocument.Parse(header);
+        return json.RootElement.GetProperty("totalItems").GetInt32();
+    }
+
+    public async IAsyncEnumerable<PagedList<SeriesDto>> GetAllSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         const int pageSize = 100;
 
         for (var page = 1;; page++)
         {
-            var batch = await GetSeriesAsync(libraryId, excludeCompleted, page, pageSize, cancellationToken);
-            foreach (var series in batch)
-            {
-                yield return series;
-            }
+            var batch = await GetSeriesAsync(libraryIds, excludeCompleted, page, pageSize, cancellationToken);
+            if (!batch.Items.Any()) yield break;
 
-            if (batch.Count < pageSize) yield break;
+            yield return batch;
+
+            if (page >= batch.TotalPages) yield break;
         }
     }
 
@@ -141,20 +166,36 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         return Wrap(() => _client.Api.Library.ScanFolder.PostAsync(scanFolderDto, cancellationToken: cancellationToken));
     }
 
-    private static async Task<T> Wrap<T>(Func<Task<T>> request)
+    private bool _locked;
+
+    private async Task<T> Wrap<T>(Func<Task<T>> request)
     {
+        if (_locked) throw new KavitaApiException("The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again");
+
         try
         {
             return await request();
         }
         catch (ApiException ex)
         {
-            throw Describe(ex);
+            var described = Describe(ex);
+            await LockIfUnusable(described);
+            throw described;
         }
         catch (HttpRequestException ex)
         {
-            throw new KavitaApiException("Could not reach Kavita, check the url", ex);
+            var described = new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
+            await LockIfUnusable(described);
+            throw described;
         }
+    }
+
+    private async Task LockIfUnusable(KavitaApiException exception)
+    {
+        if (!exception.IsConnectionFailure || _lockIntegration == null) return;
+
+        _locked = true;
+        await _lockIntegration();
     }
 
     private static KavitaApiException Describe(ApiException ex)
@@ -166,7 +207,8 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             _ => $"Kavita responded with status {ex.ResponseStatusCode}",
         };
 
-        return new KavitaApiException(message, ex);
+        var isConnectionFailure = ex.ResponseStatusCode is 401 or 403 or 404 or >= 500;
+        return new KavitaApiException(message, ex, isConnectionFailure);
     }
 
     private static void EnsureHttpUrl(string url)

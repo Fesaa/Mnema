@@ -13,6 +13,8 @@ public class KavitaClientHttpTests
     {
         public HttpRequestMessage? Request { get; private set; }
 
+        public void Reset() => Request = null;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Request = request;
@@ -60,6 +62,38 @@ public class KavitaClientHttpTests
         var ex = await Assert.ThrowsAsync<KavitaApiException>(() => client.GetLibrariesAsync(CancellationToken.None));
 
         Assert.Contains(expected, ex.Message);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, true)]
+    [InlineData(HttpStatusCode.InternalServerError, true)]
+    [InlineData(HttpStatusCode.BadRequest, false)]
+    public async Task ConnectionFailures_LockTheIntegration(HttpStatusCode status, bool locks)
+    {
+        var locked = 0;
+        var client = new KavitaApiClient(new HttpClient(new CapturingHandler(status)), "http://kavita.example", "key",
+            lockIntegration: () => { locked++; return Task.CompletedTask; });
+
+        await Assert.ThrowsAsync<KavitaApiException>(() => client.GetLibrariesAsync(CancellationToken.None));
+
+        Assert.Equal(locks ? 1 : 0, locked);
+    }
+
+    [Fact]
+    public async Task Unreachable_LocksTheIntegration_AndRefusesFurtherRequests()
+    {
+        var locked = 0;
+        var handler = new CapturingHandler(throwConnectionError: true);
+        var client = new KavitaApiClient(new HttpClient(handler), "http://kavita.example", "key",
+            lockIntegration: () => { locked++; return Task.CompletedTask; });
+
+        await Assert.ThrowsAsync<KavitaApiException>(() => client.GetLibrariesAsync(CancellationToken.None));
+        handler.Reset();
+        var ex = await Assert.ThrowsAsync<KavitaApiException>(() => client.GetLibrariesAsync(CancellationToken.None));
+
+        Assert.Equal(1, locked);
+        Assert.Contains("locked", ex.Message);
+        Assert.Null(handler.Request);
     }
 
     [Fact]

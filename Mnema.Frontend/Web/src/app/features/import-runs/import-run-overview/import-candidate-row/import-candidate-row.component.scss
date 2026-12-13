@@ -1,0 +1,48 @@
+:host {
+  display: block;
+  border-top: 1px solid var(--background-secondary);
+}
+
+// A series that could not be imported
+:host(.tainted) {
+  box-shadow: inset 3px 0 0 var(--bs-danger, #dc3545);
+  background: color-mix(in srgb, var(--bs-danger, #dc3545) 6%, transparent);
+}
+
+// Keep in sync with the header in the overview
+.result-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem 7rem 15rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+@media (max-width: 991px) {
+  .result-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.id-pill {
+  text-decoration: none;
+}
+
+.folder-link {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text-secondary);
+
+  &:hover {
+    color: var(--primary-color);
+    text-decoration: underline;
+  }
+}

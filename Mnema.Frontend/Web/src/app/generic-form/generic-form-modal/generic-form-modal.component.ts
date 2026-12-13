@@ -6,7 +6,7 @@ import {GenericFormComponent} from "../generic-form.component";
 import {FormDefinition} from "../form";
 import {GenericFormFactoryService} from "../generic-form-factory.service";
 import {NgTemplateOutlet} from "@angular/common";
-import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
+import {SaveBarComponent, ValidationConfiguration} from "@mnema/shared/form/save-bar/save-bar.component";
 
 @Component({
   selector: 'app-generic-form-modal',
@@ -34,6 +34,7 @@ export class GenericFormModalComponent<T> {
   title = model<string>();
   showChanges = model(false);
   descriptionTemplate = model<TemplateRef<any>>();
+  validationConfiguration = model<ValidationConfiguration>({enabled: false, endpoint:' '});
 
   formGroup = signal<FormGroup | null>(null);
 

@@ -19,6 +19,7 @@ namespace Mnema.Server.Extensions;
 public static class AuthenticationExtensions
 {
     private const string DynamicHybrid = nameof(DynamicHybrid);
+    private const string LegacyImportScansRole = "ImportScans";
     public const string NoAuthentication = nameof(NoAuthentication);
 
     /// <summary>
@@ -46,7 +47,7 @@ public static class AuthenticationExtensions
             .AddPolicy(Roles.HangFire)
             .AddPolicy(Roles.CreateDirectory)
             .AddPolicy(Roles.ManageExternalConnections)
-            .AddPolicy(Roles.ImportScans);
+            .AddPolicy(Roles.ImportRuns, LegacyImportScansRole);
 
         var noAuthEnabled = configuration.GetSection(NoAuthentication).Get<bool>();
         if (noAuthEnabled)
@@ -102,9 +103,11 @@ public static class AuthenticationExtensions
         return services;
     }
 
-    private static AuthorizationBuilder AddPolicy(this AuthorizationBuilder builder, string roleName)
+    private static AuthorizationBuilder AddPolicy(this AuthorizationBuilder builder, string roleName, params string[] legacyRoleNames)
     {
+        string[] names = [roleName, .. legacyRoleNames];
+
         return builder.AddPolicy(roleName, policy =>
-            policy.RequireRole(roleName, roleName.ToLower(), roleName.ToUpper()));
+            policy.RequireRole(names.SelectMany(n => new[] { n, n.ToLower(), n.ToUpper() }).Distinct()));
     }
 }

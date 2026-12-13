@@ -89,7 +89,20 @@ public class MonitoredSeriesService(
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
 
-        var series = new MonitoredSeries
+        var series = NewSeries(dto);
+
+        unitOfWork.MonitoredSeriesRepository.Add(series);
+        await unitOfWork.CommitAsync(cancellationToken);
+
+        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+
+        return series.Id;
+    }
+
+    private static MonitoredSeries NewSeries(CreateOrUpdateMonitoredSeriesDto dto)
+    {
+        return new MonitoredSeries
         {
             Title = dto.Title,
             BaseDir = dto.BaseDir,
@@ -106,14 +119,76 @@ public class MonitoredSeriesService(
             Summary = string.Empty,
             Chapters = [],
         };
+    }
 
-        unitOfWork.MonitoredSeriesRepository.Add(series);
+    public async Task<List<CreateMonitoredSeriesResult>> CreateMonitoredSeries(IReadOnlyList<CreateOrUpdateMonitoredSeriesDto> dtos, CancellationToken cancellationToken = default)
+    {
+        var repository = unitOfWork.MonitoredSeriesRepository;
+
+        var externalIds = await repository.GetMonitoredExternalIds(dtos.Select(d => d.ExternalId).Where(id => !string.IsNullOrEmpty(id)).Distinct(), cancellationToken);
+        var titles = await repository.GetMonitoredTitles(dtos.SelectMany(d => d.ValidTitles).Select(t => t.ToNormalized()).Distinct(), cancellationToken);
+
+        var created = new List<(MonitoredSeries? Series, CreateMonitoredSeriesFailure? Failure)>(dtos.Count);
+        foreach (var dto in dtos)
+        {
+            var normalized = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
+
+            var duplicate = !string.IsNullOrEmpty(dto.ExternalId)
+                ? externalIds.Contains(dto.ExternalId)
+                : normalized.Any(t => titles.Contains((dto.Format, t)));
+
+            if (duplicate)
+            {
+                created.Add((null, CreateMonitoredSeriesFailure.Duplicate));
+                continue;
+            }
+
+            if (!HasValidMetadata(dto))
+            {
+                created.Add((null, CreateMonitoredSeriesFailure.InvalidMetadata));
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(dto.ExternalId))
+            {
+                externalIds.Add(dto.ExternalId);
+            }
+
+            foreach (var title in normalized)
+            {
+                titles.Add((dto.Format, title));
+            }
+
+            var series = NewSeries(dto);
+            repository.Add(series);
+            created.Add((series, null));
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
 
-        // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
-        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+        foreach (var series in created.Select(c => c.Series).OfType<MonitoredSeries>())
+        {
+            var startDownload = !string.IsNullOrEmpty(series.ExternalId);
+            BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, startDownload, CancellationToken.None));
+        }
 
-        return series.Id;
+        return [.. created.Select(c => c.Series is { } series
+            ? CreateMonitoredSeriesResult.Created(series.Id)
+            : CreateMonitoredSeriesResult.Failed(c.Failure!.Value))];
+    }
+
+    private bool HasValidMetadata(CreateOrUpdateMonitoredSeriesDto dto)
+    {
+        try
+        {
+            dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+            return true;
+        }
+        catch (BadRequestException ex)
+        {
+            logger.LogWarning(ex, "Not creating {Title}, its metadata is invalid", dto.Title);
+            return false;
+        }
     }
 
     [AutomaticRetry(Attempts = 1)]
@@ -675,6 +750,7 @@ public class MonitoredSeriesService(
 
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
+        mSeries.PublicationStatus = series.Status;
 
         // Must happen before scanning, the scanner parses files using the series' (content) format
         ApplyUpstreamContentFormat(mSeries, series.ContentFormat);
@@ -691,24 +767,18 @@ public class MonitoredSeriesService(
         await messageService.MetadataRefreshed(mSeries.Id);
     }
 
-    /// <summary>
-    /// Some metadata providers (MangaBaka) know the type of content, which takes precedence over what the user set
-    /// </summary>
     private static void ApplyUpstreamContentFormat(MonitoredSeries mSeries, ContentFormat? upstreamContentFormat)
     {
-        switch (upstreamContentFormat)
+        if (upstreamContentFormat == null)
+            return;
+
+        mSeries.ContentFormat = upstreamContentFormat.Value;
+        mSeries.Format = upstreamContentFormat switch
         {
-            case ContentFormat.Comic:
-            case ContentFormat.Manga:
-                mSeries.ContentFormat = ContentFormat.Manga;
-                mSeries.Format = Format.Archive;
-                break;
-            case ContentFormat.LightNovel:
-            case ContentFormat.Book:
-                mSeries.ContentFormat = ContentFormat.Book;
-                mSeries.Format = Format.Epub;
-                break;
-        }
+            ContentFormat.Comic or ContentFormat.Manga => Format.Archive,
+            ContentFormat.LightNovel or ContentFormat.Book => Format.Epub,
+            _ => mSeries.Format
+        };
     }
 
     internal void SyncChapters(MonitoredSeries mSeries, IList<Chapter> upstreamChapters, List<OnDiskContent> onDiskContent)

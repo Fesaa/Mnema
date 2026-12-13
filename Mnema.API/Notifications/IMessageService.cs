@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Enums;
 
 namespace Mnema.API.Notifications;
 
@@ -22,5 +23,5 @@ public interface IMessageService
     Task Notify(NotificationDto notification);
 
     Task MetadataRefreshed(Guid seriesId);
-    Task ScanFinished(Guid scanId);
+    Task ScanUpdated(Guid scanId, ImportRunStatus status, int? processed = null, int? total = null);
 }

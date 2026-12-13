@@ -13,56 +13,45 @@ public sealed class ImportMetrics
     public const string AcceptAuto = "auto";
     public const string AcceptManual = "manual";
 
-    private readonly Histogram<double> _scanDuration;
-    private readonly Counter<long> _scanResults;
-    private readonly Counter<long> _scanErrors;
-    private readonly Histogram<double> _acceptDuration;
+    private readonly Histogram<double> _runDuration;
+    private readonly Counter<long> _runResults;
+    private readonly Counter<long> _runErrors;
 
     public ImportMetrics(IMeterFactory meterFactory)
     {
         var meter = meterFactory.Create(MnemaMetrics.MeterName);
 
-        _scanDuration = meter.CreateHistogram("mnema.import.scan.duration", unit: "s",
-            description: "Duration of an import scan, by source and outcome",
+        _runDuration = meter.CreateHistogram("mnema.import.run.duration", unit: "s",
+            description: "Duration of an import run, by source and outcome",
             advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = MnemaMetrics.JobBuckets });
 
-        _scanResults = meter.CreateCounter<long>("mnema.import.scan.results", unit: "{result}",
-            description: "Series found by import scans, by source, match confidence and initial status");
+        _runResults = meter.CreateCounter<long>("mnema.import.run.results", unit: "{result}",
+            description: "Series found by import runs, by source, match confidence and initial status");
 
-        _scanErrors = meter.CreateCounter<long>("mnema.import.scan.errors", unit: "{error}",
-            description: "Errors recorded by import scans, by source and error type");
-
-        _acceptDuration = meter.CreateHistogram("mnema.import.accept.duration", unit: "s",
-            description: "Duration of accepting an import result as a monitored series, by mode (auto/manual) and outcome",
-            advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = MnemaMetrics.RequestBuckets });
+        _runErrors = meter.CreateCounter<long>("mnema.import.run.errors", unit: "{error}",
+            description: "Errors recorded by import runs, by source and error type");
     }
 
     /// <summary>
-    /// Records a scan that ended, what it found and what went wrong
+    /// Records a run that ended, what it found and what went wrong
     /// </summary>
-    public void RecordScan(ImportScan scan, TimeSpan duration)
+    public void RecordRun(ImportRun run, TimeSpan duration)
     {
-        var source = MnemaMetrics.Tag("source", scan.Source);
+        var source = MnemaMetrics.Tag("source", run.Source);
 
-        _scanDuration.Record(duration.TotalSeconds, source,
-            MnemaMetrics.Outcome(scan.Status == ImportScanStatus.Failed ? MnemaMetrics.Failed : MnemaMetrics.Success));
+        _runDuration.Record(duration.TotalSeconds, source,
+            MnemaMetrics.Outcome(run.Status == ImportRunStatus.Failed ? MnemaMetrics.Failed : MnemaMetrics.Success));
 
-        foreach (var group in scan.Results.GroupBy(r => (r.MatchConfidence, r.Status)))
+        foreach (var group in run.Results.GroupBy(r => (r.MatchConfidence, r.Status)))
         {
-            _scanResults.Add(group.Count(), source,
+            _runResults.Add(group.Count(), source,
                 MnemaMetrics.Tag("confidence", group.Key.MatchConfidence),
                 MnemaMetrics.Tag("status", group.Key.Status));
         }
 
-        foreach (var group in scan.ImportErrors.GroupBy(e => e.Type))
+        foreach (var group in run.ImportRunErrors.GroupBy(e => e.Type))
         {
-            _scanErrors.Add(group.Count(), source, MnemaMetrics.Tag("type", group.Key));
+            _runErrors.Add(group.Count(), source, MnemaMetrics.Tag("type", group.Key));
         }
-    }
-
-    public void RecordAccept(string mode, Exception? exception, TimeSpan duration)
-    {
-        _acceptDuration.Record(duration.TotalSeconds,
-            new KeyValuePair<string, object?>("mode", mode), MnemaMetrics.Outcome(exception));
     }
 }

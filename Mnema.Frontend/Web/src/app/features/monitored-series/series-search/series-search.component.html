@@ -23,6 +23,17 @@
     </div>
   }
 
+  @if (showUploadHint()) {
+    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+      <i class="fa fa-upload mt-1" aria-hidden="true"></i>
+      <div class="flex-grow-1">
+        <strong>{{ t('upload-hint.title') }}</strong>
+        <div>{{ t('upload-hint.description') }}</div>
+      </div>
+      <button type="button" class="btn-close" [attr.aria-label]="t('upload-hint.dismiss')" (click)="showUploadHint.set(false)"></button>
+    </div>
+  }
+
   <form class="mb-6 row">
     <div class="col-md-8 col-sm-6">
       <input
@@ -44,7 +55,7 @@
   <app-paginator
     #paginator
     [startPage]="0"
-    [pageSize]="20"
+    [pageSize]="10"
     [pageLoader]="pageLoader()"
     [noResultsKey]="null"
     [hideOnLoading]="true"
@@ -52,30 +63,75 @@
   >
     @let items = paginator.items();
 
-    <div class="space-y-4 my-4">
+    <div class="my-4">
       @for (series of items; track series.id) {
-        <div class="card p-2 mb-2">
-          <app-compact-series-info
-            [series]="series"
-            [buttonLabel]="t('add-as-monitored')"
-            [buttonIcon]="'fa-plus'"
-            (buttonClick)="monitor($event)"
-          />
-        </div>
-      } @empty {
-        <div class="d-flex flex-column align-items-center text-center gap-3 text-muted">
-          <div style="font-size: 3rem;">
-            🔍✨
+        <div class="result">
+          @if (coverUrl(series); as url) {
+            <img class="cover" [src]="url" [alt]="series.title" loading="lazy">
+          } @else {
+            <div class="cover"></div>
+          }
+
+          <div class="min-w-0 flex-grow-1">
+            <div class="d-flex align-items-center gap-2">
+              <h6 class="mb-0 text-truncate">{{ series.title }}</h6>
+              @if (series.refUrl) {
+                <a class="source" [href]="series.refUrl" target="_blank" rel="noopener noreferrer"
+                   [attr.aria-label]="t('view-source', {provider: (searchModel().provider | metadataProvider)})"
+                   [title]="t('view-source', {provider: (searchModel().provider | metadataProvider)})">
+                  <i class="fa fa-external-link-alt"></i>
+                </a>
+              }
+            </div>
+
+            <div class="small text-muted my-1">
+              @if (series.contentFormat !== null && series.contentFormat !== undefined) {
+                <span>{{ series.contentFormat | contentFormat }}</span>
+              }
+              @if (series.year) {
+                <span> · {{ series.year }}</span>
+              }
+              @if (series.highestVolumeNumber) {
+                <span> · {{ t('volumes', {count: series.highestVolumeNumber}) }}</span>
+              }
+            </div>
+
+            @if (series.summary) {
+              <p class="summary small text-secondary mb-0">{{ series.summary }}</p>
+            }
           </div>
-          <h5 class="mb-1">
-            {{t('empty.title')}}
-          </h5>
-          <p class="mb-0">
-            {{t('empty.description')}}
-          </p>
+
+          <div class="actions">
+            @if (series.monitoredSeriesId.length > 0) {
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="openMonitored(series)">
+                {{ t('already-monitored') }}
+              </button>
+            } @else {
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="monitor(series)">
+                <i class="fa fa-plus me-1"></i>{{ t('add-as-monitored') }}
+              </button>
+            }
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="upload(series)">
+              <i class="fa fa-upload me-1"></i>{{ t('upload-files') }}
+            </button>
+          </div>
         </div>
       }
     </div>
+
+    <ng-template #empty>
+      <div class="d-flex flex-column align-items-center text-center gap-3 text-muted mt-4">
+        <div style="font-size: 3rem;">
+          🔍✨
+        </div>
+        <h5 class="mb-1">
+          {{t('empty.title')}}
+        </h5>
+        <p class="mb-0">
+          {{t('empty.description')}}
+        </p>
+      </div>
+    </ng-template>
 
   </app-paginator>
 </div>

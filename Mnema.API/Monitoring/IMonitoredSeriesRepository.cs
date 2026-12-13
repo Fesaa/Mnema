@@ -14,7 +14,7 @@ namespace Mnema.API.Monitoring;
 
 public interface IMonitoredSeriesRepository: INavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>
 {
-    Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(string query, Provider? provider, PaginationParams pagination, CancellationToken cancellationToken);
+    Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination, CancellationToken cancellationToken);
     Task<List<MonitoredSeriesLookupDto>> LookupMonitoredSeries(string query, int limit, CancellationToken cancellationToken);
     Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default);
     Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default);
@@ -46,6 +46,9 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
     Task<PagedList<MonitoredChapterDto>> GetMissingChapters(PaginationParams pagination, CancellationToken cancellationToken = default);
     Task<bool> CheckDuplicateSeries(Guid? current, CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default);
 
+    Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default);
+    Task<HashSet<(Format Format, string NormalizedTitle)>> GetMonitoredTitles(IEnumerable<string> normalizedTitles, CancellationToken cancellationToken = default);
+
     void RemoveRange(IEnumerable<MonitoredChapter> chapters);
 }
 
@@ -58,4 +61,4 @@ public enum MonitoredSeriesIncludes
 /// <summary>
 /// Ids of monitored series by their external (metadata provider) id
 /// </summary>
-public sealed record ExternalIdLookup(Dictionary<int, Guid> MangaBaka, Dictionary<int, Guid> Hardcover, Dictionary<string, Guid> ByTitle);
+public sealed record ExternalIdLookup(Dictionary<int, Guid> MangaBaka, Dictionary<int, Guid> Hardcover, Dictionary<(Format Format, string NormalizedTitle), Guid> ByTitle);

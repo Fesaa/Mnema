@@ -13,21 +13,37 @@ using Mnema.Database.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.Publication;
 
 namespace Mnema.Database.Repositories;
 
 public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     : AbstractNavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>(ctx, mapper), IMonitoredSeriesRepository
 {
-    public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(string query,
-        Provider? provider, PaginationParams pagination,
+    public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(
+        MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination,
         CancellationToken cancellationToken)
     {
-        var terms = NormalizedQueryTerms(query);
+        var terms = NormalizedQueryTerms(searchQueryDto.Query);
 
-        return WhereTitleMatches(Ctx.MonitoredSeries, terms)
+        var query = WhereTitleMatches(Ctx.MonitoredSeries, terms)
             .Includes(MonitoredSeriesIncludes.Chapters)
-            .WhereIf(provider.HasValue, m => m.Provider == provider)
+            .WhereIf(searchQueryDto.Provider.HasValue, m => m.Provider == searchQueryDto.Provider)
+            .WhereIf(searchQueryDto.Format.HasValue, m => m.Format == searchQueryDto.Format);
+
+        if (searchQueryDto.PublicationStatus is {} publicationStatus)
+        {
+            if (publicationStatus is PublicationStatus.Ongoing)
+            {
+                query = query.Where(m => m.PublicationStatus == PublicationStatus.Ongoing);
+            }
+            else
+            {
+                query = query.Where(m => m.PublicationStatus != PublicationStatus.Ongoing &&  m.PublicationStatus != PublicationStatus.Unknown);
+            }
+        }
+
+        return query
             .ProjectTo<MonitoredSeriesDto>(Mapper.ConfigurationProvider)
             .OrderBy(m => m.NormalizedTitle)
             .AsPagedList(pagination, cancellationToken);
@@ -119,7 +135,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     {
         var rows = await Ctx.MonitoredSeries
             .Where(m => m.MangaBakaId != string.Empty || m.HardcoverId != string.Empty)
-            .Select(m => new { m.Id, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
+            .Select(m => new { m.Id, m.Format, m.MangaBakaId, m.HardcoverId, m.SearchTitles })
             .ToListAsync(cancellationToken);
 
         var lookup = new ExternalIdLookup([], [], []);
@@ -133,7 +149,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
             foreach (var title in row.SearchTitles)
             {
-                lookup.ByTitle.TryAdd(title.NormalizedTitle, row.Id);
+                lookup.ByTitle.TryAdd((row.Format, title.NormalizedTitle), row.Id);
             }
         }
 
@@ -216,6 +232,41 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
                 .Where(t => t.MonitoredSeriesId == s.Id)
                 .Any(t => normalizedTitles.Contains(t.NormalizedTitle)))
             .AnyAsync(cancellationToken);
+    }
+
+    private const int QueryChunkSize = 500;
+
+    public async Task<HashSet<string>> GetMonitoredExternalIds(IEnumerable<string> externalIds, CancellationToken cancellationToken = default)
+    {
+        var found = new HashSet<string>();
+
+        foreach (var chunk in externalIds.Chunk(QueryChunkSize))
+        {
+            found.UnionWith(await Ctx.MonitoredSeries
+                .Where(s => chunk.Contains(s.ExternalId))
+                .Select(s => s.ExternalId)
+                .ToListAsync(cancellationToken));
+        }
+
+        return found;
+    }
+
+    public async Task<HashSet<(Format Format, string NormalizedTitle)>> GetMonitoredTitles(IEnumerable<string> normalizedTitles, CancellationToken cancellationToken = default)
+    {
+        var titles = new HashSet<(Format Format, string NormalizedTitle)>();
+
+        foreach (var chunk in normalizedTitles.Chunk(QueryChunkSize))
+        {
+            var found = await Ctx.SearchTitles
+                .Where(t => chunk.Contains(t.NormalizedTitle))
+                .Join(Ctx.MonitoredSeries, t => t.MonitoredSeriesId, s => s.Id, (t, s) => new { s.Format, t.NormalizedTitle })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            titles.UnionWith(found.Select(t => (t.Format, t.NormalizedTitle)));
+        }
+
+        return titles;
     }
 
     public void RemoveRange(IEnumerable<MonitoredChapter> chapters)

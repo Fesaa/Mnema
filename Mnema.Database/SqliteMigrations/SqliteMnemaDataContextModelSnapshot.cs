@@ -16,12 +16,12 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209215719_SqliteIntegrationsAndImportScans";
+    public override string LastMigrationId => "20261213004355_SqliteImportRunsFailureReasonAndPublicationStatus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {
@@ -161,13 +161,34 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("BaseDir")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CoverUrl")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Files")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT")
                     .HasDefaultValue("[]");
 
-                b.Property<Guid>("MonitoredSeriesId")
+                b.Property<string>("Metadata")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{}");
+
+                b.Property<Guid?>("MonitoredSeriesId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Summary")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Title")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
@@ -379,6 +400,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Provider")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("PublicationStatus")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("RefUrl")
@@ -776,43 +800,80 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.ToTable("ProviderSettings");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportError", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportCandidate", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("BaseDir")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("CreatedUtc")
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("ImportScanId")
+                b.Property<string>("DirectoryName")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("FailureReason")
+                    .HasColumnType("INTEGER");
+
+                b.PrimitiveCollection<string>("Files")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<Guid>("ImportRunId")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Message")
+                b.Property<int>("MatchConfidence")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Metadata")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{}");
+
+                b.Property<Guid?>("MonitoredSeriesId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("ParsedHardcoverId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("ParsedMangaBakaId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ParsedSeriesName")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<string>("Reference")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
+                b.Property<int>("QueuePosition")
+                    .HasColumnType("INTEGER");
 
-                b.Property<string>("StackTrace")
-                    .HasColumnType("TEXT");
-
-                b.Property<int>("Type")
+                b.Property<int>("Status")
                     .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
 
-                b.HasIndex("ImportScanId");
+                b.HasIndex("MonitoredSeriesId");
 
-                b.ToTable("ImportErrors");
+                b.HasIndex("ImportRunId", "ExternalId");
+
+                b.ToTable("ImportCandidates");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportScan", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportRun", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -852,77 +913,43 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IntegrationId");
 
-                b.ToTable("ImportScans");
+                b.ToTable("ImportRuns");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportScanResult", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportRunError", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<string>("BaseDir")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
                 b.Property<DateTime>("CreatedUtc")
                     .HasColumnType("TEXT");
 
-                b.Property<string>("DirectoryName")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("ExternalId")
-                    .IsRequired()
-                    .HasColumnType("TEXT");
-
-                b.PrimitiveCollection<string>("Files")
-                    .IsRequired()
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
-
-                b.Property<Guid>("ImportScanId")
+                b.Property<Guid>("ImportRunId")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("TEXT");
 
-                b.Property<int>("MatchConfidence")
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("Metadata")
-                    .IsRequired()
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("{}");
-
-                b.Property<Guid?>("MonitoredSeriesId")
-                    .HasColumnType("TEXT");
-
-                b.Property<int>("ParsedHardcoverId")
-                    .HasColumnType("INTEGER");
-
-                b.Property<int>("ParsedMangaBakaId")
-                    .HasColumnType("INTEGER");
-
-                b.Property<string>("ParsedSeriesName")
+                b.Property<string>("Message")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<int>("QueuePosition")
-                    .HasColumnType("INTEGER");
+                b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
 
-                b.Property<int>("Status")
+                b.Property<string>("StackTrace")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Type")
                     .HasColumnType("INTEGER");
 
                 b.HasKey("Id");
 
-                b.HasIndex("MonitoredSeriesId");
+                b.HasIndex("ImportRunId");
 
-                b.HasIndex("ImportScanId", "ExternalId");
-
-                b.ToTable("ImportScanResults");
+                b.ToTable("ImportRunErrors");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.ServerSetting", b =>
@@ -937,17 +964,6 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasKey("Key");
 
                 b.ToTable("ServerSettings");
-            });
-
-        modelBuilder.Entity("Mnema.Models.Entities.Content.DroppedContent", b =>
-            {
-                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
-                    .WithMany()
-                    .HasForeignKey("MonitoredSeriesId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("MonitoredSeries");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredChapter", b =>
@@ -970,18 +986,25 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportError", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportCandidate", b =>
             {
-                b.HasOne("Mnema.Models.Entities.Scanner.ImportScan", "ImportScan")
-                    .WithMany("ImportErrors")
-                    .HasForeignKey("ImportScanId")
+                b.HasOne("Mnema.Models.Entities.Scanner.ImportRun", "ImportRun")
+                    .WithMany("Results")
+                    .HasForeignKey("ImportRunId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.Navigation("ImportScan");
+                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
+                    .WithMany()
+                    .HasForeignKey("MonitoredSeriesId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("ImportRun");
+
+                b.Navigation("MonitoredSeries");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportScan", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportRun", b =>
             {
                 b.HasOne("Mnema.Models.Entities.Content.Integration", "Integration")
                     .WithMany()
@@ -991,22 +1014,15 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Navigation("Integration");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportScanResult", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportRunError", b =>
             {
-                b.HasOne("Mnema.Models.Entities.Scanner.ImportScan", "ImportScan")
-                    .WithMany("Results")
-                    .HasForeignKey("ImportScanId")
+                b.HasOne("Mnema.Models.Entities.Scanner.ImportRun", "ImportRun")
+                    .WithMany("ImportRunErrors")
+                    .HasForeignKey("ImportRunId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
-                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
-                    .WithMany()
-                    .HasForeignKey("MonitoredSeriesId")
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                b.Navigation("ImportScan");
-
-                b.Navigation("MonitoredSeries");
+                b.Navigation("ImportRun");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredSeries", b =>
@@ -1016,9 +1032,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Navigation("SearchTitles");
             });
 
-        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportScan", b =>
+        modelBuilder.Entity("Mnema.Models.Entities.Scanner.ImportRun", b =>
             {
-                b.Navigation("ImportErrors");
+                b.Navigation("ImportRunErrors");
 
                 b.Navigation("Results");
             });

@@ -43,7 +43,7 @@
         "add-from-url": "Add from URL",
         "upload-files": "Upload files",
         "manual-add": "Manual add",
-        "import-scan": "Import Series"
+        "import-run": "Import Series"
       },
       "settings": {
         "title": "Settings",
@@ -126,6 +126,7 @@
   "components": {
     "paginator": {
       "pages": "Page {{currentPage}} of {{totalPages}}",
+      "total": "{{count}} total",
       "prev": "Previous",
       "next": "Next"
     },
@@ -244,13 +245,23 @@
     }
   },
   "pipes": {
-    "import-scan-status-pipe": {
+    "import-run-status-pipe": {
       "Queued": "Queued",
-      "Started": "Started",
+      "Started": "In progress",
       "Finished": "Finished",
       "Failed": "Failed"
     },
-    "import-error-type-pipe": {
+    "import-failure-reason-pipe": {
+      "unexpected": "Unexpected error",
+      "not-found": "Series no longer exists",
+      "already-handled": "Already imported",
+      "already-monitored": "Already monitored",
+      "unknown-directory": "Directory unknown",
+      "missing-series-name": "Series name missing",
+      "missing-provider-id": "No MangaBaka or Hardcover id",
+      "invalid-metadata": "Invalid metadata"
+    },
+    "import-run-error-type-pipe": {
       "unknown-directory": "Directory not found",
       "generic-exception": "Unexpected error",
       "mixed-content-formats": "Mixed content formats",
@@ -278,6 +289,13 @@
       "LightNovel": "Light novel",
       "Book": "Book",
       "Comic": "Comic"
+    },
+    "publication-status-pipe": {
+      "ongoing": "Ongoing",
+      "completed": "Completed",
+      "paused": "Paused",
+      "cancelled": "Cancelled",
+      "unknown": "Unknown"
     },
     "format-pipe": {
       "Archive": "Archive",
@@ -563,12 +581,6 @@
       "cancel": "{{common.cancel}}",
       "confirm": "{{common.confirm}}"
     },
-    "dropped-content": {
-      "title": "Manually upload content",
-      "description": "Manually upload files to be processed by Mnema. Selected a monitored series, and click process!",
-      "monitored-series-selector-label": "Select the Monitored Series to upload files for",
-      "import": "Import"
-    },
     "add-from-url": {
       "title": "Add from URL",
       "url-label": "Series URL",
@@ -691,6 +703,10 @@
       "search": "Search",
       "providers": "Providers",
       "base-dir": "Base dir",
+      "status": "Status",
+      "status-all": "All",
+      "status-ongoing": "Ongoing Only",
+      "status-completed": "Completed Only",
       "calendar": {
         "tooltip": "Click to copy calender url",
         "link-copied": {
@@ -825,10 +841,6 @@
         }
       }
     },
-    "compact-info": {
-      "view-source": "Source",
-      "already-monitored": "Already monitored"
-    },
     "search": {
       "search": "Search...",
       "mangabaka-indexing": {
@@ -839,7 +851,16 @@
         "title": "No Hardcover token configured",
         "description": "Hardcover searches won't return anything until you set Authentication:Hardcover to your Hardcover API token and restart Mnema."
       },
-      "add-as-monitored": "Monitor Series",
+      "add-as-monitored": "Monitor",
+      "already-monitored": "Already monitored",
+      "upload-files": "Upload files",
+      "view-source": "Open on {{provider}}",
+      "volumes": "{{count}} volumes",
+      "upload-hint": {
+        "title": "Search for the series first",
+        "description": "Files are matched against the metadata of a series. Search for the series you want to upload files for, then click Upload files on the result.",
+        "dismiss": "Dismiss"
+      },
       "empty": {
         "title": "No results found for your query",
         "description": ""
@@ -943,7 +964,7 @@
       "rename-files": "Rename files",
       "edit": "Edit",
       "more-actions": "More actions",
-      "import-files": "Import files",
+      "import-files": "Upload files",
       "resolved-series": "View resolved metadata",
       "pick-collection": "MangaBaka collection",
       "link-hardcover": "Link Hardcover",
@@ -1108,6 +1129,31 @@
       }
     }
   },
+  "upload-files-modal": {
+    "title": "Import files",
+    "base-dir-title": "Base directory",
+    "base-dir-tooltip": "Directory to store the series directory in",
+    "uploading": "Uploading...",
+    "failed": "Uploading failed. Check the logs and try again.",
+    "close": "Close",
+    "import": "Import"
+  },
+  "metadata-search": {
+    "title": "Link series on {{provider}}",
+    "search-label": "Search",
+    "search-placeholder": "Search by title",
+    "searching": "Searching",
+    "no-results": "No results. Try another title, or enter an id below.",
+    "monitored": "Already monitored",
+    "open-source": "Open on the provider's site",
+    "manual-label": "Not listed? Enter an id or paste the url of the series",
+    "manual-placeholder": "4821 or https://mangabaka.org/4821",
+    "manual-invalid": "Could not find an id in this. Use the number from the series' url.",
+    "browse": "Browse {{provider}}",
+    "cancel": "Cancel",
+    "link": "Link",
+    "link-id": "Link #{{id}}"
+  },
   "import": {
     "integration": {
       "kavita": {
@@ -1144,6 +1190,7 @@
       "back": "Imports",
       "started": "Started {{date}}",
       "took": "took {{duration}}",
+      "progress": "{{done}} / {{total}} series processed",
       "stat-found": "Found",
       "stat-to-review": "To review",
       "stat-imported": "Imported",
@@ -1157,6 +1204,11 @@
       "filter-rejected": "Rejected",
       "filter-all": "All",
       "filter-placeholder": "Filter...",
+      "outdated-refresh": "Outdated, refresh",
+      "confidence-any-tooltip": "Everything",
+      "confidence-exact-tooltip": "Matched by external id (or confident title)",
+      "confidence-guessed-tooltip": "Matched by title, validate before importing",
+      "confidence-none-tooltip": "Failed to match",
       "all-reviewed-title": "All series reviewed",
       "all-reviewed-description": "Every series has been imported or rejected.",
       "scanning-title": "Scanning...",
@@ -1167,20 +1219,46 @@
       "confidence-label": "Can import:",
       "confidence-any": "Any",
       "confidence-exact": "Yes",
-      "confidence-guessed": "Probably",
+      "confidence-guessed": "Guessed",
       "confidence-none": "No",
       "import-all": "Import all that are ready",
       "confirm-import-all": "Import every series that has a MangaBaka or Hardcover id from its source? Series that are only a guess or have no id are left alone.",
+      "reject-all": "Reject all",
+      "auto-import-all": "Auto import all",
+      "clear": "Clear",
+      "selected-count": "{{count}} selected",
+      "bulk-done": {
+        "title": "{{action}} finished",
+        "summary": "Updated {{succeeded}} series"
+      },
+      "bulk-partial": {
+        "title": "{{action}} finished with problems",
+        "summary": "Updated {{succeeded}} series, {{failed}} could not be updated"
+      },
       "import-all-done": {
         "title": "Import finished",
         "summary": "Imported {{imported}} series"
       },
-      "import-all-partial": {
-        "title": "Import finished with problems",
-        "summary": "Imported {{imported}} series, {{failed}} could not be imported"
-      },
       "column-series": "Series",
       "column-import": "Can import"
+    },
+    "failures-modal": {
+      "title": "Some series could not be imported",
+      "summary": "{{succeeded}} imported, {{failed}} failed",
+      "description": "The series that failed are marked in the list. Fix what is wrong and import them again, or reject them.",
+      "keep": "Keep them",
+      "reject": "Reject {{count}} series",
+      "close": "Close",
+      "hints": {
+        "unexpected": "Something went wrong, check the logs for details.",
+        "not-found": "The series was removed while importing.",
+        "already-handled": "These series were imported or skipped already.",
+        "already-monitored": "A series with the same id or title is already monitored.",
+        "unknown-directory": "The directory of the series is unknown, import it manually.",
+        "missing-series-name": "The series has no name, edit it first.",
+        "missing-provider-id": "Link the series to MangaBaka or Hardcover first.",
+        "invalid-metadata": "The details from the source cannot be used, import it manually."
+      }
     },
     "error-overview": {
       "error": "Error",
@@ -1202,7 +1280,7 @@
       "expand": "Show details",
       "collapse": "Hide details",
       "confidence-exact": "Yes",
-      "confidence-guessed": "Probably",
+      "confidence-guessed": "Guessed",
       "confidence-none": "No",
       "status-imported": "Imported",
       "status-skipped": "Already monitored",
@@ -1211,16 +1289,24 @@
       "import": "Import",
       "import-manually": "Import manually",
       "confirm": "Confirm",
+      "confirm-tooltip": "Confirm and import",
       "restore": "Restore",
       "reject": "Reject",
-      "skip": "Skip",
+      "open-folder": "Show files",
+      "reject-tooltip": "Reject",
       "monitored-series": "Series",
       "link": "Link",
       "change": "Change link",
       "view": "View",
       "files": "Files",
       "show-all-files": "Show all {{count}} files",
-      "show-fewer-files": "Show fewer files"
+      "show-fewer-files": "Show fewer files",
+      "failed": "Failed",
+      "failed-tooltip": "Could not be imported: {{reason}}",
+      "import-failed": {
+        "title": "Could not import {{name}}",
+        "summary": "{{reason}}"
+      }
     }
   },
   "notifications": {
@@ -1549,10 +1635,8 @@
         "name-tooltip": "Optional custom name",
         "url-title": "URL",
         "url-tooltip": "Must be accessible from Mnema",
-        "username-title": "Username",
-        "username-tooltip": "Username",
-        "password-title": "Password",
-        "password-tooltip": "Password, leave empty if not required"
+        "apiKey-title": "API key",
+        "apiKey-tooltip": "Requires qBittorrent 5.2.0 or newer. Create one under Options > WebUI > API Key"
       },
       "Madokami": {
         "name-title": "Name",

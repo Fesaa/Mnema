@@ -184,6 +184,43 @@ public class HardcoverMetadataService(
             RefUrl = $"{HardcoverBaseUrl}/id/series/{series.Id}",
             Links = [$"{HardcoverBaseUrl}/id/series/{series.Id}"],
             Chapters = chapters,
+            ContentFormat = ContentFormatOf(series.Name, realBooks.Select(b => b.Book).OfType<IBookInfo>().ToList()),
+        };
+    }
+
+    internal static ContentFormat ContentFormatOf(string seriesName, IReadOnlyCollection<IBookInfo> books)
+    {
+        var titles = books.Select(b => b.Title ?? string.Empty).Prepend(seriesName).ToList();
+
+        if (titles.Any(t => t.Contains("Manga", StringComparison.OrdinalIgnoreCase)))
+            return ContentFormat.Manga;
+
+        if (titles.Any(t => t.Contains("Light Novel", StringComparison.OrdinalIgnoreCase)))
+            return ContentFormat.LightNovel;
+
+        var category = books
+            .GroupBy(b => b.Book_category_id)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .FirstOrDefault();
+
+        /*
+         * 1=Book,
+         * 2=Novella,
+         * 3=Short Story,
+         * 4=Graphic Novel,
+         * 5=Fan Fiction,
+         * 6=Research Paper,
+         * 7=Poetry,
+         * 8=Collection,
+         * 9=Web Novel,
+         * 10=Light Novel
+         */
+        return category switch
+        {
+            4 => ContentFormat.Comic,
+            9 or 10 => ContentFormat.LightNovel,
+            _ => ContentFormat.Book, // Default to epub
         };
     }
 

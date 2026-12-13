@@ -69,9 +69,9 @@
                       <i class="fa fa-ellipsis"></i>
                     </button>
                     <div ngbDropdownMenu>
-                      <a ngbDropdownItem routerLink="/dropped-content" [queryParams]="{'monitoredSeriesId': s.id}">
+                      <button type="button" ngbDropdownItem (click)="importFiles()">
                         <i class="fa fa-upload fa-fw me-2"></i>{{t('import-files')}}
-                      </a>
+                      </button>
                       <button type="button" ngbDropdownItem (click)="updateAllFileMetadata()">
                         <i class="fa fa-pencil me-1"></i>{{t('update-file-metadata')}}
                       </button>
@@ -112,6 +112,11 @@
                 <app-badge padding="p-2" colour="secondary" cursor="pointer" (click)="openBaseDir()">
                   <i class="fa fa-folder-open"></i> {{s.baseDir}}
                 </app-badge>
+                @if (s.publicationStatus !== undefined && s.publicationStatus !== PublicationStatus.Unknown) {
+                  <app-badge padding="p-2" [colour]="publicationStatusColour(s.publicationStatus)">
+                    <i class="fa {{s.publicationStatus | publicationStatusIcon}}"></i> {{ s.publicationStatus | publicationStatus }}
+                  </app-badge>
+                }
                 <span class="small last-updated">
                   <i class="fa fa-calendar-alt"></i>
                   @if (s.lastDataRefreshUtc) {
@@ -187,7 +192,7 @@
 
         @if (activeChapterTab() === 'chapters') {
           @if (selectedChapters.ids().length > 0) {
-            <div class="chapter-selection-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-2">
+            <div class="bulk-selection-toolbar d-flex flex-wrap align-items-center gap-2 p-2 mb-2">
               <span class="small text-muted">{{t('selected-count', {count: selectedChapters.ids().length})}}</span>
               <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="combineInProgress()" (click)="combineChapters()">
                 <i class="fa fa-layer-group"></i> {{t('combine-chapters')}}
@@ -289,31 +294,6 @@
     </div>
   }
 </div>
-
-<ng-template #searchInfoPreview let-item let-selectedItems="selectedItems">
-  <div class="d-flex gap-2 align-items-center" *transloco="let t;">
-    <img [src]="item.value.coverUrl" [alt]="item.label" style="width: 40px; height: 64px;">
-
-    <div class="d-flex flex-column gap-1">
-      <div class="fw-bold">
-        {{item.label | sentenceCase}}
-      </div>
-      <span class="text-muted">
-        {{item.value.summary}}
-      </span>
-      @if (item.url) {
-        <a [href]="item.url" rel="noreferrer nofollow noopener" target="_blank">
-          <i class="fa fa-external-link-alt"></i>
-          <span class="ms-2">{{t('common.source')}}</span>
-        </a>
-      }
-    </div>
-
-    @if (selectedItems && selectedItems.includes(item)) {
-      <span class="pill p-1 ms-1">{{t('common.selected')}}</span>
-    }
-  </div>
-</ng-template>
 
 <ng-template #coverPreview let-item let-selectedItems="selectedItems">
   <div class="d-flex gap-2 align-items-center" *transloco="let t;">

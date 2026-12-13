@@ -1,8 +1,14 @@
+import type {ContentFormat} from "@mnema/features/monitored-series/monitored-series.service";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {environment} from "@env/environment";
 import {PagedList} from "../../_models/paged-list";
 import {Series} from "../../page/_components/series-info/_types";
+import {ModalService} from "@mnema/_services/modal.service";
+import {Observable} from "rxjs";
+import {
+  MetadataSearchModalComponent
+} from "@mnema/features/monitored-series/_components/metadata-search-modal/metadata-search-modal.component";
 
 export enum MetadataProvider {
   Hardcover = 0,
@@ -14,6 +20,7 @@ export const MetadataProviders = [MetadataProvider.Hardcover, MetadataProvider.M
 
 export interface MetadataSearchResult extends Series {
   monitoredSeriesId: string[];
+  contentFormat?: ContentFormat | null;
 }
 
 export interface MangabakaCollection {
@@ -40,6 +47,7 @@ export interface MetadataStatus {
 export class MetadataService {
 
   private readonly httpClient = inject(HttpClient);
+  private readonly modalService = inject(ModalService);
   private readonly baseUrl = environment.apiUrl + "Metadata";
 
   status() {
@@ -57,6 +65,18 @@ export class MetadataService {
     return this.httpClient.get<PagedList<MetadataSearchResult>>(this.baseUrl + `/search`, {
       params: httpParams,
     });
+  }
+
+  /**
+   * Lets the user search a provider, or enter an id themselves. Emits the id of the chosen series, and
+   * completes without emitting if the user cancels
+   */
+  pickSeries(provider: MetadataProvider, query: string): Observable<string> {
+    const [modal, component] = this.modalService.open(MetadataSearchModalComponent, {size: 'lg', centered: true});
+    component.provider.set(provider);
+    component.query.set(query);
+
+    return this.modalService.onClose$<string>(modal);
   }
 
   getSeriesById(provider: MetadataProvider, id: string) {

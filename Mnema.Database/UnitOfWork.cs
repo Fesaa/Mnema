@@ -32,7 +32,7 @@ public class UnitOfWork(ILogger<UnitOfWork> logger, MnemaDataContext ctx, IMappe
     public IProviderSettingsRepository ProviderSettingsRepository { get; } = new ProviderSettingsRepository(ctx, mapper);
     public IExternalDownloadRepository ExternalDownloadRepository { get; } = new ExternalDownloadRepository(ctx, mapper);
     public IMetadataProviderSettingsRepository MetadataProviderSettingsRepository { get; } = new MetadataProviderSettingsRepository(ctx, mapper);
-    public IImportScanRepository ImportScanRepository { get; } = new ImportScanRepository(ctx, mapper);
+    public IImportRunRepository ImportRunRepository { get; } = new ImportRunRepository(ctx, mapper);
     public IDroppedContentRepository DroppedContentRepository { get; } = new DroppedContentRepository(ctx);
 
     public async Task<bool> CommitAsync(CancellationToken cancellationToken = default)

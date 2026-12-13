@@ -17,6 +17,7 @@ fragment BookInfo on books {
     image {
         url
     }
+    book_category_id
     editions {
         isbn: isbn_13
         releaseDate: release_date

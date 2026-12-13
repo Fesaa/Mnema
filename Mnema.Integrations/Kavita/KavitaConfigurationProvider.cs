@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.UI;
 
 namespace Mnema.Integrations.Kavita;
@@ -23,7 +26,7 @@ public sealed record KavitaPathMapping
     public required string Mnema { get; init; }
 }
 
-public class KavitaConfigurationProvider: IConfigurationProvider
+public class KavitaConfigurationProvider(ILogger<KavitaConfigurationProvider> logger, IKavitaApiClientFactory kavitaApiClientFactory): IConfigurationProvider
 {
     public static readonly IMetadataKey<List<KavitaPathMapping>> PathMappings = MetadataKeys.JsonArray<KavitaPathMapping>(nameof(PathMappings));
     public static readonly IMetadataKey<string> ApiKey = MetadataKeys.String(nameof(ApiKey));
@@ -69,6 +72,28 @@ public class KavitaConfigurationProvider: IConfigurationProvider
                 ]
             },
         });
+    }
+
+    public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)
+    {
+        var apiClient = kavitaApiClientFactory.Create(metadata);
+        if (apiClient is null) return new ConfigurationValidationResponseDto(false, "Missing metadata");
+
+        try
+        {
+            var serverInfo = await apiClient.TestConnectionAsync(cancellationToken);
+            if (string.IsNullOrEmpty(serverInfo.KavitaVersion))
+            {
+                return new ConfigurationValidationResponseDto(false, "Missing Kavita version");
+            }
+
+            return new ConfigurationValidationResponseDto(true);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to validate Kavita configuration");
+            return new ConfigurationValidationResponseDto(false, ex.Message);
+        }
     }
 
     public Task ReloadConfiguration(CancellationToken cancellationToken) => Task.CompletedTask;

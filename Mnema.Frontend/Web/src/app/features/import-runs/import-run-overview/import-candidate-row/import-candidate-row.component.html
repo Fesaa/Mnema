@@ -1,0 +1,144 @@
+<ng-container *transloco="let t; prefix:'import.result-row'">
+
+  <div class="result-grid">
+
+    <div class="d-flex align-items-center gap-2 min-w-0">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        role="switch"
+        [id]="'select-' + result().id"
+        [checked]="selected()"
+        (change)="selectedChange.emit(result())"
+      />
+      <div class="min-w-0">
+        <div class="fw-semibold text-truncate user-select-none">{{ result().parsedSeriesName || result().externalId }}</div>
+        @if (result().files.length > 0) {
+          <button type="button" class="folder-link small text-truncate" [ngbTooltip]="t('open-folder')" container="body" (click)="openFolder()">
+            <i class="fa fa-folder me-1"></i>{{ path() }}
+          </button>
+        } @else {
+          <div class="small text-muted text-truncate"><i class="fa fa-folder me-1"></i>{{ path() }}</div>
+        }
+      </div>
+    </div>
+
+    <div>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: MetadataProvider.Mangabaka, id: result().parsedMangaBakaId, url: 'https://mangabaka.org/' + result().parsedMangaBakaId}"/>
+    </div>
+
+    <div>
+      <ng-container *ngTemplateOutlet="idCell; context: {provider: MetadataProvider.Hardcover, id: result().parsedHardcoverId, url: 'https://hardcover.app/id/series/' + result().parsedHardcoverId}"/>
+    </div>
+
+    <div>
+      @switch (result().status) {
+        @case (ImportCandidateStatus.Imported) {
+          <span class="pill success"><i class="fa fa-check me-1"></i>{{ t('status-imported') }}</span>
+        }
+        @case (ImportCandidateStatus.Skipped) {
+          <span class="pill muted">{{ t('status-skipped') }}</span>
+        }
+        @case (ImportCandidateStatus.Rejected) {
+          <span class="pill muted">{{ t('status-rejected') }}</span>
+        }
+        @default {
+          <div class="d-flex flex-column align-items-start gap-1">
+            @if (result().failureReason != null) {
+              <span class="pill danger text-nowrap" [ngbTooltip]="t('failed-tooltip', {reason: (result().failureReason! | importFailureReason)})" container="body">
+                <i class="fa fa-triangle-exclamation me-1"></i>{{ t('failed') }}
+              </span>
+            } @else {
+              @switch (result().matchConfidence) {
+                @case (ImportMatchConfidence.Exact) {
+                  <span class="pill success">{{ t('confidence-exact') }}</span>
+                }
+                @case (ImportMatchConfidence.Guessed) {
+                  <span class="pill warning">{{ t('confidence-guessed') }}</span>
+                }
+                @default {
+                  <span class="pill danger">{{ t('confidence-none') }}</span>
+                }
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="d-flex align-items-center justify-content-end flex-nowrap gap-2">
+      @switch (result().status) {
+        @case (ImportCandidateStatus.Imported) {
+          @if (result().monitoredSeriesId; as monitoredSeriesId) {
+            <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-eye me-1"></i>{{ t('monitored-series') }}
+            </a>
+          }
+        }
+        @case (ImportCandidateStatus.Skipped) {
+          @if (result().monitoredSeriesId; as monitoredSeriesId) {
+            <a [routerLink]="['/monitored-series-detail', monitoredSeriesId]" class="btn btn-sm btn-outline-secondary">
+              <i class="fa fa-eye me-1"></i>{{ t('monitored-series') }}
+            </a>
+          }
+        }
+        @case (ImportCandidateStatus.Rejected) {
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="restore()">
+            <i class="fa fa-rotate-left me-1"></i>{{ t('restore') }}
+          </button>
+        }
+        @default {
+          <button type="button" class="btn btn-sm btn-outline-danger" (click)="reject()"
+                  [ngbTooltip]="t('reject-tooltip')" container="body" [attr.aria-label]="t('reject')">
+            <i class="fa fa-xmark"></i>
+          </button>
+
+          @if (canAutoAccept()) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="accept()"
+                    [ngbTooltip]="t('import-manually')" container="body" [attr.aria-label]="t('import-manually')">
+              <i class="fa fa-pen"></i>
+            </button>
+          }
+
+          @if (isGuess()) {
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="confirm()"
+                    [ngbTooltip]="t('confirm-tooltip')" container="body">
+              <i class="fa fa-check me-1"></i>{{ t('confirm') }}
+            </button>
+          } @else if (canAutoAccept()) {
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="autoAccept()">
+              <i class="fa fa-bolt me-1"></i>{{ t('import') }}
+            </button>
+          } @else {
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="accept()">
+              <i class="fa fa-pen me-1"></i>{{ t('import-manually') }}
+            </button>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  <ng-template #idCell let-provider="provider" let-id="id" let-url="url">
+    @if (id > 0) {
+      <div class="d-flex align-items-center gap-1">
+        <a class="pill id-pill" [class.warning]="isGuess() && provider === MetadataProvider.Mangabaka" [href]="url"
+           rel="noreferrer nofollow noopener" target="_blank" [title]="t('view')">
+          #{{ id }}<i class="fa fa-arrow-up-right-from-square ms-1 small"></i>
+        </a>
+        @if (editable()) {
+          <button type="button" class="btn-text" (click)="link(provider)" [title]="t('change')">
+            <i class="fa fa-pen"></i>
+          </button>
+        }
+      </div>
+    } @else if (editable()) {
+      <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="link(provider)">
+        <i class="fa fa-link me-1"></i>{{ t('link') }}
+      </button>
+    } @else {
+      <span class="text-muted">-</span>
+    }
+  </ng-template>
+
+</ng-container>

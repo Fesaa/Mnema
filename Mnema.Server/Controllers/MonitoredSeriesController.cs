@@ -1,3 +1,4 @@
+using Mnema.Common.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -64,14 +65,14 @@ public class MonitoredSeriesController(
 
     private static readonly FileExtensionContentTypeProvider FileTypeProvider = new();
 
-    [HttpGet("all")]
-    public async Task<ActionResult<PagedList<MonitoredSeriesDto>>> GetAll([FromQuery] string query = "",
-        [FromQuery] Provider? provider = null,
+    [HttpPost("all")]
+    public async Task<ActionResult<PagedList<MonitoredSeriesDto>>> GetAll(
+        [FromBody] MonitoredSeriesSearchQueryDto searchQueryDto,
         [FromQuery] PaginationParams? paginationParams = null)
     {
         paginationParams ??= PaginationParams.Default;
 
-        return Ok(await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(query, provider, paginationParams, HttpContext.RequestAborted));
+        return Ok(await unitOfWork.MonitoredSeriesRepository.GetMonitoredSeriesDtosForUser(searchQueryDto, paginationParams, HttpContext.RequestAborted));
     }
 
     [HttpGet("lookup")]
@@ -428,13 +429,90 @@ public class MonitoredSeriesController(
         var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: ct);
         if (monitoredSeries is null) return NotFound();
 
-        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, id.ToString());
+        var metadata = new MetadataBag();
+        foreach (var (key, values) in monitoredSeries.MetadataForDownloadRequest())
+        {
+            metadata[key] = values.ToList();
+        }
+
+        var droppedContent = new DroppedContent
+        {
+            MonitoredSeriesId = id,
+            Title = monitoredSeries.Title,
+            Summary = monitoredSeries.Summary,
+            BaseDir = monitoredSeries.BaseDir,
+            CoverUrl = monitoredSeries.CoverUrl,
+            Metadata = metadata,
+            Files = await SaveDroppedFiles(id.ToString(), files, monitoredSeries.ContentFormat, ct),
+        };
+
+        await StartDroppedContent(droppedContent, ct);
+
+        return Ok();
+    }
+
+    [HttpPost("upload")]
+    [RequestSizeLimit(MaxFileSizeInBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxFileSizeInBytes)]
+    public async Task<IActionResult> UploadForExternalId([FromForm] MetadataProvider provider,
+        [FromForm] string externalId, [FromForm] string baseDir, List<IFormFile> files, CancellationToken ct)
+    {
+        if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir)) return BadRequest();
+        if (PathHelper.ContainsTraversal(baseDir)) return BadRequest("Invalid base directory");
+
+        var metadata = new MetadataBag();
+        switch (provider)
+        {
+            case Mnema.Models.Enums.MetadataProvider.Hardcover:
+                metadata.SetKey(RequestConstants.HardcoverSeriesIdKey, externalId);
+                break;
+            case Mnema.Models.Enums.MetadataProvider.Mangabaka:
+                metadata.SetKey(RequestConstants.MangaBakaKey, externalId);
+                break;
+            default:
+                return BadRequest("Unsupported metadata provider");
+        }
+
+        var series = await metadataResolver.ResolveSeriesAsync(Provider.GenericFile, metadata, ct);
+        if (series is null) return NotFound();
+
+        var contentFormat = series.ContentFormat ?? files
+            .Select(f => fileSystem.Path.GetExtension(f.FileName).ContentFormatFromFileExt())
+            .FirstOrDefault(f => f != null) ?? ContentFormat.Manga;
+
+        var format = contentFormat is ContentFormat.Manga or ContentFormat.Comic ? Format.Archive : Format.Epub;
+
+        metadata.SetKey(RequestConstants.FormatKey, format);
+        metadata.SetKey(RequestConstants.ContentFormatKey, contentFormat);
+        metadata.SetKey(RequestConstants.TitleOverride, series.Title);
+
+        var droppedContent = new DroppedContent
+        {
+            Id = Guid.NewGuid(),
+            Title = series.Title,
+            Summary = series.Summary,
+            BaseDir = PathHelper.Normalize(baseDir.Trim()),
+            CoverUrl = series.CoverUrl,
+            Metadata = metadata,
+        };
+
+        droppedContent.Files = await SaveDroppedFiles(droppedContent.Id.ToString(), files, contentFormat, ct);
+
+        await StartDroppedContent(droppedContent, ct);
+
+        return Ok();
+    }
+
+    private async Task<List<DownloadFile>> SaveDroppedFiles(string directoryName, List<IFormFile> files,
+        ContentFormat contentFormat, CancellationToken ct)
+    {
+        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, directoryName);
         if (!fileSystem.Directory.Exists(downloadDirectory))
         {
             fileSystem.Directory.CreateDirectory(downloadDirectory);
         }
 
-        List<string> filePaths = [];
+        List<DownloadFile> downloadFiles = [];
         foreach (var file in files)
         {
             if (file.Length == 0) continue;
@@ -442,41 +520,35 @@ public class MonitoredSeriesController(
             var safeFileName = fileSystem.Path.GetFileName(file.FileName);
             var destinationPath = fileSystem.Path.Combine(downloadDirectory, safeFileName);
 
-            await using var targetStream = fileSystem.File.Create(destinationPath);
-            await file.CopyToAsync(targetStream, ct);
+            await using (var targetStream = fileSystem.File.Create(destinationPath))
+            {
+                await file.CopyToAsync(targetStream, ct);
+            }
 
-            filePaths.Add(destinationPath);
+            var parseResult = parserService.FullParse(safeFileName, contentFormat);
+
+            downloadFiles.Add(new DownloadFile
+            {
+                FileName = safeFileName,
+                FullPath = safeFileName,
+                FileSize = fileSystem.FileInfo.New(destinationPath).Length,
+                VolumeMarker = parseResult.VolumeMarker,
+                ChapterMarker = parseResult.ChapterMarker,
+                Selected = true,
+            });
         }
 
-        var droppedContent = new DroppedContent
-        {
-            MonitoredSeriesId = id,
-            MonitoredSeries = monitoredSeries,
-            Files = filePaths.Select(path =>
-            {
-                var fileName = fileSystem.Path.GetFileName(path);
-                var parseResult = parserService.FullParse(fileName, monitoredSeries.ContentFormat);
+        return downloadFiles;
+    }
 
-                return new DownloadFile
-                {
-                    FileName = fileName,
-                    FullPath = fileName,
-                    FileSize = fileSystem.FileInfo.New(path).Length,
-                    VolumeMarker = parseResult.VolumeMarker,
-                    ChapterMarker = parseResult.ChapterMarker,
-                    Selected = true,
-                };
-            }).ToList(),
-        };
-
+    private async Task StartDroppedContent(DroppedContent droppedContent, CancellationToken ct)
+    {
         unitOfWork.DroppedContentRepository.Add(droppedContent);
         await unitOfWork.CommitAsync(ct);
 
         await messageService.AddContent(new DroppedContentAdaptor(droppedContent).DownloadInfo);
 
         BackgroundJob.Enqueue(() => Cleanup(droppedContent.Id, CancellationToken.None));
-
-        return Ok();
     }
 
     [AutomaticRetry(Attempts = 0)]
@@ -493,7 +565,7 @@ public class MonitoredSeriesController(
 
         await cleanupService.CleanupAsync(adaptor, ct);
 
-        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, droppedContent.MonitoredSeriesId.ToString());
+        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, adaptor.DownloadDir);
         if (fileSystem.Directory.Exists(downloadDirectory))
         {
             fileSystem.Directory.Delete(downloadDirectory, true);
@@ -502,13 +574,16 @@ public class MonitoredSeriesController(
         await unitOfWork.DroppedContentRepository.DeleteById(id, ct);
 
         logger.LogInformation("Imported {FileCount} for {SeriesName} in {Time}",
-            droppedContent.Files.Count, droppedContent.MonitoredSeries.Title, sw.Elapsed.ToReadableString());
+            droppedContent.Files.Count, adaptor.Title, sw.Elapsed.ToReadableString());
 
         await messageService.DeleteContent(adaptor.Id);
         connectionService.CommunicateDownloadFinished(adaptor.DownloadInfo);
 
-        BackgroundJob.Enqueue<IMonitoredSeriesService>(s
-            => s.EnrichWithMetadata(droppedContent.MonitoredSeriesId, CancellationToken.None));
+        if (droppedContent.MonitoredSeriesId is { } monitoredSeriesId)
+        {
+            BackgroundJob.Enqueue<IMonitoredSeriesService>(s
+                => s.EnrichWithMetadata(monitoredSeriesId, CancellationToken.None));
+        }
     }
 
 }

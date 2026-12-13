@@ -9,7 +9,7 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core';
-import {ActivatedRoute, Router, RouterLink} from "@angular/router";
+import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {
   Cover,
@@ -27,9 +27,16 @@ import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {translate, TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
+import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
+import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
 import {EMPTY, filter, finalize, forkJoin, map, merge, switchMap, tap} from "rxjs";
 import {SeriesInfoComponent} from "@mnema/page/_components/series-info/series-info.component";
+import {
+  UploadFilesModalComponent,
+  UploadFilesModalOptions
+} from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {
   EditMonitoredSeriesModalComponent
@@ -44,14 +51,8 @@ import {ToastService} from "@mnema/_services/toast.service";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 import {PageService} from "@mnema/_services/page.service";
 import {FormControlDefinition, FormDefinition} from "@mnema/generic-form/form";
-import {
-  MetadataProvider,
-  MetadataSearchResult,
-  MetadataService
-} from "@mnema/features/monitored-series/metadata.service";
-import {PagedList} from "@mnema/_models/paged-list";
+import {MetadataProvider, MetadataService} from "@mnema/features/monitored-series/metadata.service";
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
-import {SentenceCasePipe} from "@mnema/_pipes/sentence-case.pipe";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
 import {FormGroup, NonNullableFormBuilder} from "@angular/forms";
@@ -73,7 +74,7 @@ import {
 @Component({
   selector: 'app-monitored-series',
   standalone: true,
-  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, SentenceCasePipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, RouterLink, ChapterRowComponent, VolumeGroupComponent],
+  imports: [ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,7 +98,6 @@ export class MonitoredSeriesComponent implements OnInit {
 
   private readonly data = toSignal(this.route.data);
 
-  searchInfoTemplate = viewChild.required<TemplateRef<any>>('searchInfoPreview');
   metadataEditorHeader = viewChild.required<TemplateRef<any>>('metadataEditorHeader');
   coverPreviewTemplate = viewChild.required<TemplateRef<any>>('coverPreview');
 
@@ -105,6 +105,21 @@ export class MonitoredSeriesComponent implements OnInit {
   protected selectedFilePath = signal('');
 
   protected readonly Format = Format;
+  protected readonly PublicationStatus = PublicationStatus;
+
+  protected publicationStatusColour(status: PublicationStatus): 'primary' | 'secondary' | 'error' | 'warning' {
+    switch (status) {
+      case PublicationStatus.Ongoing:
+        return 'primary';
+      case PublicationStatus.Paused:
+        return 'warning';
+      case PublicationStatus.Cancelled:
+        return 'error';
+      default:
+        return 'secondary';
+    }
+  }
+
   protected readonly MonitoredChapterStatus = MonitoredChapterStatus;
 
   protected failedCovers = signal<Set<string>>(new Set());
@@ -576,6 +591,11 @@ export class MonitoredSeriesComponent implements OnInit {
     ).subscribe();
   }
 
+  importFiles() {
+    const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
+    component.monitoredSeries.set(this.series());
+  }
+
   edit() {
     const [modal, component] = this.modalService.open(EditMonitoredSeriesModalComponent, DefaultModalOptions);
     component.series.set(this.series());
@@ -605,9 +625,7 @@ export class MonitoredSeriesComponent implements OnInit {
       title = this.series().title;
     }
 
-    this.metadataService.search(MetadataProvider.Hardcover, title, 0, 20).pipe(
-      switchMap(results => this.promptForChoice(results)),
-      map(sr => sr.id),
+    this.metadataService.pickSeries(MetadataProvider.Hardcover, title).pipe(
       switchMap(id => {
         const series = {...this.series()};
         series.hardcoverId = id;
@@ -625,9 +643,7 @@ export class MonitoredSeriesComponent implements OnInit {
       title = this.series().title;
     }
 
-    this.metadataService.search(MetadataProvider.Mangabaka, title, 0, 20).pipe(
-      switchMap(results => this.promptForChoice(results)),
-      map(sr => sr.id),
+    this.metadataService.pickSeries(MetadataProvider.Mangabaka, title).pipe(
       switchMap(id => {
         const series = {...this.series()};
         series.mangaBakaId = id;
@@ -648,26 +664,6 @@ export class MonitoredSeriesComponent implements OnInit {
       switchMap(s => this.monitoredSeriesService.get((s as MonitoredSeries).id)),
       tap(mSeries => this.series.set(mSeries)),
     ).subscribe();
-  }
-
-  private promptForChoice(results: PagedList<MetadataSearchResult>) {
-    if (results.totalCount == 0) {
-      this.toastR.warningLoco('series.detail.no-results');
-      return EMPTY;
-    }
-
-    const [modal, component] = this.modalService.open(ListSelectModalComponent<MetadataSearchResult>, {
-      size: "lg", centered: true
-    });
-
-    component.title.set(this.transLoco.translate('series.detail.select-search-result'));
-    component.inputItems.set(results.items.map(sr => ({label: sr.title, value: sr, url: sr.refUrl ?? undefined})));
-    component.itemsBeforeVirtual.set(8);
-    component.requireConfirmation.set(true);
-    component.itemTemplate.set(this.searchInfoTemplate());
-    component.disableHover.set(true);
-
-    return this.modalService.onClose$<MetadataSearchResult>(modal, true);
   }
 
   protected openBaseDir() {

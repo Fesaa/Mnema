@@ -1,4 +1,5 @@
 using System;
+using Mnema.Models.Enums;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.SignalR;
 using Mnema.API.Notifications;
@@ -90,11 +91,14 @@ internal class MessageService(IHubContext<MessageHub> ctx) : IMessageService
         });
     }
 
-    public async Task ScanFinished(Guid scanId)
+    public async Task ScanUpdated(Guid scanId, ImportRunStatus status, int? processed = null, int? total = null)
     {
-        await Send(nameof(MessageEventType.ScanFinished), new
+        await Send(nameof(MessageEventType.ScanUpdated), new
         {
-            ScanId = scanId
+            ScanId = scanId,
+            Status = status,
+            Processed = processed,
+            Total = total,
         });
     }
 

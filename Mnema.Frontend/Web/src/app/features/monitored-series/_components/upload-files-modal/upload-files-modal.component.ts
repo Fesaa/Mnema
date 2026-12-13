@@ -1,0 +1,132 @@
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {TranslocoDirective} from '@jsverse/transloco';
+import {NgbActiveModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
+import {FormGroup} from '@angular/forms';
+import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
+import {FormDefinition, FormType, ValueType} from '@mnema/generic-form/form';
+import {HttpEventType} from '@angular/common/http';
+import {NgxFileDropEntry} from 'ngx-file-drop';
+import {EventEmitter} from '@angular/core';
+import {
+  FileDragAndDropUploadComponent
+} from '@mnema/shared/_component/file-drag-and-drop-upload/file-drag-and-drop-upload.component';
+import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
+import {MetadataProvider} from '@mnema/features/monitored-series/metadata.service';
+import {Series} from '@mnema/page/_components/series-info/_types';
+import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
+
+export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', centered: true};
+
+@Component({
+  selector: 'app-upload-files-modal',
+  imports: [TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent],
+  templateUrl: './upload-files-modal.component.html',
+  styleUrl: './upload-files-modal.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class UploadFilesModalComponent {
+
+  private readonly modal = inject(NgbActiveModal);
+  private readonly monitoredSeriesService = inject(MonitoredSeriesService);
+
+  extensions = ['epub', 'cbz'].join(',');
+
+  monitoredSeries = signal<MonitoredSeries | null>(null);
+  searchResult = signal<Series | null>(null);
+  provider = signal<MetadataProvider | null>(null);
+
+  title = computed(() => this.monitoredSeries()?.title ?? this.searchResult()?.title ?? '');
+  coverUrl = computed(() => {
+    const url = this.monitoredSeries()?.coverUrl
+      ?? this.searchResult()?.coverUrl
+      ?? this.searchResult()?.chapters[0]?.coverUrl;
+    if (!url) return null;
+
+    return url.startsWith('proxy') ? '/api/' + url : url;
+  });
+
+  // Where the files end up, only asked for when there is no monitored series
+  protected readonly baseDirForm: FormDefinition = {
+    key: 'upload-files-modal',
+    descriptionKey: '',
+    controls: [{
+      key: 'base-dir',
+      translationPrefix: 'upload-files-modal',
+      field: 'baseDir',
+      validators: {required: []},
+      advanced: false,
+      forceSingle: true,
+      fieldType: FormType.Directory,
+      valueType: ValueType.String,
+      disabled: false,
+      inline: false,
+      hideText: false,
+      hidden: false,
+      defaultValue: '',
+    }],
+  };
+  protected readonly baseDirInitialValue = {baseDir: ''};
+  private readonly baseDirGroup = signal<FormGroup | null>(null);
+
+  protected onFormGroup(group: FormGroup) {
+    this.baseDirGroup.set(group);
+  }
+
+  files = signal<NgxFileDropEntry[]>([]);
+  uploading = signal(false);
+  progress = signal(0);
+  failed = signal(false);
+
+  resetTrackedFiles = new EventEmitter<void>();
+
+  canImport = computed(() => this.files().length > 0 && !this.uploading()
+    && (this.monitoredSeries() !== null || (this.provider() !== null && this.searchResult() !== null)));
+
+  onFileDrop(files: NgxFileDropEntry[]) {
+    this.files.set(files);
+  }
+
+  async startImport() {
+    if (!this.canImport()) return;
+
+    const baseDirGroup = this.monitoredSeries() ? null : this.baseDirGroup();
+    if (baseDirGroup?.invalid) {
+      baseDirGroup.markAllAsTouched();
+      return;
+    }
+
+    this.uploading.set(true);
+    this.failed.set(false);
+    this.progress.set(0);
+
+    const monitoredSeries = this.monitoredSeries();
+    const upload$ = monitoredSeries
+      ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files())
+      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files());
+
+    upload$.subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.progress.set(Math.round((100 * event.loaded) / event.total));
+        } else if (event.type === HttpEventType.Response) {
+          this.uploading.set(false);
+          this.progress.set(100);
+          this.files.set([]);
+          this.resetTrackedFiles.emit();
+          this.modal.close(true);
+        }
+      },
+      error: () => {
+        this.uploading.set(false);
+        this.failed.set(true);
+        this.progress.set(0);
+      }
+    });
+  }
+
+  close() {
+    if (this.uploading()) return;
+    this.modal.dismiss();
+  }
+
+}

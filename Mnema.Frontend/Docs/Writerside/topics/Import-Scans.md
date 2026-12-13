@@ -56,7 +56,6 @@ kept as the series' [directory name](Monitored-Series.md#directory-name).
 | Confirm     | The guessed MangaBaka id is correct            | The series is marked as *Yes*, ready to import                      |
 | Import...   | Missing metadata, or in need of custom options | Open the monitor series modal for full customizability              |
 | Reject      | You do not want to import this series          | Marked as rejected, use Restore to bring it back                    |
-| Skip        | You do not want to process this series now     | Moved to the back of the list                                       |
 
 The content and file format of the new series come from the source: the file extension for a directory, the library type for Kavita.
 
