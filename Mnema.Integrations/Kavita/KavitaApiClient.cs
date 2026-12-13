@@ -33,7 +33,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     // Values of Kavita's SeriesFilterField, FilterComparison and FilterCombination enums
     private const int FieldPublicationStatus = 2;
     private const int FieldLibraries = 19;
-    private const int ComparisonEqual = 0;
+    private const int ComparisonContains = 5;
     private const int ComparisonNotEqual = 9;
     private const int CombinationAnd = 1;
 
@@ -91,7 +91,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     {
         var statements = new List<SeriesFilterStatementDto>
         {
-            new() { Field = FieldLibraries, Comparison = ComparisonEqual, Value = string.Join(',', libraryIds) },
+            new() { Field = FieldLibraries, Comparison = ComparisonContains, Value = string.Join(',', libraryIds) },
         };
 
         if (excludeCompleted)
