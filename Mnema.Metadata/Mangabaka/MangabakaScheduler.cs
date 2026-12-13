@@ -18,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Scheduling;
+using Mnema.API.Settings;
 using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -28,6 +29,7 @@ namespace Mnema.Metadata.Mangabaka;
 public static class MangabakaFields
 {
     public const string Id = "id";
+    public const string Type = "type";
     public const string Title = "title";
     public const string JaTitle = "ja_title";
     public const string KoTitle = "ko_title";
@@ -49,14 +51,15 @@ public static class MangabakaFields
     }
 }
 
-internal sealed record MangabakaIndexerSeries(int Id, List<MangabakaTitle> Titles);
+internal sealed record MangabakaIndexerSeries(int Id, MangabakaType Type, List<MangabakaTitle> Titles);
 
 public class MangabakaScheduler(
     ILogger<MangabakaScheduler> logger,
     IRecurringJobManagerV2 recurringJobManager,
     HttpClient httpClient,
     ApplicationConfiguration configuration,
-    IServiceScopeFactory scopeFactory
+    IServiceScopeFactory scopeFactory,
+    ISettingsService settingsService
     ): IScheduled
 {
     private const string JobId = "metadata.mangabaka";
@@ -66,6 +69,11 @@ public class MangabakaScheduler(
     public const string LuceneIndexName = "Mnema.Metadata.Mangabaka.Lucene";
 
     public const LuceneVersion Version = LuceneVersion.LUCENE_48;
+
+    /// <summary>
+    /// Increment to forcefully rebuild
+    /// </summary>
+    private const int IndexVersion = 2;
 
     private static int _busy;
 
@@ -95,7 +103,7 @@ public class MangabakaScheduler(
         {
             BackgroundJob.Enqueue(() => DownloadDatabase(CancellationToken.None));
         }
-        else if (!Directory.Exists(indexPath))
+        else if (!Directory.Exists(indexPath) || await settingsService.GetSettingAsync(ServerSettingKeys.LuceneVersion, cancellationToken) < IndexVersion)
         {
             await ReIndexLucene(cancellationToken);
         }
@@ -222,7 +230,8 @@ public class MangabakaScheduler(
         {
             var document = new Document
             {
-                new StringField(MangabakaFields.Id, series.Id.ToString(), Field.Store.YES)
+                new StringField(MangabakaFields.Id, series.Id.ToString(), Field.Store.YES),
+                new StringField(MangabakaFields.Type, series.Type.GetEnumMemberValue(), Field.Store.NO),
             };
 
             foreach (var title in series.Titles)
@@ -245,6 +254,8 @@ public class MangabakaScheduler(
 
         searchManager.MaybeRefresh();
 
+        await settingsService.SetSettingAsync(ServerSettingKeys.LuceneVersion, IndexVersion, ct);
+
         logger.LogInformation("Reindexed {Index} in {Elapsed}", LuceneIndexName, sw.Elapsed.ToReadableString());
     }
 
@@ -263,7 +274,7 @@ public class MangabakaScheduler(
             var items = await ctx.Series
                 .AsNoTracking()
                 .Where(s => s.MergedWith == null)
-                .Select(s => new { s.Id , s.Titles})
+                .Select(s => new { s.Id, s.Type, s.Titles})
                 .OrderBy(s => s.Id)
                 .Where(s => s.Id > seekId)
                 .Take(batchSize)
@@ -275,6 +286,7 @@ public class MangabakaScheduler(
             foreach (var series in items)
                 yield return new MangabakaIndexerSeries(
                     series.Id,
+                    series.Type,
                     series.Titles ?? []
                     );
 

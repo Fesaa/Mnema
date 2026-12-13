@@ -62,14 +62,14 @@ public class PublicationLoadingTests
         col.AddScoped<IScannerService>(_ => Substitute.For<IScannerService>());
         col.AddScoped<IImageService>(_ => Substitute.For<IImageService>());
         col.AddScoped<IMetadataService>(_ => Substitute.For<IMetadataService>());
-        col.AddScoped<INamingService>(_ => new NamingService(Substitute.For<ILogger<NamingService>>(), new ApplicationConfiguration(), new ParserService()));
+        col.AddScoped<INamingService>(_ => new NamingService(Substitute.For<ILogger<NamingService>>(), new ParserService()));
         col.AddKeyedScoped<IIoHandler>(provider, (_,_) => Substitute.For<IIoHandler>());
         col.AddScoped<IMetadataResolver>(_ => Substitute.For<IMetadataResolver>());
         col.AddScoped<IParserService>(_ => new ParserService());
 
         var scope = col.BuildServiceProvider().CreateScope();
 
-        var pub = new Publication(scope, provider, request)
+        var pub = new Publication(scope, provider, request, string.Empty)
         {
             Series = new Series
             {

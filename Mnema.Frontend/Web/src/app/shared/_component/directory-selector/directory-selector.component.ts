@@ -57,7 +57,8 @@ export class DirectorySelectorComponent implements OnInit {
   }
 
   getEntries() {
-    return this.entries().filter(entry => this.normalize(entry.name).includes(this.query()));
+    const query = this.normalize(this.query().trim());
+    return this.entries().filter(entry => this.normalize(entry.name).includes(query));
   }
 
   selectNode(entry: DirEntry) {

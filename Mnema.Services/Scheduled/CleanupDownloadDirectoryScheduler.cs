@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Scheduling;
+using Mnema.API.Settings;
 using Mnema.Models.Internal;
 
 namespace Mnema.Services.Scheduled;
@@ -15,6 +16,7 @@ public class CleanupDownloadDirectoryScheduler(
     ILogger<CleanupDownloadDirectoryScheduler> logger,
     IRecurringJobManagerV2 recurringJobManager,
     IFileSystem fileSystem,
+    ISettingsService settingsService,
     ApplicationConfiguration configuration) : IScheduled
 {
 
@@ -26,15 +28,15 @@ public class CleanupDownloadDirectoryScheduler(
         logger.LogDebug("Scheduling download directory cleanup job");
 
         recurringJobManager.AddOrUpdate<CleanupDownloadDirectoryScheduler>(JobId,
-            s => s.CleanupDownloadDirectory(), CronJob,
+            s => s.CleanupDownloadDirectory(CancellationToken.None), CronJob,
             new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
         return Task.CompletedTask;
     }
 
-    public async Task CleanupDownloadDirectory()
+    public async Task CleanupDownloadDirectory(CancellationToken cancellationToken)
     {
-        var downloadDir = configuration.DownloadDir;
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, cancellationToken);
 
         if (!fileSystem.Directory.Exists(downloadDir))
         {

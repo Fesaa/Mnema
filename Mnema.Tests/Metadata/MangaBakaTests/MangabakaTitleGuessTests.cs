@@ -1,6 +1,12 @@
 using System.Linq;
+using Lucene.Net.Documents;
+using Lucene.Net.Documents.Extensions;
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
 using System.Collections.Generic;
 using Mnema.Metadata.Mangabaka;
+using Mnema.Models.DTOs.External;
 using Mnema.Models.Enums;
 
 namespace Mnema.Tests.Metadata.MangaBakaTests;
@@ -19,7 +25,7 @@ public class MangabakaTitleGuessTests
     [Fact]
     public void ExactTitle_IsMatched()
     {
-        var result = MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], "Spice and Wolf", null);
+        var result = MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], "Spice and Wolf");
 
         Assert.Equal(1, result);
     }
@@ -31,7 +37,7 @@ public class MangabakaTitleGuessTests
     [InlineData("  Spice-and-Wolf ")]
     public void CaseAndPunctuationAreIgnored(string title)
     {
-        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], title, null));
+        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], title));
     }
 
     [Fact]
@@ -39,7 +45,7 @@ public class MangabakaTitleGuessTests
     {
         var series = Series(1, "Spice and Wolf", otherTitles: "狼と香辛料");
 
-        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([series], "狼と香辛料", null));
+        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([series], "狼と香辛料"));
     }
 
     [Fact]
@@ -47,7 +53,7 @@ public class MangabakaTitleGuessTests
     {
         var series = Series(1, "Spice and Wolf", romanized: "Ookami to Koushinryou");
 
-        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([series], "Ookami to Koushinryou", null));
+        Assert.Equal(1, MangabakaMetadataService.PickExactTitleMatch([series], "Ookami to Koushinryou"));
     }
 
     [Theory]
@@ -58,7 +64,7 @@ public class MangabakaTitleGuessTests
     [InlineData("!!!")]
     public void PartialOrEmptyTitles_DoNotMatch(string title)
     {
-        Assert.Null(MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], title, null));
+        Assert.Null(MangabakaMetadataService.PickExactTitleMatch([Series(1, "Spice and Wolf")], title));
     }
 
     [Fact]
@@ -66,7 +72,7 @@ public class MangabakaTitleGuessTests
     {
         var candidates = new[] { Series(1, "Spice and Wolf: Another"), Series(2, "Spice and Wolf"), Series(3, "Spice") };
 
-        Assert.Equal(2, MangabakaMetadataService.PickExactTitleMatch(candidates, "Spice and Wolf", null));
+        Assert.Equal(2, MangabakaMetadataService.PickExactTitleMatch(candidates, "Spice and Wolf"));
     }
 
     [Fact]
@@ -74,30 +80,57 @@ public class MangabakaTitleGuessTests
     {
         var candidates = new[] { Series(1, "Overlord"), Series(2, "Overlord", MangabakaType.Novel) };
 
-        Assert.Null(MangabakaMetadataService.PickExactTitleMatch(candidates, "Overlord", null));
-    }
-
-    [Theory]
-    [InlineData(ContentFormat.Manga, 1)]
-    [InlineData(ContentFormat.LightNovel, 2)]
-    public void AmbiguousTitles_AreNarrowedByContentFormat(ContentFormat format, int expected)
-    {
-        var candidates = new[] { Series(1, "Overlord"), Series(2, "Overlord", MangabakaType.Novel) };
-
-        Assert.Equal(expected, MangabakaMetadataService.PickExactTitleMatch(candidates, "Overlord", format));
-    }
-
-    [Fact]
-    public void AmbiguousTitles_StillAmbiguousWithinAContentFormat()
-    {
-        var candidates = new[] { Series(1, "Overlord"), Series(2, "Overlord", MangabakaType.Manhwa) };
-
-        Assert.Null(MangabakaMetadataService.PickExactTitleMatch(candidates, "Overlord", ContentFormat.Manga));
+        Assert.Null(MangabakaMetadataService.PickExactTitleMatch(candidates, "Overlord"));
     }
 
     [Fact]
     public void NoCandidates_NoMatch()
     {
-        Assert.Null(MangabakaMetadataService.PickExactTitleMatch([], "Overlord", null));
+        Assert.Null(MangabakaMetadataService.PickExactTitleMatch([], "Overlord"));
+    }
+
+    [Theory]
+    [InlineData(ContentFormat.Manga, new[] { 1, 3, 4, 5 })]
+    [InlineData(ContentFormat.Comic, new[] { 1, 3, 4, 5 })]
+    [InlineData(ContentFormat.LightNovel, new[] { 2, 3, 4 })]
+    [InlineData(ContentFormat.Book, new[] { 2, 3, 4 })]
+    [InlineData(null, new[] { 1, 2, 3, 4, 5 })]
+    public void SearchQuery_OnlyMatchesTypesCompatibleWithTheContentFormat(ContentFormat? format, int[] expected)
+    {
+        using var dir = new RAMDirectory();
+        var analyzer = MangabakaFields.PerFieldAnalyzer();
+
+        using (var writer = new IndexWriter(dir, new IndexWriterConfig(MangabakaScheduler.Version, analyzer)))
+        {
+            (int Id, string Type)[] docs = [(1, "manga"), (2, "novel"), (3, "other"), (4, "oel"), (5, "manhwa")];
+            foreach (var (id, type) in docs)
+            {
+                var document = new Document
+                {
+                    new StringField(MangabakaFields.Id, id.ToString(), Field.Store.YES),
+                    new StringField(MangabakaFields.Type, type, Field.Store.NO),
+                };
+                document.AddTextField(MangabakaFields.Title, "Overlord", Field.Store.NO);
+
+                writer.AddDocument(document);
+            }
+
+            // Another series, never a match
+            var other = new Document { new StringField(MangabakaFields.Id, "6", Field.Store.YES), new StringField(MangabakaFields.Type, "manga", Field.Store.NO) };
+            other.AddTextField(MangabakaFields.Title, "Spice and Wolf", Field.Store.NO);
+            writer.AddDocument(other);
+
+            writer.Commit();
+        }
+
+        using var reader = DirectoryReader.Open(dir);
+        var searcher = new IndexSearcher(reader);
+
+        var query = MangabakaMetadataService.BuildSearchQuery(MangabakaMetadataService.CreateParser(), new MetadataSearchDto("Overlord"), format);
+        var found = searcher.Search(query, 10).ScoreDocs
+            .Select(d => int.Parse(searcher.Doc(d.Doc).Get(MangabakaFields.Id)))
+            .Order();
+
+        Assert.Equal(expected, found);
     }
 }

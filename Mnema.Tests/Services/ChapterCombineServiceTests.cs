@@ -37,9 +37,7 @@ public class ChapterCombineServiceTests : IDisposable
         var configuration = new ApplicationConfiguration
         {
             BaseDir = _baseDir,
-            DownloadDir = Path.Join(_baseDir, "downloads"),
             PersistentStorage = _baseDir,
-            Host = "localhost",
         };
 
         var metadataService = new MetadataService(
@@ -53,7 +51,7 @@ public class ChapterCombineServiceTests : IDisposable
             _fileSystem,
             _parserService,
             metadataService,
-            new NamingService(Substitute.For<ILogger<NamingService>>(), configuration, _parserService),
+            new NamingService(Substitute.For<ILogger<NamingService>>(), _parserService),
             configuration);
     }
 

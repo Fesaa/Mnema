@@ -32,17 +32,24 @@
     <form [formGroup]="filterForm">
 
       @if (itemsValue.length > itemsBeforeFilter()) {
-        <div class="mb-3">
-          <label for="filter" class="form-label">{{t('common.filter')}}</label>
+        <div class="mb-2">
+          <label for="filter" class="visually-hidden">{{t('common.filter')}}</label>
           <div class="input-group">
-            <input id="filter" autocomplete="off" class="form-control" formControlName="query" type="text" aria-describedby="reset-input">
-            <button class="btn btn-secondary" type="button" id="reset-input" (click)="clear()">{{t('common.clear')}}</button>
+            <span class="input-group-text" aria-hidden="true"><i class="fa fa-magnifying-glass"></i></span>
+            <input id="filter" autocomplete="off" class="form-control" formControlName="query" type="text"
+                   [placeholder]="t('common.filter')" aria-describedby="reset-input">
+            @if (filterQuery()) {
+              <button class="btn btn-secondary" type="button" id="reset-input" (click)="clear()">{{t('common.clear')}}</button>
+            }
           </div>
+          @if (filterQuery()) {
+            <div class="result-count text-muted mt-1" aria-live="polite">{{ filteredItemsValue.length }} / {{ itemsValue.length }}</div>
+          }
         </div>
       }
     </form>
 
-    <ul class="list-group mt-4">
+    <ul class="list-group mt-2">
       @if (!loading()) {
 
         @if (itemsBeforeVirtualValue && itemsValue.length > itemsBeforeVirtualValue) {
@@ -56,9 +63,10 @@
               @for (item of scroll.viewPortItems; track $index) {
                 <li class="list-group-item clickable" tabindex="0" role="option" (click)="select(item)"
                     [class.disabled]="!isItemValid(item)"
+                    [class.selected]="selectedItemsValue.includes(item)"
                     [class.disable-hover]="disableHover()"
                 >
-                  <div class="p-2 group-item d-flex justify-content-between align-items-center">
+                  <div class="p-2 group-item d-flex justify-content-between align-items-center gap-3">
 
                     <ng-container [ngTemplateOutlet]="finalItemTemplate()"
                                   [ngTemplateOutletContext]="{ $implicit: item, index: $index, first: $first, last: $last, selectedItems: selectedItemsValue }" >
@@ -75,9 +83,10 @@
           @for(item of filteredItemsValue; track $index) {
             <li class="list-group-item clickable" tabindex="0" role="option" (click)="select(item)"
                 [class.disabled]="!isItemValid(item)"
+                [class.selected]="selectedItemsValue.includes(item)"
                 [class.disable-hover]="disableHover()"
             >
-              <div class="p-2 group-item d-flex justify-content-between align-items-center">
+              <div class="p-2 group-item d-flex justify-content-between align-items-center gap-3">
 
                 <ng-container [ngTemplateOutlet]="finalItemTemplate()"
                               [ngTemplateOutletContext]="{ $implicit: item, index: $index, first: $first, last: $last, selectedItems: selectedItemsValue }" >
@@ -89,6 +98,13 @@
         }
       }
     </ul>
+
+    @if (!loading() && itemsValue.length > 0 && filteredItemsValue.length === 0) {
+      <div class="text-muted text-center py-4">
+        <i class="fa fa-magnifying-glass d-block mb-2 fs-4" aria-hidden="true"></i>
+        {{t('common.no-matches')}}
+      </div>
+    }
 
   </div>
 
@@ -106,13 +122,13 @@
 </ng-container>
 
 <ng-template #defaultTemplate let-item let-selectedItems='selectedItems'>
-  <div class="fw-bold">{{item.label | sentenceCase}}</div>
+  <div class="item-label fw-semibold flex-grow-1">{{item.label | sentenceCase}}</div>
 
-  @if (selectedItems && selectedItems.includes(item)) {
-    <span class="pill p-1 ms-1">{{ selectedText() }}</span>
-  }
+  <span class="pill p-1 flex-shrink-0" [class.invisible]="!selectedItems?.includes(item)"
+        [attr.aria-hidden]="!selectedItems?.includes(item)">{{ selectedText() }}</span>
   @if (item.url) {
-    <a [href]="item.url" rel="noreferrer nofollow noopener" target="_blank">
+    <a class="item-link flex-shrink-0" [href]="item.url" rel="noreferrer nofollow noopener" target="_blank"
+       (click)="$event.stopPropagation()">
       <i class="fa fa-external-link-alt"></i>
     </a>
   }

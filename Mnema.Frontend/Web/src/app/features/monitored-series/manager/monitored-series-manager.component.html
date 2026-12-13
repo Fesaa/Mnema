@@ -2,6 +2,20 @@
 
   <app-integration-warning class="d-block mt-3" [enabled]="anyWithoutExternalId()" />
   <app-integration-warning [warningSource]="WarningSource.Locked" [enabled]="anyWithoutExternalId()" />
+  @if (!hasHost()) {
+    <div #hostWarning class="alert alert-warning alert-dismissible d-flex align-items-start gap-2" role="alert">
+      <i class="fa fa-triangle-exclamation mt-1" aria-hidden="true"></i>
+      <div>
+        <strong>{{ t('calendar.host-missing.title') }}</strong>
+        <div>
+          {{ t('calendar.host-missing.description') }}
+          <a routerLink="/settings/server" class="alert-link">{{ t('calendar.host-missing.link') }}</a>
+        </div>
+      </div>
+      <button type="button" class="btn-close" [attr.aria-label]="t('calendar.host-missing.dismiss')"
+              appDismiss="host-missing-warning-dismissed" [dismissTarget]="hostWarning" [dismissTtlDays]="7"></button>
+    </div>
+  }
 
   <div class="mb-4">
     <form class="d-flex flex-column flex-md-row gap-2">
@@ -57,9 +71,13 @@
           }
         </ng-template>
 
-        <button type="button" class="btn btn-icon btn-secondary" [ngbTooltip]="t('calendar.tooltip')" (click)="copyCalendarLink()">
+        <button type="button" class="btn btn-icon btn-secondary"
+                [ngbTooltip]="t('calendar.tooltip')"
+                [disabled]="!hasHost()"
+                (click)="copyCalendarLink()">
           <i class="fa fa-calendar"></i>
         </button>
+
         <button type="button" class="btn btn-icon" (click)="viewModel.set(viewModel() === View.Grid ? View.Table : View.Grid)">
           <i class="fa {{viewModel() === View.Grid ? 'fa-border-all' : 'fa-table'}}"></i>
         </button>

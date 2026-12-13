@@ -27,6 +27,7 @@ using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
 using Mnema.API.Search;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -53,6 +54,7 @@ public class MonitoredSeriesController(
     IParserService parserService,
     IMetadataService metadataService,
     IFileSystem fileSystem,
+    ISettingsService settingsService,
     [FromKeyedServices(ICleanupService.RawFileCleanupServiceKey)] ICleanupService cleanupService,
     ICoverService coverService,
     IMapper mapper,
@@ -506,7 +508,8 @@ public class MonitoredSeriesController(
     private async Task<List<DownloadFile>> SaveDroppedFiles(string directoryName, List<IFormFile> files,
         ContentFormat contentFormat, CancellationToken ct)
     {
-        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, directoryName);
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, ct);
+        var downloadDirectory = fileSystem.Path.Join(downloadDir, directoryName);
         if (!fileSystem.Directory.Exists(downloadDirectory))
         {
             fileSystem.Directory.CreateDirectory(downloadDirectory);
@@ -559,13 +562,15 @@ public class MonitoredSeriesController(
         var droppedContent = await unitOfWork.DroppedContentRepository.GetById(id, ct);
         if (droppedContent is null) return;
 
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, ct);
+
         var adaptor = new DroppedContentAdaptor(droppedContent);
 
         var sw = Stopwatch.StartNew();
 
         await cleanupService.CleanupAsync(adaptor, ct);
 
-        var downloadDirectory = fileSystem.Path.Join(configuration.DownloadDir, adaptor.DownloadDir);
+        var downloadDirectory = fileSystem.Path.Join(downloadDir, adaptor.DownloadDir);
         if (fileSystem.Directory.Exists(downloadDirectory))
         {
             fileSystem.Directory.Delete(downloadDirectory, true);

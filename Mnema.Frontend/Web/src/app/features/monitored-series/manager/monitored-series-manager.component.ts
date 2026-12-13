@@ -39,6 +39,8 @@ import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
 import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
 import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {SettingsService} from "@mnema/_services/settings.service";
+import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
 type Filter = {
   filterText: string;
@@ -68,6 +70,7 @@ enum View {
     FormatPipe,
     PublicationStatusPipe,
     PublicationStatusIconPipe,
+    DismissDirective,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',
@@ -84,12 +87,14 @@ export class MonitoredSeriesManagerComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly modalService = inject(ModalService);
   private readonly transLoco = inject(TranslocoService);
+  protected readonly settingsService = inject(SettingsService);
 
   hasAny = signal(false);
   anyWithoutExternalId = signal(false);
+  hasHost = signal(true);
   providers = signal<Provider[]>([]);
 
-  viewModel = localStorageSignal<View>('mnema-monitored-series-view', View.Grid);
+  viewModel = localStorageSignal<View>('monitored-series-view', View.Grid);
 
   filterQuery = querySignal<Filter>({
     filterText: '',
@@ -139,6 +144,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     this.monitoredSeriesService.anyWithoutExternalId().subscribe(v => this.anyWithoutExternalId.set(v));
     this.navService.setNavVisibility(true);
     this.monitoredSeriesService.getInUseProviders().subscribe(p => this.providers.set(p));
+    this.settingsService.isHostSetup().subscribe(s => this.hasHost.set(s));
   }
 
   nextReleaseDate(series: MonitoredSeries) {

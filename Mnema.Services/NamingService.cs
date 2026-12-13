@@ -13,7 +13,7 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Services;
 
-public class NamingService(ILogger<NamingService> logger, ApplicationConfiguration configuration, IParserService parserService) : INamingService
+public class NamingService(ILogger<NamingService> logger, IParserService parserService) : INamingService
 {
     public IStringFormatter<ChapterNameContext> ChapterFormatter { get; } = new StringFormatter<ChapterNameContext>()
         .WithVariable("Title", c => c.Title)
@@ -35,9 +35,6 @@ public class NamingService(ILogger<NamingService> logger, ApplicationConfigurati
 
     public string GetVolumeFileName(string title, string volumeMarker)
         => $"{title} Vol. {volumeMarker}";
-
-    public string GetChapterFilePath(string baseDir, string title, string fileName)
-        => Path.Join(configuration.DownloadDir, baseDir, PathHelper.SanitizeSegment(title), PathHelper.SanitizeSegment(fileName));
 
     public string GetChapterFileName(Preferences preferences, string title, Chapter chapter,
         IReadOnlyCollection<string>? existingPaths = null)

@@ -13,6 +13,7 @@ using Mnema.API.Connections;
 using Mnema.API.Content.Publication;
 using Mnema.API.Metrics;
 using Mnema.API.Notifications;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
@@ -90,7 +91,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
 
         if (_content.ContainsKey(request.Id)) throw new MnemaException("Content already exists");
 
-        var publication = CreatePublication(request);
+        var publication = await CreatePublication(request);
 
         if (!_content.TryAdd(publication.Id, publication)) throw new MnemaException("Failed to add content");
 
@@ -313,11 +314,14 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         }
     }
 
-    private Publication CreatePublication(DownloadRequestDto request)
+    private async Task<Publication> CreatePublication(DownloadRequestDto request)
     {
         var scope = _scopeFactory.CreateScope();
+        var settingsService = scope.ServiceProvider.GetRequiredService<ISettingsService>();
 
-        var publication = new Publication(scope, request.Provider, request);
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir);
+
+        var publication = new Publication(scope, request.Provider, request, downloadDir);
 
         return publication;
     }

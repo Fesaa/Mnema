@@ -94,7 +94,7 @@ internal class MangabakaMetadataService(
         }
     }
 
-    private static MultiFieldQueryParser CreateParser()
+    internal static MultiFieldQueryParser CreateParser()
     {
         return new MultiFieldQueryParser(MangabakaScheduler.Version, MangabakaFields.TitleFields, MangabakaFields.PerFieldAnalyzer())
         {
@@ -119,7 +119,28 @@ internal class MangabakaMetadataService(
         return tokens;
     }
 
-    private static BooleanQuery BuildSearchQuery(MultiFieldQueryParser parser, MetadataSearchDto search)
+    internal static BooleanQuery BuildSearchQuery(MultiFieldQueryParser parser, MetadataSearchDto search,
+        ContentFormat? contentFormat = null)
+    {
+        var query = new BooleanQuery();
+
+        if (contentFormat != null)
+        {
+            var typeQuery = new BooleanQuery();
+            foreach (var type in Enum.GetValues<MangabakaType>().Where(t => IsCompatible(t, contentFormat.Value)))
+            {
+                typeQuery.Add(new TermQuery(new Term(MangabakaFields.Type, type.GetEnumMemberValue())), Occur.SHOULD);
+            }
+
+            query.Add(typeQuery, Occur.MUST);
+        }
+
+        query.Add(BuildTitleQuery(parser, search), Occur.MUST);
+
+        return query;
+    }
+
+    private static BooleanQuery BuildTitleQuery(MultiFieldQueryParser parser, MetadataSearchDto search)
     {
         var query = new BooleanQuery();
 
@@ -497,14 +518,28 @@ internal class MangabakaMetadataService(
         };
     }
 
-    private static ContentFormat? ContentFormatOf(MangabakaSeries series)
+    private static ContentFormat? ContentFormatOf(MangabakaSeries series) => ContentFormatOf(series.Type);
+
+    private static ContentFormat? ContentFormatOf(MangabakaType type)
     {
-        return series.Type switch
+        return type switch
         {
             MangabakaType.Manga or MangabakaType.Manhua or MangabakaType.Manhwa => ContentFormat.Manga,
             MangabakaType.Novel => ContentFormat.LightNovel,
             _ => null
         };
+    }
+
+    private static bool IsCompatible(MangabakaType type, ContentFormat contentFormat)
+    {
+        var wanted = contentFormat switch
+        {
+            ContentFormat.Book => ContentFormat.LightNovel,
+            ContentFormat.Comic => ContentFormat.Manga,
+            _ => contentFormat,
+        };
+
+        return ContentFormatOf(type) is not { } format || format == wanted;
     }
 
     public Task<int?> FindMangabakaSeries(int? aniListId, string? malId, CancellationToken cancellationToken)
@@ -527,7 +562,7 @@ internal class MangabakaMetadataService(
         List<int> ids;
         try
         {
-            var query = BuildSearchQuery(CreateParser(), new MetadataSearchDto(title));
+            var query = BuildSearchQuery(CreateParser(), new MetadataSearchDto(title), contentFormat);
 
             ids = searcher.Search(query, TitleGuessCandidates).ScoreDocs
                 .Select(d => int.Parse(searcher.Doc(d.Doc).Get(MangabakaFields.Id)))
@@ -545,14 +580,14 @@ internal class MangabakaMetadataService(
             .Where(s => s.MergedWith == null)
             .ToListAsync(cancellationToken);
 
-        return PickExactTitleMatch(candidates, title, contentFormat);
+        return PickExactTitleMatch(candidates, title);
     }
 
     /// <summary>
     /// The series with a title equal to <paramref name="title"/>, if there is exactly one. Wrongly linking a series
     /// is worse than not linking, so when in doubt there is no match.
     /// </summary>
-    internal static int? PickExactTitleMatch(IEnumerable<MangabakaSeries> candidates, string title, ContentFormat? contentFormat)
+    internal static int? PickExactTitleMatch(IEnumerable<MangabakaSeries> candidates, string title)
     {
         var normalized = title.ToNormalized();
         if (string.IsNullOrEmpty(normalized)) return null;
@@ -562,11 +597,6 @@ internal class MangabakaMetadataService(
                 .Append(s.RomanizedTitle)
                 .Any(t => t.ToNormalized() == normalized))
             .ToList();
-
-        if (matches.Count > 1 && contentFormat != null)
-        {
-            matches = matches.Where(s => ContentFormatOf(s) == contentFormat).ToList();
-        }
 
         return matches.Count == 1 ? matches[0].Id : null;
     }

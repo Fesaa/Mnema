@@ -236,7 +236,7 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
 
         await service.Import(Request(2), CancellationToken.None);
 
-        await _mangaBaka.Received(1).FindMangabakaSeriesByTitle("Novel", ContentFormat.LightNovel, Arg.Any<CancellationToken>());
+        await _mangaBaka.Received(1).FindMangabakaSeriesByTitle("Novel", ContentFormat.Book, Arg.Any<CancellationToken>());
     }
 
     [Fact]

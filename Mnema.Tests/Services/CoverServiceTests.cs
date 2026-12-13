@@ -184,9 +184,7 @@ public class CoverServiceTests : IDisposable
             new ApplicationConfiguration
             {
                 BaseDir = _baseDir,
-                DownloadDir = _baseDir,
                 PersistentStorage = _baseDir,
-                Host = "http://localhost",
             });
     }
 

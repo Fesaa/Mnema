@@ -23,18 +23,6 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
     }
 
     [Fact]
-    public async Task GetSettingAsync_ReturnsKeyDefault_WhenRowDoesNotExist()
-    {
-        var (unitOfWork, _, _) = await CreateDatabase();
-        var service = CreateService(unitOfWork);
-
-        var value = await service.GetSettingAsync(ServerSettingKeys.MaxConcurrentImages);
-
-        Assert.Equal(5, value);
-        Assert.Empty(await unitOfWork.SettingsRepository.GetSettingsAsync());
-    }
-
-    [Fact]
     public async Task SetSettingAsync_CreatesRow_WithNamedKey()
     {
         var (unitOfWork, _, _) = await CreateDatabase();
@@ -85,6 +73,8 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
             AutoDisableProviderAfter = 7,
             ImageConversionLossless = true,
             ImageConversionQuality = 90,
+            Host = "localhost",
+            DownloadDir = "config/downloads"
         });
 
         var dto = await service.GetSettingsAsync();

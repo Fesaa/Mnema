@@ -15,6 +15,7 @@ using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -246,6 +247,11 @@ internal partial class QBitContentManager
 
     internal async Task<bool> EnsureTorrentAddedAsync(DownloadRequestDto request, bool paused, CancellationToken ct)
     {
+        using var scope = scopeFactory.CreateScope();
+        var settingsService = scope.ServiceProvider.GetRequiredService<ISettingsService>();
+
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, ct);
+
         var listRequest = new TorrentListQuery
         {
             Category = MnemaCategory,
@@ -266,7 +272,7 @@ internal partial class QBitContentManager
                 Category = MnemaCategory,
                 Tags = [request.Provider.ToString()],
                 // Scope downloads to our own paths
-                DownloadFolder = Path.Join(configuration.DownloadDir, BuildInfo.AppName),
+                DownloadFolder = Path.Join(downloadDir, BuildInfo.AppName),
                 Paused = paused,
             };
 

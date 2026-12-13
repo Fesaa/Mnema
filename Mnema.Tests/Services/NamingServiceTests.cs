@@ -14,7 +14,6 @@ public class NamingServiceTests
 
     private readonly INamingService _namingService = new NamingService(
         Substitute.For<ILogger<NamingService>>(),
-        new ApplicationConfiguration { },
         new ParserService()
     );
 

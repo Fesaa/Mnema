@@ -103,7 +103,8 @@
         "Kavita-configured": "Kavita has not been configured, custom features cannot be used."
       },
       "configured": "Configure it in the integration settings.",
-      "locked": "Unlock it in the integration settings."
+      "locked": "Unlock it in the integration settings.",
+      "dismiss": "Dismiss"
     }
   },
   "common": {
@@ -121,7 +122,9 @@
     "filter": "Filter",
     "wiki": "Visit the Wiki for more information",
     "source": "Source",
-    "changes": "This content has been modified"
+    "changes": "This content has been modified",
+    "dismiss-ttl": "Dismiss for {{ttl}} days",
+    "no-matches": "Nothing matches your filter"
   },
   "components": {
     "paginator": {
@@ -709,6 +712,12 @@
       "status-completed": "Completed Only",
       "calendar": {
         "tooltip": "Click to copy calender url",
+        "host-missing": {
+          "title": "Hostname missing",
+          "description": "You have not setup Mnema's hostname, cannot copy auto generate the calender URL",
+          "link": "Configure one in settings.",
+          "dismiss": "Dismiss"
+        },
         "link-copied": {
           "title": "Copied url to clipboard",
           "summary": ""
@@ -1306,6 +1315,10 @@
       "import-failed": {
         "title": "Could not import {{name}}",
         "summary": "{{reason}}"
+      },
+      "import-done": {
+        "title": "Imported {{name}}",
+        "summary": "The series was added to your monitored series"
       }
     }
   },
@@ -1524,6 +1537,10 @@
       "connections": "Connections",
       "integrations": "Integrations",
       "auth-keys": "Auth Keys",
+      "host-title": "Hostname",
+      "host-tooltip": "The hostname Mnema runs on. Used for Discord embeds and the calendar copy button",
+      "downloadDir-title": "Download directory",
+      "downloadDir-tooltip": "The directory QBit downloads to, must match QBit exactly",
       "maxConcurrentImages-title": "Max images",
       "maxConcurrentImages-tooltip": "Amount of images(/chapter) downloaded at once, not shared between providers",
       "autoDisableProviderAfter-title": "Auto disable provider after",

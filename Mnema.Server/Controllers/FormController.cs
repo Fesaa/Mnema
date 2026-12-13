@@ -284,10 +284,22 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
     [Authorize(Roles.ManageSettings)]
     public ActionResult<FormDefinition> GetServerSettingsForm()
     {
+        const string serverSettingsGeneralGroupKey = "general";
+
         return Ok(new FormDefinition
         {
             Key = "settings.server",
             Controls = [
+                new TextFieldDefinition
+                {
+                    Field = nameof(UpdateServerSettingsDto.Host).ToCamelCase(),
+                    GroupKey = serverSettingsGeneralGroupKey,
+                },
+                new TextFieldDefinition
+                {
+                    Field = nameof(UpdateServerSettingsDto.DownloadDir).ToCamelCase(),
+                    GroupKey = serverSettingsGeneralGroupKey,
+                },
                 new IntegerFieldDefinition
                 {
                     Field = nameof(UpdateServerSettingsDto.MaxConcurrentImages).ToCamelCase(),
@@ -296,7 +308,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMin(1)
                         .WithMax(5)
                         .Build(),
-                    GroupKey = "general",
+                    GroupKey = serverSettingsGeneralGroupKey,
                 },
                 new IntegerFieldDefinition
                 {
@@ -305,13 +317,13 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithRequired()
                         .WithMin(0)
                         .Build(),
-                    GroupKey = "general",
+                    GroupKey = serverSettingsGeneralGroupKey,
                 },
                 new SwitchFieldDefinition
                 {
                     Field = nameof(UpdateServerSettingsDto.ImageConversionLossless).ToCamelCase(),
                     Validators = FormValidatorsBuilder.Required,
-                    GroupKey = "general",
+                    GroupKey = serverSettingsGeneralGroupKey,
                 },
                 new IntegerFieldDefinition
                 {
@@ -321,7 +333,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMin(0)
                         .WithMax(100)
                         .Build(),
-                    GroupKey = "general",
+                    GroupKey = serverSettingsGeneralGroupKey,
                 }
             ]
         });

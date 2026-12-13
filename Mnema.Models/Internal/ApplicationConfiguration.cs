@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel.DataAnnotations;
 using Mnema.Common.Helpers;
 
@@ -13,11 +14,13 @@ public sealed record ApplicationConfiguration
     public string BaseDir { get; init; } = string.Empty;
 
     [Required]
+    [Obsolete("Use ServerSettingKeys.DownloadDir")]
     public string DownloadDir { get; init; }
 
     [Required]
     public string PersistentStorage { get; init; }
 
+    [Obsolete("Use ServerSettingKeys.Host")]
     public string Host { get; init; }
 
     /// <summary>
