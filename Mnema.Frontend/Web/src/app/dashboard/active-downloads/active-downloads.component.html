@@ -25,7 +25,7 @@
             @for (info of group.items; track info.id) {
               <div class="dl-row" role="row">
                 <div class="dl-name">
-                  @if (info.refUrl === '') {
+                  @if (info.refUrl) {
                     <span class="fw-semibold">{{ info.name | contentTitle }}</span>
                   } @else {
                     <a class="fw-semibold" target="_blank" rel="noopener noreferrer"
