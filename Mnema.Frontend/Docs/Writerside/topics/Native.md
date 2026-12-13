@@ -63,8 +63,8 @@ cd Mnema
 
 Then open `http://localhost:8080` in your browser. The port can be changed, see [](Configuration.md).
 
-On first start Mnema creates `config/appsettings.json` next to the executable. Point `Application:BaseDir` and `Application:DownloadDir` at your real library and download locations before downloading anything, see [](Configuration.md).
+On first start Mnema creates `config/appsettings.json` next to the executable. By default, Mnema can access the whole filesystem, so you can pick your library location in the web interface. Set `Application:BaseDir` if you want to restrict it to one folder.
 
 ## Updating
 
-Stop Mnema, download the new archive, and extract it over the existing folder. Your `config` folder, including `appsettings.json` and the database, is left untouched. Start Mnema again.
+Stop Mnema, download the new archive, and extract it over the existing folder. Start Mnema again.
