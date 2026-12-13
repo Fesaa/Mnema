@@ -14,4 +14,6 @@ public static class BuildInfo
     public static string AppIdentifier { get; } = $"{AppName}/{Version}";
 
     public static string FrameworkDescription { get; } = RuntimeInformation.FrameworkDescription;
+
+    public static bool IsDocker { get; } = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 }

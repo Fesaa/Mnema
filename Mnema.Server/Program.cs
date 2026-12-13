@@ -127,11 +127,10 @@ public class Program
     private static void HandleFirstRunConfiguration()
     {
         var cwd = Directory.GetCurrentDirectory();
-        var isDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
 
         var configDirectory = Path.Join(cwd, "config");
 
-        var seedName = isDocker ? "appsettings.docker.json" : "appsettings.native.json";
+        var seedName = BuildInfo.IsDocker ? "appsettings.docker.json" : "appsettings.native.json";
         var seed = Path.Join(cwd, seedName);
         var actual = Path.Join(cwd, "config/appsettings.json");
 

@@ -14,6 +14,7 @@ public sealed record ApplicationConfiguration
     public string BaseDir { get; init; } = string.Empty;
 
     [Required]
+    [Obsolete("Use ServerSettingKeys.DownloadDir")]
     public string DownloadDir { get; init; }
 
     [Required]

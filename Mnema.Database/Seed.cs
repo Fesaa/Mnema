@@ -25,6 +25,7 @@ public static class Seed
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LuceneVersion.Key, Value = "1" },
         new() { Key = ServerSettingKeys.Host.Key, Value = string.Empty },
+        new() { Key = ServerSettingKeys.DownloadDir.Key, Value = BuildInfo.IsDocker ? "/downloads" : "config/downloads" },
     ];
 
     public static IReadOnlyList<Page> DefaultPages()
@@ -51,7 +52,7 @@ public static class Seed
         ];
     }
 
-    public static async Task SeedDatabase(this MnemaDataContext ctx)
+    public static async Task SeedServerSettings(this MnemaDataContext ctx)
     {
         foreach (var defaultServerSetting in DefaultServerSettings)
         {
@@ -60,6 +61,11 @@ public static class Seed
         }
 
         await ctx.SaveChangesAsync();
+    }
+
+    public static async Task SeedDatabase(this MnemaDataContext ctx)
+    {
+        await ctx.SeedServerSettings();
 
         await SeedMetadataProviderSettings(ctx);
         await SeedProviderSettings(ctx);

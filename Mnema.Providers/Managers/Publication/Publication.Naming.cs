@@ -21,7 +21,7 @@ internal partial class Publication
 
     internal string StagingRoot
     {
-        get => Path.Join(_configuration.DownloadDir, field);
+        get => Path.Join(downloadDir, field);
     } = Guid.NewGuid().ToString("N");
 
     /// <summary>

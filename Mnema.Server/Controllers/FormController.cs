@@ -295,6 +295,11 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                     Field = nameof(UpdateServerSettingsDto.Host).ToCamelCase(),
                     GroupKey = serverSettingsGeneralGroupKey,
                 },
+                new TextFieldDefinition
+                {
+                    Field = nameof(UpdateServerSettingsDto.DownloadDir).ToCamelCase(),
+                    GroupKey = serverSettingsGeneralGroupKey,
+                },
                 new IntegerFieldDefinition
                 {
                     Field = nameof(UpdateServerSettingsDto.MaxConcurrentImages).ToCamelCase(),

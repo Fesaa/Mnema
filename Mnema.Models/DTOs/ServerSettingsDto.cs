@@ -4,6 +4,8 @@ namespace Mnema.Models.DTOs;
 
 public class ServerSettingsDto
 {
+    public string Host { get; set; }
+    public string DownloadDir { get; set; }
     public int MaxConcurrentImages { get; set; }
     public string InstalledVersion { get; set; }
     public string FirstInstalledVersion { get; set; }
@@ -17,6 +19,7 @@ public class ServerSettingsDto
 public class UpdateServerSettingsDto
 {
     public string Host { get; set; }
+    public string DownloadDir { get; set; }
     public int MaxConcurrentImages { get; set; }
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }

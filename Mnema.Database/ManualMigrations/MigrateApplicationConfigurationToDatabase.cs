@@ -15,6 +15,9 @@ public class MigrateApplicationConfigurationToDatabase: ManualMigration
         var applicationConfiguration = serviceProvider.GetRequiredService<ApplicationConfiguration>();
         var settingsService = serviceProvider.GetRequiredService<ISettingsService>();
 
+        #pragma warning disable CS0618
         await settingsService.SetSettingAsync(ServerSettingKeys.Host, applicationConfiguration.Host);
+        await settingsService.SetSettingAsync(ServerSettingKeys.DownloadDir, applicationConfiguration.DownloadDir);
+        #pragma warning restore CS0618
     }
 }

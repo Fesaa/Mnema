@@ -11,6 +11,7 @@ using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Notifications;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models;
@@ -18,6 +19,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Providers.Managers.QBit;
+using Mnema.Services;
 using NSubstitute;
 using Xunit.Abstractions;
 
@@ -86,6 +88,8 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
             Substitute.For<ILoggerFactory>()).CreateMapper();
         serviceProvider.GetService(typeof(IMapper)).Returns(mapper);
 
+        serviceProvider.GetService(typeof(ISettingsService)).Returns(new SettingsService(unitOfWork, Substitute.For<INamingService>()));
+
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(serviceProvider);
 
@@ -98,7 +102,7 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
 
         var qBitContentManager = new QBitContentManager(
             Substitute.For<ILogger<QBitContentManager>>(),
-            new ApplicationConfiguration() {DownloadDir = "/"},
+            new ApplicationConfiguration(),
             scopeFactory,
             qBitClientFactory);
 

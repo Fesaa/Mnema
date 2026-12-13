@@ -191,7 +191,7 @@ public class MonitoredSeriesRenameTests
             Substitute.For<IMessageService>(),
             Substitute.For<IConnectionService>(),
             Substitute.For<IMetadataService>(),
-            new NamingService(Substitute.For<ILogger<NamingService>>(), new ApplicationConfiguration(), parser),
+            new NamingService(Substitute.For<ILogger<NamingService>>(), parser),
             Substitute.For<IChapterCombineService>(),
             new FileSystem());
     }

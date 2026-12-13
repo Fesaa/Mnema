@@ -13,6 +13,7 @@ using Mnema.API.Content.Parsing;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Notifications;
+using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
@@ -35,6 +36,7 @@ internal class RawFileCleanupService(
     IFileSystem fileSystem,
     IMetadataService metadataService,
     ApplicationConfiguration configuration,
+    ISettingsService settingsService,
     IUnitOfWork unitOfWork,
     IEnumerable<IFormatHandler> formatHandlers,
     IMetadataResolver metadataResolver,
@@ -59,6 +61,7 @@ internal class RawFileCleanupService(
     {
         if (content == null) throw new ArgumentNullException(nameof(content));
 
+        var configuredDownloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir);
         var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync();
 
         var series = await metadataResolver.ResolveSeriesAsync(request.Provider, request.Metadata);
@@ -74,9 +77,9 @@ internal class RawFileCleanupService(
         var destDir = PrepareDestinationDirectory(request, title);
 
         var downloadDir = content.DownloadDir;
-        if (!PathHelper.IsUnder(downloadDir, configuration.DownloadDir))
+        if (!PathHelper.IsUnder(downloadDir, configuredDownloadDir))
         {
-            downloadDir = Path.Join(configuration.DownloadDir, downloadDir);
+            downloadDir = Path.Join(configuredDownloadDir, downloadDir);
         }
 
         return new CleanupContext(

@@ -34,8 +34,9 @@ namespace Mnema.Providers.Managers.Publication;
 internal partial class Publication(
     IServiceScope scope,
     Provider provider,
-    DownloadRequestDto request
-) : IPublication, IAsyncDisposable
+    DownloadRequestDto request,
+    string downloadDir
+) : IPublication
 {
     private readonly ApplicationConfiguration _configuration =
         scope.ServiceProvider.GetRequiredService<ApplicationConfiguration>();

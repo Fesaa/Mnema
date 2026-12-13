@@ -17,9 +17,7 @@
   "DisableAuthentication": false,
   "Application": {
     "BaseDir": "config/content",
-    "DownloadDir": "config/downloads",
     "PersistentStorage": "config",
-    "Host": "http://localhost:8080"
   },
   "AutoMapperLicense": "",
   "Authentication": {

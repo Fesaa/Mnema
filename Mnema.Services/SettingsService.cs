@@ -108,6 +108,8 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
 
         return new ServerSettingsDto
         {
+            Host = bag.GetKey(ServerSettingKeys.Host),
+            DownloadDir = bag.GetKey(ServerSettingKeys.DownloadDir),
             InstalledVersion = bag.GetKey(ServerSettingKeys.InstalledVersion),
             FirstInstalledVersion = bag.GetKey(ServerSettingKeys.FirstInstalledVersion),
             InstallDate = bag.GetKey(ServerSettingKeys.InstallDate),
@@ -116,6 +118,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             AutoDisableProviderAfter = bag.GetKey(ServerSettingKeys.AutoDisableProviderAfter),
             ImageConversionLossless = bag.GetKey(ServerSettingKeys.ImageConversionLossless),
             ImageConversionQuality = bag.GetKey(ServerSettingKeys.ImageConversionQuality),
+
         };
     }
 
@@ -128,6 +131,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.ImageConversionLossless, dto.ImageConversionLossless);
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
         bag.SetKey(ServerSettingKeys.Host, dto.Host);
+        bag.SetKey(ServerSettingKeys.DownloadDir, dto.DownloadDir);
 
         await SaveBagAsync(bag, ct);
     }

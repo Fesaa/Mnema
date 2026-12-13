@@ -19,8 +19,6 @@ public interface INamingService
 
     string GetVolumeFileName(string title, string volumeMarker);
 
-    string GetChapterFilePath(string baseDir, string title, string fileName);
-
     string GetChapterFileName(Preferences preferences, string title, Chapter chapter, IReadOnlyCollection<string>? existingPaths = null);
 }
 

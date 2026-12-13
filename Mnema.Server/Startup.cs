@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Http;
@@ -145,6 +146,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
     {
         var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
         var fileSystem = serviceProvider.GetRequiredService<IFileSystem>();
+        var settingsService = serviceProvider.GetRequiredService<ISettingsService>();
 
         if (AuthDisabled)
         {
@@ -228,10 +230,12 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
         logger.LogInformation("Mnema {Version} starting up, stay tuned!", BuildInfo.Version);
 
         var config = configuration.GetSection("Application").Get<ApplicationConfiguration>()!;
-        if (!fileSystem.Directory.Exists(config.DownloadDir))
+        var downloadDir = settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir).GetAwaiter().GetResult();
+
+        if (!fileSystem.Directory.Exists(downloadDir))
         {
             logger.LogWarning("Creating download directory as it does not exist");
-            fileSystem.Directory.CreateDirectory(config.DownloadDir);
+            fileSystem.Directory.CreateDirectory(downloadDir);
         }
         if (!PathHelper.IsRootMode(config.BaseDir) && !fileSystem.Directory.Exists(config.BaseDir))
         {
@@ -241,6 +245,6 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
 
         logger.LogInformation("Application configuration:");
         logger.LogInformation("  BaseDir: {BaseDir}", PathHelper.IsRootMode(config.BaseDir) ? "(none, whole file system)" : config.BaseDir);
-        logger.LogInformation("  DownloadDir: {DownloadDir}", config.DownloadDir);
+        logger.LogInformation("  DownloadDir: {DownloadDir}", downloadDir);
     }
 }

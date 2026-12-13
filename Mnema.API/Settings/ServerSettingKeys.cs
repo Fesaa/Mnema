@@ -37,4 +37,7 @@ public static class ServerSettingKeys
 
     public static readonly IMetadataKey<string> Host =
         MetadataKeys.String(nameof(Host));
+
+    public static readonly IMetadataKey<string> DownloadDir =
+        MetadataKeys.String(nameof(DownloadDir));
 }

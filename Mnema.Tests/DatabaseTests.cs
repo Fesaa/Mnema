@@ -44,6 +44,9 @@ public abstract class DatabaseTests(ITestOutputHelper testOutputHelper): IAsyncD
 
         await _context.Database.EnsureCreatedAsync();
 
+        // Only server settings: tests add their own provider rows and would hit unique constraints
+        await _context.SeedServerSettings();
+
 
         var config = new MapperConfiguration(cfg =>
         {
