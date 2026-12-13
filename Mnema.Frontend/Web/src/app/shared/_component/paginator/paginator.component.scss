@@ -96,5 +96,55 @@
   user-select: none;
 }
 
+$busy-delay: 0.15s; // Don't dim fast updates
 
+.paginator-content {
+  position: relative;
+  transition: opacity 0.1s ease;
 
+  &.dimmed {
+    opacity: 0.5;
+    pointer-events: none;
+    transition: opacity 0.2s ease $busy-delay;
+  }
+}
+
+.paginator-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--background-secondary);
+  z-index: 1;
+  opacity: 0;
+  animation: paginator-progress-show 0s linear $busy-delay forwards;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    border-radius: 3px;
+    background: var(--primary-color);
+    animation: paginator-progress-slide 1s ease-in-out infinite;
+  }
+}
+
+@keyframes paginator-progress-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes paginator-progress-slide {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}

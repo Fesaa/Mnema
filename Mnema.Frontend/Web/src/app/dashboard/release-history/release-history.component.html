@@ -18,7 +18,7 @@
     [successKey]="null"
     [noResultsKey]="null"
     [reloader]="pageReloader"
-    [hideOnLoading]="true"
+    [dimOnLoading]="true"
   >
     <ng-template #items let-items>
       @for (group of groupByDay(items); track group.day) {

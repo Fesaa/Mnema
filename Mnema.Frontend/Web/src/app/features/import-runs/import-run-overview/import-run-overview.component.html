@@ -118,6 +118,7 @@
       [pageSize]="10"
       [noResultsKey]="null"
       [reloader]="reloader"
+      [dimOnLoading]="true"
     >
       <ng-template let-items #items>
         @for (item of items; track item.id) {
