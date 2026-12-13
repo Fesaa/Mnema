@@ -43,7 +43,7 @@ internal partial class QBitContentManager
         try
         {
             var listQuery = new TorrentListQuery { Category = MnemaCategory };
-            torrents = await qBitClient.GetTorrentsAsync(listQuery, cancellationToken);
+            torrents = await (await GetClient()).GetTorrentsAsync(listQuery, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or MnemaException)
         {

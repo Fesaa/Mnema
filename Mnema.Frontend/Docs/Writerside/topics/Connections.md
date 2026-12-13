@@ -18,6 +18,11 @@ has the path in Kavita, and the matching full path in Mnema. The most specific m
 |-------------|---------------|
 | `/manga`    | `/data/manga` |
 
+<warning>
+    If Kavita is unreachable, or rejects the url or API key, the integration will be locked and not used for 1h. You may
+    unlock it on the integrations page at any time.
+</warning>
+
 ### qBittorrent
 
 Most providers download via a native client inside Mnema, however torrents (Nyaa) are downloaded externally by qBittorrent.

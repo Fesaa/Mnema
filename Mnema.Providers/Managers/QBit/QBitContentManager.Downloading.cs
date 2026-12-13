@@ -117,7 +117,7 @@ internal partial class QBitContentManager
             {
                 if (!startedByAdd)
                 {
-                    await qBitClient.ResumeTorrentsAsync([request.Id], ct);
+                    await (await GetClient()).ResumeTorrentsAsync([request.Id], ct);
                 }
 
                 externalDownload.State = ContentState.Downloading;
@@ -253,7 +253,7 @@ internal partial class QBitContentManager
             Tag = request.Provider.ToString(),
         };
 
-        var torrents = await qBitClient.GetTorrentsAsync(listRequest, ct);
+        var torrents = await (await GetClient()).GetTorrentsAsync(listRequest, ct);
         if (torrents.Count == 0)
         {
             if (string.IsNullOrEmpty(request.DownloadUrl))
@@ -270,7 +270,7 @@ internal partial class QBitContentManager
                 Paused = paused,
             };
 
-            await qBitClient.AddTorrentsAsync(addRequest, ct);
+            await (await GetClient()).AddTorrentsAsync(addRequest, ct);
         }
 
         return torrents.Count == 0;

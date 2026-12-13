@@ -1635,10 +1635,8 @@
         "name-tooltip": "Optional custom name",
         "url-title": "URL",
         "url-tooltip": "Must be accessible from Mnema",
-        "username-title": "Username",
-        "username-tooltip": "Username",
-        "password-title": "Password",
-        "password-tooltip": "Password, leave empty if not required"
+        "apiKey-title": "API key",
+        "apiKey-tooltip": "Requires qBittorrent 5.2.0 or newer. Create one under Options > WebUI > API Key"
       },
       "Madokami": {
         "name-title": "Name",

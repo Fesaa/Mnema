@@ -22,7 +22,11 @@ namespace Mnema.Integrations.Kavita;
 /// <summary>
 /// Kavita could not be used. The message is meant for the user, and is shown as is
 /// </summary>
-public class KavitaApiException(string message, Exception? inner = null) : BadRequestException(message, inner);
+/// <param name="isConnectionFailure">Kavita is unreachable, or rejected the connection itself (url or key), as opposed to a single request failing</param>
+public class KavitaApiException(string message, Exception? inner = null, bool isConnectionFailure = false) : BadRequestException(message, inner)
+{
+    public bool IsConnectionFailure { get; } = isConnectionFailure;
+}
 
 internal sealed class KavitaApiClient : IKavitaApiClient
 {
@@ -34,8 +38,9 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     private const int CombinationAnd = 1;
 
     private readonly KavitaClient _client;
+    private readonly Func<Task>? _lockIntegration;
 
-    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null)
+    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null, Func<Task>? lockIntegration = null)
     {
         EnsureHttpUrl(baseUrl);
 
@@ -46,6 +51,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             BaseUrl = baseUrl.TrimEnd('/'),
         });
 
+        _lockIntegration = lockIntegration;
         AuthenticationAuthKey = apiKey;
         Metadata = metadata ?? new MetadataBag();
     }
@@ -72,7 +78,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         }
         catch (HttpRequestException ex)
         {
-            throw new KavitaApiException("Could not reach Kavita, check the url", ex);
+            throw new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
         }
     }
 
@@ -160,20 +166,36 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         return Wrap(() => _client.Api.Library.ScanFolder.PostAsync(scanFolderDto, cancellationToken: cancellationToken));
     }
 
-    private static async Task<T> Wrap<T>(Func<Task<T>> request)
+    private bool _locked;
+
+    private async Task<T> Wrap<T>(Func<Task<T>> request)
     {
+        if (_locked) throw new KavitaApiException("The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again");
+
         try
         {
             return await request();
         }
         catch (ApiException ex)
         {
-            throw Describe(ex);
+            var described = Describe(ex);
+            await LockIfUnusable(described);
+            throw described;
         }
         catch (HttpRequestException ex)
         {
-            throw new KavitaApiException("Could not reach Kavita, check the url", ex);
+            var described = new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
+            await LockIfUnusable(described);
+            throw described;
         }
+    }
+
+    private async Task LockIfUnusable(KavitaApiException exception)
+    {
+        if (!exception.IsConnectionFailure || _lockIntegration == null) return;
+
+        _locked = true;
+        await _lockIntegration();
     }
 
     private static KavitaApiException Describe(ApiException ex)
@@ -185,7 +207,8 @@ internal sealed class KavitaApiClient : IKavitaApiClient
             _ => $"Kavita responded with status {ex.ResponseStatusCode}",
         };
 
-        return new KavitaApiException(message, ex);
+        var isConnectionFailure = ex.ResponseStatusCode is 401 or 403 or 404 or >= 500;
+        return new KavitaApiException(message, ex, isConnectionFailure);
     }
 
     private static void EnsureHttpUrl(string url)

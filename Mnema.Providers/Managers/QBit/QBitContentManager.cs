@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
@@ -9,12 +11,13 @@ using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
-using Mnema.API.Content.Providers;
 using Mnema.API.Data;
 using Mnema.API.Notifications;
 using Mnema.API.Settings;
+using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Integrations.QBittorrent;
+using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
@@ -26,13 +29,14 @@ internal partial class QBitContentManager(
     ILogger<QBitContentManager> logger,
     ApplicationConfiguration configuration,
     IServiceScopeFactory scopeFactory,
-    IQBitClient qBitClient)
-    : IContentManager, IConfigurationProvider, IContentFileManager
+    IQBitClientFactory qBitClientFactory)
+    : IContentManager, IConfigurationProvider, IContentFileManager, IDisposable
 {
     private const string MnemaCategory = "Mnema";
-    private const string UrlKey = "url";
-    private const string UsernameKey = "username";
-    private const string PasswordKey = "password";
+    private static readonly Version ApiKeyMinimumWebApiVersion = new(2, 14, 1);
+
+    private readonly SemaphoreSlim _clientLock = new(1, 1);
+    private IQBitClient? _client;
 
     private static readonly List<Provider> SupportedProviders = [Provider.Nyaa];
 
@@ -118,7 +122,7 @@ internal partial class QBitContentManager(
         }
         else
         {
-            await qBitClient.DeleteTorrentsAsync([externalDownload.ExternalId], true);
+            await (await GetClient()).DeleteTorrentsAsync([externalDownload.ExternalId], true);
         }
 
         await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id);
@@ -179,7 +183,7 @@ internal partial class QBitContentManager(
         IReadOnlyList<TorrentInfo> torrents;
         try
         {
-            torrents = await qBitClient.GetTorrentsAsync(new TorrentListQuery
+            torrents = await (await GetClient()).GetTorrentsAsync(new TorrentListQuery
             {
                 Category = MnemaCategory,
                 Tag = provider.ToString(),
@@ -200,7 +204,7 @@ internal partial class QBitContentManager(
         return Task.FromResult<List<FormFieldDefinition>>([
             new TextFieldDefinition
             {
-                Key = UrlKey,
+                Key = QBitConfiguration.UrlKey.Key,
                 Validators = new FormValidatorsBuilder()
                     .WithIsUrl()
                     .WithRequired()
@@ -208,19 +212,82 @@ internal partial class QBitContentManager(
             },
             new TextFieldDefinition
             {
-                Key = UsernameKey,
+                Key = QBitConfiguration.ApiKey.Key,
                 Validators = FormValidatorsBuilder.Required
-            },
-            new TextFieldDefinition
-            {
-                Key = PasswordKey,
             },
         ]);
     }
 
-    public Task ReloadConfiguration(CancellationToken cancellationToken)
+    public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)
     {
-        qBitClient.Invalidate();
-        return Task.CompletedTask;
+        using var client = qBitClientFactory.Create(metadata);
+        if (client is null) return new ConfigurationValidationResponseDto(false, "Missing url or API key");
+
+        try
+        {
+            var version = await client.GetWebApiVersionAsync(cancellationToken);
+            if (version < ApiKeyMinimumWebApiVersion)
+            {
+                return new ConfigurationValidationResponseDto(false,
+                    $"API keys require qBittorrent 5.2.0 or newer (WebAPI {ApiKeyMinimumWebApiVersion}), found WebAPI {version}");
+            }
+
+            return new ConfigurationValidationResponseDto(true);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            return new ConfigurationValidationResponseDto(false,
+                "qBittorrent rejected the API key. Check the key, and that qBittorrent is version 5.2.0 or newer");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to validate qBittorrent configuration");
+            return new ConfigurationValidationResponseDto(false, ex.Message);
+        }
+    }
+
+    public async Task ReloadConfiguration(CancellationToken cancellationToken)
+    {
+        await InvalidateClient();
+    }
+
+    public void Dispose()
+    {
+        _client?.Dispose();
+        _clientLock.Dispose();
+    }
+
+    private async Task InvalidateClient()
+    {
+        await _clientLock.WaitAsync();
+        try
+        {
+            _client?.Dispose();
+            _client = null;
+        }
+        finally
+        {
+            _clientLock.Release();
+        }
+    }
+
+    private async Task<IQBitClient> GetClient()
+    {
+        if (_client is { IsLocked: false }) return _client;
+
+        await _clientLock.WaitAsync();
+        try
+        {
+            if (_client is { IsLocked: false }) return _client;
+
+            _client?.Dispose();
+            _client = null;
+
+            return _client = await qBitClientFactory.Create() ?? throw new MnemaException("qBittorrent client is not available.");
+        }
+        finally
+        {
+            _clientLock.Release();
+        }
     }
 }

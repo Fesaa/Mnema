@@ -14,7 +14,8 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddExternalIntegrations(this IServiceCollection services)
     {
-        services.AddSingleton<IQBitClient, QBitClient>();
+        services.AddHttpClient(QBitClientFactory.HttpClientName);
+        services.AddSingleton<IQBitClientFactory, QBitClientFactory>();
 
         services.AddHttpClient(KavitaApiClientFactory.HttpClientName)
             .AddHttpMessageHandler(() => new HeadersInspectionHandler());

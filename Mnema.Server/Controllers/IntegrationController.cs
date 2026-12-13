@@ -3,16 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Connections;
 using Mnema.API.Data;
+using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Server.Controllers;
 
-public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService integrationService): BaseApiController
+public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService integrationService, IServiceScopeFactory scopeFactory): BaseApiController
 {
 
     [HttpGet]
@@ -78,6 +81,23 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
         var form = await integrationService.GetFormDefinitionForType(type, HttpContext.RequestAborted);
 
         return Ok(form);
+    }
+
+    [HttpPost("validate")]
+    public async Task<ActionResult<ConfigurationValidationResponseDto>> ValidateIntegrationMetadata(
+        [FromQuery] IntegrationType integrationType,
+        MetadataBag metadata)
+    {
+        using var scope = scopeFactory.CreateScope();
+
+        var configurationProvider = scope.ServiceProvider.GetKeyedService<IConfigurationProvider>(integrationType);
+        if (configurationProvider is null)
+        {
+            return NotFound();
+        }
+
+        var dto = await configurationProvider.ValidateConfiguration(metadata, HttpContext.RequestAborted);
+        return Ok(dto);
     }
 
     [HttpDelete("{id:guid}")]

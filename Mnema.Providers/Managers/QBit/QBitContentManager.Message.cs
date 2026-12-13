@@ -81,11 +81,11 @@ internal partial class QBitContentManager
 
     private async Task<bool> FilterContent(string hash, Func<List<string>, List<string>> idsFunc, CancellationToken ct = default)
     {
-        var files = await qBitClient.GetTorrentContentsAsync(hash, ct);
+        var files = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
         if (files == null || files.Count == 0)
         {
             await Task.Delay(TimeSpan.FromSeconds(5), ct);
-            files = await qBitClient.GetTorrentContentsAsync(hash, ct);
+            files = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
         }
 
         if (files == null || files.Count == 0)
@@ -120,10 +120,10 @@ internal partial class QBitContentManager
         }
 
         if (toDownload.Count > 0)
-            await qBitClient.SetFilePriorityAsync(hash, toDownload, TorrentContentPriority.Minimal, ct);
+            await (await GetClient()).SetFilePriorityAsync(hash, toDownload, TorrentContentPriority.Minimal, ct);
 
         if (toSkip.Count > 0)
-            await qBitClient.SetFilePriorityAsync(hash, toSkip, TorrentContentPriority.Skip, ct);
+            await (await GetClient()).SetFilePriorityAsync(hash, toSkip, TorrentContentPriority.Skip, ct);
 
         return true;
     }
@@ -132,7 +132,7 @@ internal partial class QBitContentManager
     {
         var externalDownload = await GetExternalDownload(message.ContentId, ct);
 
-        await qBitClient.ResumeTorrentsAsync([externalDownload.ExternalId], CancellationToken.None);
+        await (await GetClient()).ResumeTorrentsAsync([externalDownload.ExternalId], CancellationToken.None);
 
         using var scope = scopeFactory.CreateScope();
         var messageService = scope.GetRequiredService<IMessageService>();
