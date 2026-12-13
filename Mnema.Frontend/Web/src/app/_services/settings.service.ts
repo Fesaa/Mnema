@@ -38,6 +38,12 @@ export class SettingsService {
     );
   }
 
+  isHostSetup() {
+    return this.httpClient.get(this.baseUrl + 'is-host-setup', { responseType: 'text' }).pipe(
+      map(r => r === 'true'),
+    );
+  }
+
   getConfig() {
     return this.httpClient.get<Config>(`${this.baseUrl}`).pipe(tap((config: Config) => {
       this._config.set(config);

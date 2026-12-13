@@ -103,7 +103,8 @@
         "Kavita-configured": "Kavita has not been configured, custom features cannot be used."
       },
       "configured": "Configure it in the integration settings.",
-      "locked": "Unlock it in the integration settings."
+      "locked": "Unlock it in the integration settings.",
+      "dismiss": "Dismiss"
     }
   },
   "common": {
@@ -121,7 +122,8 @@
     "filter": "Filter",
     "wiki": "Visit the Wiki for more information",
     "source": "Source",
-    "changes": "This content has been modified"
+    "changes": "This content has been modified",
+    "dismiss-ttl": "Dismiss for {{ttl}} days"
   },
   "components": {
     "paginator": {
@@ -709,6 +711,12 @@
       "status-completed": "Completed Only",
       "calendar": {
         "tooltip": "Click to copy calender url",
+        "host-missing": {
+          "title": "Hostname missing",
+          "description": "You have not setup Mnema's hostname, cannot copy auto generate the calender URL",
+          "link": "Configure one in settings.",
+          "dismiss": "Dismiss"
+        },
         "link-copied": {
           "title": "Copied url to clipboard",
           "summary": ""

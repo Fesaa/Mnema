@@ -7,6 +7,7 @@ import {
   IntegrationTypePipe
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
 import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
+import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
 export enum WarningSource {
   Configured = 0,
@@ -23,6 +24,7 @@ export enum WarningSource {
     RouterLink,
     TranslocoDirective,
     IntegrationTypePipe,
+    DismissDirective,
   ],
   templateUrl: './integration-warning.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +37,9 @@ export class IntegrationWarningComponent implements OnInit {
   readonly integrationType = input(IntegrationType.QBitTorrent);
   readonly warningSource = input(WarningSource.Configured);
 
+
   protected readonly showWarning = signal(false);
+  protected readonly localStorageKey = computed(() => `${this.warningSource()}-${this.integrationType()}-warning-dismissed`)
   protected readonly transLocoKeySuffix = computed(() => {
     switch (this.warningSource()) {
       case WarningSource.Configured:
@@ -67,4 +71,6 @@ export class IntegrationWarningComponent implements OnInit {
       })
     ).subscribe(b => this.showWarning.set(b));
   }
+
+  protected readonly WarningSource = WarningSource;
 }

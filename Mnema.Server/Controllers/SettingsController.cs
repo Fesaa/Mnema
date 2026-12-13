@@ -155,8 +155,8 @@ public class SettingsController(
         return Ok(await unitOfWork.MetadataProviderSettingsRepository.GetOrder(HttpContext.RequestAborted));
     }
 
-    [HttpGet("is-setup")]
     [AllowAnonymous]
+    [HttpGet("is-setup")]
     public async Task<bool> IsSetup()
     {
         var noAuthScheme = await authenticationSchemeProvider.GetSchemeAsync(NoAuthAuthenticationSchemeOptions.SchemeName);
@@ -164,6 +164,13 @@ public class SettingsController(
 
         var password = await settingsService.GetSettingAsync(ServerSettingKeys.Password, HttpContext.RequestAborted);
         return !string.IsNullOrEmpty(password);
+    }
+
+    [HttpGet("is-host-setup")]
+    public async Task<bool> IsHostSetup()
+    {
+        var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host, HttpContext.RequestAborted);
+        return !string.IsNullOrEmpty(host);
     }
 
     [AllowAnonymous]

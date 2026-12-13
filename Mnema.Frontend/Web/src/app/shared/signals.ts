@@ -132,6 +132,8 @@ export function querySignal<T>(
 }
 
 export function localStorageSignal<T>(storageKey: string, defaultValue: T): WritableSignal<T> {
+  storageKey = 'mnema-' + storageKey;
+
   const storedValue = getSafe<T>(storageKey);
 
   const _signal = signal(storedValue ?? defaultValue);
