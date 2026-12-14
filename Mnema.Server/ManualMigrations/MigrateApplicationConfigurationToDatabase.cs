@@ -3,9 +3,10 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Settings;
+using Mnema.Database;
 using Mnema.Models.Internal;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class MigrateApplicationConfigurationToDatabase: ManualMigration
 {

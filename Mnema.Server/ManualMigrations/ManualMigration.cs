@@ -2,9 +2,10 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Mnema.Database;
 using Mnema.Models.Entities;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public abstract class ManualMigration
 {

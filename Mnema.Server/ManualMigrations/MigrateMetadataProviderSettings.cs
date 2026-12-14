@@ -8,11 +8,12 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Mnema.Common;
+using Mnema.Database;
 using Mnema.Models.DTOs;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class MigrateMetadataProviderSettings: ManualMigration
 {

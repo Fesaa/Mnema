@@ -13,6 +13,7 @@ fragment SeriesDetails on series {
             book: {
                 canonical_id: { _is_null: true }
                 compilation: { _eq: false }
+                _and: [$bookFilter]
             }
         }
         order_by: { position: asc }

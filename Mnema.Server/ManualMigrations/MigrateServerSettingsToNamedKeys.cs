@@ -2,8 +2,9 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Mnema.Database;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class MigrateServerSettingsToNamedKeys : ManualMigration
 {

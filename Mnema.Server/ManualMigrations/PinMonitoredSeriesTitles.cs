@@ -6,9 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
+using Mnema.Database;
 using Mnema.Models.Publication;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class PinMonitoredSeriesTitles: ManualMigration
 {

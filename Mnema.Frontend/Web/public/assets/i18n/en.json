@@ -1792,7 +1792,9 @@
       "CollectionMedium-title": "Collection medium",
       "CollectionMedium-tooltip": "Which edition's volumes or chapters to use. Physical prefers paperback and hardcover, and falls back to digital when no physical collection exists.",
       "OnlyUseSubtitleAsChapterTitle-title": "Only use subtitle as chapter title",
-      "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)"
+      "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)",
+      "EditionLanguages-title": "Edition languages",
+      "EditionLanguages-tooltip": "Books without an edition in one of these languages are not added. Separate languages with a comma, in order of preference, as a name or ISO 639-1 code (I.e. English,fr). Leave empty to use any language."
     },
     "edit-page-modal": {
       "title": "Edit page {{name}}",

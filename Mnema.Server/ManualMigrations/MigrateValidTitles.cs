@@ -4,10 +4,11 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Mnema.Database;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities.Content;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class MigrateValidTitles: ManualMigration
 {

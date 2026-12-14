@@ -3,11 +3,12 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Mnema.Common;
+using Mnema.Database;
 using Mnema.Integrations.Kavita;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 
-namespace Mnema.Database.ManualMigrations;
+namespace Mnema.Server.ManualMigrations;
 
 public class ManualMigrateKavitaIntegration: ManualMigration
 {
