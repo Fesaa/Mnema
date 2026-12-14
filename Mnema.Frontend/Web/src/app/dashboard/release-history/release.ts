@@ -1,6 +1,11 @@
+import {Provider} from "@mnema/_models/page";
+
 export interface ContentReleaseDto {
   /** The id in the database */
   id: string;
+
+  /** The provider this release came from */
+  provider: Provider;
 
   /** The id that uniquely defines this content release */
   releaseId: string;
