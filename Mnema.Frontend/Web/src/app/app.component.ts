@@ -14,8 +14,6 @@ import {NavService} from "@mnema/_services/nav.service";
 import {RetoastService} from "ngx-retoast";
 import {CommandPaletteService} from './command-palette/command-palette.service';
 
-const DOUBLE_SHIFT_WINDOW_MS = 300;
-
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, NavHeaderComponent, TranslocoDirective],
@@ -35,7 +33,6 @@ export class AppComponent implements OnInit {
   private readonly navService = inject(NavService);
   private readonly router = inject(Router);
   private readonly commandPaletteService = inject(CommandPaletteService);
-  private lastShiftAt = 0;
 
   readonly hideLayout = toSignal(
     this.router.events.pipe(
@@ -107,19 +104,14 @@ export class AppComponent implements OnInit {
 
     if (event.repeat) return;
 
-    if (event.key !== 'Shift' || event.ctrlKey || event.altKey || event.metaKey) {
-      this.lastShiftAt = 0;
-      return;
-    }
+    if (event.key.toLowerCase() !== 'k' || event.shiftKey || event.altKey) return;
 
-    const now = Date.now();
-    if (now - this.lastShiftAt < DOUBLE_SHIFT_WINDOW_MS) {
-      this.lastShiftAt = 0;
-      this.commandPaletteService.open();
-      return;
-    }
+    // Cmd+K on macOS only, Ctrl+K everywhere else
+    const modifier = this.commandPaletteService.isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!modifier) return;
 
-    this.lastShiftAt = now;
+    event.preventDefault();
+    this.commandPaletteService.open();
   }
 
   @HostListener('window:resize')

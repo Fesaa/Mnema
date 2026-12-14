@@ -30,7 +30,7 @@ export class NavHeaderComponent {
   private readonly utilityService = inject(UtilityService);
   private readonly pageService = inject(PageService);
   private readonly offcanvas = inject(NgbOffcanvas);
-  private readonly commandPaletteService = inject(CommandPaletteService);
+  protected readonly commandPaletteService = inject(CommandPaletteService);
   protected readonly buttonGroupService = inject(ButtonGroupService);
 
   protected readonly showNav = this.navService.showNav;

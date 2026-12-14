@@ -1,3 +1,4 @@
+import {CommandPaletteService} from './command-palette.service';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -41,6 +42,7 @@ export class CommandPaletteComponent {
 
   private readonly sources = inject(COMMAND_SOURCES);
   private readonly activeModal = inject(NgbActiveModal);
+  protected readonly commandPaletteService = inject(CommandPaletteService);
 
   protected query = signal('');
   protected activeIndex = signal(0);
