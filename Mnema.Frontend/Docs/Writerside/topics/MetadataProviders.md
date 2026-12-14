@@ -1,10 +1,26 @@
-# Providers
+# Metadata Providers
 
 Mnema knows of two different kind of providers: Metadata Providers (Hardcover & Mangabaka) and Content Providers (Mangadex, Nyaa, Webtoons, ...). Both groups have some options you can configure alongside a group of default options.
 
 ![metadata_providers.png](metadata_providers.png)
 
 You can configure which metadata to pull from each metadata provider, as well their priority. When downloading metadata is merged in your configured order. `Upstream` is metadata from the content provider.
+
+## Hardcover
+
+Hardcover lists every edition of a book, in many languages. The following extra options are available.
+
+### Only use subtitle as chapter title
+
+By default the book title is used as chapter title when no subtitle can be found (I.e. `SeriesName Vol. X`). Enable this to only ever use the subtitle.
+
+### Edition languages
+
+Books without an edition in one of the configured languages are not added. Languages are checked by name (`English`) or by [ISO 639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) code (`en`), in order of preference.
+
+Defaults to `English`. Leave it empty to use editions in any language.
+
+> The content format (Manga, Light novel, ...) is always taken from Mangabaka when it's linked, as Hardcover often reports manga as regular books.
 
 ## Mangabaka
 
