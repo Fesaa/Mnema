@@ -8,6 +8,8 @@ import {DefaultValuePipe} from "@mnema/_pipes/default-value.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
 import {debounce, form, FormField} from "@angular/forms/signals";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
+import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
 
 type ReleaseDay = {
   day: string;
@@ -23,6 +25,8 @@ type ReleaseDay = {
     DefaultValuePipe,
     FormField,
     NgbTooltip,
+    ProviderNamePipe,
+    BadgeComponent,
   ],
   templateUrl: './release-history.component.html',
   styleUrl: './release-history.component.scss',

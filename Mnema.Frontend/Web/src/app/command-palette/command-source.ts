@@ -8,6 +8,8 @@ export interface CommandSource {
   debounceMs: number;
   onlyWhenEmpty: boolean;
   search(query: string): Observable<CommandGroup[]>;
+  /** Groups shown while the query is empty */
+  defaultGroups?(): CommandGroup[];
 }
 
 export const COMMAND_SOURCES = new InjectionToken<CommandSource[]>('COMMAND_SOURCES');

@@ -1,3 +1,4 @@
+import {CommandPaletteService} from './command-palette.service';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -41,9 +42,11 @@ export class CommandPaletteComponent {
 
   private readonly sources = inject(COMMAND_SOURCES);
   private readonly activeModal = inject(NgbActiveModal);
+  protected readonly commandPaletteService = inject(CommandPaletteService);
 
   protected query = signal('');
-  protected activeIndex = signal(0);
+  private readonly activeId = signal<string | null>(null);
+  private lastPointer: {x: number, y: number} | null = null;
 
   private readonly query$ = toObservable(this.query);
 
@@ -66,7 +69,12 @@ export class CommandPaletteComponent {
 
   protected readonly hasRealResults = computed(() => this.primaryGroups().length > 0);
 
+  private readonly defaultGroups = computed<CommandGroup[]>(() => this.sources
+    .flatMap(source => source.defaultGroups?.() ?? [])
+    .sort((a, b) => a.order - b.order));
+
   protected readonly displayGroups = computed<CommandGroup[]>(() => {
+    if (!this.hasQuery()) return this.defaultGroups();
     if (this.hasRealResults() || this.isLoading()) return this.primaryGroups();
     return this.fallbackGroups();
   });
@@ -75,8 +83,9 @@ export class CommandPaletteComponent {
     .flatMap(group => group.items));
 
   protected readonly selectedIndex = computed(() => {
-    const count = this.displayItems().length;
-    return count === 0 ? 0 : Math.min(this.activeIndex(), count - 1);
+    const id = this.activeId();
+    const index = id === null ? -1 : this.displayItems().findIndex(item => item.id === id);
+    return index >= 0 ? index : 0;
   });
 
   protected readonly activeItem = computed(() => this.displayItems()[this.selectedIndex()]);
@@ -100,10 +109,12 @@ export class CommandPaletteComponent {
 
   protected onQueryInput(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
-    this.activeIndex.set(0);
+    this.activeId.set(null);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.isComposing) return;
+
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -124,11 +135,12 @@ export class CommandPaletteComponent {
     return this.activeItem()?.id === item.id;
   }
 
-  protected selectItem(item: CommandItem): void {
-    const index = this.displayItems().findIndex(candidate => candidate.id === item.id);
-    if (index >= 0) {
-      this.activeIndex.set(index);
-    }
+  protected onItemPointerMove(event: MouseEvent, item: CommandItem): void {
+    const last = this.lastPointer;
+    this.lastPointer = {x: event.clientX, y: event.clientY};
+    if (last && last.x === event.clientX && last.y === event.clientY) return;
+
+    this.activeId.set(item.id);
   }
 
   protected run(item: CommandItem | undefined): void {
@@ -171,9 +183,10 @@ export class CommandPaletteComponent {
   }
 
   private move(delta: number): void {
-    const count = this.displayItems().length;
-    if (count === 0) return;
+    const items = this.displayItems();
+    if (items.length === 0) return;
 
-    this.activeIndex.set((this.selectedIndex() + delta + count) % count);
+    const next = (this.selectedIndex() + delta + items.length) % items.length;
+    this.activeId.set(items[next].id);
   }
 }

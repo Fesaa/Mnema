@@ -3,8 +3,10 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Content.Providers;
+using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
+using Mnema.Integrations.Kavita;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -213,6 +215,6 @@ public class UrlParserServiceTests
         services.AddKeyedSingleton<IMetadataProviderService>(MetadataProvider.Hardcover, metadataProvider);
         services.AddKeyedSingleton<IMetadataProviderService>(MetadataProvider.Mangabaka, metadataProvider);
 
-        return (new UrlParserService(services.BuildServiceProvider()), repository, metadataProvider);
+        return (new UrlParserService(services.BuildServiceProvider(), Substitute.For<IUnitOfWork>(), Substitute.For<IKavitaApiClientFactory>()), repository, metadataProvider);
     }
 }

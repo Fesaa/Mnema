@@ -19,6 +19,9 @@ export class CommandPaletteService {
 
   private readonly modalService = inject(ModalService);
 
+  readonly isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  readonly shortcutLabel = this.isMac ? '⌘ K' : 'Ctrl K';
+
   open(): void {
     if (this.modalService.hasOpenModals()) return;
 

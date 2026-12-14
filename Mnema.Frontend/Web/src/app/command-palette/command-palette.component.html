@@ -32,7 +32,7 @@
   </div>
 
   <div id="command-palette-results" class="results overflow-auto py-2">
-    @if (!hasQuery()) {
+    @if (!hasQuery() && displayItems().length === 0) {
       <div class="px-4 py-5 text-center">
         <i class="start-hint-icon fa fa-keyboard d-block mb-2" aria-hidden="true"></i>
         <div class="small text-muted">{{ t('start-typing-label') }}</div>
@@ -42,7 +42,7 @@
         <app-loading-spinner size="small" [centered]="true" [message]="t('loading-label')" />
       </div>
     } @else if (displayItems().length > 0) {
-      @if (!hasRealResults()) {
+      @if (hasQuery() && !hasRealResults()) {
         <div class="px-4 pt-4 pb-2 text-center">
           <div class="fw-semibold">{{ t('no-data') }}</div>
           <div class="small text-muted">{{ t('no-data-description') }}</div>
@@ -65,7 +65,7 @@
                 role="option"
                 [id]="'command-palette-item-' + item.id"
                 [attr.aria-selected]="isActive(item)"
-                (mouseenter)="selectItem(item)"
+                (mousemove)="onItemPointerMove($event, item)"
                 (click)="run(item)"
               >
                 @if (item.coverUrl) {
@@ -104,6 +104,6 @@
 
   <div class="palette-footer d-flex justify-content-between border-top small px-4 py-2">
     <span>{{ t('hint-label') }}</span>
-    <span>{{ t('shortcut-label') }}</span>
+    <span>{{ commandPaletteService.shortcutLabel }}</span>
   </div>
 </ng-container>

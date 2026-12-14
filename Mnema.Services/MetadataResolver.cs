@@ -135,6 +135,12 @@ public class MetadataResolver(
             Merge(setting, mergedSeries, seriesEntity, setting.MetadataProvider == MetadataProvider.Upstream);
         }
 
+        // Mangabaka is the most reliable source for the content format (Hardcover often reports manga as books),
+        if (series.TryGetValue(MetadataProvider.Mangabaka, out var mangabakaSeries) && mangabakaSeries?.ContentFormat != null)
+        {
+            mergedSeries.ContentFormat = mangabakaSeries.ContentFormat;
+        }
+
         if (series.TryGetValue(MetadataProvider.Upstream, out var upstreamSeries) && upstreamSeries != null)
         {
             var upstreamSettings = settings.FirstOrDefault(s => s.MetadataProvider == MetadataProvider.Upstream);

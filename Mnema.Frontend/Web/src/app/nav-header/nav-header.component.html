@@ -58,7 +58,7 @@
                 (click)="openPalette()">
           <i class="fa fa-magnifying-glass" aria-hidden="true"></i>
           <span class="flex-grow-1 text-start text-truncate">{{ t('palette-placeholder-label') }}</span>
-          <kbd>{{ t('palette-shortcut-label') }}</kbd>
+          <kbd>{{ commandPaletteService.shortcutLabel }}</kbd>
         </button>
 
         <span class="flex-grow-1"></span>

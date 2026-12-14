@@ -1,7 +1,7 @@
 .command-palette-modal {
   .modal-dialog {
-    max-width: 40rem;
-    margin: 10vh auto auto;
+    max-width: 52rem;
+    margin: 8vh auto auto;
   }
 
   .modal-content {
@@ -14,7 +14,8 @@
 }
 
 .command-palette-backdrop {
-  background-color: color-mix(in srgb, var(--text-primary) 40%, transparent);
+  background-color: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(4px);
 
   &.show {
     opacity: 1;

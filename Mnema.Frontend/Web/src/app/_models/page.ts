@@ -24,6 +24,7 @@ export enum Provider {
   KAGANE = 7,
   Madokami = 8,
   AthreaScans = 9,
+  GenericFile = 10,
   TopManhuaFan = 11,
   Manwhaus = 12
 }

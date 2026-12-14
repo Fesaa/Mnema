@@ -69,7 +69,6 @@
       "add-label": "Add",
       "settings-label": "Settings",
       "palette-placeholder-label": "Search or jump to...",
-      "palette-shortcut-label": "Shift Shift",
       "notifications-unread-alt": "Notifications, {{count}} unread",
       "manage-pages-label": "Manage pages"
     },
@@ -89,8 +88,7 @@
       },
       "no-data": "No results",
       "no-data-description": "Try a different word or check the spelling.",
-      "hint-label": "Enter to open, Esc to close",
-      "shortcut-label": "Double Shift"
+      "hint-label": "Enter to open, Esc to close"
     }
   },
   "shared": {

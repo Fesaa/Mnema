@@ -29,6 +29,8 @@ export class ProviderNamePipe implements PipeTransform {
         return "Madokami"
       case Provider.AthreaScans:
         return "Athrea Scans"
+      case Provider.GenericFile:
+        return "File"
       case Provider.TopManhuaFan:
         return "TopManhuaFan"
       case Provider.Manwhaus:

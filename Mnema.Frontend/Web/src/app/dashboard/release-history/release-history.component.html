@@ -29,9 +29,10 @@
             <div class="item-list-row d-flex align-items-center gap-3">
               <div class="flex-grow-1 min-w-0">
                 <div class="release-name fw-semibold">{{ release.releaseName | defaultValue }}</div>
-                <div class="release-meta">
+                <div class="release-meta d-flex align-items-center gap-2">
+                  <app-badge>{{ release.provider | providerName }}</app-badge>
                   <i class="fa fa-circle-info" [ngbTooltip]="release.releaseId"></i>
-                  <span class="ms-2">{{ release.contentName | defaultValue }}</span>
+                  <span>{{ release.contentName | defaultValue }}</span>
                 </div>
               </div>
 

@@ -58,6 +58,8 @@ public interface IKavitaApiClient
     IAsyncEnumerable<PagedList<SeriesDto>> GetAllSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
         CancellationToken cancellationToken = default);
 
+    Task<SeriesDto?> GetSeriesByIdAsync(int seriesId, CancellationToken cancellationToken = default);
+
     Task<SeriesMetadataDto?> GetSeriesMetadataAsync(int seriesId, CancellationToken cancellationToken = default);
 
     Task<Stream?> GetSeriesCoverAsync(int seriesId, CancellationToken cancellationToken = default);

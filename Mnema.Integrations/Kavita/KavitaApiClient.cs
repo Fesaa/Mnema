@@ -148,6 +148,11 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         }
     }
 
+    public Task<SeriesDto?> GetSeriesByIdAsync(int seriesId, CancellationToken cancellationToken = default)
+    {
+        return Wrap(() => _client.Api.Series[seriesId].GetAsync(cancellationToken: cancellationToken));
+    }
+
     public Task<SeriesMetadataDto?> GetSeriesMetadataAsync(int seriesId,
         CancellationToken cancellationToken = default)
     {

@@ -12,6 +12,8 @@ import {commandQueryTokens, scoreCommandText} from '../command-score';
 
 const MAX_RESULTS_PER_GROUP = 8;
 
+const DEFAULT_GROUP_KEYS = [ButtonGroupKey.Add, ButtonGroupKey.Search];
+
 const GROUP_KEYS: Record<ButtonGroupKey, string> = {
   [ButtonGroupKey.Navigation]: 'navigation',
   [ButtonGroupKey.Search]: 'search',
@@ -30,12 +32,19 @@ export class ButtonGroupCommandSource implements CommandSource {
   private readonly buttonGroupService = inject(ButtonGroupService);
 
   search(query: string): Observable<CommandGroup[]> {
-    const tokens = commandQueryTokens(query);
+    return of(this.buildGroups(commandQueryTokens(query)));
+  }
 
-    const groups: CommandGroup[] = this.buttonGroupService.allGroups().map((group, index) =>
-      this.toCommandGroup(group, 10 + index * 10, tokens));
+  defaultGroups(): CommandGroup[] {
+    return this.buildGroups([], DEFAULT_GROUP_KEYS);
+  }
 
-    return of(groups.filter(group => group.items.length > 0));
+  private buildGroups(tokens: string[], only?: ButtonGroupKey[]): CommandGroup[] {
+    return this.buttonGroupService.allGroups()
+      .map((group, index) => ({group, order: 10 + index * 10}))
+      .filter(({group}) => !only || only.includes(group.key))
+      .map(({group, order}) => this.toCommandGroup(group, order, tokens))
+      .filter(group => group.items.length > 0);
   }
 
   private toCommandGroup(group: ButtonGroup, order: number, tokens: string[]): CommandGroup {
