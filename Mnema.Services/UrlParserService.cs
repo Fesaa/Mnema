@@ -3,22 +3,27 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Flurl;
 using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Content.Providers;
+using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
+using Mnema.Common.Extensions;
+using Mnema.Integrations.Kavita;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
 namespace Mnema.Services;
 
-internal sealed partial class UrlParserService(IServiceProvider serviceProvider) : IUrlParserService
+internal sealed partial class UrlParserService(IServiceProvider serviceProvider, IUnitOfWork unitOfWork, IKavitaApiClientFactory kavitaApiClientFactory) : IUrlParserService
 {
     public async Task<ParsedSeriesUrlDto?> ParseUrl(string url, CancellationToken cancellationToken = default)
     {
-        var target = ParseTarget(url);
+        var target = await ParseTarget(url, cancellationToken);
         if (target is null) return null;
 
         return target.MetadataProvider is { } metadataProvider
@@ -97,7 +102,7 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider)
         return coverUrl;
     }
 
-    private static UrlTarget? ParseTarget(string url)
+    private async Task<UrlTarget?> ParseTarget(string url, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
 
@@ -148,6 +153,40 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider)
             return ParseHardcover(path);
         }
 
+        var kavita = await unitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Kavita, cancellationToken);
+        var kavitaUrl = kavita?.Metadata.GetKey(KavitaConfigurationProvider.UrlKey);
+        if (kavita is not null && !string.IsNullOrEmpty(kavitaUrl) && url.StartsWith(kavitaUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            return await ParseKavita(kavita, uri, cancellationToken);
+        }
+
+        return null;
+    }
+
+    private async Task<UrlTarget?> ParseKavita(Integration kavita, Uri uri, CancellationToken cancellationToken)
+    {
+        var kavitaUrl = kavita.Metadata.GetKey(KavitaConfigurationProvider.UrlKey);
+        var match = KavitaSeriesRegex().Match(uri.AbsolutePath.RemovePrefix(kavitaUrl));
+        if (!match.Success) return null;
+
+        if (!int.TryParse(match.Groups["series"].Value, out var seriesId)) return null;
+
+        var kavitaClient = kavitaApiClientFactory.Create(kavita.Metadata);
+        if (kavitaClient is null) return null;
+
+        var series = await kavitaClient.GetSeriesByIdAsync(seriesId, cancellationToken);
+        if (series is null) return null;
+
+        if (series.MangaBakaId is not null)
+        {
+            return new UrlTarget(null, MetadataProvider.Mangabaka, series.MangaBakaId.Value.ToString());
+        }
+
+        if (series.HardcoverId is not null)
+        {
+            return new UrlTarget(null, MetadataProvider.Hardcover, series.HardcoverId.Value.ToString());
+        }
+
         return null;
     }
 
@@ -186,26 +225,29 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider)
             : null;
     }
 
-    [GeneratedRegex(@"^/title/(?<id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)")]
+    [GeneratedRegex(@"^/title/(?<id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MangadexPathRegex();
 
-    [GeneratedRegex(@"^/series/(?<slug>[^/]+)/?$")]
+    [GeneratedRegex(@"^/series/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DynastyPathRegex();
 
-    [GeneratedRegex(@"[?&]title_no=(?<id>\d+)")]
+    [GeneratedRegex(@"[?&]title_no=(?<id>\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WebtoonsTitleNoRegex();
 
-    [GeneratedRegex(@"^/(?:[^/]+/)?(?<id>\d+)(?:/|$)")]
+    [GeneratedRegex(@"^/(?:[^/]+/)?(?<id>\d+)(?:/|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MangabakaPathRegex();
 
-    [GeneratedRegex(@"^/id/series/(?<id>\d+)(?:/|$)")]
+    [GeneratedRegex(@"^/id/series/(?<id>\d+)(?:/|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HardcoverIdRegex();
 
-    [GeneratedRegex(@"^/series/(?<id>\d+)(?:/edit)?/?$")]
+    [GeneratedRegex(@"^/series/(?<id>\d+)(?:/edit)?/?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HardcoverEditIdRegex();
 
-    [GeneratedRegex(@"^/series/(?<slug>[^/]+)/?$")]
+    [GeneratedRegex(@"^/series/(?<slug>[^/]+)/?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HardcoverSlugRegex();
+
+    [GeneratedRegex( @"^/library/(?<library>\d+)/series/(?<series>\d+)(?:/(?<kind>volume|chapter)/(?<item>\d+))?/?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex KavitaSeriesRegex();
 
     private sealed record UrlTarget(Provider? Provider, MetadataProvider? MetadataProvider, string ExternalId);
 }
