@@ -5,6 +5,7 @@ import {
   contentChild,
   DestroyRef,
   effect,
+  ElementRef,
   EventEmitter,
   inject,
   input,
@@ -32,12 +33,16 @@ export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable
     LoadingSpinnerComponent,
   ],
   templateUrl: './paginator.component.html',
-  styleUrl: './paginator.component.scss'
+  styleUrl: './paginator.component.scss',
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+  },
 })
 export class PaginatorComponent<T> implements OnInit {
 
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef);
 
   @ContentChild("items") itemsTemplate?: TemplateRef<any>;
   emptyTemplate = contentChild<TemplateRef<any>>('empty');
@@ -47,6 +52,7 @@ export class PaginatorComponent<T> implements OnInit {
   startPage = input(0);
   simplePagination = input(false);
   handleEmpty = input(true);
+  keyboardNavigation = input(true);
 
   noResultsKey = input<string | null>('common.no-results');
   successKey = input<string | null>(null);
@@ -181,6 +187,36 @@ export class PaginatorComponent<T> implements OnInit {
 
       this.pagedList.set(pagedList);
     });
+  }
+
+  private static readonly INTERACTIVE_SELECTOR =
+    'input, textarea, select, [contenteditable=""], [contenteditable="true"], '
+    + '[role="tab"], [role="slider"], [role="radio"], [role="menuitem"], [role="option"], [role="listbox"]';
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (!this.keyboardNavigation() || event.defaultPrevented || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!this.showPaginationControls()) return;
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.(PaginatorComponent.INTERACTIVE_SELECTOR)) return;
+
+    // When a modal is open, only the paginator inside it may react
+    const modal = document.querySelector('ngb-modal-window');
+    if (modal && !modal.contains(this.elementRef.nativeElement)) return;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+        this.prevPage();
+        break;
+      case 'ArrowRight':
+        this.nextPage();
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
   }
 
   // Accept 1-based page number from UI, convert to 0-based for backend
