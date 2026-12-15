@@ -5,10 +5,12 @@ import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.co
 import {TranslocoModule} from "@jsverse/transloco";
 import {RouterLink} from "@angular/router";
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 @Component({
   selector: 'app-missing-chapters',
   standalone: true,
   imports: [
+    CoverDirective,
     DatePipe,
     TranslocoModule,
     ItemListComponent,

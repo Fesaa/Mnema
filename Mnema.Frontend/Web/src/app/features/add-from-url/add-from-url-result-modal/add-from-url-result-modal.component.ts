@@ -22,9 +22,11 @@ import {
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 @Component({
   selector: 'app-add-from-url-result-modal',
   imports: [
+    CoverDirective,
     TranslocoDirective,
     ProviderNamePipe,
     MetadataProviderPipe,

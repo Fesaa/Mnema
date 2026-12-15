@@ -42,6 +42,7 @@ import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 import {SettingsService} from "@mnema/_services/settings.service";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 type Filter = {
   filterText: string;
   format: Format | EnumAllType;
@@ -57,6 +58,7 @@ enum View {
 @Component({
   selector: 'app-monitored-series-manager',
   imports: [
+    CoverDirective,
     TranslocoDirective,
     ReactiveFormsModule,
     RouterLink,

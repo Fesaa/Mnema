@@ -8,6 +8,11 @@
   >
     <ng-template #row let-item>
       <div class="d-flex align-items-center gap-3">
+        @if (item.coverUrl) {
+          <img [appCover]="item.coverUrl" [alt]="item.title || item.seriesTitle" class="chapter-cover rounded flex-shrink-0" loading="lazy">
+        } @else {
+          <div class="chapter-cover rounded flex-shrink-0"></div>
+        }
         <div class="flex-grow-1 min-w-0">
           <a class="fw-semibold" [routerLink]="'/monitored-series-detail/' + item.seriesId">{{ item.seriesTitle }}</a>
           <div class="small text-muted">

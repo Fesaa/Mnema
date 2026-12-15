@@ -69,7 +69,7 @@
                 (click)="run(item)"
               >
                 @if (item.coverUrl) {
-                  <img class="cover flex-shrink-0" [src]="item.coverUrl" alt="" />
+                  <img class="cover flex-shrink-0" [appCover]="item.coverUrl" alt="" />
                 } @else {
                   <span class="item-icon flex-shrink-0">
                     <i [class]="item.icon" aria-hidden="true"></i>

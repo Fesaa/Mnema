@@ -3,7 +3,7 @@ import {SearchInfo} from "@mnema/_models/Info";
 import {Page} from "@mnema/_models/page";
 import {bounceIn200ms} from "@mnema/_animations/bounce-in";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
-import {ImageService} from "@mnema/_services/image.service";
+import {resolveCoverUrl} from "@mnema/_directives/cover.directive";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgStyle} from "@angular/common";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
@@ -33,7 +33,6 @@ import {Router} from "@angular/router";
 })
 export class SearchResultComponent implements OnInit{
 
-  private readonly imageService = inject(ImageService);
   private readonly modalService = inject(ModalService);
   private readonly seriesService = inject(SeriesService);
   private readonly router = inject(Router);
@@ -110,13 +109,7 @@ export class SearchResultComponent implements OnInit{
       return;
     }
 
-    if (this.searchResult().imageUrl.startsWith("proxy")) {
-      this.imageService.getImage(this.searchResult().imageUrl).subscribe(src => {
-        this.imageSource.set(src);
-      })
-    } else {
-      this.imageSource.set(this.searchResult().imageUrl);
-    }
+    this.imageSource.set(resolveCoverUrl(this.searchResult().imageUrl));
   }
 
 }

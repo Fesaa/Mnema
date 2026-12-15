@@ -29,6 +29,7 @@ import {debounce, disabled, form, FormField, required} from "@angular/forms/sign
 import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {
   UploadFilesModalComponent,
   UploadFilesModalOptions
@@ -38,6 +39,7 @@ import {
 @Component({
   selector: 'app-series-search',
   imports: [
+    CoverDirective,
     PaginatorComponent,
     FormsModule,
     ReactiveFormsModule,
@@ -121,9 +123,7 @@ export class SeriesSearchComponent implements OnInit {
 
   protected coverUrl(series: Series): string | null {
     const url = series.coverUrl ?? series.chapters[0]?.coverUrl;
-    if (!url) return null;
-
-    return url.startsWith('proxy') ? '/api/' + url : url;
+    return url || null;
   }
 
   protected openMonitored(series: MetadataSearchResult) {

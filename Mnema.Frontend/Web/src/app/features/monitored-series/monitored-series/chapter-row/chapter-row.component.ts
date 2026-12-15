@@ -13,9 +13,11 @@ import {
 } from '@mnema/features/monitored-series/pipes/monitored-chapter-status.pipe';
 import {UtcToLocalTimePipe} from '@mnema/_pipes/utc-to-local.pipe';
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 @Component({
   selector: 'app-chapter-row',
-  imports: [NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
+  imports: [
+    CoverDirective,NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
   templateUrl: './chapter-row.component.html',
   styleUrl: './chapter-row.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

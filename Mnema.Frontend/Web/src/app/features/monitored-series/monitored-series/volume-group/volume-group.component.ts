@@ -12,9 +12,11 @@ import {resolveChapterCoverUrl} from '../chapter-cover';
 import {VolumeGroup} from '../volume-group.model';
 import {ChapterRowComponent} from '../chapter-row/chapter-row.component';
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 @Component({
   selector: 'app-volume-group',
-  imports: [TranslocoDirective, NgbTooltip, ChapterRowComponent],
+  imports: [
+    CoverDirective,TranslocoDirective, NgbTooltip, ChapterRowComponent],
   templateUrl: './volume-group.component.html',
   styleUrl: './volume-group.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
