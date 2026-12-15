@@ -31,6 +31,7 @@ public class KavitaConfigurationProvider(ILogger<KavitaConfigurationProvider> lo
     public static readonly IMetadataKey<List<KavitaPathMapping>> PathMappings = MetadataKeys.JsonArray<KavitaPathMapping>(nameof(PathMappings));
     public static readonly IMetadataKey<string> ApiKey = MetadataKeys.String(nameof(ApiKey));
     public static readonly IMetadataKey<string> UrlKey = MetadataKeys.String(nameof(UrlKey));
+    public static readonly IMetadataKey<bool> ScanAfterRename = MetadataKeys.Bool(nameof(ScanAfterRename), true);
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
@@ -51,6 +52,11 @@ public class KavitaConfigurationProvider(ILogger<KavitaConfigurationProvider> lo
                 Validators = new FormValidatorsBuilder()
                     .WithIsUrl()
                     .Build()
+            },
+            new SwitchFieldDefinition
+            {
+                Key = ScanAfterRename.Key,
+                DefaultValue = true
             },
             new ArrayFieldDefinition
             {

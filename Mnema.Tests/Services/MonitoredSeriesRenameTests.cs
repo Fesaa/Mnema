@@ -15,6 +15,7 @@ using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.User;
 using Mnema.Models.Internal;
 using Mnema.Services;
+using Mnema.Integrations.Kavita;
 using NSubstitute;
 
 namespace Mnema.Tests.Services;
@@ -193,6 +194,7 @@ public class MonitoredSeriesRenameTests
             Substitute.For<IMetadataService>(),
             new NamingService(Substitute.For<ILogger<NamingService>>(), parser),
             Substitute.For<IChapterCombineService>(),
-            new FileSystem());
+            new FileSystem(),
+            Substitute.For<IKavitaApiClientFactory>());
     }
 }

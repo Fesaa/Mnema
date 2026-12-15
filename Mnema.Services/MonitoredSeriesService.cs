@@ -20,6 +20,8 @@ using Mnema.API.Notifications;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
+using Mnema.Integrations.Kavita;
+using Mnema.Integrations.Kavita.Client.Models;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -45,7 +47,8 @@ public class MonitoredSeriesService(
     IMetadataService metadataService,
     INamingService namingService,
     IChapterCombineService chapterCombineService,
-    IFileSystem fileSystem
+    IFileSystem fileSystem,
+    IKavitaApiClientFactory kavitaApiClientFactory
 ): IMonitoredSeriesService
 {
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -428,6 +431,7 @@ public class MonitoredSeriesService(
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         var errors = new List<string>();
         var renamed = 0;
+        var renamedFiles = new List<RenameFileDto>();
 
         foreach (var rename in plan)
         {
@@ -479,6 +483,7 @@ public class MonitoredSeriesService(
                 }
 
                 renamed++;
+                renamedFiles.Add(rename);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or MnemaException)
             {
@@ -491,6 +496,8 @@ public class MonitoredSeriesService(
         {
             unitOfWork.MonitoredSeriesRepository.Update(series);
             await unitOfWork.CommitAsync(ct);
+
+            await SendKavitaScanRequests(renamedFiles, ct);
         }
 
         logger.LogInformation("Renamed {Renamed}/{Total} files for {Title}", renamed, plan.Count, series.Title);
@@ -500,6 +507,48 @@ public class MonitoredSeriesService(
             Renamed = renamed,
             Errors = errors,
         };
+    }
+
+    private async Task SendKavitaScanRequests(IEnumerable<RenameFileDto> renamed, CancellationToken ct)
+    {
+        try
+        {
+            var kavitaApiClient = await kavitaApiClientFactory.Create(ct);
+            if (kavitaApiClient is null) return;
+
+            if (!kavitaApiClient.Metadata.GetKey(KavitaConfigurationProvider.ScanAfterRename)) return;
+
+            var mappings = kavitaApiClient.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
+
+            var directories = renamed
+                .Select(r => fileSystem.Path.GetDirectoryName(configuration.FullPath(r.NewPath)))
+                .Where(dir => !string.IsNullOrEmpty(dir))
+                .Select(dir => KavitaPathMapper.ToKavita(dir!, mappings))
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            foreach (var directory in directories)
+            {
+                if (directory.Contains(".."))
+                {
+                    logger.LogWarning("Skipping scan request for {Directory} as Kavita will reject the request", directory);
+                    continue;
+                }
+
+                logger.LogDebug("Sending ScanFolder request for {Directory} after rename", directory);
+
+                await kavitaApiClient.ScanFolderAsync(new ScanFolderDto
+                {
+                    ApiKey = kavitaApiClient.AuthenticationAuthKey,
+                    FolderPath = directory,
+                    AbortOnNoSeriesMatch = true,
+                }, ct);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Failed to send Kavita scan request after renaming files");
+        }
     }
 
     internal List<RenameFileDto> BuildRenamePlan(MonitoredSeries series, Preferences preferences)

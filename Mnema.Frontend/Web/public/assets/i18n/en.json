@@ -1668,6 +1668,8 @@
         "ApiKey-tooltip": "Auth Key for your account. Create one in your Kavita settings",
         "UrlKey-title": "Url",
         "UrlKey-tooltip": "Url to your Kavita instance. BaseUrl included",
+        "ScanAfterRename-title": "Scan after rename",
+        "ScanAfterRename-tooltip": "Ask Kavita to scan the affected folders after files have been renamed, so it picks up the new names",
         "PathMappings-title": "Path mappings",
         "PathMappings-tooltip": "Only needed if Kavita sees your files at a different path than Mnema. Used when importing series from Kavita, and to tell Kavita where to scan after a download",
         "PathMappings": {
