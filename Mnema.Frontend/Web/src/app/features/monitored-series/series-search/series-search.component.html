@@ -111,9 +111,16 @@
                 <i class="fa fa-plus me-1"></i>{{ t('add-as-monitored') }}
               </button>
             }
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="upload(series)">
-              <i class="fa fa-upload me-1"></i>{{ t('upload-files') }}
-            </button>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" (click)="upload(series)"
+                      [ngbTooltip]="t('upload-files')" [attr.aria-label]="t('upload-files')">
+                <i class="fa fa-upload"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" (click)="searchNyaa(series)"
+                      [ngbTooltip]="t('search-nyaa')" [attr.aria-label]="t('search-nyaa')">
+                <i class="fa fa-search"></i>
+              </button>
+            </div>
           </div>
         </div>
       }

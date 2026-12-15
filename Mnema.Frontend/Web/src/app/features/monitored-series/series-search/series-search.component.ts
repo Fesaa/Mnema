@@ -3,14 +3,14 @@ import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute, Router} from "@angular/router";
-import {debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap, timer} from "rxjs";
+import {debounceTime, distinctUntilChanged, EMPTY, map, of, startWith, switchMap, tap, timer} from "rxjs";
 import {EMPTY_PAGE} from "@mnema/_models/paged-list";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {Provider} from "@mnema/_models/page";
 import {FormControlDefinition} from "@mnema/generic-form/form";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
-import {TranslocoDirective} from "@jsverse/transloco";
+import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {
   MetadataProvider, MetadataProviders,
   MetadataSearchResult,
@@ -35,6 +35,15 @@ import {
   UploadFilesModalOptions
 } from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
 
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ContentService} from "@mnema/_services/content.service";
+import {ToastService} from "@mnema/_services/toast.service";
+import {MetadataBag} from "@mnema/_models/search";
+import {SearchInfo} from "@mnema/_models/Info";
+import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
+import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
+import {ContentFormat, Format} from "@mnema/features/monitored-series/monitored-series.service";
+
 
 @Component({
   selector: 'app-series-search',
@@ -49,6 +58,7 @@ import {
     SettingSelectComponent,
     MetadataProviderPipe,
     ContentFormatPipe,
+    NgbTooltip,
   ],
   templateUrl: './series-search.component.html',
   styleUrl: './series-search.component.scss',
@@ -61,6 +71,9 @@ export class SeriesSearchComponent implements OnInit {
   private readonly pageService = inject(PageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly contentService = inject(ContentService);
+  private readonly toastR = inject(ToastService);
+  private readonly transLoco = inject(TranslocoService);
 
   metadata = signal<Map<Provider, FormControlDefinition[]>>(new Map());
 
@@ -134,6 +147,53 @@ export class SeriesSearchComponent implements OnInit {
     const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
     component.searchResult.set(series);
     component.provider.set(this.searchModel().provider);
+  }
+
+  searchNyaa(series: MetadataSearchResult) {
+    this.contentService.search({provider: Provider.NYAA, query: series.title, modifiers: {}}).pipe(
+      switchMap(results => {
+        if (results.totalCount === 0) {
+          this.toastR.warningLoco('series.detail.no-results');
+          return EMPTY;
+        }
+
+        const [modal, component] = this.modalService.open(ListSelectModalComponent, {size: 'lg', centered: true});
+        component.title.set(this.transLoco.translate('series.detail.select-search-result'));
+        component.inputItems.set(results.items.map(si => ({label: si.name, value: si, url: si.url})));
+        component.itemsBeforeVirtual.set(8);
+        component.requireConfirmation.set(true);
+
+        return this.modalService.onClose$<SearchInfo>(modal);
+      }),
+      switchMap(selection => this.pageService.metadata(Provider.NYAA).pipe(map(form => [selection, form] as const))),
+      switchMap(([selection, form]) => {
+        const [modal, component] = this.modalService.open(DownloadModalComponent, {size: 'xl', centered: true});
+
+        const contentFormat = series.contentFormat ?? ContentFormat.Manga;
+        const format = contentFormat === ContentFormat.Manga || contentFormat === ContentFormat.Comic
+          ? Format.Archive : Format.Epub;
+
+        const metadata: MetadataBag = {
+          format: [format + ''],
+          contentFormat: [contentFormat + ''],
+          title_override: [series.title],
+        };
+        if (this.searchModel().provider === MetadataProvider.Hardcover) {
+          metadata['hardcover_series_id'] = [series.id];
+        } else {
+          metadata['manga_baka_id'] = [series.id];
+        }
+
+        component.info.set(selection);
+        component.defaultDir.set('');
+        component.rootDir.set('');
+        component.metadataFormDefinition.set(form);
+        component.metadata.set(metadata);
+
+        return this.modalService.onClose$(modal);
+      }),
+      tap(() => this.toastR.infoLoco('series.detail.download-started', {name: series.title})),
+    ).subscribe();
   }
 
   monitor(series: Series) {

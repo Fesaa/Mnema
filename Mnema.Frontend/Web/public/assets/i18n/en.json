@@ -861,6 +861,7 @@
       "add-as-monitored": "Monitor",
       "already-monitored": "Already monitored",
       "upload-files": "Upload files",
+      "search-nyaa": "Search",
       "view-source": "Open on {{provider}}",
       "volumes": "{{count}} volumes",
       "upload-hint": {
