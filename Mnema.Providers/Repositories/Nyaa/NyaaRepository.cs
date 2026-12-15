@@ -55,6 +55,7 @@ public class NyaaRepository(
             Name = item.Title,
             Description = item.Description,
             Size = item.Size,
+            ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat),
             DownloadUrl = item.Link,
             Url = item.Guid.Value,
             Tags = [

@@ -9,6 +9,7 @@ export type SearchInfo = {
   size: string;
   tags: string[];
   imageUrl: string;
+  releaseDate?: string;
   url: string;
   provider: Provider;
   monitoredSeriesId?: string;

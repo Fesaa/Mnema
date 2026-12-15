@@ -122,7 +122,12 @@
 </ng-container>
 
 <ng-template #defaultTemplate let-item let-selectedItems='selectedItems'>
-  <div class="item-label fw-semibold flex-grow-1">{{item.label | sentenceCase}}</div>
+  <div class="flex-grow-1">
+    <div class="item-label fw-semibold">{{item.label | sentenceCase}}</div>
+    @if (item.subLabel) {
+      <div class="text-muted small">{{item.subLabel}}</div>
+    }
+  </div>
 
   <span class="pill p-1 flex-shrink-0" [class.invisible]="!selectedItems?.includes(item)"
         [attr.aria-hidden]="!selectedItems?.includes(item)">{{ selectedText() }}</span>

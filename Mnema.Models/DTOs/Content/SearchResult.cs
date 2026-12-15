@@ -20,5 +20,7 @@ public sealed record SearchResult
     public string? Url { get; set; }
     public string ImageUrl { get; set; } = string.Empty;
 
+    public DateTime? ReleaseDate { get; set; }
+
     public Guid? MonitoredSeriesId { get; set; }
 }
