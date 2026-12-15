@@ -1,4 +1,4 @@
-query GetSeriesBySlug($slug: String!) {
+query GetSeriesBySlug($slug: String!, $bookFilter: books_bool_exp!, $editionFilter: editions_bool_exp!) {
     series(where: { slug: { _eq: $slug } }, limit: 1) {
         ...SeriesDetails
     }

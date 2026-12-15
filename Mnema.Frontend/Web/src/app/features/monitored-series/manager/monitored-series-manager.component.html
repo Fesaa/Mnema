@@ -105,7 +105,7 @@
                   <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
                     <div class="series-cover-wrapper">
                       @if (item.coverUrl) {
-                        <img [src]="item.coverUrl" [alt]="item.title" class="series-cover">
+                        <img [appCover]="item.coverUrl" [alt]="item.title" class="series-cover">
                       } @else {
                         <div class="series-cover-placeholder">
                           <i class="fa fa-book"></i>
@@ -118,7 +118,10 @@
                       @if (item.chapters && item.chapters.length > 0) {
                         <div class="series-stats">
                           <small class="text-muted">
-                            <i class="fa fa-list me-1"></i>  {{ item.chapters.length }} chapters
+                            <i class="fa fa-list me-1"></i>  @if (item.chapters?.length) {
+                            {{ownedChapters(item)}} /
+                          }
+                            {{ item.chapters?.length ?? 0 }}
                           </small>
                         </div>
                       }
@@ -146,7 +149,7 @@
               @for (item of series; track item.id) {
                 <div class="series-table-row">
                   @if (item.coverUrl) {
-                    <img [src]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
+                    <img [appCover]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
                   } @else {
                     <div class="table-cover table-cover-placeholder"><i class="fa fa-book"></i></div>
                   }

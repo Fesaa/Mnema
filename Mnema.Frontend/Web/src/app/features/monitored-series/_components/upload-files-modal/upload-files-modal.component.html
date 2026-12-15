@@ -8,7 +8,7 @@
   <div class="modal-body">
     <div class="preview d-flex gap-3 align-items-center mb-4">
       @if (coverUrl(); as url) {
-        <img class="cover" [src]="url" [alt]="title()">
+        <img class="cover" [appCover]="url" [alt]="title()">
       } @else {
         <div class="cover"></div>
       }

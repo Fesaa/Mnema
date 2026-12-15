@@ -340,6 +340,15 @@ public static class MetadataKeys
         return new MetadataKey<IEnumerable<string>>(key, m => m.GetStrings(key, defaultValue), (m, value) => m.SetValue(key, value.ToArray()));
     }
 
+    public static IMetadataKey<IEnumerable<string>> CleanStrings(string key, IEnumerable<string>? defaultValue = null)
+    {
+        return new MetadataKey<IEnumerable<string>>(key,
+            m => m.GetStrings(key, defaultValue)
+                .Select(l => l.Trim())
+                .Where(l => !string.IsNullOrEmpty(l)),
+            (m, value) => m.SetValue(key, value.ToArray()));
+    }
+
     public static IMetadataKey<List<int>> Ints(string key)
     {
         return new MetadataKey<List<int>>(key,

@@ -18,9 +18,10 @@ fragment BookInfo on books {
         url
     }
     book_category_id
-    editions {
+    editions(where: $editionFilter) {
         isbn: isbn_13
         releaseDate: release_date
+        title
         language {
             language
             code: code2

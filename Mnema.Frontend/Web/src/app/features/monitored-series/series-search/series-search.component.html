@@ -67,7 +67,7 @@
       @for (series of items; track series.id) {
         <div class="result">
           @if (coverUrl(series); as url) {
-            <img class="cover" [src]="url" [alt]="series.title" loading="lazy">
+            <img class="cover" [appCover]="url" [alt]="series.title" loading="lazy">
           } @else {
             <div class="cover"></div>
           }

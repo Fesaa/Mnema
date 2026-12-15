@@ -1,4 +1,4 @@
-query GetSeriesById($id: Int!) {
+query GetSeriesById($id: Int!, $bookFilter: books_bool_exp!, $editionFilter: editions_bool_exp!) {
     series: series_by_pk(id: $id) {
         ...SeriesDetails
     }

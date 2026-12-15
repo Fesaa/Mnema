@@ -9,7 +9,10 @@ Integrations are the external services Mnema talks to, each is configured once.
 ### Kavita
 
 Kavita is configured with the url and API key of your server. The url must start with `http://` or `https://`.
-Mnema uses it to start a scan after a download completes, and to [import your existing series](Import-Scans.md#import-from-kavita).
+Mnema uses it to start a scan after a download completes, after files of a monitored series are renamed, and to
+[import your existing series](Import-Scans.md#import-from-kavita).
+
+**Scan after rename** (enabled by default) asks Kavita to start a scan after renaming files. 
 
 If Kavita sees your files at a different path than Mnema does (i.e. different Docker mounts), add **Path mappings**. Each mapping
 has the path in Kavita, and the matching full path in Mnema. The most specific mapping wins.

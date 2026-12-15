@@ -15,6 +15,7 @@ using Mnema.Models.Entities.Content;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services;
+using Mnema.Integrations.Kavita;
 using NSubstitute;
 
 namespace Mnema.Tests.Services;
@@ -114,7 +115,8 @@ public class MonitoredSeriesSyncTests
             Substitute.For<IMetadataService>(),
             Substitute.For<INamingService>(),
             Substitute.For<IChapterCombineService>(),
-            new FileSystem());
+            new FileSystem(),
+            Substitute.For<IKavitaApiClientFactory>());
     }
 
     private static MonitoredSeries CreateSeries()

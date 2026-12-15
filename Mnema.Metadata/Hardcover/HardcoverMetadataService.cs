@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
+using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
 using Mnema.Metadata.Extensions;
 using Mnema.Metadata.Hardcover.Generated;
@@ -52,7 +53,12 @@ public class HardcoverMetadataService(
             return new PagedList<MetadataSearchResult>([], 0, (searchData.Page ?? 1) - 1, perPage);
         }
 
-        var seriesResponse = await hardcoverClient.GetSeriesByIds.ExecuteAsync(seriesIds, cancellationToken);
+        var settings = await unitOfWork.MetadataProviderSettingsRepository
+            .GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
+
+        var (bookFilter, editionFilter) = EditionFilters(settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList());
+
+        var seriesResponse = await hardcoverClient.GetSeriesByIds.ExecuteAsync(seriesIds, bookFilter, editionFilter, cancellationToken);
         seriesResponse.EnsureNoErrors();
 
         var seriesList = seriesResponse.Data?.Series ?? [];
@@ -61,9 +67,6 @@ public class HardcoverMetadataService(
             .GetByHardcoverIds(seriesIds.Select(id => id.ToString()).ToList(), cancellationToken))
             .GroupBy(s => s.HardcoverId)
             .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
-
-        var settings = await unitOfWork.MetadataProviderSettingsRepository
-            .GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
 
         var seriesResults = seriesList
             .Select(s => ConvertFromHardcoverSeries(settings, s, monitoredSeriesById));
@@ -79,16 +82,19 @@ public class HardcoverMetadataService(
     {
         ISeriesDetails? series;
 
+        var settings = await unitOfWork.MetadataProviderSettingsRepository.GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
+        var (bookFilter, editionFilter) = EditionFilters(settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList());
+
         if (int.TryParse(externalId, out var seriesId))
         {
-            var response = await hardcoverClient.GetSeriesById.ExecuteAsync(seriesId, cancellationToken);
+            var response = await hardcoverClient.GetSeriesById.ExecuteAsync(seriesId, bookFilter, editionFilter, cancellationToken);
             response.EnsureNoErrors();
 
             series = response.Data?.Series;
         }
         else
         {
-            var response = await hardcoverClient.GetSeriesBySlug.ExecuteAsync(externalId, cancellationToken);
+            var response = await hardcoverClient.GetSeriesBySlug.ExecuteAsync(externalId, bookFilter, editionFilter, cancellationToken);
             response.EnsureNoErrors();
 
             series = response.Data?.Series.FirstOrDefault();
@@ -101,8 +107,6 @@ public class HardcoverMetadataService(
             .GroupBy(s => s.HardcoverId)
             .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
 
-        var settings = await unitOfWork.MetadataProviderSettingsRepository.GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
-
         return ConvertFromHardcoverSeries(settings, series, monitoredSeriesById);
     }
 
@@ -114,6 +118,8 @@ public class HardcoverMetadataService(
     private static MetadataSearchResult ConvertFromHardcoverSeries(MetadataProviderSettings settings, ISeriesDetails series,
         Dictionary<string, List<Guid>> monitoredSeriesIds)
     {
+        var allowedLanguages = settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList();
+
         var realBooks = series.BookSeries.GroupBy(b => b.Position)
             .SelectMany<IGrouping<float?, IBookSeriesInfo>, IBookSeriesInfo>(g =>
             {
@@ -131,16 +137,16 @@ public class HardcoverMetadataService(
             var book = b.Book;
 
             var edition = book!.Editions
-                .OrderByDescending(e => e.Language?.Code == "en")
-                .ThenByDescending(e => string.IsNullOrEmpty(e.Language?.Code))
+                .OrderBy(e => LanguageRank(e.Language?.Language, e.Language?.Code, allowedLanguages))
                 .FirstOrDefault();
+            if (edition is null) return null;
 
             var contributions = (edition?.Contributions as IEnumerable<IContributionInfo>) ?? book.Contributions;
 
             return new Chapter
             {
                 Id = book.Id.ToString(),
-                Title = ParseChapterTitle(settings, book.Title ?? string.Empty, b.Position ?? 0),
+                Title = ParseChapterTitle(settings, edition?.Title ?? book.Title ?? string.Empty, b.Position ?? 0),
                 Summary = book.Description ?? string.Empty,
                 CoverUrl = book.Image?.Url,
                 RefUrl = $"{HardcoverBaseUrl}/id/book/{book.Id}",
@@ -168,7 +174,7 @@ public class HardcoverMetadataService(
                     }).ToList(),
                 TranslationGroups = []
             };
-        }).ToList();
+        }).WhereNotNull().ToList();
 
         return new MetadataSearchResult
         {
@@ -186,6 +192,38 @@ public class HardcoverMetadataService(
             Chapters = chapters,
             ContentFormat = ContentFormatOf(series.Name, realBooks.Select(b => b.Book).OfType<IBookInfo>().ToList()),
         };
+    }
+
+    private static (books_bool_exp BookFilter, editions_bool_exp EditionFilter) EditionFilters(IReadOnlyList<string> languages)
+    {
+        if (languages.Count == 0)
+            return (new books_bool_exp(), new editions_bool_exp());
+
+        var editionFilter = new editions_bool_exp
+        {
+            Language = new languages_bool_exp
+            {
+                _or =
+                [
+                    new languages_bool_exp { Language = new String_comparison_exp { _in = languages.ToList() } },
+                    new languages_bool_exp { Code2 = new String_comparison_exp { _in = languages.ToList() } },
+                ]
+            }
+        };
+
+        return (new books_bool_exp { Editions = editionFilter }, editionFilter);
+    }
+
+    private static int LanguageRank(string? name, string? code, IReadOnlyList<string> languages)
+    {
+        for (var i = 0; i < languages.Count; i++)
+        {
+            if (string.Equals(languages[i], name, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(languages[i], code, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+
+        return languages.Count;
     }
 
     internal static ContentFormat ContentFormatOf(string seriesName, IReadOnlyCollection<IBookInfo> books)

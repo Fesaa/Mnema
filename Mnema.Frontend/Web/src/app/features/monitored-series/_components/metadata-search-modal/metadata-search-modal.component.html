@@ -21,7 +21,7 @@
                      [attr.aria-selected]="chosenId() === result.id"
                      (click)="select(result)" (keydown.enter)="select(result)">
                   @if (result.coverUrl) {
-                    <img class="cover" [src]="result.coverUrl" [alt]="result.title" loading="lazy">
+                    <img class="cover" [appCover]="result.coverUrl" [alt]="result.title" loading="lazy">
                   } @else {
                     <div class="cover"></div>
                   }

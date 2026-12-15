@@ -13,9 +13,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Mnema.Common;
 using Mnema.Database;
-using Mnema.Database.ManualMigrations;
 using Mnema.Server.Extensions;
 using Mnema.Server.Logging;
+using Mnema.Server.ManualMigrations;
 using NetVips;
 using Serilog;
 using Serilog.Templates;
@@ -74,6 +74,7 @@ public class Program
                 await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
                 await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
                 await new MigrateImportScansRole().RunAsync(services, context, logger);
+                await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
             }
             catch (Exception ex)
             {

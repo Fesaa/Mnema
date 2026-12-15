@@ -38,7 +38,7 @@
 
     <div class="volume-group-cover-wrap flex-shrink-0">
       @if (coverUrl(); as url) {
-        <img [src]="url" [alt]="group().hasVolume ? t('volume-cover-alt', {volume: group().volume}) : series().title" class="volume-group-cover" loading="lazy" (error)="onCoverError()">
+        <img [appCover]="url" [alt]="group().hasVolume ? t('volume-cover-alt', {volume: group().volume}) : series().title" class="volume-group-cover" loading="lazy" (error)="onCoverError()">
       } @else {
         <div class="volume-group-cover-placeholder">
           <i class="fa fa-book"></i>

@@ -389,7 +389,7 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
         context.MonitoredSeries.Add(new MonitoredSeries
         {
             Title = "Known", NormalizedTitle = "known", ExternalId = string.Empty, MangaBakaId = "5", HardcoverId = string.Empty,
-            BaseDir = "", Summary = "", TitleOverride = "", ValidTitles = ["Known"], Metadata = new MetadataBag(),
+            BaseDir = "", Summary = "", TitleOverride = "", Metadata = new MetadataBag(),
         });
         await context.SaveChangesAsync();
         SetSeries(1, new SeriesDto { Id = 10, Name = "NoFolder Known", MangaBakaId = 5 });

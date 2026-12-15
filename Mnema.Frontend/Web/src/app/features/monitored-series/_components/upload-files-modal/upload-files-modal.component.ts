@@ -15,11 +15,13 @@ import {MetadataProvider} from '@mnema/features/monitored-series/metadata.servic
 import {Series} from '@mnema/page/_components/series-info/_types';
 import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
 
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', centered: true};
 
 @Component({
   selector: 'app-upload-files-modal',
-  imports: [TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent],
+  imports: [
+    CoverDirective,TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent],
   templateUrl: './upload-files-modal.component.html',
   styleUrl: './upload-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,9 +42,7 @@ export class UploadFilesModalComponent {
     const url = this.monitoredSeries()?.coverUrl
       ?? this.searchResult()?.coverUrl
       ?? this.searchResult()?.chapters[0]?.coverUrl;
-    if (!url) return null;
-
-    return url.startsWith('proxy') ? '/api/' + url : url;
+    return url || null;
   });
 
   // Where the files end up, only asked for when there is no monitored series

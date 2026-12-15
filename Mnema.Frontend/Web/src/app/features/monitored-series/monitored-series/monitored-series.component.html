@@ -6,7 +6,7 @@
           <div class="col-12 col-md-3 col-lg-2 mb-4 mb-md-0 text-center text-md-start">
             <div class="series-cover d-inline-block">
               @if (s.coverUrl) {
-                <img [src]="s.coverUrl" [alt]="s.title" class="img-fluid rounded shadow-sm">
+                <img [appCover]="s.coverUrl" [alt]="s.title" class="img-fluid rounded shadow-sm">
               } @else {
                 <div class="cover-placeholder rounded shadow-sm">
                   <i class="fa fa-book"></i>
@@ -297,7 +297,7 @@
 
 <ng-template #coverPreview let-item let-selectedItems="selectedItems">
   <div class="d-flex gap-2 align-items-center" *transloco="let t;">
-    <img [src]="item.value.url" [alt]="item.label" class="cover-option-thumb rounded" loading="lazy">
+    <img [appCover]="item.value.url" [alt]="item.label" class="cover-option-thumb rounded" loading="lazy">
 
     <span class="fw-bold">{{item.label}}</span>
 
