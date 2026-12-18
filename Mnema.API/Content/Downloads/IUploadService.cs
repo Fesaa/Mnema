@@ -1,0 +1,24 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Hangfire;
+using Mnema.API.Scheduling;
+using Mnema.Models.Enums;
+
+namespace Mnema.API.Content.Downloads;
+
+public sealed record UploadFile(string FileName, long Length, Stream Content);
+
+public interface IUploadService
+{
+    Task UploadForMonitoredSeries(Guid monitoredSeriesId, IList<UploadFile> files, CancellationToken cancellationToken);
+
+    Task UploadForExternalId(MetadataProvider provider, string externalId, string baseDir, IList<UploadFile> files, CancellationToken cancellationToken);
+
+    [AutomaticRetry(Attempts = 0)]
+    [Queue(HangfireQueue.TorrentCleanup)]
+    [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
+    Task Cleanup(Guid droppedContentId, CancellationToken cancellationToken);
+}
