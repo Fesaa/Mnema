@@ -19,16 +19,7 @@ fragment BookInfo on books {
     }
     book_category_id
     editions(where: $editionFilter) {
-        isbn: isbn_13
-        releaseDate: release_date
-        title
-        language {
-            language
-            code: code2
-        }
-        contributions {
-            ...ContributionInfo
-        }
+        ...EditionInfo
     }
     taggings {
         tag {

@@ -12,7 +12,6 @@ using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using StrawberryShake;
-using BookEdition = Mnema.Metadata.Hardcover.Generated.IGetSeriesBySlug_Series_BookSeries_Book_Editions;
 
 namespace Mnema.Metadata.Hardcover;
 
@@ -207,14 +206,14 @@ public class HardcoverMetadataService(
         };
     }
 
-    private static BookEdition? PreferredEdition(IBookInfo book, IReadOnlyList<string> allowedLanguages)
+    private static IEditionInfo? PreferredEdition(IBookInfo book, IReadOnlyList<string> allowedLanguages)
     {
         return book.Editions
             .OrderBy(e => LanguageRank(e.Language?.Language, e.Language?.Code, allowedLanguages))
             .FirstOrDefault();
     }
 
-    private static Chapter ToChapter(IBookInfo book, BookEdition edition, string title, float? position)
+    private static Chapter ToChapter(IBookInfo book, IEditionInfo edition, string title, float? position)
     {
         return new Chapter
         {
