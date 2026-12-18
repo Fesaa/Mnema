@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Mnema.API.Content.Parsing;
 using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.Entities;
@@ -71,6 +72,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .ComplexCollection(p => p.MetadataFieldMappings, b => b.ToJson());
         builder.Entity<Preferences>()
             .ComplexCollection(p => p.LinkFilters, b => b.ToJson());
+        builder.Entity<Preferences>()
+            .Property(p => p.BookFileFormat)
+            .HasDefaultValue(INamingService.DefaultBookFormat);
 
         builder.Entity<Connection>()
             .PrimitiveCollection(c => c.FollowedEvents)

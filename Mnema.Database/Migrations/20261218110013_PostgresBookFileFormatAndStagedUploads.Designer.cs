@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261218015527_PostgresDroppedContentAwaitingStart")]
-partial class _20261218015527_PostgresDroppedContentAwaitingStart
+[Migration("20261218110013_PostgresBookFileFormatAndStagedUploads")]
+partial class _20261218110013_PostgresBookFileFormatAndStagedUploads
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -694,7 +694,9 @@ partial class _20261218015527_PostgresDroppedContentAwaitingStart
 
                 b.Property<string>("BookFileFormat")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text")
+                    .HasDefaultValue("{Title}[ Vol. {Volume}][ - {BookTitle}]");
 
                 b.Property<string>("ChapterFileFormat")
                     .IsRequired()

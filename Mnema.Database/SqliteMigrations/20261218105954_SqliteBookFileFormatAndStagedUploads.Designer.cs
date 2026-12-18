@@ -12,8 +12,8 @@ using Mnema.Database;
 namespace Mnema.Database.SqliteMigrations;
 
 [DbContext(typeof(SqliteMnemaDataContext))]
-[Migration("20261218015523_SqliteDroppedContentAwaitingStart")]
-partial class _20261218015523_SqliteDroppedContentAwaitingStart
+[Migration("20261218105954_SqliteBookFileFormatAndStagedUploads")]
+partial class _20261218105954_SqliteBookFileFormatAndStagedUploads
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -685,7 +685,9 @@ partial class _20261218015523_SqliteDroppedContentAwaitingStart
 
                 b.Property<string>("BookFileFormat")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{Title}[ Vol. {Volume}][ - {BookTitle}]");
 
                 b.Property<string>("ChapterFileFormat")
                     .IsRequired()
