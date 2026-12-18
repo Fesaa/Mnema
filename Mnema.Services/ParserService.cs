@@ -141,6 +141,10 @@ public partial class ParserService: IParserService
 
     private static readonly Regex[] MangaSeriesRegex =
     [
+        // Libgen: [Series N - Series N] Title{Author}(Year, Publisher){Id}, second half of the brackets is often mangled
+        new Regex(
+            @"^\[\s*(?:(?<Series>[^\]]*?)\s+)?_?(?<Volume>\d+(?:\.\d+)?)\s+-\s+[^\]]*\]\s*[^{\]]*?\s*\{",
+            MatchOptions, RegexTimeout),
         new Regex(
             @"^(?<Series>.+?)\s+\d+(?:-\d+)?\s+as\s+v(?<Volume>\d+(?:-\d+)?)",
             MatchOptions, RegexTimeout),
@@ -418,6 +422,10 @@ public partial class ParserService: IParserService
 
     private static readonly Regex[] MangaVolumeRegex =
     [
+        // Libgen: [Series N - Series N] Title{Author}(Year, Publisher){Id}, second half of the brackets is often mangled
+        new Regex(
+            @"^\[\s*(?:(?<Series>[^\]]*?)\s+)?_?(?<Volume>\d+(?:\.\d+)?)\s+-\s+[^\]]*\]\s*[^{\]]*?\s*\{",
+            MatchOptions, RegexTimeout),
         new Regex(
             @"\bas\s+v(?<Volume>\d+(?:-\d+)?)",
             MatchOptions, RegexTimeout),
