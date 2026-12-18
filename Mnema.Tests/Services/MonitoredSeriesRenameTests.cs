@@ -173,6 +173,7 @@ public class MonitoredSeriesRenameTests
         PinSubscriptionTitles = false,
         ChapterFileFormat = INamingService.DefaultChapterFormat,
         OneShotFileFormat = INamingService.DefaultOneShotFormat,
+        BookFileFormat = INamingService.DefaultBookFormat,
         LinkFilters = [],
     };
 

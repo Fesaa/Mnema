@@ -18,6 +18,8 @@ public class SetDefaultNamingPreferences: ManualMigration
             pref.ChapterFileFormat = INamingService.DefaultChapterFormat;
         if (string.IsNullOrEmpty(pref.OneShotFileFormat))
             pref.OneShotFileFormat = INamingService.DefaultOneShotFormat;
+        if (string.IsNullOrEmpty(pref.BookFileFormat))
+            pref.BookFileFormat = INamingService.DefaultBookFormat;
 
         await ctx.SaveChangesAsync();
     }

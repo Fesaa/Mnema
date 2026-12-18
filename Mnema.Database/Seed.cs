@@ -165,6 +165,7 @@ public static class Seed
             PinSubscriptionTitles = true,
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,
+            BookFileFormat = INamingService.DefaultBookFormat,
             LinkFilters = [],
         });
 

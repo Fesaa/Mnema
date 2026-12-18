@@ -113,6 +113,7 @@ The chapter format controls the filename generated for normal chapter downloads.
 | `{Volume}`       | The volume marker for the chapter. Loose-leaf volume markers are ignored and will not produce a value.                           | Not supported                                                                        |
 | `{Chapter}`      | The chapter number or chapter marker. Default chapters are omitted when the chapter marker represents the default chapter value. | Supports `#<number>` padding. Example: `{Chapter:#4}` outputs `0007` for chapter 7.  |
 | `{ChapterTitle}` | The title of the chapter.                                                                                                        | Not supported                                                                        |
+| `{BookTitle}`    | The title of the book. Same value as `{ChapterTitle}`, reads better in the book format.                                         | Not supported                                                                        |
 | `{Date}`         | The release date of the chapter. Defaults to `yyyy-MM-dd`.                                                                       | Supports standard date format strings. Example: `{Date:yyyy}` outputs only the year. |
 
 ---
@@ -122,3 +123,21 @@ The chapter format controls the filename generated for normal chapter downloads.
 The one-shot format controls filenames for one-shot releases.
 
 Currently, one-shot formats support the same variables and specifications as the Chapter Format.
+
+---
+
+### Book Format
+
+The book format controls filenames for series with the Book content format, for both regular volumes and one-shots. The chapter and one-shot formats are not used for books.
+
+It supports the same variables and specifications as the Chapter Format. The default is:
+
+```
+{Title}[ Vol. {Volume}][ - {BookTitle}]
+```
+
+Which could become:
+
+```
+Tales of Inthya Vol. 5 - Daughter of the Moon
+```

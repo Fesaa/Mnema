@@ -1478,6 +1478,8 @@
       "chapterFileFormat-tooltip": "",
       "oneShotFileFormat-title": "One shot file format",
       "oneShotFileFormat-tooltip": "",
+      "bookFileFormat-title": "Book file format",
+      "bookFileFormat-tooltip": "Used for books instead of the chapter and one shot formats",
       "imageFormat-title": "Image conversion",
       "imageFormat-tooltip": "In which format should downloaded images be saved",
       "coverFallbackMethod-title": "Cover to use as fallback",

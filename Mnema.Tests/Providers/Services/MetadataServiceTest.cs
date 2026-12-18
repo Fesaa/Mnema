@@ -55,6 +55,7 @@ public class MetadataServiceTest
             PinSubscriptionTitles = false,
             ChapterFileFormat = string.Empty,
             OneShotFileFormat = string.Empty,
+            BookFileFormat = string.Empty,
             LinkFilters = [],
         };
     }

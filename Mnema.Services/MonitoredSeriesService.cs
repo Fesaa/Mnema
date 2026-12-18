@@ -263,7 +263,7 @@ public class MonitoredSeriesService(
                 Title = ci.Title,
                 VolumeMarker = ci.Volume,
                 ChapterMarker = ci.Number,
-            });
+            }, series.ContentFormat);
 
             var directory = fileSystem.Path.GetDirectoryName(path);
             var fileExtension = fileSystem.Path.GetExtension(path);
@@ -598,7 +598,7 @@ public class MonitoredSeriesService(
                 claimedNames[directory] = claimed;
             }
 
-            var fileName = namingService.GetChapterFileName(preferences, title, chapter, claimed);
+            var fileName = namingService.GetChapterFileName(preferences, title, chapter, series.ContentFormat, claimed);
             claimed.Add(fileName);
 
             var newPath = fileSystem.Path.Join(directory, fileName + extension);
