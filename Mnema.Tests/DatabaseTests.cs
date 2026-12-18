@@ -35,7 +35,7 @@ public abstract class DatabaseTests(ITestOutputHelper testOutputHelper): IAsyncD
         await _connection.OpenAsync();
 
         var contextOptions = ((DbContextOptionsBuilder)new DbContextOptionsBuilder<SqliteMnemaDataContext>()
-                .UseSqlite(_connection)
+                .UseSqlite(_connection, b => b.UseParameterizedCollectionMode(ParameterTranslationMode.Parameter))
                 .AddInterceptors(new NormalizationInterceptor()))
             .EnableSensitiveDataLogging()
             .Options;
