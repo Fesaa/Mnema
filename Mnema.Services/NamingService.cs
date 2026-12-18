@@ -20,7 +20,10 @@ public class NamingService(ILogger<NamingService> logger, IParserService parserS
         .WithVariable("Title", c => c.Title)
         .WithVariable("Volume", c => parserService.IsLooseLeafVolume(c.Chapter.VolumeMarker) ? null : c.Chapter.VolumeMarker)
         .WithVariable("ChapterTitle", c => c.Chapter.Title)
-        .WithVariable("BookTitle", c => c.Chapter.Title)
+        // Left out when it repeats the title: a standalone book, or a first book named after its series
+        .WithVariable("BookTitle", c => string.Equals(c.Chapter.Title.Trim(), c.Title.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : c.Chapter.Title)
         .WithVariable("Chapter", new VariableDefinitionBuilder<ChapterNameContext>()
             .WithResolver(new ChapterMarkerStringResolver(logger, parserService))
             .WithSpecValidator(new NumberSpecValidator())

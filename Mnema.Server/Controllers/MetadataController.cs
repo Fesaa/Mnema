@@ -77,14 +77,17 @@ public class MetadataController(
 
     [HttpGet("search")]
     public async Task<ActionResult<List<MetadataSearchResult>>> SearchSeries([FromQuery] MetadataProvider provider,
-        [FromQuery] string query, [FromQuery] PaginationParams pagingParams)
+        [FromQuery] string query, [FromQuery] PaginationParams pagingParams, [FromQuery] MetadataKind kind = MetadataKind.Series)
     {
         var metadataService = serviceProvider.GetKeyedService<IMetadataProviderService>(provider);
         if (metadataService == null)
             return NotFound();
 
+        if (kind == MetadataKind.Book && metadataService is not IBookMetadataProviderService)
+            return BadRequest($"{provider} has no standalone books");
+
         return Ok(await MnemaMetrics.TimeAsync(
-            () => metadataService.Search(new MetadataSearchDto(query), pagingParams, HttpContext.RequestAborted),
+            () => metadataService.Search(new MetadataSearchDto(query, kind), pagingParams, HttpContext.RequestAborted),
             (ex, elapsed) => searchMetrics.RecordMetadataSearch(provider, ex, elapsed)));
     }
 

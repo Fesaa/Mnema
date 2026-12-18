@@ -1,4 +1,4 @@
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {MetadataKind, MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
 import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
@@ -326,10 +326,12 @@ export class MonitoredSeriesService {
   /**
    * Upload files for a series known only by its metadata provider id, without a monitored series
    */
-  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[], start = true) {
+  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[], start = true,
+                            kind = MetadataKind.Series) {
     const formData = await this.toFormData(files);
     formData.append('provider', provider.toString());
     formData.append('externalId', externalId);
+    formData.append('kind', kind.toString());
     formData.append('start', String(start));
     if (baseDir) formData.append('baseDir', baseDir);
 

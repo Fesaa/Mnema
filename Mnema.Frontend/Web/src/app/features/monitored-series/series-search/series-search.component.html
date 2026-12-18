@@ -34,21 +34,31 @@
     </div>
   }
 
-  <form class="mb-6 row">
-    <div class="col-md-8 col-sm-6">
-      <input
-        class="form-control"
-        type="text"
-        [formField]="searchForm.query"
-        [placeholder]="t('search')"
-      >
-    </div>
-    <div class="col-md-4 col-sm-6">
-      <app-setting-select [formField]="searchForm.provider" [options]="[MetadataProvider.Hardcover, MetadataProvider.Mangabaka]">
-        <ng-template #template let-provider>
-          {{provider | metadataProvider}}
-        </ng-template>
-      </app-setting-select>
+  <form class="mb-6 d-flex flex-wrap gap-2 align-items-stretch">
+    <input
+      class="form-control flex-grow-1 w-auto"
+      type="text"
+      [formField]="searchForm.query"
+      [placeholder]="t('search')"
+    >
+
+    @if (searchModel().provider === MetadataProvider.Hardcover) {
+      <div class="btn-group" role="group" [attr.aria-label]="t('kind.label')">
+        <input type="radio" class="btn-check" name="search-kind" id="search-kind-series" autocomplete="off"
+               [checked]="searchKind() === MetadataKind.Series" (change)="setKind(MetadataKind.Series)">
+        <label class="btn btn-outline-secondary" for="search-kind-series">{{ t('kind.series') }}</label>
+        <input type="radio" class="btn-check" name="search-kind" id="search-kind-books" autocomplete="off"
+               [checked]="searchKind() === MetadataKind.Book" (change)="setKind(MetadataKind.Book)">
+        <label class="btn btn-outline-secondary" for="search-kind-books">{{ t('kind.books') }}</label>
+      </div>
+    }
+
+    <div class="btn-group" role="group" [attr.aria-label]="t('provider')">
+      @for (provider of searchProviders; track provider) {
+        <input type="radio" class="btn-check" name="search-provider" [id]="'search-provider-' + provider" autocomplete="off"
+               [checked]="searchModel().provider === provider" (change)="setProvider(provider)">
+        <label class="btn btn-outline-primary" [for]="'search-provider-' + provider">{{ provider | metadataProvider }}</label>
+      }
     </div>
   </form>
 
@@ -88,6 +98,20 @@
               <div class="small text-secondary text-truncate">{{ t('by', {authors: authors}) }}</div>
             }
 
+            @if (series.partOfSeries; as partOf) {
+              <div class="small">
+                <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-start" (click)="openSeries(series)"
+                        [ngbTooltip]="t('part-of-series-hint')">
+                  <i class="fa fa-layer-group me-1" aria-hidden="true"></i>
+                  @if (partOf.position !== null && partOf.position !== undefined) {
+                    {{ t('part-of-series-position', {series: partOf.title, position: partOf.position}) }}
+                  } @else {
+                    {{ t('part-of-series', {series: partOf.title}) }}
+                  }
+                </button>
+              </div>
+            }
+
             <div class="small text-muted my-1">
               @if (series.contentFormat !== null && series.contentFormat !== undefined) {
                 <span>{{ series.contentFormat | contentFormat }}</span>
@@ -95,7 +119,7 @@
               @if (series.year) {
                 <span> · {{ series.year }}</span>
               }
-              @if (series.knownVolumes) {
+              @if (series.knownVolumes && !isBook(series)) {
                 <span> · {{ t(isCompleted(series) ? 'volumes' : 'known-volumes', {count: series.knownVolumes}) }}</span>
               }
               @if (series.knownChapters) {
@@ -109,7 +133,9 @@
           </div>
 
           <div class="actions">
-            @if (series.monitoredSeriesId.length > 0) {
+            @if (isBook(series)) {
+              <!-- Standalone books can't be monitored -->
+            } @else if (series.monitoredSeriesId.length > 0) {
               <button type="button" class="btn btn-sm btn-outline-primary" (click)="openMonitored(series)">
                 {{ t('already-monitored') }}
               </button>

@@ -29,12 +29,20 @@ public class MetadataResolver(
         CancellationToken cancellationToken = default)
     {
         var hardCoverId = metadata.GetKey(RequestConstants.HardcoverSeriesIdKey);
+        var hardcoverBookId = metadata.GetKey(RequestConstants.HardcoverBookIdKey);
         var mangaBakaId = metadata.GetKey(RequestConstants.MangaBakaKey);
         var externalId = metadata.GetKey(RequestConstants.ExternalIdKey);
 
         Dictionary<MetadataProvider, Series?> series = [];
 
-        if (!string.IsNullOrEmpty(hardCoverId))
+        // Book id takes priority
+        if (!string.IsNullOrEmpty(hardcoverBookId))
+        {
+            series[MetadataProvider.Hardcover] = hardcoverMetadataProvider is IBookMetadataProviderService bookProvider
+                ? await bookProvider.GetBook(hardcoverBookId, metadata, cancellationToken)
+                : null;
+        }
+        else if (!string.IsNullOrEmpty(hardCoverId))
         {
             series[MetadataProvider.Hardcover] = await hardcoverMetadataProvider.GetSeries(hardCoverId, metadata, cancellationToken);
         }
@@ -69,7 +77,7 @@ public class MetadataResolver(
         var metadataIds = new Dictionary<MetadataProvider, string?>
         {
             [MetadataProvider.Mangabaka] = mangaBakaId,
-            [MetadataProvider.Hardcover] = hardCoverId,
+            [MetadataProvider.Hardcover] = string.IsNullOrEmpty(hardcoverBookId) ? hardCoverId : null,
         };
 
         var coverProviders = settings

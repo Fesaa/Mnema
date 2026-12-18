@@ -27,6 +27,28 @@ public class ParserServiceTests
         Assert.Equal(expected, parsedSeries);
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("-100000", "-100000")]
+    public void FindMatch_NoMarkers_MatchesSingleOneShot(string volume, string chapter)
+    {
+        var book = CreateChapter("", "");
+
+        Assert.Same(book, _parserService.FindMatch([book], CreateChapter(volume, chapter)));
+    }
+
+    [Fact]
+    public void FindMatch_NoMarkers_DoesNotMatchSingleNumberedChapter()
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter("1", "")], CreateChapter("", "")));
+    }
+
+    [Fact]
+    public void FindMatch_NoMarkers_DoesNotMatchWhenSeveralOneShots()
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter("", ""), CreateChapter("", "")], CreateChapter("", "")));
+    }
+
     [Fact]
     public void FindMatch_MatchesChapterInRange()
     {

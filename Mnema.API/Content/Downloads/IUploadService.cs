@@ -15,7 +15,7 @@ public sealed record UploadFile(string FileName, long Length, Stream Content);
 public interface IUploadService
 {
     Task<StagedUploadDto?> UploadForMonitoredSeries(Guid monitoredSeriesId, IList<UploadFile> files, bool start, CancellationToken cancellationToken);
-    Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken);
+    Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, MetadataKind kind, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken);
     Task Start(Guid droppedContentId, IReadOnlyList<UpdateDownloadFileMarkersDto> files, CancellationToken cancellationToken);
     Task Cancel(Guid droppedContentId, CancellationToken cancellationToken);
 

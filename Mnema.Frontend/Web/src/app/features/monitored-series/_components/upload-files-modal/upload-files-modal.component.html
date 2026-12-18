@@ -25,7 +25,7 @@
             @if (series.year) {
               <span> · {{ series.year }}</span>
             }
-            @if (series.knownVolumes) {
+            @if (series.knownVolumes && !isBook()) {
               <span> · {{ t(completed() ? 'volumes' : 'known-volumes', {count: series.knownVolumes}) }}</span>
             }
             @if (series.knownChapters) {

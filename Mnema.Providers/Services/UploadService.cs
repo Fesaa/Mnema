@@ -73,13 +73,13 @@ internal class UploadService(
             BaseDir = monitoredSeries.BaseDir,
             CoverUrl = monitoredSeries.CoverUrl,
             Metadata = monitoredSeries.MetadataForDownloadRequest(),
-            Files = await SaveDroppedFiles(monitoredSeriesId.ToString(), files, monitoredSeries.ContentFormat, cancellationToken),
+            Files = await SaveDroppedFiles(monitoredSeriesId.ToString(), files, monitoredSeries.ContentFormat, parseMarkers: true, cancellationToken),
         };
 
         return await SaveDroppedContent(droppedContent, start, cancellationToken);
     }
 
-    public async Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
+    public async Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, MetadataKind kind, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
     {
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir))
             throw new BadRequestException("Files, an external id and a base directory are required");
@@ -90,9 +90,14 @@ internal class UploadService(
         var metadata = new MetadataBag();
         switch (provider)
         {
+            case MetadataProvider.Hardcover when kind == MetadataKind.Book:
+                metadata.SetKey(RequestConstants.HardcoverBookIdKey, externalId);
+                break;
             case MetadataProvider.Hardcover:
                 metadata.SetKey(RequestConstants.HardcoverSeriesIdKey, externalId);
                 break;
+            case MetadataProvider.Mangabaka when kind == MetadataKind.Book:
+                throw new BadRequestException("Mangabaka has no standalone books");
             case MetadataProvider.Mangabaka:
                 metadata.SetKey(RequestConstants.MangaBakaKey, externalId);
                 break;
@@ -123,7 +128,8 @@ internal class UploadService(
             Metadata = metadata,
         };
 
-        droppedContent.Files = await SaveDroppedFiles(droppedContent.Id.ToString(), files, contentFormat, cancellationToken);
+        droppedContent.Files = await SaveDroppedFiles(droppedContent.Id.ToString(), files, contentFormat,
+            parseMarkers: kind != MetadataKind.Book, cancellationToken);
 
         return await SaveDroppedContent(droppedContent, start, cancellationToken);
     }
@@ -163,7 +169,7 @@ internal class UploadService(
     }
 
     private async Task<List<DownloadFile>> SaveDroppedFiles(string directoryName, IList<UploadFile> files,
-        ContentFormat contentFormat, CancellationToken cancellationToken)
+        ContentFormat contentFormat, bool parseMarkers, CancellationToken cancellationToken)
     {
         var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, cancellationToken);
         var downloadDirectory = fileSystem.Path.Join(downloadDir, directoryName);
@@ -185,15 +191,15 @@ internal class UploadService(
                 await file.Content.CopyToAsync(targetStream, cancellationToken);
             }
 
-            var content = scannerService.ParseContent(destinationPath, contentFormat);
+            var content = parseMarkers ? scannerService.ParseContent(destinationPath, contentFormat) : null;
 
             downloadFiles.Add(new DownloadFile
             {
                 FileName = safeFileName,
                 FullPath = safeFileName,
                 FileSize = fileSystem.FileInfo.New(destinationPath).Length,
-                VolumeMarker = content.Volume,
-                ChapterMarker = content.Chapter,
+                VolumeMarker = content?.Volume ?? string.Empty,
+                ChapterMarker = content?.Chapter ?? string.Empty,
                 Selected = true,
             });
         }

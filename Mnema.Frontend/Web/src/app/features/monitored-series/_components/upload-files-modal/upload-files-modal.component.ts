@@ -11,7 +11,7 @@ import {
   FileDragAndDropUploadComponent
 } from '@mnema/shared/_component/file-drag-and-drop-upload/file-drag-and-drop-upload.component';
 import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
-import {MetadataProvider, MetadataSearchResult} from '@mnema/features/monitored-series/metadata.service';
+import {MetadataKind, MetadataProvider, MetadataSearchResult} from '@mnema/features/monitored-series/metadata.service';
 import {PersonRole, PublicationStatus} from '@mnema/page/_components/series-info/_types';
 import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-format.pipe';
 import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
@@ -57,6 +57,7 @@ export class UploadFilesModalComponent {
     .filter(p => p.roles.includes(PersonRole.Writer))
     .map(p => p.name));
   completed = computed(() => this.searchResult()?.status === PublicationStatus.Completed);
+  isBook = computed(() => this.searchResult()?.kind === MetadataKind.Book);
 
   // Where the files end up, only asked for when there is no monitored series
   protected readonly baseDirForm: FormDefinition = {
@@ -117,7 +118,8 @@ export class UploadFilesModalComponent {
     const monitoredSeries = this.monitoredSeries();
     const upload$ = monitoredSeries
       ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files(), start)
-      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files(), start);
+      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files(), start,
+        this.searchResult()!.kind ?? MetadataKind.Series);
 
     upload$.subscribe({
       next: (event) => {

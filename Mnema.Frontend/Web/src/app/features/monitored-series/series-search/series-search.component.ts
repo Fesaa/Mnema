@@ -12,6 +12,7 @@ import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
 import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {
+  MetadataKind,
   MetadataProvider, MetadataProviders,
   MetadataSearchResult,
   MetadataService
@@ -26,7 +27,6 @@ import {
 import {PersonRole, PublicationStatus, Series} from "@mnema/page/_components/series-info/_types";
 import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
-import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
 import {CoverDirective} from "@mnema/_directives/cover.directive";
@@ -55,7 +55,6 @@ import {ContentFormat, Format} from "@mnema/features/monitored-series/monitored-
     TranslocoDirective,
     IntegrationWarningComponent,
     FormField,
-    SettingSelectComponent,
     MetadataProviderPipe,
     ContentFormatPipe,
     NgbTooltip,
@@ -79,8 +78,15 @@ export class SeriesSearchComponent implements OnInit {
 
   searchModel = querySignal({
     query: '',
-    provider: MetadataProvider.Mangabaka
+    provider: MetadataProvider.Mangabaka,
+    /** Books are only searchable on Hardcover */
+    kind: MetadataKind.Series,
   }, this.route, this.router);
+
+  /** The kind actually searched, books only exist on Hardcover */
+  protected readonly searchKind = computed(() => this.searchModel().provider === MetadataProvider.Hardcover
+    ? this.searchModel().kind
+    : MetadataKind.Series);
 
   searchForm = form(this.searchModel, path => {
     required(path.query);
@@ -117,11 +123,14 @@ export class SeriesSearchComponent implements OnInit {
       return () => of(EMPTY_PAGE);
     }
 
+    const kind = this.searchKind();
+
     return (pn, pz) => this.metadataService.search(
       searchOptions.provider,
       searchOptions.query,
       pn,
-      pz
+      pz,
+      kind
     );
   });
 
@@ -150,6 +159,31 @@ export class SeriesSearchComponent implements OnInit {
 
   protected isCompleted(series: Series) {
     return series.status === PublicationStatus.Completed;
+  }
+
+  protected isBook(series: MetadataSearchResult) {
+    return series.kind === MetadataKind.Book;
+  }
+
+  protected readonly searchProviders = [MetadataProvider.Hardcover, MetadataProvider.Mangabaka];
+
+  protected setProvider(provider: MetadataProvider) {
+    this.searchModel.update(model => ({...model, provider}));
+  }
+
+  protected setKind(kind: MetadataKind) {
+    this.searchModel.update(model => ({...model, kind}));
+  }
+
+  /** Search Hardcover for the series a book belongs to */
+  protected openSeries(series: MetadataSearchResult) {
+    if (!series.partOfSeries) return;
+
+    this.searchModel.set({
+      query: series.partOfSeries.title,
+      provider: MetadataProvider.Hardcover,
+      kind: MetadataKind.Series,
+    });
   }
 
   protected openMonitored(series: MetadataSearchResult) {
@@ -192,7 +226,7 @@ export class SeriesSearchComponent implements OnInit {
           title_override: [series.title],
         };
         if (this.searchModel().provider === MetadataProvider.Hardcover) {
-          metadata['hardcover_series_id'] = [series.id];
+          metadata[this.isBook(series) ? 'hardcover_book_id' : 'hardcover_series_id'] = [series.id];
         } else {
           metadata['manga_baka_id'] = [series.id];
         }
@@ -242,5 +276,6 @@ export class SeriesSearchComponent implements OnInit {
 
 
   protected readonly MetadataProvider = MetadataProvider;
+  protected readonly MetadataKind = MetadataKind;
   protected readonly WarningSource = WarningSource;
 }

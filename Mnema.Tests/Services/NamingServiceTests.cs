@@ -76,6 +76,25 @@ public class NamingServiceTests
 
 
     [Theory]
+    // Book title repeating the title is left out
+    [InlineData("Dune", "1", "Dune", "Dune Vol. 1")]
+    [InlineData("Dune", "1", " dune ", "Dune Vol. 1")]
+    // Standalone book: a one-shot named like its series
+    [InlineData("Daughter of the Moon", "", "Daughter of the Moon", "Daughter of the Moon")]
+    public void TestDefaultBookFormatting_BookTitleSameAsTitle(string title, string volume, string bookTitle, string expected)
+    {
+        var chpt = new Chapter
+        {
+            Id = string.Empty,
+            Title = bookTitle,
+            VolumeMarker = volume,
+            ChapterMarker = string.Empty,
+        };
+
+        Assert.Equal(expected, _namingService.GetChapterFileName(Preferences, title, chpt, ContentFormat.Book));
+    }
+
+    [Theory]
     [InlineData("5", "Daughter of the Moon", "Tales of Inthya Vol. 5 - Daughter of the Moon")]
     [InlineData("5", "", "Tales of Inthya Vol. 5")]
     [InlineData("", "Daughter of the Moon", "Tales of Inthya - Daughter of the Moon")]

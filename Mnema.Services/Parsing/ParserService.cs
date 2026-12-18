@@ -218,9 +218,12 @@ public partial class ParserService: IParserService
     public T? FindMatch<T>(IList<T> items, IHasPositionMarkers item, bool allowPartialVolumeMatch = true) where T : IHasPositionMarkers
     {
         // If both markers are missing, no match can be made
+        // Without markers only a single one-shot (e.g. a standalone book) can be matched: there is nothing else it can be
         if (EmptyOrDefault(item.VolumeMarker) && EmptyOrDefault(item.ChapterMarker))
         {
-            return default;
+            return items.Count == 1 && EmptyOrDefault(items[0].VolumeMarker) && EmptyOrDefault(items[0].ChapterMarker)
+                ? items[0]
+                : default;
         }
 
         // Matching Volume-only chapters

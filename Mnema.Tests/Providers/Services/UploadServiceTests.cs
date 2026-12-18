@@ -42,7 +42,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 2.epub", "random.epub"), start: false, CancellationToken.None);
 
         Assert.NotNull(staged);
@@ -70,7 +70,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 1.epub"), start: true, CancellationToken.None);
 
         Assert.Null(staged);
@@ -86,7 +86,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 2.epub", "random.epub"), start: false, CancellationToken.None);
 
         await service.Start(staged!.Id, [
@@ -114,7 +114,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 1.epub"), start: false, CancellationToken.None);
 
         await Assert.ThrowsAsync<BadRequestException>(() => service.Start(staged!.Id, [
@@ -128,7 +128,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 1.epub"), start: false, CancellationToken.None);
 
         await service.Cancel(staged!.Id, CancellationToken.None);
@@ -143,7 +143,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         var (unitOfWork, _, _) = await CreateDatabase();
         var service = CreateService(unitOfWork);
 
-        await service.UploadForExternalId(MetadataProvider.Hardcover, "1", "Books",
+        await service.UploadForExternalId(MetadataProvider.Hardcover, "1", MetadataKind.Series, "Books",
             Files("Series Vol. 1.epub"), start: true, CancellationToken.None);
         var droppedContent = Assert.Single(await unitOfWork.DroppedContentRepository.GetAll());
 
@@ -189,6 +189,53 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
         await service.Start(second.Id, [], CancellationToken.None);
         await Assert.ThrowsAsync<BadRequestException>(() => service.UploadForMonitoredSeries(monitoredSeries.Id,
             Files("Series Vol. 1.epub"), false, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task UploadForExternalId_Book_UsesBookIdAndMatchesEveryFileToTheBook()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var service = CreateService(unitOfWork);
+        _metadataResolver.ResolveSeriesAsync(Arg.Any<Provider>(), Arg.Any<MetadataBag>(), Arg.Any<CancellationToken>())
+            .Returns(new Series
+            {
+                Id = "42",
+                Title = "Daughter of the Moon",
+                Summary = string.Empty,
+                Status = PublicationStatus.Completed,
+                ContentFormat = ContentFormat.Book,
+                Tags = [],
+                People = [],
+                Links = [],
+                Chapters = [Book(string.Empty, "Daughter of the Moon")],
+            });
+
+        // The file name says Vol. 5 (its place in a series), which doesn't apply to the standalone book
+        var staged = await service.UploadForExternalId(MetadataProvider.Hardcover, "42", MetadataKind.Book, "Books",
+            Files("Tales of Inthya Vol. 5.epub"), start: false, CancellationToken.None);
+
+        Assert.NotNull(staged);
+        var file = Assert.Single(staged.Files);
+        Assert.Equal(string.Empty, file.VolumeMarker);
+        Assert.Equal(0, file.MatchedBookIndex);
+
+        await _metadataResolver.Received().ResolveSeriesAsync(Provider.GenericFile,
+            Arg.Is<MetadataBag>(m => m.GetKey(RequestConstants.HardcoverBookIdKey) == "42"
+                                     && m.GetKey(RequestConstants.HardcoverSeriesIdKey) == null),
+            Arg.Any<CancellationToken>());
+
+        var droppedContent = await unitOfWork.DroppedContentRepository.GetById(staged.Id);
+        Assert.Equal("Daughter of the Moon", droppedContent!.Title);
+    }
+
+    [Fact]
+    public async Task UploadForExternalId_MangabakaBook_IsRejected()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var service = CreateService(unitOfWork);
+
+        await Assert.ThrowsAsync<BadRequestException>(() => service.UploadForExternalId(MetadataProvider.Mangabaka, "1",
+            MetadataKind.Book, "Books", Files("a.epub"), start: false, CancellationToken.None));
     }
 
     private UploadService CreateService(IUnitOfWork unitOfWork)

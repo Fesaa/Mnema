@@ -876,7 +876,16 @@
       "empty": {
         "title": "No results found for your query",
         "description": ""
-      }
+      },
+      "kind": {
+        "label": "Search for",
+        "series": "Series",
+        "books": "Books"
+      },
+      "part-of-series": "Part of {{series}}",
+      "part-of-series-position": "Book {{position}} of {{series}}",
+      "part-of-series-hint": "Search for this series instead",
+      "provider": "Metadata provider"
     },
     "detail": {
       "last-updated": "Last updated {{time}}",

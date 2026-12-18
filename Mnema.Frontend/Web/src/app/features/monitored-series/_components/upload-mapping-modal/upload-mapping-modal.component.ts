@@ -79,7 +79,9 @@ export class UploadMappingModalComponent {
 
   private findBook(volume: string, chapter: string): string {
     const books = this.books();
-    if (!volume && !chapter) return '';
+    if (!volume && !chapter) {
+      return books.length === 1 && !books[0].volumeMarker && !books[0].chapterMarker ? '0' : '';
+    }
 
     const exact = books.findIndex(b => b.volumeMarker === volume && b.chapterMarker === chapter);
     if (exact !== -1) return String(exact);

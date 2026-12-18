@@ -1,0 +1,13 @@
+fragment BookDetails on books {
+    ...BookInfo
+    canonicalId: canonical_id
+    compilation
+    bookSeries: book_series(order_by: { featured: desc }) {
+        position
+        featured
+        series {
+            id
+            name
+        }
+    }
+}

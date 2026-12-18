@@ -422,11 +422,11 @@ public class MonitoredSeriesController(
     [RequestFormLimits(MultipartBodyLengthLimit = MaxFileSizeInBytes)]
     public async Task<ActionResult<StagedUploadDto?>> UploadForExternalId([FromForm] MetadataProvider provider,
         [FromForm] string externalId, [FromForm] string baseDir, List<IFormFile> files, [FromForm] bool start = true,
-        CancellationToken ct = default)
+        [FromForm] MetadataKind kind = MetadataKind.Series, CancellationToken ct = default)
     {
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir)) return BadRequest();
 
-        return Ok(await uploadService.UploadForExternalId(provider, externalId, baseDir, ToUploadFiles(files), start, ct));
+        return Ok(await uploadService.UploadForExternalId(provider, externalId, kind, baseDir, ToUploadFiles(files), start, ct));
     }
 
     [HttpPost("upload/{droppedContentId:guid}/start")]
