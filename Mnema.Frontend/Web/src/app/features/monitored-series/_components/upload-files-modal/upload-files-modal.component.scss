@@ -14,3 +14,22 @@
 .min-w-0 {
   min-width: 0;
 }
+
+// Sits left in the footer, aligned with the buttons
+.advanced-mapping {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0;
+  min-height: 0;
+
+  .form-check-input {
+    margin-top: 0;
+    cursor: pointer;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    user-select: none;
+  }
+}

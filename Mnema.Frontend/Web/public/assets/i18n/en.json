@@ -1153,7 +1153,26 @@
     "volumes": "{{count}} volumes",
     "known-volumes": "{{count}} known volumes",
     "chapters": "{{count}} chapters",
-    "known-chapters": "{{count}} known chapters"
+    "known-chapters": "{{count}} known chapters",
+    "advanced-mapping": "Advanced mapping",
+    "advanced-mapping-hint": "Review and change the volume and chapter of each file before importing"
+  },
+  "upload-mapping-modal": {
+    "title": "Map files",
+    "hint": "Pick the book each file is, or set its volume and chapter yourself. Files without a match are imported with the markers you set, without metadata.",
+    "no-books": "No books are known for this series, set the volume and chapter yourself.",
+    "file": "File",
+    "volume": "Volume",
+    "chapter": "Chapter",
+    "book": "Book",
+    "volume-for": "Volume for {{file}}",
+    "chapter-for": "Chapter for {{file}}",
+    "book-for": "Book for {{file}}",
+    "no-match": "No match",
+    "volume-short": "Vol.",
+    "chapter-short": "Ch.",
+    "cancel": "Cancel",
+    "import": "Import"
   },
   "metadata-search": {
     "title": "Link series on {{provider}}",

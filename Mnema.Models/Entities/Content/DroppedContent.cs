@@ -13,6 +13,8 @@ public class DroppedContent: IDatabaseEntity
 
     public Guid? MonitoredSeriesId { get; set; }
 
+    public bool AwaitingStart { get; set; }
+
     public string Title { get; set; } = string.Empty;
     public string Summary { get; set; } = string.Empty;
     public string BaseDir { get; set; } = string.Empty;

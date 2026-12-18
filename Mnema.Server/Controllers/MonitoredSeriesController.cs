@@ -409,24 +409,38 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/upload")]
     [RequestSizeLimit(MaxFileSizeInBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxFileSizeInBytes)]
-    public async Task<IActionResult> Upload(Guid id, List<IFormFile> files, CancellationToken ct)
+    public async Task<ActionResult<StagedUploadDto?>> Upload(Guid id, List<IFormFile> files, [FromForm] bool start = true,
+        CancellationToken ct = default)
     {
         if (files.Count <= 0) return BadRequest();
 
-        await uploadService.UploadForMonitoredSeries(id, ToUploadFiles(files), ct);
-
-        return Ok();
+        return Ok(await uploadService.UploadForMonitoredSeries(id, ToUploadFiles(files), start, ct));
     }
 
     [HttpPost("upload")]
     [RequestSizeLimit(MaxFileSizeInBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxFileSizeInBytes)]
-    public async Task<IActionResult> UploadForExternalId([FromForm] MetadataProvider provider,
-        [FromForm] string externalId, [FromForm] string baseDir, List<IFormFile> files, CancellationToken ct)
+    public async Task<ActionResult<StagedUploadDto?>> UploadForExternalId([FromForm] MetadataProvider provider,
+        [FromForm] string externalId, [FromForm] string baseDir, List<IFormFile> files, [FromForm] bool start = true,
+        CancellationToken ct = default)
     {
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir)) return BadRequest();
 
-        await uploadService.UploadForExternalId(provider, externalId, baseDir, ToUploadFiles(files), ct);
+        return Ok(await uploadService.UploadForExternalId(provider, externalId, baseDir, ToUploadFiles(files), start, ct));
+    }
+
+    [HttpPost("upload/{droppedContentId:guid}/start")]
+    public async Task<IActionResult> StartUpload(Guid droppedContentId, [FromBody] List<UpdateDownloadFileMarkersDto> files)
+    {
+        await uploadService.Start(droppedContentId, files, HttpContext.RequestAborted);
+
+        return Ok();
+    }
+
+    [HttpDelete("upload/{droppedContentId:guid}")]
+    public async Task<IActionResult> CancelUpload(Guid droppedContentId)
+    {
+        await uploadService.Cancel(droppedContentId, HttpContext.RequestAborted);
 
         return Ok();
     }

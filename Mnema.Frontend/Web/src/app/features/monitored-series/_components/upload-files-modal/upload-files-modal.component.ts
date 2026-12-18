@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
-import {NgbActiveModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveModal, NgbModalOptions, NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {FormGroup} from '@angular/forms';
 import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
 import {FormDefinition, FormType, ValueType} from '@mnema/generic-form/form';
@@ -17,12 +17,18 @@ import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-
 import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ModalService} from "@mnema/_services/modal.service";
+import {StagedUpload} from "@mnema/_models/staged-upload";
+import {
+  UploadMappingModalComponent,
+  UploadMappingModalOptions
+} from "@mnema/features/monitored-series/_components/upload-mapping-modal/upload-mapping-modal.component";
 export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', centered: true};
 
 @Component({
   selector: 'app-upload-files-modal',
   imports: [
-    CoverDirective, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe],
+    CoverDirective, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe, NgbTooltip],
   templateUrl: './upload-files-modal.component.html',
   styleUrl: './upload-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +37,7 @@ export class UploadFilesModalComponent {
 
   private readonly modal = inject(NgbActiveModal);
   private readonly monitoredSeriesService = inject(MonitoredSeriesService);
+  private readonly modalService = inject(ModalService);
 
   extensions = ['epub', 'cbz'].join(',');
 
@@ -82,6 +89,7 @@ export class UploadFilesModalComponent {
   uploading = signal(false);
   progress = signal(0);
   failed = signal(false);
+  advancedMapping = signal(false);
 
   resetTrackedFiles = new EventEmitter<void>();
 
@@ -105,10 +113,11 @@ export class UploadFilesModalComponent {
     this.failed.set(false);
     this.progress.set(0);
 
+    const start = !this.advancedMapping();
     const monitoredSeries = this.monitoredSeries();
     const upload$ = monitoredSeries
-      ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files())
-      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files());
+      ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files(), start)
+      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files(), start);
 
     upload$.subscribe({
       next: (event) => {
@@ -117,9 +126,13 @@ export class UploadFilesModalComponent {
         } else if (event.type === HttpEventType.Response) {
           this.uploading.set(false);
           this.progress.set(100);
-          this.files.set([]);
-          this.resetTrackedFiles.emit();
-          this.modal.close(true);
+
+          if (event.body) {
+            this.openMapping(event.body);
+            return;
+          }
+
+          this.finish();
         }
       },
       error: () => {
@@ -128,6 +141,19 @@ export class UploadFilesModalComponent {
         this.progress.set(0);
       }
     });
+  }
+
+  private openMapping(upload: StagedUpload) {
+    this.finish();
+
+    const [, component] = this.modalService.open(UploadMappingModalComponent, UploadMappingModalOptions);
+    component.upload = upload;
+  }
+
+  private finish() {
+    this.files.set([]);
+    this.resetTrackedFiles.emit();
+    this.modal.close(true);
   }
 
   close() {

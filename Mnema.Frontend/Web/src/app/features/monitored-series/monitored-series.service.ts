@@ -12,6 +12,8 @@ import {SearchInfo} from "@mnema/_models/Info";
 import {MetadataBag} from "@mnema/_models/search";
 import {ComicInfoAgeRating} from "@mnema/_models/preferences";
 import {NgxFileDropEntry} from "ngx-file-drop";
+import {StagedUpload} from "@mnema/_models/staged-upload";
+import {UpdateDownloadFileMarkers} from "@mnema/_models/update-download-file-markers";
 
 export type MonitoredSeries = {
   id: string;
@@ -307,10 +309,15 @@ export class MonitoredSeriesService {
     );
   }
 
-  async upload(id: string, files: NgxFileDropEntry[]) {
+  /**
+   * @param start import right away, otherwise the files are staged and returned to be reviewed. Use
+   * {@link startUpload} or {@link cancelUpload} afterwards
+   */
+  async upload(id: string, files: NgxFileDropEntry[], start = true) {
     const formData = await this.toFormData(files);
+    formData.append('start', String(start));
 
-    return this.httpClient.post(`${this.baseUrl}/${id}/upload`, formData, {
+    return this.httpClient.post<StagedUpload | null>(`${this.baseUrl}/${id}/upload`, formData, {
       reportUploadProgress: true,
       observe: 'events'
     });
@@ -319,16 +326,31 @@ export class MonitoredSeriesService {
   /**
    * Upload files for a series known only by its metadata provider id, without a monitored series
    */
-  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[]) {
+  async uploadForExternalId(provider: MetadataProvider, externalId: string, baseDir: string, files: NgxFileDropEntry[], start = true) {
     const formData = await this.toFormData(files);
     formData.append('provider', provider.toString());
     formData.append('externalId', externalId);
+    formData.append('start', String(start));
     if (baseDir) formData.append('baseDir', baseDir);
 
-    return this.httpClient.post(`${this.baseUrl}/upload`, formData, {
+    return this.httpClient.post<StagedUpload | null>(`${this.baseUrl}/upload`, formData, {
       reportUploadProgress: true,
       observe: 'events'
     });
+  }
+
+  /**
+   * Import a staged upload with the given markers
+   */
+  startUpload(id: string, files: UpdateDownloadFileMarkers[]) {
+    return this.httpClient.post(`${this.baseUrl}/upload/${id}/start`, files);
+  }
+
+  /**
+   * Remove a staged upload and its files
+   */
+  cancelUpload(id: string) {
+    return this.httpClient.delete(`${this.baseUrl}/upload/${id}`);
   }
 
   private async toFormData(files: NgxFileDropEntry[]) {

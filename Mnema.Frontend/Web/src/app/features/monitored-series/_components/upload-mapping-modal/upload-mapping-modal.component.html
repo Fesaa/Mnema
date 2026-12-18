@@ -1,0 +1,66 @@
+<ng-container *transloco="let t; prefix: 'upload-mapping-modal'">
+
+  <div class="modal-header">
+    <h5 class="modal-title fw-semibold">{{ t('title') }}</h5>
+    <button type="button" class="btn-close" [attr.aria-label]="t('cancel')" [disabled]="busy()" (click)="cancel()"></button>
+  </div>
+
+  <div class="modal-body">
+    <p class="text-muted small">{{ t('hint') }}</p>
+
+    @if (books().length === 0) {
+      <p class="text-muted small">{{ t('no-books') }}</p>
+    }
+
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('file') }}</th>
+            <th scope="col" class="marker-column">{{ t('volume') }}</th>
+            <th scope="col" class="marker-column">{{ t('chapter') }}</th>
+            @if (books().length > 0) {
+              <th scope="col">{{ t('book') }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (file of files(); track file.path) {
+            <tr>
+              <td class="text-break">{{ file.fileName }}</td>
+              <td>
+                <input class="form-control form-control-sm" type="text" [disabled]="busy()"
+                       [(ngModel)]="file.volumeMarker" (ngModelChange)="onMarkersChange(file)"
+                       [attr.aria-label]="t('volume-for', {file: file.fileName})">
+              </td>
+              <td>
+                <input class="form-control form-control-sm" type="text" [disabled]="busy()"
+                       [(ngModel)]="file.chapterMarker" (ngModelChange)="onMarkersChange(file)"
+                       [attr.aria-label]="t('chapter-for', {file: file.fileName})">
+              </td>
+              @if (books().length > 0) {
+                <td>
+                  <select class="form-select form-select-sm" [disabled]="busy()"
+                          [class.is-invalid]="file.bookIndex === ''"
+                          [ngModel]="file.bookIndex" (ngModelChange)="onBookChange(file, $event)"
+                          [attr.aria-label]="t('book-for', {file: file.fileName})">
+                    <option value="">{{ t('no-match') }}</option>
+                    @for (book of books(); track $index) {
+                      <option [value]="'' + $index">{{ bookLabel(book) }}</option>
+                    }
+                  </select>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" [disabled]="busy()" (click)="cancel()">{{ t('cancel') }}</button>
+    <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="start()">{{ t('import') }}</button>
+  </div>
+
+</ng-container>

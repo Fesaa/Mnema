@@ -33,7 +33,9 @@ public class DroppedContentManager(IUnitOfWork unitOfWork): IContentManager
     {
         var content = await unitOfWork.DroppedContentRepository.GetAll();
 
-        return content.Select(c => new DroppedContentAdaptor(c));
+        return content
+            .Where(c => !c.AwaitingStart)
+            .Select(c => new DroppedContentAdaptor(c));
     }
 
     public Task<MessageDto> RelayMessage(MessageDto message, CancellationToken ct = default)

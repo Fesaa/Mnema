@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
@@ -23,6 +24,7 @@ using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Providers.Cleanup;
 using Mnema.Providers.Managers.Dropped;
 
 namespace Mnema.Providers.Services;
@@ -36,16 +38,28 @@ internal class UploadService(
     IScannerService scannerService,
     IFileSystem fileSystem,
     ISettingsService settingsService,
+    IParserService parserService,
     [FromKeyedServices(ICleanupService.RawFileCleanupServiceKey)] ICleanupService cleanupService
 ) : IUploadService
 {
-    public async Task UploadForMonitoredSeries(Guid monitoredSeriesId, IList<UploadFile> files, CancellationToken cancellationToken)
+    /// <summary>
+    /// Remove staged uploads after 1h
+    /// </summary>
+    private static readonly TimeSpan StagedUploadLifetime = TimeSpan.FromHours(1);
+
+    public async Task<StagedUploadDto?> UploadForMonitoredSeries(Guid monitoredSeriesId, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
     {
         if (files.Count <= 0) throw new BadRequestException("No files uploaded");
 
-        if (await unitOfWork.DroppedContentRepository.ExistsByMonitoredSeriesIdAsync(monitoredSeriesId, cancellationToken))
+        var existing = await unitOfWork.DroppedContentRepository.GetByMonitoredSeriesIdAsync(monitoredSeriesId, cancellationToken);
+        if (existing is { AwaitingStart: false })
         {
             throw new BadRequestException("A dropped content import for this monitored series is already running. Please wait");
+        }
+
+        if (existing != null)
+        {
+            await Cancel(existing.Id, cancellationToken);
         }
 
         var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, ct: cancellationToken);
@@ -62,10 +76,10 @@ internal class UploadService(
             Files = await SaveDroppedFiles(monitoredSeriesId.ToString(), files, monitoredSeries.ContentFormat, cancellationToken),
         };
 
-        await StartDroppedContent(droppedContent, cancellationToken);
+        return await SaveDroppedContent(droppedContent, start, cancellationToken);
     }
 
-    public async Task UploadForExternalId(MetadataProvider provider, string externalId, string baseDir, IList<UploadFile> files, CancellationToken cancellationToken)
+    public async Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
     {
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir))
             throw new BadRequestException("Files, an external id and a base directory are required");
@@ -111,7 +125,41 @@ internal class UploadService(
 
         droppedContent.Files = await SaveDroppedFiles(droppedContent.Id.ToString(), files, contentFormat, cancellationToken);
 
-        await StartDroppedContent(droppedContent, cancellationToken);
+        return await SaveDroppedContent(droppedContent, start, cancellationToken);
+    }
+
+    public async Task Start(Guid droppedContentId, IReadOnlyList<UpdateDownloadFileMarkersDto> files, CancellationToken cancellationToken)
+    {
+        var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, cancellationToken);
+        if (droppedContent is null) throw new NotFoundException();
+        if (!droppedContent.AwaitingStart) throw new BadRequestException("This upload has already been started");
+
+        var filesByPath = droppedContent.Files.ToDictionary(f => f.FullPath);
+        foreach (var update in files)
+        {
+            if (!filesByPath.TryGetValue(update.Path, out var file))
+                throw new BadRequestException($"{update.Path} is not part of this upload");
+
+            file.VolumeMarker = update.VolumeMarker?.Trim() ?? string.Empty;
+            file.ChapterMarker = update.ChapterMarker?.Trim() ?? string.Empty;
+        }
+
+        droppedContent.AwaitingStart = false;
+        unitOfWork.DroppedContentRepository.Update(droppedContent);
+        await unitOfWork.CommitAsync(cancellationToken);
+
+        await StartDroppedContent(droppedContent);
+    }
+
+    public async Task Cancel(Guid droppedContentId, CancellationToken cancellationToken)
+    {
+        var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, cancellationToken);
+        if (droppedContent is not { AwaitingStart: true }) return;
+
+        await DeleteDownloadDirectory(new DroppedContentAdaptor(droppedContent), cancellationToken);
+        await unitOfWork.DroppedContentRepository.DeleteById(droppedContentId, cancellationToken);
+
+        logger.LogDebug("Removed staged upload {Id} for {Title}", droppedContentId, droppedContent.Title);
     }
 
     private async Task<List<DownloadFile>> SaveDroppedFiles(string directoryName, IList<UploadFile> files,
@@ -153,22 +201,76 @@ internal class UploadService(
         return downloadFiles;
     }
 
-    private async Task StartDroppedContent(DroppedContent droppedContent, CancellationToken cancellationToken)
+    private async Task<StagedUploadDto?> SaveDroppedContent(DroppedContent droppedContent, bool start, CancellationToken cancellationToken)
     {
+        droppedContent.AwaitingStart = !start;
+
         unitOfWork.DroppedContentRepository.Add(droppedContent);
         await unitOfWork.CommitAsync(cancellationToken);
 
+        if (start)
+        {
+            await StartDroppedContent(droppedContent);
+            return null;
+        }
+
+        BackgroundJob.Schedule<IUploadService>(s => s.Cancel(droppedContent.Id, CancellationToken.None), StagedUploadLifetime);
+
+        return await ToStagedUpload(droppedContent, cancellationToken);
+    }
+
+    private async Task StartDroppedContent(DroppedContent droppedContent)
+    {
         await messageService.AddContent(new DroppedContentAdaptor(droppedContent).DownloadInfo);
 
         BackgroundJob.Enqueue<IUploadService>(s => s.Cleanup(droppedContent.Id, CancellationToken.None));
     }
 
+    private async Task<StagedUploadDto> ToStagedUpload(DroppedContent droppedContent, CancellationToken cancellationToken)
+    {
+        var series = await metadataResolver.ResolveSeriesAsync(Provider.GenericFile, droppedContent.Metadata, cancellationToken);
+        var books = series?.Chapters ?? [];
+
+        return new StagedUploadDto
+        {
+            Id = droppedContent.Id,
+            Files = droppedContent.Files.Select(file =>
+            {
+                var match = parserService.FindMatch(books, RawFileCleanupService.ResolveMarkers(file));
+
+                return new StagedUploadFileDto
+                {
+                    Path = file.FullPath,
+                    FileName = file.FileName,
+                    FileSize = file.FileSize,
+                    VolumeMarker = parserService.EmptyIfLooseLeafVolume(file.VolumeMarker),
+                    ChapterMarker = parserService.EmptyIfDefaultChapter(file.ChapterMarker),
+                    MatchedBookIndex = match == null ? null : books.IndexOf(match),
+                };
+            }).ToList(),
+            Books = books.Select(b => new StagedUploadBookDto
+            {
+                VolumeMarker = parserService.EmptyIfLooseLeafVolume(b.VolumeMarker),
+                ChapterMarker = parserService.EmptyIfDefaultChapter(b.ChapterMarker),
+                Title = b.Title,
+            }).ToList(),
+        };
+    }
+
+    private async Task DeleteDownloadDirectory(DroppedContentAdaptor adaptor, CancellationToken cancellationToken)
+    {
+        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, cancellationToken);
+        var downloadDirectory = fileSystem.Path.Join(downloadDir, adaptor.DownloadDir);
+        if (fileSystem.Directory.Exists(downloadDirectory))
+        {
+            fileSystem.Directory.Delete(downloadDirectory, true);
+        }
+    }
+
     public async Task Cleanup(Guid droppedContentId, CancellationToken cancellationToken)
     {
         var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, cancellationToken);
-        if (droppedContent is null) return;
-
-        var downloadDir = await settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, cancellationToken);
+        if (droppedContent is null or { AwaitingStart: true }) return;
 
         var adaptor = new DroppedContentAdaptor(droppedContent);
 
@@ -176,11 +278,7 @@ internal class UploadService(
 
         await cleanupService.CleanupAsync(adaptor, cancellationToken);
 
-        var downloadDirectory = fileSystem.Path.Join(downloadDir, adaptor.DownloadDir);
-        if (fileSystem.Directory.Exists(downloadDirectory))
-        {
-            fileSystem.Directory.Delete(downloadDirectory, true);
-        }
+        await DeleteDownloadDirectory(adaptor, cancellationToken);
 
         await unitOfWork.DroppedContentRepository.DeleteById(droppedContentId, cancellationToken);
 

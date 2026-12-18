@@ -66,6 +66,14 @@
   </div>
 
   <div class="modal-footer">
+    <div class="form-check form-switch advanced-mapping me-auto">
+      <input class="form-check-input" type="checkbox" role="switch" id="upload-advanced-mapping"
+             [checked]="advancedMapping()" [disabled]="uploading()"
+             (change)="advancedMapping.set($any($event.target).checked)">
+      <label class="form-check-label" for="upload-advanced-mapping">{{ t('advanced-mapping') }}</label>
+      <i class="fa fa-circle-info text-muted ms-1" [ngbTooltip]="t('advanced-mapping-hint')" container="body"
+         tabindex="0" [attr.aria-label]="t('advanced-mapping-hint')"></i>
+    </div>
     <button type="button" class="btn btn-outline-secondary" [disabled]="uploading()" (click)="close()">{{ t('close') }}</button>
     <button type="button" class="btn btn-primary" [disabled]="!canImport()" (click)="startImport()">{{ t('import') }}</button>
   </div>
