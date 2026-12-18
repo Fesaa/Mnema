@@ -54,6 +54,14 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             pref.OneShotFileFormat = dto.OneShotFileFormat;
         }
 
+        if (pref.BookFileFormat != dto.BookFileFormat)
+        {
+            if (!namingService.BookFormatter.IsValid(dto.BookFileFormat))
+                throw new BadRequestException("Invalid book file format");
+
+            pref.BookFileFormat = dto.BookFileFormat;
+        }
+
         await unitOfWork.CommitAsync(cancellationToken);
         return;
 

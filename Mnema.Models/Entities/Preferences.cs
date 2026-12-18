@@ -17,6 +17,7 @@ public class Preferences: IDatabaseEntity
     public required bool PinSubscriptionTitles { get; set; }
     public required string ChapterFileFormat { get; set; }
     public required string OneShotFileFormat { get; set; }
+    public required string BookFileFormat { get; set; }
 
     public required IList<AgeRatingMappingDto> AgeRatingMappings { get; set; }
     public required IList<MetadataFieldMappingDto> MetadataFieldMappings { get; set; }

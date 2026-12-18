@@ -230,7 +230,7 @@ internal class RawFileCleanupService(
             ChapterMarker = markers.ChapterMarker,
         };
 
-        var chapterFileName = namingService.GetChapterFileName(context.Preferences, context.Title, chapter);
+        var chapterFileName = namingService.GetChapterFileName(context.Preferences, context.Title, chapter, context.ContentFormat);
         var destPath = fileSystem.Path.Join(context.DestinationDirectory, PathHelper.SanitizeSegment(chapterFileName) + context.Format.FileExt());
 
         var comicInfo = metadataService.CreateComicInfo(

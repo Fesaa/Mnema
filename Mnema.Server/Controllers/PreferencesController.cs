@@ -45,6 +45,18 @@ public class PreferencesController(
         });
     }
 
+    [HttpPost("valid-book-format")]
+    public ActionResult IsValidBookFormat([FromBody] FormFieldValidationRequestDto<string> validationRequest)
+    {
+        var errors = namingService.BookFormatter.Validate(validationRequest.FormValue);
+        if (errors.Count == 0) return Ok(null);
+
+        return Ok(new
+        {
+            invalidFormat = errors
+        });
+    }
+
     [HttpPost("valid-one-shot-format")]
     public ActionResult IsValidOneShotFormat([FromBody] FormFieldValidationRequestDto<string> validationRequest)
     {

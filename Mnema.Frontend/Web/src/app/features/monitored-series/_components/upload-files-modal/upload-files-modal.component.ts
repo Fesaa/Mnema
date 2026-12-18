@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
-import {NgbActiveModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
+import {NgbActiveModal, NgbModalOptions, NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {FormGroup} from '@angular/forms';
 import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
 import {FormDefinition, FormType, ValueType} from '@mnema/generic-form/form';
@@ -11,17 +11,24 @@ import {
   FileDragAndDropUploadComponent
 } from '@mnema/shared/_component/file-drag-and-drop-upload/file-drag-and-drop-upload.component';
 import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
-import {MetadataProvider} from '@mnema/features/monitored-series/metadata.service';
-import {Series} from '@mnema/page/_components/series-info/_types';
+import {MetadataKind, MetadataProvider, MetadataSearchResult} from '@mnema/features/monitored-series/metadata.service';
+import {PersonRole, PublicationStatus} from '@mnema/page/_components/series-info/_types';
+import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-format.pipe';
 import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ModalService} from "@mnema/_services/modal.service";
+import {StagedUpload} from "@mnema/_models/staged-upload";
+import {
+  UploadMappingModalComponent,
+  UploadMappingModalOptions
+} from "@mnema/features/monitored-series/_components/upload-mapping-modal/upload-mapping-modal.component";
 export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', centered: true};
 
 @Component({
   selector: 'app-upload-files-modal',
   imports: [
-    CoverDirective,TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent],
+    CoverDirective, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe, NgbTooltip],
   templateUrl: './upload-files-modal.component.html',
   styleUrl: './upload-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,11 +37,12 @@ export class UploadFilesModalComponent {
 
   private readonly modal = inject(NgbActiveModal);
   private readonly monitoredSeriesService = inject(MonitoredSeriesService);
+  private readonly modalService = inject(ModalService);
 
   extensions = ['epub', 'cbz'].join(',');
 
   monitoredSeries = signal<MonitoredSeries | null>(null);
-  searchResult = signal<Series | null>(null);
+  searchResult = signal<MetadataSearchResult | null>(null);
   provider = signal<MetadataProvider | null>(null);
 
   title = computed(() => this.monitoredSeries()?.title ?? this.searchResult()?.title ?? '');
@@ -44,6 +52,12 @@ export class UploadFilesModalComponent {
       ?? this.searchResult()?.chapters[0]?.coverUrl;
     return url || null;
   });
+
+  authors = computed(() => (this.searchResult()?.people ?? [])
+    .filter(p => p.roles.includes(PersonRole.Writer))
+    .map(p => p.name));
+  completed = computed(() => this.searchResult()?.status === PublicationStatus.Completed);
+  isBook = computed(() => this.searchResult()?.kind === MetadataKind.Book);
 
   // Where the files end up, only asked for when there is no monitored series
   protected readonly baseDirForm: FormDefinition = {
@@ -76,6 +90,7 @@ export class UploadFilesModalComponent {
   uploading = signal(false);
   progress = signal(0);
   failed = signal(false);
+  advancedMapping = signal(false);
 
   resetTrackedFiles = new EventEmitter<void>();
 
@@ -99,10 +114,12 @@ export class UploadFilesModalComponent {
     this.failed.set(false);
     this.progress.set(0);
 
+    const start = !this.advancedMapping();
     const monitoredSeries = this.monitoredSeries();
     const upload$ = monitoredSeries
-      ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files())
-      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files());
+      ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files(), start)
+      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files(), start,
+        this.searchResult()!.kind ?? MetadataKind.Series);
 
     upload$.subscribe({
       next: (event) => {
@@ -111,9 +128,13 @@ export class UploadFilesModalComponent {
         } else if (event.type === HttpEventType.Response) {
           this.uploading.set(false);
           this.progress.set(100);
-          this.files.set([]);
-          this.resetTrackedFiles.emit();
-          this.modal.close(true);
+
+          if (event.body) {
+            this.openMapping(event.body);
+            return;
+          }
+
+          this.finish();
         }
       },
       error: () => {
@@ -122,6 +143,19 @@ export class UploadFilesModalComponent {
         this.progress.set(0);
       }
     });
+  }
+
+  private openMapping(upload: StagedUpload) {
+    this.finish();
+
+    const [, component] = this.modalService.open(UploadMappingModalComponent, UploadMappingModalOptions);
+    component.upload = upload;
+  }
+
+  private finish() {
+    this.files.set([]);
+    this.resetTrackedFiles.emit();
+    this.modal.close(true);
   }
 
   close() {

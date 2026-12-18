@@ -14,4 +14,9 @@ public class DroppedContentRepository(MnemaDataContext ctx)
     {
         return Ctx.DroppedContent.AnyAsync(dc => dc.MonitoredSeriesId == monitoredSeriesId, cancellationToken);
     }
+
+    public Task<DroppedContent?> GetByMonitoredSeriesIdAsync(Guid monitoredSeriesId, CancellationToken cancellationToken)
+    {
+        return Ctx.DroppedContent.FirstOrDefaultAsync(dc => dc.MonitoredSeriesId == monitoredSeriesId, cancellationToken);
+    }
 }

@@ -3,15 +3,16 @@ import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator
 import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute, Router} from "@angular/router";
-import {debounceTime, distinctUntilChanged, map, of, startWith, switchMap, tap, timer} from "rxjs";
+import {debounceTime, distinctUntilChanged, EMPTY, map, of, startWith, switchMap, tap, timer} from "rxjs";
 import {EMPTY_PAGE} from "@mnema/_models/paged-list";
 import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
 import {Provider} from "@mnema/_models/page";
 import {FormControlDefinition} from "@mnema/generic-form/form";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
-import {TranslocoDirective} from "@jsverse/transloco";
+import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {
+  MetadataKind,
   MetadataProvider, MetadataProviders,
   MetadataSearchResult,
   MetadataService
@@ -23,10 +24,9 @@ import {
   IntegrationWarningComponent,
   WarningSource
 } from "@mnema/shared/_component/integration-warning/integration-warning.component";
-import {Series} from "@mnema/page/_components/series-info/_types";
+import {PersonRole, PublicationStatus, Series} from "@mnema/page/_components/series-info/_types";
 import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
-import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
 import {CoverDirective} from "@mnema/_directives/cover.directive";
@@ -34,6 +34,15 @@ import {
   UploadFilesModalComponent,
   UploadFilesModalOptions
 } from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
+
+import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {ContentService} from "@mnema/_services/content.service";
+import {ToastService} from "@mnema/_services/toast.service";
+import {MetadataBag} from "@mnema/_models/search";
+import {SearchInfo} from "@mnema/_models/Info";
+import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
+import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
+import {ContentFormat, Format} from "@mnema/features/monitored-series/monitored-series.service";
 
 
 @Component({
@@ -46,9 +55,9 @@ import {
     TranslocoDirective,
     IntegrationWarningComponent,
     FormField,
-    SettingSelectComponent,
     MetadataProviderPipe,
     ContentFormatPipe,
+    NgbTooltip,
   ],
   templateUrl: './series-search.component.html',
   styleUrl: './series-search.component.scss',
@@ -61,13 +70,23 @@ export class SeriesSearchComponent implements OnInit {
   private readonly pageService = inject(PageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly contentService = inject(ContentService);
+  private readonly toastR = inject(ToastService);
+  private readonly transLoco = inject(TranslocoService);
 
   metadata = signal<Map<Provider, FormControlDefinition[]>>(new Map());
 
   searchModel = querySignal({
     query: '',
-    provider: MetadataProvider.Mangabaka
+    provider: MetadataProvider.Mangabaka,
+    /** Books are only searchable on Hardcover */
+    kind: MetadataKind.Series,
   }, this.route, this.router);
+
+  /** The kind actually searched, books only exist on Hardcover */
+  protected readonly searchKind = computed(() => this.searchModel().provider === MetadataProvider.Hardcover
+    ? this.searchModel().kind
+    : MetadataKind.Series);
 
   searchForm = form(this.searchModel, path => {
     required(path.query);
@@ -104,11 +123,14 @@ export class SeriesSearchComponent implements OnInit {
       return () => of(EMPTY_PAGE);
     }
 
+    const kind = this.searchKind();
+
     return (pn, pz) => this.metadataService.search(
       searchOptions.provider,
       searchOptions.query,
       pn,
-      pz
+      pz,
+      kind
     );
   });
 
@@ -126,14 +148,99 @@ export class SeriesSearchComponent implements OnInit {
     return url || null;
   }
 
+  /** Comma separated writers, null if there are none */
+  protected authors(series: Series): string | null {
+    const writers = series.people
+      .filter(p => p.roles.includes(PersonRole.Writer))
+      .map(p => p.name);
+
+    return writers.length > 0 ? writers.join(', ') : null;
+  }
+
+  protected isCompleted(series: Series) {
+    return series.status === PublicationStatus.Completed;
+  }
+
+  protected isBook(series: MetadataSearchResult) {
+    return series.kind === MetadataKind.Book;
+  }
+
+  protected readonly searchProviders = [MetadataProvider.Hardcover, MetadataProvider.Mangabaka];
+
+  protected setProvider(provider: MetadataProvider) {
+    this.searchModel.update(model => ({...model, provider}));
+  }
+
+  protected setKind(kind: MetadataKind) {
+    this.searchModel.update(model => ({...model, kind}));
+  }
+
+  /** Search Hardcover for the series a book belongs to */
+  protected openSeries(series: MetadataSearchResult) {
+    if (!series.partOfSeries) return;
+
+    this.searchModel.set({
+      query: series.partOfSeries.title,
+      provider: MetadataProvider.Hardcover,
+      kind: MetadataKind.Series,
+    });
+  }
+
   protected openMonitored(series: MetadataSearchResult) {
     this.router.navigateByUrl('/monitored-series-detail/' + series.monitoredSeriesId[0]).catch(console.error);
   }
 
-  upload(series: Series) {
+  upload(series: MetadataSearchResult) {
     const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
     component.searchResult.set(series);
     component.provider.set(this.searchModel().provider);
+  }
+
+  searchNyaa(series: MetadataSearchResult) {
+    this.contentService.search({provider: Provider.NYAA, query: series.title, modifiers: {}}).pipe(
+      switchMap(results => {
+        if (results.totalCount === 0) {
+          this.toastR.warningLoco('series.detail.no-results');
+          return EMPTY;
+        }
+
+        const [modal, component] = this.modalService.open(ListSelectModalComponent, {size: 'lg', centered: true});
+        component.title.set(this.transLoco.translate('series.detail.select-search-result'));
+        component.inputItems.set(results.items.map(si => ({label: si.name, value: si, url: si.url, subLabel: si.releaseDate ? new Date(si.releaseDate).toLocaleDateString() : null})));
+        component.itemsBeforeVirtual.set(8);
+        component.requireConfirmation.set(true);
+
+        return this.modalService.onClose$<SearchInfo>(modal);
+      }),
+      switchMap(selection => this.pageService.metadata(Provider.NYAA).pipe(map(form => [selection, form] as const))),
+      switchMap(([selection, form]) => {
+        const [modal, component] = this.modalService.open(DownloadModalComponent, {size: 'xl', centered: true});
+
+        const contentFormat = series.contentFormat ?? ContentFormat.Manga;
+        const format = contentFormat === ContentFormat.Manga || contentFormat === ContentFormat.Comic
+          ? Format.Archive : Format.Epub;
+
+        const metadata: MetadataBag = {
+          format: [format + ''],
+          contentFormat: [contentFormat + ''],
+          title_override: [series.title],
+        };
+        if (this.searchModel().provider === MetadataProvider.Hardcover) {
+          metadata[this.isBook(series) ? 'hardcover_book_id' : 'hardcover_series_id'] = [series.id];
+        } else {
+          metadata['manga_baka_id'] = [series.id];
+        }
+
+        component.info.set(selection);
+        component.defaultDir.set('');
+        component.rootDir.set('');
+        component.metadataFormDefinition.set(form);
+        component.metadata.set(metadata);
+
+        return this.modalService.onClose$(modal);
+      }),
+      tap(() => this.toastR.infoLoco('series.detail.download-started', {name: series.title})),
+    ).subscribe();
   }
 
   monitor(series: Series) {
@@ -169,5 +276,6 @@ export class SeriesSearchComponent implements OnInit {
 
 
   protected readonly MetadataProvider = MetadataProvider;
+  protected readonly MetadataKind = MetadataKind;
   protected readonly WarningSource = WarningSource;
 }

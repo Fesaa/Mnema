@@ -16,4 +16,5 @@ public class PreferencesDto
     public required bool PinSubscriptionTitles { get; set; }
     public required string ChapterFileFormat { get; set; }
     public required string OneShotFileFormat { get; set; }
+    public required string BookFileFormat { get; set; }
 }

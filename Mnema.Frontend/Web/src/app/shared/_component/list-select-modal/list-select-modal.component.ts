@@ -23,6 +23,7 @@ export type ListSelectionItem<T> = {
   label: string,
   value: T,
   url?: string,
+  subLabel?: string | null,
 }
 
 

@@ -861,8 +861,13 @@
       "add-as-monitored": "Monitor",
       "already-monitored": "Already monitored",
       "upload-files": "Upload files",
+      "search-nyaa": "Search",
       "view-source": "Open on {{provider}}",
+      "by": "by {{authors}}",
       "volumes": "{{count}} volumes",
+      "known-volumes": "{{count}} known volumes",
+      "chapters": "{{count}} chapters",
+      "known-chapters": "{{count}} known chapters",
       "upload-hint": {
         "title": "Search for the series first",
         "description": "Files are matched against the metadata of a series. Search for the series you want to upload files for, then click Upload files on the result.",
@@ -871,7 +876,16 @@
       "empty": {
         "title": "No results found for your query",
         "description": ""
-      }
+      },
+      "kind": {
+        "label": "Search for",
+        "series": "Series",
+        "books": "Books"
+      },
+      "part-of-series": "Part of {{series}}",
+      "part-of-series-position": "Book {{position}} of {{series}}",
+      "part-of-series-hint": "Search for this series instead",
+      "provider": "Metadata provider"
     },
     "detail": {
       "last-updated": "Last updated {{time}}",
@@ -1143,6 +1157,30 @@
     "uploading": "Uploading...",
     "failed": "Uploading failed. Check the logs and try again.",
     "close": "Close",
+    "import": "Import",
+    "by": "by {{authors}}",
+    "volumes": "{{count}} volumes",
+    "known-volumes": "{{count}} known volumes",
+    "chapters": "{{count}} chapters",
+    "known-chapters": "{{count}} known chapters",
+    "advanced-mapping": "Advanced mapping",
+    "advanced-mapping-hint": "Review and change the volume and chapter of each file before importing"
+  },
+  "upload-mapping-modal": {
+    "title": "Map files",
+    "hint": "Pick the book each file is, or set its volume and chapter yourself. Files without a match are imported with the markers you set, without metadata.",
+    "no-books": "No books are known for this series, set the volume and chapter yourself.",
+    "file": "File",
+    "volume": "Volume",
+    "chapter": "Chapter",
+    "book": "Book",
+    "volume-for": "Volume for {{file}}",
+    "chapter-for": "Chapter for {{file}}",
+    "book-for": "Book for {{file}}",
+    "no-match": "No match",
+    "volume-short": "Vol.",
+    "chapter-short": "Ch.",
+    "cancel": "Cancel",
     "import": "Import"
   },
   "metadata-search": {
@@ -1468,6 +1506,8 @@
       "chapterFileFormat-tooltip": "",
       "oneShotFileFormat-title": "One shot file format",
       "oneShotFileFormat-tooltip": "",
+      "bookFileFormat-title": "Book file format",
+      "bookFileFormat-tooltip": "Used for books instead of the chapter and one shot formats",
       "imageFormat-title": "Image conversion",
       "imageFormat-tooltip": "In which format should downloaded images be saved",
       "coverFallbackMethod-title": "Cover to use as fallback",

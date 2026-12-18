@@ -16,11 +16,26 @@ export enum MetadataProvider {
   Upstream = 3,
 }
 
+export enum MetadataKind {
+  Series = 0,
+  Book = 1,
+}
+
+export interface SeriesReference {
+  id: string;
+  title: string;
+  position?: number | null;
+}
+
 export const MetadataProviders = [MetadataProvider.Hardcover, MetadataProvider.Mangabaka, MetadataProvider.Upstream];
 
 export interface MetadataSearchResult extends Series {
   monitoredSeriesId: string[];
   contentFormat?: ContentFormat | null;
+  knownVolumes?: number | null;
+  knownChapters?: number | null;
+  kind?: MetadataKind;
+  partOfSeries?: SeriesReference | null;
 }
 
 export interface MangabakaCollection {
@@ -54,12 +69,13 @@ export class MetadataService {
     return this.httpClient.get<MetadataStatus>(this.baseUrl + '/status');
   }
 
-  search(provider: MetadataProvider, query: string, pageNumber: number, pageSize: number) {
+  search(provider: MetadataProvider, query: string, pageNumber: number, pageSize: number, kind = MetadataKind.Series) {
     const httpParams = new HttpParams()
       .set('pageNumber', pageNumber)
       .set('pageSize', pageSize)
       .set('query', query)
-      .set('provider', provider);
+      .set('provider', provider)
+      .set('kind', kind);
 
 
     return this.httpClient.get<PagedList<MetadataSearchResult>>(this.baseUrl + `/search`, {
@@ -77,10 +93,6 @@ export class MetadataService {
     component.query.set(query);
 
     return this.modalService.onClose$<string>(modal);
-  }
-
-  getSeriesById(provider: MetadataProvider, id: string) {
-    return this.httpClient.get<Series>(this.baseUrl + `/get-series&provider=${provider}&externalId=${id}`);
   }
 
   getCollections(externalId: string) {

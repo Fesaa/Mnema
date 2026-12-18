@@ -27,6 +27,28 @@ public class ParserServiceTests
         Assert.Equal(expected, parsedSeries);
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("-100000", "-100000")]
+    public void FindMatch_NoMarkers_MatchesSingleOneShot(string volume, string chapter)
+    {
+        var book = CreateChapter("", "");
+
+        Assert.Same(book, _parserService.FindMatch([book], CreateChapter(volume, chapter)));
+    }
+
+    [Fact]
+    public void FindMatch_NoMarkers_DoesNotMatchSingleNumberedChapter()
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter("1", "")], CreateChapter("", "")));
+    }
+
+    [Fact]
+    public void FindMatch_NoMarkers_DoesNotMatchWhenSeveralOneShots()
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter("", ""), CreateChapter("", "")], CreateChapter("", "")));
+    }
+
     [Fact]
     public void FindMatch_MatchesChapterInRange()
     {
@@ -140,6 +162,37 @@ public class ParserServiceTests
         var match = _parserService.FindMatch(new List<OnDiskContent> { file }, chapter, allowPartialVolumeMatch: false);
 
         Assert.Null(match);
+    }
+
+    [Theory]
+    [InlineData("[Nevernight chronicle 3 - Nevernight chronicle 3] Darkdawn{Kristoff, Jay}(2019, St. Martin&_039_s Press){96865595} libgen.li.epub", "Nevernight chronicle", "3")]
+    [InlineData("[Sãoni Cycle 1 - Sãoni Cycle _1] Two Dark Moons{Avi Silver}(2019, Molewhale Press){98118110} libgen.li.epub", "Sãoni Cycle", "1")]
+    [InlineData("[Sãoni Cycle 2 - Sãoni Cycle _2] Three Seeking Stars{Avi Silver}(2021, Molewhale Press){98204570} libgen.li.epub", "Sãoni Cycle", "2")]
+    [InlineData("[Tales of Inthya 1 - Tales of Inthya 1] The Queen of Ieflaria{Calvin, Effie}(2018, NineStar Press, LLC){6170438} libgen.li.epub", "Tales of Inthya", "1")]
+    [InlineData("[Tales of Inthya 4 - Tales of Inthya 4] The empress of Xytae{Calvin, Effie}(2019, NineStar Press, LLC){6620079} libgen.li.epub", "Tales of Inthya", "4")]
+    [InlineData("[Tales of Inthya 5 - Tales of Inthya 5] Daughter of the Moon{Effie Calvin,}(2020, NineStar Press){6667311} libgen.li.epub", "Tales of Inthya", "5")]
+    [InlineData("[The Last Binding 1 - The Last Binding 1] A Marvellous Light{Freya Marske}(2021, Tordotcom){96688741} libgen.li.epub", "The Last Binding", "1")]
+    [InlineData("[The Last Binding 2 - The Last Binding 2] A Restless Truth{Freya Marske}(Tor Publishing Group){98201857} libgen.li.epub", "The Last Binding", "2")]
+    [InlineData("[The Nevernight Chronicle 1 - The Nevernight Chronicle 1] Nevernight{Kristoff, Jay}(2016, Thomas Dunne Books){5606174} libgen.li.epub", "The Nevernight Chronicle", "1")]
+    [InlineData("[The Nevernight Chronicle 2 - The Nevernight Chronicle 2] Godsgrave{Kristoff, Jay}(2017, St. Martin’s Press){5922186} libgen.li.epub", "The Nevernight Chronicle", "2")]
+    [InlineData("[Catch 22 3 - Catch 22 3] Some Title{Someone}(2001, Publisher){1} libgen.li.epub", "Catch 22", "3")]
+    [InlineData("[Series 2.5 - Series 2.5] Interlude{Someone}(2001, Publisher){1} libgen.li.epub", "Series", "2.5")]
+    [InlineData("[Dune 1 - Dune 1] Dune{Herbert, Frank}(1965, Chilton){1} libgen.li.epub", "Dune", "1")]
+    public void FullParse_Libgen(string input, string expectedSeries, string expectedVolume)
+    {
+        var result = _parserService.FullParse(input, ContentFormat.Book);
+
+        Assert.Equal(expectedSeries, result.Series[^1]);
+        Assert.Equal(expectedVolume, result.VolumeMarker);
+
+        // Books from Hardcover only carry a volume (series position)
+        List<Chapter> books = [CreateChapter("1", string.Empty), CreateChapter("2", string.Empty),
+            CreateChapter("2.5", string.Empty), CreateChapter("3", string.Empty),
+            CreateChapter("4", string.Empty), CreateChapter("5", string.Empty)];
+        var match = _parserService.FindMatch(books, result);
+
+        Assert.NotNull(match);
+        Assert.Equal(expectedVolume, match.VolumeMarker);
     }
 
     private static Chapter CreateChapter(string volume, string chapter)

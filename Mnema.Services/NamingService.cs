@@ -8,6 +8,7 @@ using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
 using Mnema.Common.StringFormatter;
 using Mnema.Models.Entities;
+using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
@@ -19,6 +20,10 @@ public class NamingService(ILogger<NamingService> logger, IParserService parserS
         .WithVariable("Title", c => c.Title)
         .WithVariable("Volume", c => parserService.IsLooseLeafVolume(c.Chapter.VolumeMarker) ? null : c.Chapter.VolumeMarker)
         .WithVariable("ChapterTitle", c => c.Chapter.Title)
+        // Left out when it repeats the title: a standalone book, or a first book named after its series
+        .WithVariable("BookTitle", c => string.Equals(c.Chapter.Title.Trim(), c.Title.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : c.Chapter.Title)
         .WithVariable("Chapter", new VariableDefinitionBuilder<ChapterNameContext>()
             .WithResolver(new ChapterMarkerStringResolver(logger, parserService))
             .WithSpecValidator(new NumberSpecValidator())
@@ -29,6 +34,7 @@ public class NamingService(ILogger<NamingService> logger, IParserService parserS
             .Build());
 
     public IStringFormatter<ChapterNameContext> OneShotFormatter => ChapterFormatter;
+    public IStringFormatter<ChapterNameContext> BookFormatter => ChapterFormatter;
 
     public string GetVolumeDirectoryName(string title, string volumeMarker)
         => GetVolumeFileName(title, volumeMarker);
@@ -36,19 +42,25 @@ public class NamingService(ILogger<NamingService> logger, IParserService parserS
     public string GetVolumeFileName(string title, string volumeMarker)
         => $"{title} Vol. {volumeMarker}";
 
-    public string GetChapterFileName(Preferences preferences, string title, Chapter chapter,
+    public string GetChapterFileName(Preferences preferences, string title, Chapter chapter, ContentFormat? contentFormat,
         IReadOnlyCollection<string>? existingPaths = null)
     {
         var ctx = new ChapterNameContext(title, chapter);
 
-        var format = chapter.IsOneShot ? preferences.OneShotFileFormat : preferences.ChapterFileFormat;
+        var (format, defaultFormat) = contentFormat switch
+        {
+            ContentFormat.Book => (preferences.BookFileFormat, INamingService.DefaultBookFormat),
+            _ when chapter.IsOneShot => (preferences.OneShotFileFormat, INamingService.DefaultOneShotFormat),
+            _ => (preferences.ChapterFileFormat, INamingService.DefaultChapterFormat),
+        };
+
         var errors = ChapterFormatter.Validate(format);
         if (string.IsNullOrEmpty(format) || errors.Count > 0)
         {
             logger.LogWarning("Empty or invalid format, falling back to default format. {Format}: {Errors}",
                 format, string.Join(", ", errors));
 
-            format = chapter.IsOneShot ? INamingService.DefaultOneShotFormat : INamingService.DefaultChapterFormat;
+            format = defaultFormat;
         }
 
         var fileName = ChapterFormatter.Apply(format, ctx);

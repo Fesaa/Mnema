@@ -33,7 +33,7 @@ public class CalendarService(IUnitOfWork unitOfWork, INamingService namingServic
 
             return new CalendarEvent
             {
-                Summary = namingService.GetChapterFileName(preferences, c.Series.Title, c.AsChapter()),
+                Summary = namingService.GetChapterFileName(preferences, c.Series.Title, c.AsChapter(), c.Series.ContentFormat),
                 Description = !string.IsNullOrEmpty(c.Summary) ? c.Summary : c.Series.Summary,
                 Url = SafeUri(c.RefUrl),
                 Start = date,

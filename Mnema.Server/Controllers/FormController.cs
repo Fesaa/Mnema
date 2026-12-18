@@ -177,6 +177,18 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .Build(),
                     WikiLink = WikiLinks.NamingFormatDocumentation,
                 },
+                new TextFieldDefinition
+                {
+                    Field = nameof(Preferences.BookFileFormat).ToCamelCase(),
+                    GroupKey = "general",
+                    DefaultValue = INamingService.DefaultBookFormat,
+                    ForceSingle = true,
+                    Validators = new FormValidatorsBuilder()
+                        .WithRequired()
+                        .WithServerSideValidation("Preferences/valid-book-format")
+                        .Build(),
+                    WikiLink = WikiLinks.NamingFormatDocumentation,
+                },
                 FormFieldDefinitions.EnumDropDown<ImageFormat>(
                     nameof(Preferences.ImageFormat).ToCamelCase(),
                     "pipes.image-format-pipe") with { GroupKey = "general" },

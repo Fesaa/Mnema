@@ -12,7 +12,28 @@
       } @else {
         <div class="cover"></div>
       }
-      <h4 class="mb-0">{{ title() }}</h4>
+      <div class="min-w-0">
+        <h4 class="mb-1">{{ title() }}</h4>
+        @if (searchResult(); as series) {
+          @if (authors().length > 0) {
+            <div class="text-secondary">{{ t('by', {authors: authors().join(', ')}) }}</div>
+          }
+          <div class="small text-muted mt-1">
+            @if (series.contentFormat !== null && series.contentFormat !== undefined) {
+              <span>{{ series.contentFormat | contentFormat }}</span>
+            }
+            @if (series.year) {
+              <span> · {{ series.year }}</span>
+            }
+            @if (series.knownVolumes && !isBook()) {
+              <span> · {{ t(completed() ? 'volumes' : 'known-volumes', {count: series.knownVolumes}) }}</span>
+            }
+            @if (series.knownChapters) {
+              <span> · {{ t(completed() ? 'chapters' : 'known-chapters', {count: series.knownChapters}) }}</span>
+            }
+          </div>
+        }
+      </div>
     </div>
 
     @if (!monitoredSeries()) {
@@ -45,6 +66,14 @@
   </div>
 
   <div class="modal-footer">
+    <div class="form-check form-switch advanced-mapping me-auto">
+      <input class="form-check-input" type="checkbox" role="switch" id="upload-advanced-mapping"
+             [checked]="advancedMapping()" [disabled]="uploading()"
+             (change)="advancedMapping.set($any($event.target).checked)">
+      <label class="form-check-label" for="upload-advanced-mapping">{{ t('advanced-mapping') }}</label>
+      <i class="fa fa-circle-info text-muted ms-1" [ngbTooltip]="t('advanced-mapping-hint')" container="body"
+         tabindex="0" [attr.aria-label]="t('advanced-mapping-hint')"></i>
+    </div>
     <button type="button" class="btn btn-outline-secondary" [disabled]="uploading()" (click)="close()">{{ t('close') }}</button>
     <button type="button" class="btn btn-primary" [disabled]="!canImport()" (click)="startImport()">{{ t('import') }}</button>
   </div>

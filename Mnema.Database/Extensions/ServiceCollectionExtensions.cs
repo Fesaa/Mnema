@@ -25,7 +25,8 @@ public static class ServiceCollectionExtensions
             {
                 return serviceCollection.AddDbContextPool<MnemaDataContext>(options => options
                         .UseNpgsql(configuration.GetConnectionString(ConfigurationKeys.PostgresConnectionKey), b => b
-                            .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
+                            .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                            .UseParameterizedCollectionMode(ParameterTranslationMode.Parameter))
                         .EnableDetailedErrors()
                         .EnableSensitiveDataLogging()
                         .AddInterceptors(new NormalizationInterceptor())
@@ -36,7 +37,8 @@ public static class ServiceCollectionExtensions
             serviceCollection.AddDbContextPool<SqliteMnemaDataContext>(options =>
             {
                 options.UseSqlite(sqlite, b => b
-                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                    .UseParameterizedCollectionMode(ParameterTranslationMode.Parameter))
                     .EnableDetailedErrors()
                     .EnableSensitiveDataLogging()
                     .AddInterceptors(new NormalizationInterceptor())

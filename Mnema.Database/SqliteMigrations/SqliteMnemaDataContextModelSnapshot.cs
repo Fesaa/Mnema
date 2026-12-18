@@ -16,7 +16,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213004355_SqliteImportRunsFailureReasonAndPublicationStatus";
+    public override string LastMigrationId => "20261218105954_SqliteBookFileFormatAndStagedUploads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -160,6 +160,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
+
+                b.Property<bool>("AwaitingStart")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
@@ -681,6 +684,12 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT")
                     .HasDefaultValue("[]");
+
+                b.Property<string>("BookFileFormat")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("{Title}[ Vol. {Volume}][ - {BookTitle}]");
 
                 b.Property<string>("ChapterFileFormat")
                     .IsRequired()

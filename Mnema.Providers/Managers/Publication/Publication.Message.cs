@@ -84,7 +84,7 @@ internal partial class Publication
             return volumeChapters.Select(chapter =>
             {
                 var label =
-                    (_namingService.GetChapterFileName(Preferences, Title, chapter) + " " + chapter.Title).Trim();
+                    (_namingService.GetChapterFileName(Preferences, Title, chapter, Request.Metadata.GetKey(RequestConstants.ContentFormatKey)) + " " + chapter.Title).Trim();
 
                 if (chapter is { IsOneShot: true, TranslationGroups.Count: > 0 })
                 {

@@ -114,6 +114,59 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         };
     }
 
+    private static Series OneShotBook(string title) => new()
+    {
+        Id = "42",
+        Title = title,
+        Summary = string.Empty,
+        Status = PublicationStatus.Completed,
+        Tags = [],
+        People = [],
+        Links = [],
+        Chapters = [new Chapter { Id = "42", Title = title, VolumeMarker = string.Empty, ChapterMarker = string.Empty }],
+    };
+
+    [Fact]
+    public async Task ResolveSeriesAsync_HardcoverBookId_UsesBookInsteadOfSeries()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        ctx.MetadataProviderSettings.Add(CreateSettings());
+        await ctx.SaveChangesAsync();
+
+        var hardcover = Substitute.For<IMetadataProviderService, IBookMetadataProviderService>();
+        ((IBookMetadataProviderService)hardcover).GetBook("42", Arg.Any<MetadataBag>(), Arg.Any<CancellationToken>())
+            .Returns(OneShotBook("Daughter of the Moon"));
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.HardcoverBookIdKey, "42");
+        metadata.SetKey(RequestConstants.HardcoverSeriesIdKey, "1");
+
+        var result = await new MetadataResolver(new ParserService(), hardcover, Substitute.For<IMetadataProviderService>(),
+            new ServiceCollection().BuildServiceProvider(), unitOfWork).ResolveSeriesAsync(Provider.GenericFile, metadata);
+
+        Assert.NotNull(result);
+        Assert.Equal("Daughter of the Moon", result.Title);
+        Assert.Single(result.Chapters);
+        await hardcover.DidNotReceiveWithAnyArgs().GetSeries(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task ResolveSeriesAsync_HardcoverBookId_ProviderWithoutBooks_ReturnsNull()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        ctx.MetadataProviderSettings.Add(CreateSettings());
+        await ctx.SaveChangesAsync();
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.HardcoverBookIdKey, "42");
+
+        var result = await new MetadataResolver(new ParserService(), Substitute.For<IMetadataProviderService>(),
+            Substitute.For<IMetadataProviderService>(), new ServiceCollection().BuildServiceProvider(), unitOfWork)
+            .ResolveSeriesAsync(Provider.GenericFile, metadata);
+
+        Assert.Null(result);
+    }
+
     [Fact]
     public async Task ResolveSeriesAsync_BothSeriesNull_ReturnsNull()
     {

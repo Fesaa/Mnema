@@ -1,0 +1,12 @@
+fragment EditionInfo on editions {
+    isbn: isbn_13
+    releaseDate: release_date
+    title
+    language {
+        language
+        code: code2
+    }
+    contributions {
+        ...ContributionInfo
+    }
+}

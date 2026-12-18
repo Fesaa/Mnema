@@ -82,6 +82,7 @@ public class MonitoredSeriesKavitaScanTests
                 PinSubscriptionTitles = false,
                 ChapterFileFormat = INamingService.DefaultChapterFormat,
                 OneShotFileFormat = INamingService.DefaultOneShotFormat,
+                BookFileFormat = INamingService.DefaultBookFormat,
                 LinkFilters = [],
             });
 

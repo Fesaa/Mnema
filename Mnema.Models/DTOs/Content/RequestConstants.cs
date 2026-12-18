@@ -18,6 +18,7 @@ public static class RequestConstants
     public static readonly IMetadataKey<Format> FormatKey = MetadataKeys.Enum<Format>("format", Format.Archive);
     public static readonly IMetadataKey<ContentFormat> ContentFormatKey = MetadataKeys.Enum<ContentFormat>("contentFormat", ContentFormat.Manga);
     public static readonly IMetadataKey<string?> HardcoverSeriesIdKey = MetadataKeys.OptionalString("hardcover_series_id");
+    public static readonly IMetadataKey<string?> HardcoverBookIdKey = MetadataKeys.OptionalString("hardcover_book_id");
     public static readonly IMetadataKey<string?> MangaBakaKey = MetadataKeys.OptionalString("manga_baka_id");
     public static readonly IMetadataKey<string?> ExternalIdKey = MetadataKeys.OptionalString("external_id");
     public static readonly IMetadataKey<string?> MangaBakaCollectionIdKey = MetadataKeys.OptionalString("manga_baka_collection_id");

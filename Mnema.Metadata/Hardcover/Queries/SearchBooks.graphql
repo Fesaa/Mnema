@@ -1,0 +1,7 @@
+query SearchBooks($query: String!, $page: Int!, $per_page: Int!) {
+    search(query: $query, page: $page, per_page: $per_page, query_type: "Book") {
+        results
+        page
+        per_page
+    }
+}

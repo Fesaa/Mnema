@@ -38,5 +38,6 @@ internal partial class Publication
             PathHelper.SanitizeSegment(ChapterFileName(chapter)));
 
     private string ChapterFileName(Chapter chapter)
-        => _namingService.GetChapterFileName(Preferences, Title, chapter, DownloadedPaths.AsReadOnly());
+        => _namingService.GetChapterFileName(Preferences, Title, chapter,
+            Request.Metadata.GetKey(RequestConstants.ContentFormatKey), DownloadedPaths.AsReadOnly());
 }

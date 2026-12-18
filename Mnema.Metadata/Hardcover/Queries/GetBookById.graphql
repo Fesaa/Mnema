@@ -1,0 +1,5 @@
+query GetBookById($id: Int!, $editionFilter: editions_bool_exp!) {
+    book: books_by_pk(id: $id) {
+        ...BookDetails
+    }
+}

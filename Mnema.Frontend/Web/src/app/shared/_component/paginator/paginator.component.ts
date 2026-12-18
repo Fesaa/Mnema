@@ -190,7 +190,7 @@ export class PaginatorComponent<T> implements OnInit {
   }
 
   private static readonly INTERACTIVE_SELECTOR =
-    'input, textarea, select, [contenteditable=""], [contenteditable="true"], '
+    'input:not([type="checkbox"]), textarea, select, [contenteditable=""], [contenteditable="true"], '
     + '[role="tab"], [role="slider"], [role="radio"], [role="menuitem"], [role="option"], [role="listbox"]';
 
   protected onKeydown(event: KeyboardEvent): void {

@@ -539,7 +539,7 @@ export class MonitoredSeriesComponent implements OnInit {
           size: "lg", centered: true
         });
         component.title.set(this.transLoco.translate('series.detail.select-search-result'));
-        component.inputItems.set(results.items.map(si => ({label: si.name, value: si, url: si.url})));
+        component.inputItems.set(results.items.map(si => ({label: si.name, value: si, url: si.url, subLabel: si.releaseDate ? new Date(si.releaseDate).toLocaleDateString() : null})));
         component.itemsBeforeVirtual.set(8);
         component.requireConfirmation.set(true);
 

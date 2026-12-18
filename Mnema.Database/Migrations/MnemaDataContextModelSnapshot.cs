@@ -17,7 +17,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213004400_PostgresImportRunsFailureReasonAndPublicationStatus";
+    public override string LastMigrationId => "20261218110013_PostgresBookFileFormatAndStagedUploads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -167,6 +167,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
+
+                b.Property<bool>("AwaitingStart")
+                    .HasColumnType("boolean");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
@@ -690,6 +693,12 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("text[]")
                     .HasDefaultValue(new string[0]);
+
+                b.Property<string>("BookFileFormat")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text")
+                    .HasDefaultValue("{Title}[ Vol. {Volume}][ - {BookTitle}]");
 
                 b.Property<string>("ChapterFileFormat")
                     .IsRequired()

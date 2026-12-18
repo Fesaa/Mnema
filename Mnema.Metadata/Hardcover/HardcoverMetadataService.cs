@@ -4,7 +4,6 @@ using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Common.Extensions;
-using Mnema.Common.Helpers;
 using Mnema.Metadata.Extensions;
 using Mnema.Metadata.Hardcover.Generated;
 using Mnema.Models.DTOs;
@@ -20,12 +19,15 @@ public class HardcoverMetadataService(
     ILogger<HardcoverMetadataService> logger,
     IUnitOfWork unitOfWork,
     IHardcoverClient hardcoverClient
-    ): IMetadataProviderService
+    ): IMetadataProviderService, IBookMetadataProviderService
 {
     private const string HardcoverBaseUrl = "https://hardcover.app";
 
     public async Task<PagedList<MetadataSearchResult>> Search(MetadataSearchDto search, PaginationParams paginationParams, CancellationToken cancellationToken)
     {
+        if (search.Kind == MetadataKind.Book)
+            return await SearchBooks(search, paginationParams, cancellationToken);
+
         var page = paginationParams.PageNumber + 1;
         var perPage = paginationParams.PageSize;
 
@@ -110,6 +112,142 @@ public class HardcoverMetadataService(
         return ConvertFromHardcoverSeries(settings, series, monitoredSeriesById);
     }
 
+    private async Task<PagedList<MetadataSearchResult>> SearchBooks(MetadataSearchDto search, PaginationParams paginationParams,
+        CancellationToken cancellationToken)
+    {
+        var page = paginationParams.PageNumber + 1;
+        var perPage = paginationParams.PageSize;
+
+        var searchResponse = await hardcoverClient.SearchBooks.ExecuteAsync(search.Query, page, perPage, cancellationToken);
+        searchResponse.EnsureNoErrors();
+
+        var searchData = searchResponse.Data?.Search;
+        var bookIds = HitIds(searchData?.Results);
+        if (bookIds.Count == 0)
+        {
+            return new PagedList<MetadataSearchResult>([], 0, (searchData?.Page ?? 1) - 1, perPage);
+        }
+
+        var settings = await unitOfWork.MetadataProviderSettingsRepository
+            .GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
+        var (_, editionFilter) = EditionFilters(settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList());
+
+        var booksResponse = await hardcoverClient.GetBooksByIds.ExecuteAsync(bookIds, editionFilter, cancellationToken);
+        booksResponse.EnsureNoErrors();
+
+        var booksById = (booksResponse.Data?.Books ?? []).ToDictionary(b => b.Id);
+
+        var results = bookIds
+            .Select(booksById.GetValueOrDefault)
+            .Where(b => b is { CanonicalId: null, Compilation: false })
+            .Select(b => ConvertFromHardcoverBook(settings, b!))
+            .WhereNotNull()
+            .ToList();
+
+        return new PagedList<MetadataSearchResult>(results, results.Count, (searchData?.Page ?? 1) - 1, perPage);
+    }
+
+    public async Task<Series?> GetBook(string externalId, MetadataBag metadata, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(externalId, out var bookId)) return null;
+
+        var settings = await unitOfWork.MetadataProviderSettingsRepository.GetMetadataProviderSettings(MetadataProvider.Hardcover, cancellationToken);
+        var (_, editionFilter) = EditionFilters(settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList());
+
+        var response = await hardcoverClient.GetBookById.ExecuteAsync(bookId, editionFilter, cancellationToken);
+        response.EnsureNoErrors();
+
+        var book = response.Data?.Book;
+        return book == null ? null : ConvertFromHardcoverBook(settings, book);
+    }
+
+    private static List<int> HitIds(System.Text.Json.JsonElement? results)
+    {
+        if (results is not { } json || !json.TryGetProperty("hits", out var hits)) return [];
+
+        return hits.EnumerateArray()
+            .Select(h => int.TryParse(h.GetProperty("document").GetProperty("id").GetString(), out var result) ? result : 0)
+            .Where(i => i > 0)
+            .ToList();
+    }
+
+    private static MetadataSearchResult? ConvertFromHardcoverBook(MetadataProviderSettings settings, IBookDetails book)
+    {
+        var allowedLanguages = settings.GetKey(HardcoverMetadataConfiguration.EditionLanguages).ToList();
+
+        var edition = PreferredEdition(book, allowedLanguages);
+        if (edition is null) return null;
+
+        var title = CleanTitle(edition.Title ?? book.Title ?? string.Empty);
+
+        var chapter = ToChapter(book, edition, title, null);
+
+        var series = book.BookSeries.FirstOrDefault(bs => bs.Series != null);
+
+        return new MetadataSearchResult
+        {
+            Id = book.Id.ToString(),
+            Kind = MetadataKind.Book,
+            Title = title,
+            Summary = book.Description ?? string.Empty,
+            Status = PublicationStatus.Completed,
+            Year = book.ReleaseYear,
+            Tags = chapter.Tags,
+            People = chapter.People,
+            KnownVolumes = 1,
+            CoverUrl = book.Image?.Url,
+            RefUrl = chapter.RefUrl,
+            Links = chapter.RefUrl == null ? [] : [chapter.RefUrl],
+            Chapters = [chapter],
+            ContentFormat = ContentFormatOf(title, [book]),
+            PartOfSeries = series == null
+                ? null
+                : new SeriesReference(series.Series!.Id.ToString(), CleanTitle(series.Series.Name), series.Position),
+        };
+    }
+
+    private static IEditionInfo? PreferredEdition(IBookInfo book, IReadOnlyList<string> allowedLanguages)
+    {
+        return book.Editions
+            .OrderBy(e => LanguageRank(e.Language?.Language, e.Language?.Code, allowedLanguages))
+            .FirstOrDefault();
+    }
+
+    private static Chapter ToChapter(IBookInfo book, IEditionInfo edition, string title, float? position)
+    {
+        return new Chapter
+        {
+            Id = book.Id.ToString(),
+            Title = title,
+            Summary = book.Description ?? string.Empty,
+            CoverUrl = book.Image?.Url,
+            RefUrl = $"{HardcoverBaseUrl}/id/book/{book.Id}",
+            Isbn = edition.Isbn,
+            VolumeMarker = FormatVolumeMarker(position),
+            ChapterMarker = string.Empty,
+            SortOrder = position,
+            ReleaseDate = edition.ReleaseDate?.ToUniversalTime() ?? book.ReleaseDate?.ToUniversalTime(),
+            Tags = book.Taggings
+                .Select(t => t.Tag)
+                .Where(t => t.TagCategory.Category == "Genre")
+                .Select(t => new Tag
+                {
+                    Id = t.Id.ToString(),
+                    Value = t.Tag,
+                    IsMarkedAsGenre = t.TagCategory.Category == "Genre",
+                    MetadataProvider = MetadataProvider.Hardcover,
+                }).ToList(),
+            People = edition.Contributions
+                .Where(c => c.Role != null)
+                .Select(c => new Person
+                {
+                    Name = c.Author!.Name,
+                    Roles = [c.Role!.Value]
+                }).ToList(),
+            TranslationGroups = []
+        };
+    }
+
     public Task<List<Cover>> GetCovers(string externalId, CancellationToken cancellationToken)
     {
         return Task.FromResult<List<Cover>>([]);
@@ -134,46 +272,13 @@ public class HardcoverMetadataService(
 
         var chapters = realBooks.Select(b =>
         {
-            var book = b.Book;
+            var book = b.Book!;
 
-            var edition = book!.Editions
-                .OrderBy(e => LanguageRank(e.Language?.Language, e.Language?.Code, allowedLanguages))
-                .FirstOrDefault();
+            var edition = PreferredEdition(book, allowedLanguages);
             if (edition is null) return null;
 
-            var contributions = (edition?.Contributions as IEnumerable<IContributionInfo>) ?? book.Contributions;
-
-            return new Chapter
-            {
-                Id = book.Id.ToString(),
-                Title = ParseChapterTitle(settings, edition?.Title ?? book.Title ?? string.Empty, b.Position ?? 0),
-                Summary = book.Description ?? string.Empty,
-                CoverUrl = book.Image?.Url,
-                RefUrl = $"{HardcoverBaseUrl}/id/book/{book.Id}",
-                Isbn = edition?.Isbn,
-                VolumeMarker = FormatVolumeMarker(b.Position),
-                ChapterMarker = string.Empty,
-                SortOrder = b.Position,
-                ReleaseDate = edition?.ReleaseDate?.ToUniversalTime() ?? b.Book?.ReleaseDate?.ToUniversalTime(),
-                Tags = book.Taggings
-                    .Select(t => t.Tag)
-                    .Where(t => t.TagCategory.Category == "Genre")
-                    .Select(t => new Tag
-                    {
-                        Id = t.Id.ToString(),
-                        Value = t.Tag,
-                        IsMarkedAsGenre = t.TagCategory.Category == "Genre",
-                        MetadataProvider = MetadataProvider.Hardcover,
-                    }).ToList(),
-                People = contributions
-                    .Where(c => c.Role != null)
-                    .Select(c => new Person
-                    {
-                        Name = c.Author!.Name,
-                        Roles = [c.Role!.Value]
-                    }).ToList(),
-                TranslationGroups = []
-            };
+            var title = ParseChapterTitle(settings, edition.Title ?? book.Title ?? string.Empty, b.Position ?? 0);
+            return ToChapter(book, edition, title, b.Position);
         }).WhereNotNull().ToList();
 
         return new MetadataSearchResult
@@ -184,14 +289,29 @@ public class HardcoverMetadataService(
             Summary = series.Description ?? string.Empty,
             Status = series.IsCompleted ?? false ? PublicationStatus.Completed : PublicationStatus.Unknown,
             Tags = [],
-            People = chapters.SelectMany(c => c.People).DistinctBy(p => p.Name).ToList(),
+            People = SeriesPeople(series, chapters),
             HighestVolumeNumber = series.IsCompleted ?? false ? series.BooksCount : null,
+            KnownVolumes = chapters.Count > 0 ? chapters.Count : series.BooksCount,
             CoverUrl = series.BookSeries.FirstOrDefault(b => b.Book?.Image != null)?.Book?.Image?.Url,
             RefUrl = $"{HardcoverBaseUrl}/id/series/{series.Id}",
             Links = [$"{HardcoverBaseUrl}/id/series/{series.Id}"],
             Chapters = chapters,
             ContentFormat = ContentFormatOf(series.Name, realBooks.Select(b => b.Book).OfType<IBookInfo>().ToList()),
         };
+    }
+
+    /// <summary>
+    /// People across all books, with the series author first so it is always present
+    /// </summary>
+    private static List<Person> SeriesPeople(ISeriesDetails series, List<Chapter> chapters)
+    {
+        var people = chapters.SelectMany(c => c.People);
+        if (!string.IsNullOrWhiteSpace(series.Author?.Name))
+        {
+            people = people.Prepend(Person.Create(series.Author.Name, PersonRole.Writer));
+        }
+
+        return people.DistinctBy(p => p.Name).ToList();
     }
 
     private static (books_bool_exp BookFilter, editions_bool_exp EditionFilter) EditionFilters(IReadOnlyList<string> languages)

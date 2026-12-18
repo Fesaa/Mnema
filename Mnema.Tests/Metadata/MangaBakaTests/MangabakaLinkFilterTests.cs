@@ -101,6 +101,7 @@ public class MangabakaLinkFilterTests
             PinSubscriptionTitles = false,
             ChapterFileFormat = string.Empty,
             OneShotFileFormat = string.Empty,
+            BookFileFormat = string.Empty,
             LinkFilters = filters,
         };
     }

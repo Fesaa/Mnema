@@ -23,7 +23,7 @@ public class EpubMetadataService(IFileSystem fileSystem): IEpubMetadataService
     {
         if (!fileSystem.File.Exists(filePath)) return null;
 
-        using var stream = fileSystem.File.Open(filePath, FileMode.Open, FileAccess.ReadWrite);
+        using var stream = fileSystem.File.Open(filePath, FileMode.Open, FileAccess.Read);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
 
         var opfDoc = LoadOpfDocument(archive, out _);
