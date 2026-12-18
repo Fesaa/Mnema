@@ -81,10 +81,6 @@ export class MetadataService {
     return this.modalService.onClose$<string>(modal);
   }
 
-  getSeriesById(provider: MetadataProvider, id: string) {
-    return this.httpClient.get<Series>(this.baseUrl + `/get-series&provider=${provider}&externalId=${id}`);
-  }
-
   getCollections(externalId: string) {
     const httpParams = new HttpParams().set('externalId', externalId);
 

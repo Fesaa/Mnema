@@ -45,10 +45,58 @@ public class ScannerServiceTest: IDisposable
         Assert.Equal(2, contents.Count);
     }
 
-    private ScannerService CreateScanner()
+    private const string LibgenName =
+        "[Tales of Inthya 5 - Tales of Inthya 5] Daughter of the Moon{Effie Calvin,}(2020, NineStar Press){6667311} libgen.li.epub";
+
+    [Fact]
+    public void ParseContent_VolumeFromMetadata_DoesNotParseChapterFromFileName()
+    {
+        var scanner = CreateScanner(new ComicInfo { Series = "Tales of Inthya", Volume = "5" });
+
+        var content = scanner.ParseContent(Path.Join(_baseDir, LibgenName), ContentFormat.Book);
+
+        Assert.Equal("5", content.Volume);
+        Assert.Equal(string.Empty, content.Chapter);
+    }
+
+    [Fact]
+    public void ParseContent_ChapterFromMetadata_IsKept()
+    {
+        var scanner = CreateScanner(new ComicInfo { Series = "Series", Volume = "2", Number = "12" });
+
+        var content = scanner.ParseContent(Path.Join(_baseDir, "Series Vol. 2 Ch. 12.cbz"), ContentFormat.Manga);
+
+        Assert.Equal("2", content.Volume);
+        Assert.Equal("12", content.Chapter);
+    }
+
+    [Fact]
+    public void ParseContent_NoVolumeInMetadata_ParsesChapterFromFileName()
+    {
+        var scanner = CreateScanner(new ComicInfo { Series = "Series" });
+
+        var content = scanner.ParseContent(Path.Join(_baseDir, "Series Vol. 2 Ch. 12.cbz"), ContentFormat.Manga);
+
+        Assert.Equal("2", content.Volume);
+        Assert.Equal("12", content.Chapter);
+    }
+
+    [Fact]
+    public void ParseContent_NoMetadata_StillParsesBothFromFileName()
+    {
+        var scanner = CreateScanner();
+
+        var content = scanner.ParseContent(Path.Join(_baseDir, LibgenName), ContentFormat.Book);
+
+        // Unchanged behaviour without metadata, the chapter is still picked up from the file name
+        Assert.Equal("5", content.Volume);
+        Assert.Equal("5", content.Chapter);
+    }
+
+    private ScannerService CreateScanner(ComicInfo? comicInfo = null)
     {
         var metadataService = Substitute.For<IMetadataService>();
-        metadataService.ParseComicInfoFromFile(Arg.Any<string>()).Returns((ComicInfo?)null);
+        metadataService.ParseComicInfoFromFile(Arg.Any<string>()).Returns(comicInfo);
 
         return new ScannerService(
             Substitute.For<ILogger<ScannerService>>(),
