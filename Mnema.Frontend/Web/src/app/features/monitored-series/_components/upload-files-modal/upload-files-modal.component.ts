@@ -11,8 +11,9 @@ import {
   FileDragAndDropUploadComponent
 } from '@mnema/shared/_component/file-drag-and-drop-upload/file-drag-and-drop-upload.component';
 import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
-import {MetadataProvider} from '@mnema/features/monitored-series/metadata.service';
-import {Series} from '@mnema/page/_components/series-info/_types';
+import {MetadataProvider, MetadataSearchResult} from '@mnema/features/monitored-series/metadata.service';
+import {PersonRole, PublicationStatus} from '@mnema/page/_components/series-info/_types';
+import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-format.pipe';
 import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
@@ -21,7 +22,7 @@ export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions,
 @Component({
   selector: 'app-upload-files-modal',
   imports: [
-    CoverDirective,TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent],
+    CoverDirective, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe],
   templateUrl: './upload-files-modal.component.html',
   styleUrl: './upload-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +35,7 @@ export class UploadFilesModalComponent {
   extensions = ['epub', 'cbz'].join(',');
 
   monitoredSeries = signal<MonitoredSeries | null>(null);
-  searchResult = signal<Series | null>(null);
+  searchResult = signal<MetadataSearchResult | null>(null);
   provider = signal<MetadataProvider | null>(null);
 
   title = computed(() => this.monitoredSeries()?.title ?? this.searchResult()?.title ?? '');
@@ -44,6 +45,11 @@ export class UploadFilesModalComponent {
       ?? this.searchResult()?.chapters[0]?.coverUrl;
     return url || null;
   });
+
+  authors = computed(() => (this.searchResult()?.people ?? [])
+    .filter(p => p.roles.includes(PersonRole.Writer))
+    .map(p => p.name));
+  completed = computed(() => this.searchResult()?.status === PublicationStatus.Completed);
 
   // Where the files end up, only asked for when there is no monitored series
   protected readonly baseDirForm: FormDefinition = {

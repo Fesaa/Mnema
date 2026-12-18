@@ -84,6 +84,10 @@
               }
             </div>
 
+            @if (authors(series); as authors) {
+              <div class="small text-secondary text-truncate">{{ t('by', {authors: authors}) }}</div>
+            }
+
             <div class="small text-muted my-1">
               @if (series.contentFormat !== null && series.contentFormat !== undefined) {
                 <span>{{ series.contentFormat | contentFormat }}</span>
@@ -91,8 +95,11 @@
               @if (series.year) {
                 <span> · {{ series.year }}</span>
               }
-              @if (series.highestVolumeNumber) {
-                <span> · {{ t('volumes', {count: series.highestVolumeNumber}) }}</span>
+              @if (series.knownVolumes) {
+                <span> · {{ t(isCompleted(series) ? 'volumes' : 'known-volumes', {count: series.knownVolumes}) }}</span>
+              }
+              @if (series.knownChapters) {
+                <span> · {{ t(isCompleted(series) ? 'chapters' : 'known-chapters', {count: series.knownChapters}) }}</span>
               }
             </div>
 

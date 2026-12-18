@@ -21,6 +21,8 @@ export const MetadataProviders = [MetadataProvider.Hardcover, MetadataProvider.M
 export interface MetadataSearchResult extends Series {
   monitoredSeriesId: string[];
   contentFormat?: ContentFormat | null;
+  knownVolumes?: number | null;
+  knownChapters?: number | null;
 }
 
 export interface MangabakaCollection {

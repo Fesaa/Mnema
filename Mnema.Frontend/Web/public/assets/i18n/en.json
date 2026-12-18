@@ -863,7 +863,11 @@
       "upload-files": "Upload files",
       "search-nyaa": "Search",
       "view-source": "Open on {{provider}}",
+      "by": "by {{authors}}",
       "volumes": "{{count}} volumes",
+      "known-volumes": "{{count}} known volumes",
+      "chapters": "{{count}} chapters",
+      "known-chapters": "{{count}} known chapters",
       "upload-hint": {
         "title": "Search for the series first",
         "description": "Files are matched against the metadata of a series. Search for the series you want to upload files for, then click Upload files on the result.",
@@ -1144,7 +1148,12 @@
     "uploading": "Uploading...",
     "failed": "Uploading failed. Check the logs and try again.",
     "close": "Close",
-    "import": "Import"
+    "import": "Import",
+    "by": "by {{authors}}",
+    "volumes": "{{count}} volumes",
+    "known-volumes": "{{count}} known volumes",
+    "chapters": "{{count}} chapters",
+    "known-chapters": "{{count}} known chapters"
   },
   "metadata-search": {
     "title": "Link series on {{provider}}",

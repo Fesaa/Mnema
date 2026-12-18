@@ -23,7 +23,7 @@ import {
   IntegrationWarningComponent,
   WarningSource
 } from "@mnema/shared/_component/integration-warning/integration-warning.component";
-import {Series} from "@mnema/page/_components/series-info/_types";
+import {PersonRole, PublicationStatus, Series} from "@mnema/page/_components/series-info/_types";
 import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
 import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
@@ -139,11 +139,24 @@ export class SeriesSearchComponent implements OnInit {
     return url || null;
   }
 
+  /** Comma separated writers, null if there are none */
+  protected authors(series: Series): string | null {
+    const writers = series.people
+      .filter(p => p.roles.includes(PersonRole.Writer))
+      .map(p => p.name);
+
+    return writers.length > 0 ? writers.join(', ') : null;
+  }
+
+  protected isCompleted(series: Series) {
+    return series.status === PublicationStatus.Completed;
+  }
+
   protected openMonitored(series: MetadataSearchResult) {
     this.router.navigateByUrl('/monitored-series-detail/' + series.monitoredSeriesId[0]).catch(console.error);
   }
 
-  upload(series: Series) {
+  upload(series: MetadataSearchResult) {
     const [, component] = this.modalService.open(UploadFilesModalComponent, UploadFilesModalOptions);
     component.searchResult.set(series);
     component.provider.set(this.searchModel().provider);

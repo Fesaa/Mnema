@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.TokenAttributes;
 using Lucene.Net.Index;
@@ -513,9 +514,21 @@ internal class MangabakaMetadataService(
             Year = series.StartDate?.Year,
             HighestVolumeNumber = series.Status.HasFinalCount() ? series.FinalVolume.AsFloat() : null,
             HighestChapterNumber = series.Status.HasFinalCount() ? series.FinalChapter.AsFloat() : null,
+            KnownVolumes = ParseCount(series.FinalVolume),
+            KnownChapters = ParseCount(series.TotalChapters) ?? ParseCount(series.FinalChapter),
             Chapters = chapters,
             ContentFormat = ContentFormatOf(series),
         };
+    }
+
+    /// <summary>
+    /// Null when missing, unparsable or not positive. Mangabaka keeps these as strings
+    /// </summary>
+    private static float? ParseCount(string? value)
+    {
+        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var count) && count > 0
+            ? count
+            : null;
     }
 
     private static ContentFormat? ContentFormatOf(MangabakaSeries series) => ContentFormatOf(series.Type);

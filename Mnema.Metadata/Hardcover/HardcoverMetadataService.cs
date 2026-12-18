@@ -184,14 +184,29 @@ public class HardcoverMetadataService(
             Summary = series.Description ?? string.Empty,
             Status = series.IsCompleted ?? false ? PublicationStatus.Completed : PublicationStatus.Unknown,
             Tags = [],
-            People = chapters.SelectMany(c => c.People).DistinctBy(p => p.Name).ToList(),
+            People = SeriesPeople(series, chapters),
             HighestVolumeNumber = series.IsCompleted ?? false ? series.BooksCount : null,
+            KnownVolumes = chapters.Count > 0 ? chapters.Count : series.BooksCount,
             CoverUrl = series.BookSeries.FirstOrDefault(b => b.Book?.Image != null)?.Book?.Image?.Url,
             RefUrl = $"{HardcoverBaseUrl}/id/series/{series.Id}",
             Links = [$"{HardcoverBaseUrl}/id/series/{series.Id}"],
             Chapters = chapters,
             ContentFormat = ContentFormatOf(series.Name, realBooks.Select(b => b.Book).OfType<IBookInfo>().ToList()),
         };
+    }
+
+    /// <summary>
+    /// People across all books, with the series author first so it is always present
+    /// </summary>
+    private static List<Person> SeriesPeople(ISeriesDetails series, List<Chapter> chapters)
+    {
+        var people = chapters.SelectMany(c => c.People);
+        if (!string.IsNullOrWhiteSpace(series.Author?.Name))
+        {
+            people = people.Prepend(Person.Create(series.Author.Name, PersonRole.Writer));
+        }
+
+        return people.DistinctBy(p => p.Name).ToList();
     }
 
     private static (books_bool_exp BookFilter, editions_bool_exp EditionFilter) EditionFilters(IReadOnlyList<string> languages)
