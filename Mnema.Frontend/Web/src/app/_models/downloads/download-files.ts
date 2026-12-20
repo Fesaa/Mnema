@@ -1,4 +1,4 @@
-import {ExternalDownloadFile} from "./external-download-file";
+import {ExternalDownloadFile} from "@mnema/_models/downloads/external-download-file";
 
 export type DownloadFiles = {
   files: ExternalDownloadFile[];

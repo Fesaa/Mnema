@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {EMPTY_PAGE, PagedList} from "../../../_models/paged-list";
+import {EMPTY_PAGE, PagedList} from "@mnema/_models/common/paged-list";
 import {catchError, EMPTY, finalize, Observable, Subscription, tap} from "rxjs";
 import {ToastService} from "../../../_services/toast.service";
 import {LoadingSpinnerComponent} from "../loading-spinner/loading-spinner.component";

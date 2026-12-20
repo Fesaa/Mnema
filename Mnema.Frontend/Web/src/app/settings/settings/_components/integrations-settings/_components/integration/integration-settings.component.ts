@@ -11,14 +11,15 @@ import {ModalService} from "../../../../../../_services/modal.service";
 import {PageLoader} from "../../../../../../shared/_component/paginator/paginator.component";
 import {finalize, map, of, switchMap} from "rxjs";
 import {GenericFormModalComponent} from "../../../../../../generic-form/generic-form-modal/generic-form-modal.component";
-import {DefaultModalOptions} from "../../../../../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
-import {Integration, IntegrationService, IntegrationType} from "./integration.service";
+import {IntegrationService} from "./integration.service";
 import {IntegrationTypePipe} from "./_pipes/integration-type.pipe";
 import {NgbDropdownModule} from "@ng-bootstrap/ng-bootstrap";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
+import {Integration, IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Component({
   selector: 'app-integration-settings',

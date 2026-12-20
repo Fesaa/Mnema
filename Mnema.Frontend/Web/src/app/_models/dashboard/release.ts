@@ -1,4 +1,4 @@
-import {Provider} from "@mnema/_models/page";
+import {Provider} from "@mnema/_models/downloads/page";
 
 export interface ContentReleaseDto {
   /** The id in the database */

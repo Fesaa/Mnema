@@ -1,11 +1,11 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
 import {FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {PreferencesService} from '../../../../_services/preferences.service';
-import {KavitaMetadataPreferences, Preferences} from '../../../../_models/preferences';
+import {KavitaMetadataPreferences, Preferences} from '@mnema/_models/settings/preferences';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {finalize, tap} from 'rxjs';
 import {FormService} from "@mnema/_services/form.service";
-import {FormDefinition} from "@mnema/generic-form/form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {UtilityService} from "@mnema/_services/utility.service";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";

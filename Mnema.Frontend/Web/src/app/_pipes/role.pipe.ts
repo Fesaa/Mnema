@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {Role} from "../_models/user";
+import {Role} from "@mnema/_models/user/user";
 import {translate} from "@jsverse/transloco";
 
 @Pipe({

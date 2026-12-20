@@ -1,4 +1,4 @@
-import {Provider} from "./page";
+import {Provider} from "@mnema/_models/downloads/page";
 
 
 export type SearchInfo = {

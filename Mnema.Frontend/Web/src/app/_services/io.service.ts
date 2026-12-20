@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {CreateDirRequest, DirEntry, ListDirRequest} from "../_models/io";
+import {CreateDirRequest, DirEntry, ListDirRequest} from "@mnema/_models/common/io";
 import {environment} from "../../environments/environment";
 
 @Injectable({

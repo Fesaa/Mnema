@@ -1,11 +1,12 @@
 import {effect, inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {environment} from "../../environments/environment";
-import {Notification} from "../_models/notifications";
-import {PagedList} from "../_models/paged-list";
-import {EventType, SignalRService} from "./signal-r.service";
+import {Notification} from "@mnema/_models/common/notifications";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {SignalRService} from "./signal-r.service";
 import {map, tap} from "rxjs";
 import {SettingsService} from "@mnema/_services/settings.service";
+import {EventType} from "@mnema/_models/common/signalr";
 
 @Injectable({
   providedIn: 'root'

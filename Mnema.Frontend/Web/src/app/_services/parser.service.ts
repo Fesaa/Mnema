@@ -2,8 +2,8 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {environment} from '@env/environment';
-import {ParseResult} from '@mnema/_models/parse-result';
-import {ContentFormat} from '@mnema/features/monitored-series/monitored-series.service';
+import {ParseResult} from '@mnema/_models/downloads/parse-result';
+import {ContentFormat} from "@mnema/_models/monitored-series/monitored-series";
 
 @Injectable({
   providedIn: 'root'

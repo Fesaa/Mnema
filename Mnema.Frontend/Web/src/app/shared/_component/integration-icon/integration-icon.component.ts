@@ -1,10 +1,8 @@
 import {Component, input} from '@angular/core';
 import {
-  IntegrationType
-} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
-import {
   IntegrationTypePipe
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Component({
   imports: [

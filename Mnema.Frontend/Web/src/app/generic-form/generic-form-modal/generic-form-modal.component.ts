@@ -3,7 +3,7 @@ import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormComponent} from "../generic-form.component";
-import {FormDefinition} from "../form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {GenericFormFactoryService} from "../generic-form-factory.service";
 import {NgTemplateOutlet} from "@angular/common";
 import {SaveBarComponent, ValidationConfiguration} from "@mnema/shared/form/save-bar/save-bar.component";

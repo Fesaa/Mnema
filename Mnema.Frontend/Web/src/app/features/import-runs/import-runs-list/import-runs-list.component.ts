@@ -1,24 +1,20 @@
 import {Component, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
-import {ImportRun, ImportSource, ImportRunStatus} from "@mnema/features/import-runs/models";
+import {ImportRun, ImportSource, ImportRunStatus} from "@mnema/_models/import-runs/import-run";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {ImportRunStatusPipe} from "@mnema/features/import-runs/import-run-status.pipe";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {RouterLink} from "@angular/router";
 import {ModalService} from "@mnema/_services/modal.service";
-import {EMPTY, filter, map, Observable, of, switchMap, tap} from "rxjs";
-import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
+import {EMPTY, filter, switchMap, tap} from "rxjs";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {ToastService} from "@mnema/_services/toast.service";
-import {
-  IntegrationType
-} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
 import {
   IntegrationTypePipe
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
-import {EventType, SignalRService} from "@mnema/_services/signal-r.service";
+import {SignalRService} from "@mnema/_services/signal-r.service";
 import {IntegrationWarningComponent} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {
   NgbDropdown,
@@ -28,6 +24,8 @@ import {
   NgbDropdownToggle
 } from "@ng-bootstrap/ng-bootstrap";
 import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
+import {EventType} from "@mnema/_models/common/signalr";
 
 @Component({
   selector: 'app-import-runs-list',

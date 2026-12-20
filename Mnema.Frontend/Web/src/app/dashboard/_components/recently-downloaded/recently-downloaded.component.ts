@@ -1,6 +1,6 @@
 import {Component, inject, OnInit, signal} from '@angular/core';
 import {NotificationService} from '../../../_services/notification.service';
-import {Notification} from "../../../_models/notifications";
+import {Notification} from "@mnema/_models/common/notifications";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "../../../_pipes/utc-to-local.pipe";
 import {ToastService} from "../../../_services/toast.service";
@@ -10,7 +10,7 @@ import {ModalService} from "../../../_services/modal.service";
 import {
   NotificationInfoModalComponent
 } from "../../../notifications/_components/notification-info-modal/notification-info-modal.component";
-import {DefaultModalOptions} from "../../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 
 @Component({
   selector: 'app-recently-downloaded',

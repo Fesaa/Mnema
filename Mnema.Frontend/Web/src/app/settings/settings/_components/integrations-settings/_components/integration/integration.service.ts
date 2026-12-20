@@ -1,24 +1,9 @@
 import {inject, Injectable} from '@angular/core';
-import {MetadataBag} from "../../../../../../_models/search";
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
-import {PagedList} from "../../../../../../_models/paged-list";
-import {FormDefinition} from "../../../../../../generic-form/form";
-
-export interface Integration {
-  id: string;
-  name: string;
-  isFailed: boolean;
-  failedAt: Date;
-  type: IntegrationType,
-  metadata: MetadataBag,
-}
-
-export enum IntegrationType {
-  QBitTorrent = 0,
-  Madokami = 1,
-  Kavita = 2,
-}
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {Integration, IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Injectable({
   providedIn: 'root',

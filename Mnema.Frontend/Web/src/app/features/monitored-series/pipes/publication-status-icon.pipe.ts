@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 
 /**
  * The Font Awesome icon of a publication status

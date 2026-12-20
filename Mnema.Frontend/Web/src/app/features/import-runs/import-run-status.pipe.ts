@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {ImportRunStatus} from "@mnema/features/import-runs/models";
+import {ImportRunStatus} from "@mnema/_models/import-runs/import-run";
 import {translate} from "@jsverse/transloco";
 
 @Pipe({

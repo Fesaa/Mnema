@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 @Pipe({
   name: 'metadataProvider',

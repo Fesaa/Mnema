@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, sign
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {ReleasesService} from "@mnema/dashboard/release-history/releases.service";
-import {ContentReleaseDto} from "@mnema/dashboard/release-history/release";
+import {ContentReleaseDto} from "@mnema/_models/dashboard/release";
 import {DatePipe} from "@angular/common";
 import {DefaultValuePipe} from "@mnema/_pipes/default-value.pipe";
 import {ModalService} from "@mnema/_services/modal.service";

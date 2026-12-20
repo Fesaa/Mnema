@@ -1,4 +1,4 @@
-import {MonitoredChapter} from '@mnema/features/monitored-series/monitored-series.service';
+import {MonitoredChapter} from "@mnema/_models/monitored-series/monitored-series";
 
 export interface VolumeGroup {
   key: string;

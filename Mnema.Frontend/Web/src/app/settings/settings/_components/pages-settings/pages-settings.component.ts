@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, effect, inject, signal} from '@angular/core';
-import {Page, Provider} from "../../../../_models/page";
+import {Page, Provider} from "@mnema/_models/downloads/page";
 import {PageService} from "../../../../_services/page.service";
 import {RouterLink} from "@angular/router";
 import {ToastService} from "../../../../_services/toast.service";
@@ -7,12 +7,12 @@ import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {CdkDragDrop, CdkDragHandle, moveItemInArray} from "@angular/cdk/drag-drop";
 import {ModalService} from "../../../../_services/modal.service";
 import {EditPageModalComponent} from "./_components/edit-page-modal/edit-page-modal.component";
-import {DefaultModalOptions} from "../../../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {catchError, merge, of, switchMap, take, tap} from "rxjs";
 import {
   EditPageDefaultsModalComponent
 } from "@mnema/settings/settings/_components/pages-settings/_components/edit-page-defaults-modal/edit-page-defaults-modal.component";
-import {MetadataBag} from "@mnema/_models/search";
+import {MetadataBag} from "@mnema/_models/downloads/search";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 

@@ -11,13 +11,13 @@ import {
   ImportRun,
   ImportSource,
   ImportRunStatus, ImportCandidate, ImportRunError, BulkImportOutcome
-} from "@mnema/features/import-runs/models";
+} from "@mnema/_models/import-runs/import-run";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ImportRunStatusPipe} from "@mnema/features/import-runs/import-run-status.pipe";
 import {PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
-import {PagedList} from "@mnema/_models/paged-list";
+import {PagedList} from "@mnema/_models/common/paged-list";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
-import {EventType, SignalRService} from "@mnema/_services/signal-r.service";
+import {SignalRService} from "@mnema/_services/signal-r.service";
 import {
   ImportCandidateRowComponent
 } from "@mnema/features/import-runs/import-run-overview/import-candidate-row/import-candidate-row.component";
@@ -30,10 +30,11 @@ import {
 import {ModalService} from "@mnema/_services/modal.service";
 import {ToastService} from "@mnema/_services/toast.service";
 import {Tracker} from "@mnema/shared/data-structures/tracker";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {
   ImportFailuresModalComponent
 } from "@mnema/features/import-runs/import-run-overview/import-failures-modal/import-failures-modal.component";
+import {EventType} from "@mnema/_models/common/signalr";
 
 type ScanTab = 'series' | 'errors';
 type StatusFilter = ImportCandidateStatus | null;

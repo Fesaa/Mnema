@@ -1,11 +1,5 @@
 import {environment} from "@env/environment";
-
-export enum LogLevel {
-  DEBUG,
-  INFO,
-  WARN,
-  ERROR,
-}
+import {LogLevel} from "@mnema/_models/common/log-level";
 
 export abstract class LoggingService {
 

@@ -2,11 +2,11 @@ import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, sig
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {SearchInfo} from "../../../_models/Info";
-import {DownloadRequest, MetadataBag} from "../../../_models/search";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
+import {DownloadRequest, MetadataBag} from "@mnema/_models/downloads/search";
 import {ContentService} from "../../../_services/content.service";
 import {ToastService} from "../../../_services/toast.service";
-import {FormControlDefinition, FormDefinition} from "../../../generic-form/form";
+import {FormControlDefinition, FormDefinition} from "@mnema/_models/generic-form/form";
 import {tap} from "rxjs";
 import {GenericFormComponent} from "../../../generic-form/generic-form.component";
 import {GenericFormFactoryService} from "../../../generic-form/generic-form-factory.service";

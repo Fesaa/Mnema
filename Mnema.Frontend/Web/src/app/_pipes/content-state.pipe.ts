@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {ContentState} from "../_models/stats";
+import {ContentState} from "@mnema/_models/downloads/stats";
 
 @Pipe({
   name: 'contentState'

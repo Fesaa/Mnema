@@ -1,6 +1,6 @@
 import {Component, computed, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {NotificationService} from "../_services/notification.service";
-import {Notification} from "../_models/notifications";
+import {Notification} from "@mnema/_models/common/notifications";
 import {ToastService} from "../_services/toast.service";
 import {FormsModule, NonNullableFormBuilder, ReactiveFormsModule} from "@angular/forms";
 import {NavService} from "../_services/nav.service";
@@ -9,7 +9,7 @@ import {UtcToLocalTimePipe} from "../_pipes/utc-to-local.pipe";
 import {ItemListComponent} from "../shared/_component/item-list/item-list.component";
 import {ModalService} from "../_services/modal.service";
 import {NotificationInfoModalComponent} from "./_components/notification-info-modal/notification-info-modal.component";
-import {DefaultModalOptions} from "../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {Tracker} from "../shared/data-structures/tracker";
 
 @Component({

@@ -1,13 +1,13 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal} from '@angular/core';
 import {RouterLink} from "@angular/router";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {IntegrationService, IntegrationType} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
+import {IntegrationService} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
 import {map, Observable} from "rxjs";
 import {
   IntegrationTypePipe
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
-import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 export enum WarningSource {
   Configured = 0,

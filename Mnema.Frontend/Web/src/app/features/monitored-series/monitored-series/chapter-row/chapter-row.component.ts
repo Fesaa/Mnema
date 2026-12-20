@@ -3,17 +3,13 @@ import {NgClass} from '@angular/common';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {
-  Format,
-  MonitoredChapter,
-  MonitoredChapterStatus,
-  MonitoredSeries,
-} from '@mnema/features/monitored-series/monitored-series.service';
-import {
   MonitoredChapterStatusPipe
 } from '@mnema/features/monitored-series/pipes/monitored-chapter-status.pipe';
 import {UtcToLocalTimePipe} from '@mnema/_pipes/utc-to-local.pipe';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+
 @Component({
   selector: 'app-chapter-row',
   imports: [

@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {MonitoredChapterStatus} from "@mnema/features/monitored-series/monitored-series.service";
+import {MonitoredChapterStatus} from "@mnema/_models/monitored-series/monitored-series";
 
 @Pipe({
   name: 'monitoredChapterStatus',

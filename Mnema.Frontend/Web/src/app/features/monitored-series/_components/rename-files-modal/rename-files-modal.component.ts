@@ -2,13 +2,12 @@ import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, sig
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {
-  MonitoredSeries,
-  MonitoredSeriesService,
-  RenameFile
+  MonitoredSeriesService
 } from '@mnema/features/monitored-series/monitored-series.service';
 import {ToastService} from '@mnema/_services/toast.service';
 import {Tracker} from '@mnema/shared/data-structures/tracker';
 import {catchError, finalize, of, tap} from 'rxjs';
+import {MonitoredSeries, RenameFile} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-rename-files-modal',

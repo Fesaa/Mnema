@@ -1,161 +1,17 @@
-import {MetadataKind, MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
-import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable, of, tap} from "rxjs";
 import {environment} from "@env/environment";
-import {FormDefinition} from "@mnema/generic-form/form";
-import {Provider} from "@mnema/_models/page";
-import {PagedList} from "@mnema/_models/paged-list";
-import {Series} from "@mnema/page/_components/series-info/_types";
-import {SearchInfo} from "@mnema/_models/Info";
-import {MetadataBag} from "@mnema/_models/search";
-import {ComicInfoAgeRating} from "@mnema/_models/preferences";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {Provider} from "@mnema/_models/downloads/page";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {Series} from "@mnema/_models/monitored-series/series";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {NgxFileDropEntry} from "ngx-file-drop";
-import {StagedUpload} from "@mnema/_models/staged-upload";
-import {UpdateDownloadFileMarkers} from "@mnema/_models/update-download-file-markers";
-
-export type MonitoredSeries = {
-  id: string;
-  title: string;
-  summary: string;
-  coverUrl?: string;
-  refUrl?: string;
-  provider: Provider;
-  baseDir: string;
-  format: Format;
-  contentFormat: ContentFormat;
-  hardcoverId: string,
-  mangaBakaId: string;
-  mangaBakaCollectionId?: string;
-  externalId: string;
-  titleOverride: string;
-  validTitles: string[];
-  publicationStatus?: PublicationStatus;
-  lastDataRefreshUtc: string;
-  chapters: MonitoredChapter[];
-  unMatchedChapters: RawFile[];
-  metadata: MetadataBag;
-}
-
-export type MonitoredSeriesLookup = {
-  id: string;
-  title: string;
-  coverUrl?: string;
-  provider: Provider;
-}
-
-export type RawFile = {
-  path: string;
-  chapter: string;
-  volume: string;
-}
-
-export enum Format {
-  Archive = 0,
-  Epub = 1,
-}
-
-export const Formats = [Format.Archive, Format.Epub];
-
-export enum ContentFormat {
-  Manga = 0,
-  LightNovel = 1,
-  Book = 2,
-  Comic = 3,
-}
-
-export type MonitoredChapter = {
-  id: string;
-  externalId: string;
-  seriesId: string;
-  seriesTitle: string;
-  status: MonitoredChapterStatus;
-  title: string;
-  summary: string;
-  volume: string;
-  chapter: string;
-  coverUrl?: string;
-  refUrl?: string;
-  filePath?: string;
-  releaseDate?: string;
-  lastModifiedUtc: string;
-}
-
-export type Cover = {
-  url: string;
-  extension: string;
-  volume: string;
-  chapter: string;
-}
-
-export enum MonitoredChapterStatus {
-  NotMonitored = 0,
-  Missing = 1,
-  Upcoming = 2,
-  Importing = 3,
-  Available = 4
-}
-
-export const MonitoredChapterStatuses = [
-  MonitoredChapterStatus.NotMonitored,
-  MonitoredChapterStatus.Missing,
-  MonitoredChapterStatus.Upcoming,
-  MonitoredChapterStatus.Importing,
-  MonitoredChapterStatus.Available,
-]
-
-export interface FileInfoDto {
-  path: string;
-  volume: string;
-  chapter: string;
-  metadata: FileMetadata | null;
-}
-
-export interface FileMetadata {
-  title: string;
-  summary: string;
-  volume: string;
-  chapter: string;
-  ageRating: ComicInfoAgeRating;
-
-  genres: string[];
-  tags: string[];
-  webLinks: { url: string }[];
-
-  writers: string[];
-  colorists: string[];
-  letterers: string[];
-  translators: string[];
-  publishers: string[];
-
-  isbn: string;
-  count: number;
-}
-
-export interface RenameFile {
-  currentPath: string;
-  newPath: string;
-  chapterIds: string[];
-}
-
-export interface RenameFilesResult {
-  renamed: number;
-  errors: string[];
-}
-
-export interface UpdateFilesMetadataResult {
-  updated: number;
-  skipped: number;
-  errors: string[];
-}
-
-export interface MonitoredSeriesSearchQuery {
-  query: string;
-  provider: Provider | null;
-  format: Format | null;
-  publicationStatus: PublicationStatus | null;
-}
+import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
+import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
+import {MetadataKind, MetadataProvider} from "@mnema/_models/monitored-series/metadata";
+import {MonitoredSeries, MonitoredSeriesLookup, MonitoredChapter, Cover, MonitoredChapterStatus, FileInfoDto, FileMetadata, RenameFile, RenameFilesResult, UpdateFilesMetadataResult, MonitoredSeriesSearchQuery} from "@mnema/_models/monitored-series/monitored-series";
 
 @Injectable({
   providedIn: 'root'

@@ -1,39 +1,10 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
-import {PagedList} from "../../../../../../_models/paged-list";
-import {FormDefinition} from "../../../../../../generic-form/form";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {map} from "rxjs";
-
-export interface Connection {
-  id: string;
-  name: string;
-  type: ConnectionType;
-  followedEvents: ConnectionEvent[];
-  metadata: { [key: string]: string[] };
-}
-
-export enum ConnectionType {
-  Discord = 0,
-  Kavita = 1,
-  Native = 2,
-}
-
-export const ConnectionTypes = [ConnectionType.Discord, ConnectionType.Kavita, ConnectionType.Native];
-
-export enum ConnectionEvent {
-  DownloadStarted = 0,
-  DownloadFinished = 1,
-  DownloadFailure = 2,
-  SubscriptionExhausted = 3,
-  SeriesMonitored = 4,
-  SeriesUnmonitored = 5,
-  TooManyForAutomatedDownload = 6,
-  IntegrationEvents = 7,
-  Exception = 8,
-  GenericDownloadInfo = 9,
-  ProviderSettingEvents= 10,
-}
+import {Connection, ConnectionType} from "@mnema/_models/integrations/connection";
 
 @Injectable({
   providedIn: 'root',

@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, input, output, untracked} from '@angular/core';
 
-import {FormControlDefinition, FormControlOption, FormDefinition, FormType} from "./form";
+import {FormControlDefinition, FormControlOption, FormDefinition, FormType} from "@mnema/_models/generic-form/form";
 import {
   FormArray,
   FormBuilder,
@@ -16,9 +16,10 @@ import {ModalService} from "../_services/modal.service";
 import {filter, tap} from "rxjs";
 import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
 import {PillInputComponent} from "@mnema/shared/form/pill-input/pill-input.component";
-import {Breakpoint, UtilityService} from "@mnema/_services/utility.service";
+import {UtilityService} from "@mnema/_services/utility.service";
 import {WikiLinkComponent} from "@mnema/shared/_component/wiki-link/wiki-link.component";
 import {NgTemplateOutlet} from "@angular/common";
+import {Breakpoint} from "@mnema/_models/common/breakpoint";
 
 @Component({
   selector: 'app-generic-form',

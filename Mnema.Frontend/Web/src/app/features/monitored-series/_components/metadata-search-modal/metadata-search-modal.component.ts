@@ -5,14 +5,14 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap} from 'rxjs';
 import {
-  MetadataProvider,
-  MetadataSearchResult,
   MetadataService
 } from '@mnema/features/monitored-series/metadata.service';
 import {MetadataProviderPipe} from '@mnema/_pipes/metadata-provider.pipe';
 import {VirtualScrollerModule} from '@iharbeck/ngx-virtual-scroller';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
+
 const ProviderSites: Record<MetadataProvider, string> = {
   [MetadataProvider.Hardcover]: 'https://hardcover.app',
   [MetadataProvider.Mangabaka]: 'https://mangabaka.org',

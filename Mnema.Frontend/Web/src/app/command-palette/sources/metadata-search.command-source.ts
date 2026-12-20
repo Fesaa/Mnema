@@ -2,9 +2,9 @@ import {inject, Injectable} from '@angular/core';
 import {Router} from '@angular/router';
 import {translate} from '@jsverse/transloco';
 import {Observable, of} from 'rxjs';
-import {MetadataProvider} from '@mnema/features/monitored-series/metadata.service';
-import {CommandGroup, CommandItem} from '../command.model';
-import {CommandSource} from '../command-source';
+import {CommandGroup, CommandItem} from '@mnema/_models/command-palette/command';
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
+import {CommandSource} from "@mnema/_models/command-palette/command";
 
 const GROUP_KEY = 'metadata-search';
 const GROUP_ORDER = 900;

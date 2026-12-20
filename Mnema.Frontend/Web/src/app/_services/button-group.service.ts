@@ -1,6 +1,6 @@
 import {computed, inject, Injectable} from '@angular/core';
-import {NavigationExtras, Router} from "@angular/router";
-import {Role} from "../_models/user";
+import {Router} from "@angular/router";
+import {Role} from "@mnema/_models/user/user";
 import {PageService} from "./page.service";
 import {translate, TranslocoService} from "@jsverse/transloco";
 import {ModalService} from "./modal.service";
@@ -8,8 +8,8 @@ import {filter} from "rxjs";
 import {NotificationService} from "./notification.service";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {ActiveDownloadsService} from "../dashboard/active-downloads/active-downloads.service";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
-import {ParsedSeriesUrl} from "@mnema/_models/parsed-series-url";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
+import {ParsedSeriesUrl} from "@mnema/_models/downloads/parsed-series-url";
 import {
   AddFromUrlModalComponent
 } from "@mnema/features/add-from-url/add-from-url-modal/add-from-url-modal.component";
@@ -19,34 +19,7 @@ import {
 import {
   ManualContentAddModalComponent
 } from "@mnema/dashboard/_components/manual-content-add-modal/manual-content-add-modal.component";
-
-export type ButtonPlacement = 'bar' | 'menu';
-
-export interface Button {
-  icon: string;
-  title: string;
-  navUrl?: string;
-  navExtras?: NavigationExtras;
-  onClick?: () => void;
-  requiredRoles?: Role[];
-  badge?: string;
-  tags?: string[];
-  placement?: Partial<Record<'desktop' | 'mobile', ButtonPlacement>>;
-}
-
-export enum ButtonGroupKey {
-  Navigation = 0,
-  Search = 1,
-  Add = 2,
-  Settings = 3,
-}
-
-export interface ButtonGroup {
-  icon: string;
-  title: string;
-  key: ButtonGroupKey;
-  buttons: Button[];
-}
+import {Button, ButtonGroupKey, ButtonGroup} from "@mnema/_models/common/button-group";
 
 @Injectable({
   providedIn: 'root',

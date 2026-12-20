@@ -7,8 +7,8 @@ import {SpeedTypePipe} from "../../_pipes/speed-type.pipe";
 import {TimePipe} from "../../_pipes/time.pipe";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
-import {ContentState, InfoStat} from "../../_models/stats";
-import {ContentAction} from "../../_models/content-action";
+import {ContentState, InfoStat} from "@mnema/_models/downloads/stats";
+import {ContentAction} from "@mnema/_models/downloads/content-action";
 import {LoadingSpinnerComponent} from "../../shared/_component/loading-spinner/loading-spinner.component";
 import {ModalService} from "../../_services/modal.service";
 import {ContentService} from "../../_services/content.service";
@@ -17,11 +17,11 @@ import {ContentPickerDialogComponent} from "../_components/content-picker-dialog
 import {
   DownloadFilesModalComponent
 } from "../_components/download-files-modal/download-files-modal.component";
-import {DefaultModalOptions} from "../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {
   ManualContentAddModalComponent
 } from "../_components/manual-content-add-modal/manual-content-add-modal.component";
-import {StopRequest} from "../../_models/search";
+import {StopRequest} from "@mnema/_models/downloads/search";
 import {SuggestionDashboardComponent} from "../_components/suggestion-dashboard/suggestion-dashboard.component";
 import {ActiveDownloadsService} from "./active-downloads.service";
 import {

@@ -1,6 +1,6 @@
 import {inject, Pipe, PipeTransform} from '@angular/core';
 import {TranslocoService} from "@jsverse/transloco";
-import {Format} from "@mnema/features/monitored-series/monitored-series.service";
+import {Format} from "@mnema/_models/monitored-series/monitored-series";
 
 @Pipe({
   name: 'format',

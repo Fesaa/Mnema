@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {SpeedType} from "../_models/stats";
+import {SpeedType} from "@mnema/_models/downloads/stats";
 
 @Pipe({
   name: 'speed',

@@ -11,11 +11,11 @@ import {
   ImportOutcome,
   StartScanRequest,
   UpdateImportCandidate
-} from "@mnema/features/import-runs/models";
-import {FormDefinition} from "@mnema/generic-form/form";
-import {IntegrationType} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
-import {PagedList} from "@mnema/_models/paged-list";
-import {MonitoredSeries} from "@mnema/features/monitored-series/monitored-series.service";
+} from "@mnema/_models/import-runs/import-run";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Service()
 export class ImportRunService {

@@ -18,10 +18,12 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {map, of, startWith, switchMap, timer} from 'rxjs';
 import {ProviderNamePipe} from '@mnema/_pipes/provider-name.pipe';
 import {LoadingSpinnerComponent} from '@mnema/shared/_component/loading-spinner/loading-spinner.component';
-import {CommandGroup, CommandItem} from './command.model';
-import {COMMAND_SOURCES, CommandSource} from './command-source';
+import {CommandGroup, CommandItem} from '@mnema/_models/command-palette/command';
+import {COMMAND_SOURCES} from './command-source';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {CommandSource} from "@mnema/_models/command-palette/command";
+
 interface SourceState {
   loading: boolean;
   groups: CommandGroup[];

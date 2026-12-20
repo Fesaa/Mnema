@@ -2,10 +2,10 @@ import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@ang
 import {FormsModule} from '@angular/forms';
 import {NgbActiveModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
-import {StagedUpload, StagedUploadBook} from '@mnema/_models/staged-upload';
+import {StagedUpload, StagedUploadBook} from '@mnema/_models/monitored-series/staged-upload';
 import {MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
 import {ToastService} from '@mnema/_services/toast.service';
-import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
+import {DefaultModalOptions} from '@mnema/_models/common/default-modal-options';
 
 export const UploadMappingModalOptions: NgbModalOptions = {
   ...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', keyboard: false, centered: true, scrollable: true,

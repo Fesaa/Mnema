@@ -2,10 +2,10 @@ import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, sig
 import {FormsModule} from "@angular/forms";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
-import {InfoStat} from "../../../_models/stats";
-import {ExternalDownloadFile} from "../../../_models/external-download-file";
-import {MonitoredChapterOption} from "../../../_models/download-files";
-import {UpdateDownloadFileMarkers} from "../../../_models/update-download-file-markers";
+import {InfoStat} from "@mnema/_models/downloads/stats";
+import {ExternalDownloadFile} from "@mnema/_models/downloads/external-download-file";
+import {MonitoredChapterOption} from "@mnema/_models/downloads/download-files";
+import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
 import {ContentService} from "../../../_services/content.service";
 import {ToastService} from "../../../_services/toast.service";
 import {LoadingSpinnerComponent} from "../../../shared/_component/loading-spinner/loading-spinner.component";

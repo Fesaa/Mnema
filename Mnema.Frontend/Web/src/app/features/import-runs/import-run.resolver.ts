@@ -1,5 +1,5 @@
 import {ResolveFn} from '@angular/router';
-import {ImportRun} from "@mnema/features/import-runs/models";
+import {ImportRun} from "@mnema/_models/import-runs/import-run";
 import {inject} from "@angular/core";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 

@@ -1,5 +1,5 @@
-import {FormControlDefinition} from "../generic-form/form";
-import {MetadataBag} from "@mnema/_models/search";
+import {FormControlDefinition} from "@mnema/_models/generic-form/form";
+import {MetadataBag} from "@mnema/_models/downloads/search";
 
 export type Page = {
   id: string;
