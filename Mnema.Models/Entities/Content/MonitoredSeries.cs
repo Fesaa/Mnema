@@ -9,7 +9,20 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Models.Entities.Content;
 
-public class MonitoredSeries: IEntityDate, IDatabaseEntity
+public interface IMonitoredSeriesMetadata
+{
+    Guid Id { get; }
+    string HardcoverId { get; }
+    string MangaBakaId { get; }
+    string ExternalId { get; }
+    string TitleOverride { get; }
+    Format Format { get; }
+    ContentFormat ContentFormat { get; }
+    string? MangaBakaCollectionId { get; }
+    MetadataBag Metadata { get; }
+}
+
+public class MonitoredSeries: IEntityDate, IDatabaseEntity, IMonitoredSeriesMetadata
 {
     public Guid Id { get; set; }
 

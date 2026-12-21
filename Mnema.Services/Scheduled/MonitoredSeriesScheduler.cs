@@ -74,7 +74,7 @@ internal class MonitoredSeriesScheduler(
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
 
-        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAllUntracked(MonitoredSeriesIncludes.Chapters, cancellationToken))
+        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAllSlimUntrackedAsync(cancellationToken))
             .Where(ms => !ms.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
             .ToList();
 
@@ -120,7 +120,7 @@ internal class MonitoredSeriesScheduler(
         );
     }
 
-    protected async Task<List<Provider>> GetProviders(List<MonitoredSeries> entities, CancellationToken cancellationToken)
+    protected async Task<List<Provider>> GetProviders(List<MonitoredSeriesSlimDto> entities, CancellationToken cancellationToken)
     {
         var providers = entities
             .Select(m => m.Provider)
@@ -159,7 +159,7 @@ internal class MonitoredSeriesScheduler(
 
     public async Task<ProcessResult> ProcessMonitoredReleases(
         IServiceScope scope, List<ContentRelease> releases,
-        List<MonitoredSeries> monitoredReleases, CancellationToken cancellationToken
+        List<MonitoredSeriesSlimDto> monitoredReleases, CancellationToken cancellationToken
     )
     {
         var downloadService = scope.ServiceProvider.GetRequiredService<IDownloadService>();
@@ -175,7 +175,7 @@ internal class MonitoredSeriesScheduler(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
 
-        var remainingSeries = new List<MonitoredSeries>(monitoredReleases);
+        var remainingSeries = new List<MonitoredSeriesSlimDto>(monitoredReleases);
 
         foreach (var release in releases)
         {
@@ -246,8 +246,8 @@ internal class MonitoredSeriesScheduler(
         );
     }
 
-    public static async Task<MonitoredSeries?> FindMatch(
-        IServiceScope scope, List<MonitoredSeries> monitoredReleases, ContentRelease release,
+    public static async Task<MonitoredSeriesSlimDto?> FindMatch(
+        IServiceScope scope, List<MonitoredSeriesSlimDto> monitoredReleases, ContentRelease release,
         IReadOnlyDictionary<Guid, List<string>> normalizedTitlesById, CancellationToken ct)
     {
         var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();

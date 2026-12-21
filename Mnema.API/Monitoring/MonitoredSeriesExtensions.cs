@@ -8,6 +8,7 @@ using Mnema.Common;
 using Mnema.Common.Helpers;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 
 namespace Mnema.API.Monitoring;
 
@@ -20,7 +21,7 @@ public static class MonitoredSeriesExtensions
     public static string DirectoryName(this MonitoredSeries monitoredSeries, string title)
         => monitoredSeries.Metadata.GetKey(RequestConstants.DirectoryOverwrite) ?? PathHelper.SanitizeSegment(title);
 
-    public static MetadataBag MetadataForDownloadRequest(this MonitoredSeries monitoredSeries)
+    public static MetadataBag MetadataForDownloadRequest(this IMonitoredSeriesMetadata monitoredSeries)
     {
         // When adding/removing/updating any keys here also update in monitored series component in the UI
         // As this calls the default download flow with a constructed metadata bag there

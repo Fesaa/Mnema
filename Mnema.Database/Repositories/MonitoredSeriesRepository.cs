@@ -20,6 +20,14 @@ namespace Mnema.Database.Repositories;
 public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
     : AbstractNavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>(ctx, mapper), IMonitoredSeriesRepository
 {
+    public Task<List<MonitoredSeriesSlimDto>> GetAllSlimUntrackedAsync(CancellationToken cancellationToken = default)
+    {
+        return Ctx.MonitoredSeries
+            .AsNoTracking()
+            .ProjectTo<MonitoredSeriesSlimDto>(Mapper.ConfigurationProvider)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(
         MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination,
         CancellationToken cancellationToken)
