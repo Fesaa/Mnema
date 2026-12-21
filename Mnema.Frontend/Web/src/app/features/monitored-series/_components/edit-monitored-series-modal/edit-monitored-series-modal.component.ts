@@ -1,15 +1,16 @@
-import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject, model, OnInit, signal} from '@angular/core';
 import {ToastService} from "@mnema/_services/toast.service";
 import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
-import {MonitoredSeries, MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
+import {MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
-import {FormDefinition} from "@mnema/generic-form/form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {catchError, EMPTY, forkJoin, tap} from "rxjs";
 import {Router} from "@angular/router";
+import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-edit-monitored-series-modal',

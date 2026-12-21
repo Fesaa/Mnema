@@ -4,10 +4,10 @@ import {ActivatedRoute} from "@angular/router";
 import {map} from "rxjs";
 import {NavService} from "../_services/nav.service";
 import {PageService} from "../_services/page.service";
-import {Page, Provider} from "../_models/page";
+import {Page, Provider} from "@mnema/_models/downloads/page";
 import {FormsModule, ReactiveFormsModule} from "@angular/forms";
-import {SearchRequest} from "../_models/search";
-import {SearchInfo} from "../_models/Info";
+import {SearchRequest} from "@mnema/_models/downloads/search";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {SearchResultComponent} from "./_components/search-result/search-result.component";
 import {ContentService} from "../_services/content.service";
 import {TranslocoDirective} from "@jsverse/transloco";
@@ -16,9 +16,7 @@ import {SearchFormComponent} from "./_components/search-form/search-form.compone
 import {fadeOut} from "../_animations/fade-out";
 import {IntegrationWarningComponent} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {LoadingSpinnerComponent} from "../shared/_component/loading-spinner/loading-spinner.component";
-import {
-  IntegrationType
-} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Component({
   selector: 'app-page',

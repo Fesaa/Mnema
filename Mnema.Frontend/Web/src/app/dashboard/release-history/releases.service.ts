@@ -1,8 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {environment} from "@env/environment";
 import {HttpClient} from "@angular/common/http";
-import {PagedList} from "@mnema/_models/paged-list";
-import {ContentReleaseDto} from "@mnema/dashboard/release-history/release";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {ContentReleaseDto} from "@mnema/_models/dashboard/release";
 
 @Injectable({
   providedIn: 'root',

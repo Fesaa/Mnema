@@ -12,11 +12,6 @@ import {
 import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {
-  Cover,
-  FileMetadata, Format, MonitoredChapter,
-  MonitoredChapterStatus,
-  MonitoredChapterStatuses,
-  MonitoredSeries,
   MonitoredSeriesService
 } from "@mnema/features/monitored-series/monitored-series.service";
 import {MonitoredChapterStatusPipe} from "@mnema/features/monitored-series/pipes/monitored-chapter-status.pipe";
@@ -27,17 +22,17 @@ import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {translate, TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
-import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
 import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
 import {ModalService} from "@mnema/_services/modal.service";
-import {EMPTY, filter, finalize, forkJoin, map, merge, switchMap, tap} from "rxjs";
+import {EMPTY, filter, finalize, map, switchMap, tap} from "rxjs";
 import {SeriesInfoComponent} from "@mnema/page/_components/series-info/series-info.component";
 import {
   UploadFilesModalComponent,
   UploadFilesModalOptions
 } from "@mnema/features/monitored-series/_components/upload-files-modal/upload-files-modal.component";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
@@ -45,13 +40,13 @@ import {
   MangabakaCollectionModalComponent
 } from "@mnema/features/monitored-series/_components/mangabaka-collection-modal/mangabaka-collection-modal.component";
 import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
-import {EventType, SignalRService} from "@mnema/_services/signal-r.service";
-import {SearchInfo} from "@mnema/_models/Info";
+import {SignalRService} from "@mnema/_services/signal-r.service";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {ToastService} from "@mnema/_services/toast.service";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 import {PageService} from "@mnema/_services/page.service";
-import {FormControlDefinition, FormDefinition} from "@mnema/generic-form/form";
-import {MetadataProvider, MetadataService} from "@mnema/features/monitored-series/metadata.service";
+import {FormControlDefinition, FormDefinition} from "@mnema/_models/generic-form/form";
+import {MetadataService} from "@mnema/features/monitored-series/metadata.service";
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
@@ -65,12 +60,15 @@ import {
 import {
   VolumeGroupComponent
 } from "@mnema/features/monitored-series/monitored-series/volume-group/volume-group.component";
-import {VolumeGroup} from "@mnema/features/monitored-series/monitored-series/volume-group.model";
+import {VolumeGroup} from "@mnema/_models/monitored-series/volume-group";
 import {resolveChapterCoverUrl} from "@mnema/features/monitored-series/monitored-series/chapter-cover";
 import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {
   RenameFilesModalComponent
 } from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
+import {Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {EventType} from "@mnema/_models/common/signalr";
 
 @Component({
   selector: 'app-monitored-series',

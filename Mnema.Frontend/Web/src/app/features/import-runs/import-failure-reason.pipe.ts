@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
 import {translate} from "@jsverse/transloco";
-import {ImportFailureReason} from "@mnema/features/import-runs/models";
+import {ImportFailureReason} from "@mnema/_models/import-runs/import-run";
 
 /**
  * The part of the transloco keys that belongs to the reason

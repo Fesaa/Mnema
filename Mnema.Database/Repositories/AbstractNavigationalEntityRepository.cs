@@ -45,6 +45,12 @@ public abstract class AbstractNavigationalEntityRepository<TEntity, TEntityDto, 
             .ToListAsync(ct);
     }
 
+    public Task<List<TEntity>> GetAllUntracked(TFlags flags = default, CancellationToken ct = default)
+    {
+        return EntityWithIncludes(DbSet.AsNoTracking(), flags)
+            .ToListAsync(ct);
+    }
+
     public Task<TEntityDto?> GetDtoById(Guid id, TFlags flags = default, CancellationToken ct = default)
     {
         return EntityWithIncludes(DbSet, flags)

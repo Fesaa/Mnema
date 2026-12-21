@@ -3,7 +3,7 @@ import {RouterLink, RouterLinkActive, RouterOutlet} from "@angular/router";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
 import {PageService} from "@mnema/_services/page.service";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 @Component({
   selector: 'app-downloads',

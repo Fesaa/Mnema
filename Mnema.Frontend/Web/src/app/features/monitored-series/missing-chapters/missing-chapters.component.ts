@@ -1,11 +1,13 @@
 import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {DatePipe} from '@angular/common';
-import {MonitoredChapter, MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
+import {MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {TranslocoModule} from "@jsverse/transloco";
 import {RouterLink} from "@angular/router";
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {MonitoredChapter} from "@mnema/_models/monitored-series/monitored-series";
+
 @Component({
   selector: 'app-missing-chapters',
   standalone: true,

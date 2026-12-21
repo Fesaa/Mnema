@@ -74,7 +74,7 @@ internal class MonitoredSeriesScheduler(
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
 
-        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAll(MonitoredSeriesIncludes.Chapters, cancellationToken))
+        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAllUntracked(MonitoredSeriesIncludes.Chapters, cancellationToken))
             .Where(ms => !ms.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
             .ToList();
 
@@ -253,6 +253,13 @@ internal class MonitoredSeriesScheduler(
         var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();
         var scannerService = scope.ServiceProvider.GetRequiredService<IScannerService>();
 
+        var toParseName = release.ContentName.OrNonEmpty(release.ReleaseName);
+
+        var normalizedSeriesNamesByFormat = new Dictionary<ContentFormat, List<string>>();
+        var chaptersByFormat = new Dictionary<ContentFormat, List<Chapter>>();
+
+        ParsedTorrentInfo? torrent = null;
+
         foreach (var monitoredRelease in monitoredReleases.Where(m => m.Provider == release.Provider))
         {
             // Require exact match
@@ -272,34 +279,40 @@ internal class MonitoredSeriesScheduler(
 
             var normalizedTitles = normalizedTitlesById[monitoredRelease.Id];
 
-            var toParseName = release.ContentName.OrNonEmpty(release.ReleaseName);
-            var parseResult = parserService.FullParse(toParseName, monitoredRelease.ContentFormat);
-
-            var hasTitleMatch = parseResult.Series.Any(seriesName =>
+            if (!normalizedSeriesNamesByFormat.TryGetValue(monitoredRelease.ContentFormat, out var normalizedSeriesNames))
             {
-                var normalizedSeriesName = seriesName.ToNormalized();
+                normalizedSeriesNames = parserService.FullParse(toParseName, monitoredRelease.ContentFormat).Series
+                    .Select(seriesName => seriesName.ToNormalized())
+                    .ToList();
+                normalizedSeriesNamesByFormat[monitoredRelease.ContentFormat] = normalizedSeriesNames;
+            }
 
-                return normalizedTitles.Any(title => title == normalizedSeriesName);
-            });
+            var hasTitleMatch = normalizedSeriesNames.Any(normalizedTitles.Contains);
 
             if (!hasTitleMatch)
                 continue;
 
             // Ensure the release is in the correct format
-            var chapters = (await scannerService.ParseTorrentFile(release.DownloadUrl, ct)).Files
-                .Select(f =>
-                {
-                    var chapterParseResult = parserService.FullParse(f.FileName, monitoredRelease.ContentFormat);
+            torrent ??= await scannerService.ParseTorrentFile(release.DownloadUrl, ct);
 
-                    return new Chapter
+            if (!chaptersByFormat.TryGetValue(monitoredRelease.ContentFormat, out var chapters))
+            {
+                chapters = torrent.Files
+                    .Select(f =>
                     {
-                        Id = string.Empty,
-                        Title = string.Empty,
-                        FileName = f.FileName,
-                        VolumeMarker = chapterParseResult.Volume.Value,
-                        ChapterMarker = chapterParseResult.Chapter.Value,
-                    };
-                }).ToList();
+                        var chapterParseResult = parserService.FullParse(f.FileName, monitoredRelease.ContentFormat);
+
+                        return new Chapter
+                        {
+                            Id = string.Empty,
+                            Title = string.Empty,
+                            FileName = f.FileName,
+                            VolumeMarker = chapterParseResult.Volume.Value,
+                            ChapterMarker = chapterParseResult.Chapter.Value,
+                        };
+                    }).ToList();
+                chaptersByFormat[monitoredRelease.ContentFormat] = chapters;
+            }
 
             var formats = chapters.Select(c => parserService.ParseFormat(c.FileName)).ToList();
             if (!formats.Contains(monitoredRelease.Format))

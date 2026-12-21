@@ -1,5 +1,5 @@
-import {Provider} from './page';
-import {MetadataProvider} from '@mnema/features/monitored-series/metadata.service';
+import {Provider} from '@mnema/_models/downloads/page';
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 export interface ParsedSeriesUrl {
   provider: Provider | null;

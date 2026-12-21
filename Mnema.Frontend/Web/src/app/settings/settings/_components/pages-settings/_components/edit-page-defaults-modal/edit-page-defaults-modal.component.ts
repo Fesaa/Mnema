@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, model, viewChild} from '@ang
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {SearchFormComponent} from "@mnema/page/_components/search-form/search-form.component";
-import {Page} from "@mnema/_models/page";
+import {Page} from "@mnema/_models/downloads/page";
 
 @Component({
   selector: 'app-edit-page-defaults-modal',

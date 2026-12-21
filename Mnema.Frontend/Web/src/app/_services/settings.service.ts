@@ -1,10 +1,10 @@
 import {inject, Injectable, signal} from '@angular/core';
 import {environment} from "../../environments/environment";
-import {Config, UpdateServerSettings} from '../_models/config';
+import {Config, UpdateServerSettings} from '@mnema/_models/settings/config';
 import {HttpClient} from "@angular/common/http";
 import {map, tap} from "rxjs";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
-import {MetadataProviderSettings} from "@mnema/_models/metadata-provider-settings";
+import {MetadataProviderSettings} from "@mnema/_models/settings/metadata-provider-settings";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 @Injectable({
   providedIn: 'root'

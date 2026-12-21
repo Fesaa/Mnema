@@ -2,7 +2,7 @@ import {Component, computed, inject, signal} from '@angular/core';
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {finalize} from "rxjs";
-import {ImportFailureReason, ImportOutcome} from "@mnema/features/import-runs/models";
+import {ImportFailureReason, ImportOutcome} from "@mnema/_models/import-runs/import-run";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ImportFailureReasonPipe, importFailureReasonKey} from "@mnema/features/import-runs/import-failure-reason.pipe";
 

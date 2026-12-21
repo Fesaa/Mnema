@@ -1,14 +1,12 @@
 import {inject, Injectable} from '@angular/core';
 import {Observable, of} from 'rxjs';
 import {
-  Button,
-  ButtonGroup,
-  ButtonGroupKey,
   ButtonGroupService
 } from '@mnema/_services/button-group.service';
-import {CommandGroup, CommandItem} from '../command.model';
-import {CommandSource} from '../command-source';
+import {CommandGroup, CommandItem} from '@mnema/_models/command-palette/command';
 import {commandQueryTokens, scoreCommandText} from '../command-score';
+import {CommandSource} from "@mnema/_models/command-palette/command";
+import {Button, ButtonGroup, ButtonGroupKey} from "@mnema/_models/common/button-group";
 
 const MAX_RESULTS_PER_GROUP = 8;
 

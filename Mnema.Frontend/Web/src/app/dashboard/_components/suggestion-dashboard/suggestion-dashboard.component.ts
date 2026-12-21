@@ -5,7 +5,7 @@ import {ToastService} from "../../../_services/toast.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {ModalService} from "../../../_services/modal.service";
 import {ManualContentAddModalComponent} from "../manual-content-add-modal/manual-content-add-modal.component";
-import {DefaultModalOptions} from "../../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 
 @Component({
   selector: 'app-suggestion-dashboard',

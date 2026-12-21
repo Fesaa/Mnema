@@ -213,6 +213,50 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
     }
 
     [Fact]
+    public async Task FindMatch_ManySeriesSameFormat_ParsesReleaseAndTorrentOnce()
+    {
+        List<MonitoredSeries> monitoredReleases = [CreateMonitoredSeries(), CreateMonitoredSeries(), CreateMonitoredSeries()];
+        foreach (var monitored in monitoredReleases)
+        {
+            monitored.SearchTitles = [new SearchTitle() { Title = "Spice and Wolf", NormalizedTitle = "Spice and Wolf".ToNormalized()}];
+            monitored.Format = (Format)1;
+        }
+
+        var contentFormat = monitoredReleases[0].ContentFormat;
+
+        var release = CreateRelease(releaseId: "release-1", contentId: null);
+        release.ContentName = "Spice and Wolf";
+        release.DownloadUrl = "https://example.com/1.torrent";
+
+        var file = new TorrentFile("Spice And Wolf Vol 1.cbz", "Spice And Wolf Vol 1.cbz", 0);
+
+        var parser = Substitute.For<IParserService>();
+        parser.FullParse(release.ContentName, contentFormat)
+            .Returns(new ParseResult(release.ContentName, ["Spice and Wolf"], new NumberRange("", 0, 0), new NumberRange("", 0, 0)));
+        parser.FullParse(file.FileName, contentFormat)
+            .Returns(new ParseResult(file.FileName, ["Spice and Wolf"], new NumberRange("1", 1, 1), new NumberRange("", 0, 0)));
+        // Format mismatch, so every series is checked
+        parser.ParseFormat(file.FileName).Returns((Format)2);
+
+        var scanner = Substitute.For<IScannerService>();
+        scanner.ParseTorrentFile(release.DownloadUrl, Arg.Any<CancellationToken>())
+            .Returns(new ParsedTorrentInfo("1MB", [file]));
+
+        var scope = CreateScope(parser, scanner);
+
+        var normalizedTitlesById = monitoredReleases.ToDictionary(
+            m => m.Id,
+            m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
+
+        var match = await MonitoredSeriesScheduler.FindMatch(scope, monitoredReleases, release, normalizedTitlesById, CancellationToken.None);
+
+        Assert.Null(match);
+        parser.Received(1).FullParse(release.ContentName, contentFormat);
+        parser.Received(1).FullParse(file.FileName, contentFormat);
+        await scanner.Received(1).ParseTorrentFile(release.DownloadUrl, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task FindMatch_AllChaptersAlreadyAvailableOrNotMonitored_SkipsAndReturnsNull()
     {
         const Format format = Format.Archive;

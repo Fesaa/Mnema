@@ -1,6 +1,6 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {IntegrationType} from "../integration.service";
 import {translate} from "@jsverse/transloco";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Pipe({
   name: 'integrationType',

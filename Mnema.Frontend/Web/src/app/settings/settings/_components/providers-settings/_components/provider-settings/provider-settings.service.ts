@@ -1,8 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {environment} from "@env/environment";
 import {HttpClient} from "@angular/common/http";
-import {Provider} from "@mnema/_models/page";
-import {MetadataBag} from "@mnema/_models/search";
+import {Provider} from "@mnema/_models/downloads/page";
+import {MetadataBag} from "@mnema/_models/downloads/search";
 
 @Injectable({
   providedIn: 'root',

@@ -1,4 +1,4 @@
-import {ComicInfoAgeRating} from "../../../_models/preferences";
+import {ComicInfoAgeRating} from "@mnema/_models/settings/preferences";
 
 export enum PublicationStatus {
   Ongoing = 0,

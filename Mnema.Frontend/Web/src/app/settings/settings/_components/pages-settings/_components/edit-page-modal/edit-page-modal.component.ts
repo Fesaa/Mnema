@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, model, OnInit} from '@angular/core';
-import {InUseProviders, Page, Provider} from "../../../../../../_models/page";
+import {InUseProviders, Page, Provider} from "@mnema/_models/downloads/page";
 import {NgbActiveModal,} from "@ng-bootstrap/ng-bootstrap";
 import {PageService} from "../../../../../../_services/page.service";
 import {TranslocoDirective} from "@jsverse/transloco";

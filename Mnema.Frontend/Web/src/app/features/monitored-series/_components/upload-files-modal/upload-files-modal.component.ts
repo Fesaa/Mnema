@@ -3,26 +3,28 @@ import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal, NgbModalOptions, NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {FormGroup} from '@angular/forms';
 import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
-import {FormDefinition, FormType, ValueType} from '@mnema/generic-form/form';
+import {FormDefinition, FormType, ValueType} from '@mnema/_models/generic-form/form';
 import {HttpEventType} from '@angular/common/http';
 import {NgxFileDropEntry} from 'ngx-file-drop';
 import {EventEmitter} from '@angular/core';
 import {
   FileDragAndDropUploadComponent
 } from '@mnema/shared/_component/file-drag-and-drop-upload/file-drag-and-drop-upload.component';
-import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
-import {MetadataKind, MetadataProvider, MetadataSearchResult} from '@mnema/features/monitored-series/metadata.service';
-import {PersonRole, PublicationStatus} from '@mnema/page/_components/series-info/_types';
+import {MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
+import {PersonRole, PublicationStatus} from '@mnema/_models/monitored-series/series';
 import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-format.pipe';
-import {DefaultModalOptions} from '@mnema/_models/default-modal-options';
+import {DefaultModalOptions} from '@mnema/_models/common/default-modal-options';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {ModalService} from "@mnema/_services/modal.service";
-import {StagedUpload} from "@mnema/_models/staged-upload";
+import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
 import {
   UploadMappingModalComponent,
   UploadMappingModalOptions
 } from "@mnema/features/monitored-series/_components/upload-mapping-modal/upload-mapping-modal.component";
+import {MetadataKind, MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
+import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+
 export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions, size: 'xl', fullscreen: 'md', backdrop: 'static', centered: true};
 
 @Component({

@@ -54,3 +54,4 @@ export enum ValueType {
   String = 3,
 }
 
+export type GenericBag = { [key: string]: any[] };

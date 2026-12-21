@@ -1,10 +1,10 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
-import {FormDefinition} from "@mnema/generic-form/form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {of, tap} from "rxjs";
-import {Provider} from "@mnema/_models/page";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {Provider} from "@mnema/_models/downloads/page";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 @Injectable({
   providedIn: 'root',

@@ -2,17 +2,15 @@ import {ChangeDetectionStrategy, Component, computed, inject, input, output, sig
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {
-  Format,
-  MonitoredChapter,
-  MonitoredChapterStatus,
-  MonitoredSeries,
   MonitoredSeriesService,
 } from '@mnema/features/monitored-series/monitored-series.service';
 import {resolveChapterCoverUrl} from '../chapter-cover';
-import {VolumeGroup} from '../volume-group.model';
+import {VolumeGroup} from '@mnema/_models/monitored-series/volume-group';
 import {ChapterRowComponent} from '../chapter-row/chapter-row.component';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+
 @Component({
   selector: 'app-volume-group',
   imports: [

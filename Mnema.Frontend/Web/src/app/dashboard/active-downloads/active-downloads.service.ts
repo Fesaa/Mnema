@@ -1,11 +1,12 @@
 import {DestroyRef, effect, inject, Injectable, signal} from '@angular/core';
 import {ContentService} from "../../_services/content.service";
-import {EventType, SignalRService} from "../../_services/signal-r.service";
-import {ContentState, InfoStat} from "../../_models/stats";
+import {SignalRService} from "../../_services/signal-r.service";
+import {ContentState, InfoStat} from "@mnema/_models/downloads/stats";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {ContentProgressUpdate, ContentSizeUpdate, ContentStateUpdate, DeleteContent} from "../../_models/signalr";
+import {ContentProgressUpdate, ContentSizeUpdate, ContentStateUpdate, DeleteContent} from "@mnema/_models/common/signalr";
 import {SettingsService} from "@mnema/_services/settings.service";
 import {environment} from "@env/environment";
+import {EventType} from "@mnema/_models/common/signalr";
 
 @Injectable({
   providedIn: 'root',

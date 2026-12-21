@@ -2,10 +2,12 @@ import {ChangeDetectionStrategy, Component, inject, model, OnInit, signal} from 
 import {FormsModule} from '@angular/forms';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MonitoredSeries, MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
-import {MangabakaCollection, MetadataService} from '@mnema/features/monitored-series/metadata.service';
+import {MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
+import {MetadataService} from '@mnema/features/monitored-series/metadata.service';
 import {ToastService} from '@mnema/_services/toast.service';
 import {catchError, of, switchMap, tap} from 'rxjs';
+import {MangabakaCollection} from "@mnema/_models/monitored-series/metadata";
+import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-mangabaka-collection-modal',

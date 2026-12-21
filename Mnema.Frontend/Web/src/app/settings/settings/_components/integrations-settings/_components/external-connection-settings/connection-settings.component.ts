@@ -1,15 +1,16 @@
 import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject} from '@angular/core';
 import {ModalService} from "../../../../../../_services/modal.service";
-import {Connection, ConnectionService, ConnectionType, ConnectionTypes} from "./connection.service";
+import {ConnectionService} from "./connection.service";
 import {PageLoader} from "../../../../../../shared/_component/paginator/paginator.component";
 import {ConnectionTypePipe} from "./_pipes/connection-type.pipe";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {GenericFormModalComponent} from "../../../../../../generic-form/generic-form-modal/generic-form-modal.component";
-import {DefaultModalOptions} from "../../../../../../_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {filter, finalize, map, of, switchMap} from "rxjs";
 import {NotificationService} from "@mnema/_services/notification.service";
 import {NgbDropdownModule} from "@ng-bootstrap/ng-bootstrap";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
+import {Connection, ConnectionType, ConnectionTypes} from "@mnema/_models/integrations/connection";
 
 @Component({
   selector: 'app-external-connection-settings',

@@ -1,10 +1,7 @@
 import {
-  Format,
-  MonitoredChapter,
-  MonitoredChapterStatus,
-  MonitoredSeries,
   MonitoredSeriesService,
 } from '@mnema/features/monitored-series/monitored-series.service';
+import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 export function resolveChapterCoverUrl(
   service: MonitoredSeriesService,

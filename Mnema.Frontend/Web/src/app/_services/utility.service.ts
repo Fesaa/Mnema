@@ -1,10 +1,5 @@
 import {Injectable, signal} from '@angular/core';
-
-export enum Breakpoint {
-  Mobile = 768,
-  Tablet = 1280,
-  Desktop = 1440
-}
+import {Breakpoint} from "@mnema/_models/common/breakpoint";
 
 @Injectable({
   providedIn: 'root'

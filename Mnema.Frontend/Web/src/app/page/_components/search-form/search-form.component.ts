@@ -1,12 +1,12 @@
 import {Component, computed, effect, input, output, signal, untracked} from '@angular/core';
 import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 
-import {MetadataBag, SearchRequest} from "@mnema/_models/search";
-import {Page} from "@mnema/_models/page";
+import {MetadataBag, SearchRequest} from "@mnema/_models/downloads/search";
+import {Page} from "@mnema/_models/downloads/page";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {TypeaheadComponent, TypeaheadSettings} from "@mnema/type-ahead/typeahead.component";
 import {of} from "rxjs";
-import {FormControlDefinition, FormControlOption, FormType} from "@mnema/generic-form/form";
+import {FormControlDefinition, FormControlOption, FormType} from "@mnema/_models/generic-form/form";
 
 @Component({
   selector: 'app-search-form',

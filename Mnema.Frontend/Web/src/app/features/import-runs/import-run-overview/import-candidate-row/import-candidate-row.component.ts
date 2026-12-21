@@ -10,7 +10,7 @@ import {
   ImportCandidate,
   ImportOutcome,
   UpdateImportCandidate
-} from "@mnema/features/import-runs/models";
+} from "@mnema/_models/import-runs/import-run";
 import {ToastService} from "@mnema/_services/toast.service";
 import {
   ImportFailureReasonPipe,
@@ -18,16 +18,17 @@ import {
 } from "@mnema/features/import-runs/import-failure-reason.pipe";
 import {ImportRunService} from "@mnema/features/import-runs/import-run.service";
 import {ModalService} from "@mnema/_services/modal.service";
-import {MetadataProvider, MetadataService} from "@mnema/features/monitored-series/metadata.service";
+import {MetadataService} from "@mnema/features/monitored-series/metadata.service";
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
-import {ContentFormat, Format, MonitoredSeries} from "@mnema/features/monitored-series/monitored-series.service";
-import {Provider} from "@mnema/_models/page";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
+import {Provider} from "@mnema/_models/downloads/page";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ImportCandidateFilesModalComponent} from "./import-candidate-files-modal.component";
 import {ReactiveFormsModule} from "@angular/forms";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
+import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 /**
  * One series of a scan. Shows what is known about it, and offers what can be done about it.

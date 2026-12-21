@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {Provider} from "../_models/page";
+import {Provider} from "@mnema/_models/downloads/page";
 import {translate} from "@jsverse/transloco";
 
 @Pipe({

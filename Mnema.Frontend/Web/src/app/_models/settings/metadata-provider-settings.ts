@@ -1,5 +1,5 @@
-import {MetadataBag} from "@mnema/_models/search";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
+import {MetadataBag} from "@mnema/_models/downloads/search";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 export interface MetadataProviderSettings {
   id: string;

@@ -2,16 +2,16 @@ import {inject, Injectable} from '@angular/core';
 import {environment} from "../../environments/environment";
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {map, Observable, of, tap} from "rxjs";
-import {InfoStat} from "../_models/stats";
-import {DownloadRequest, SearchRequest, StopRequest} from "../_models/search";
-import {SearchInfo} from "../_models/Info";
-import {ListContentData, Message, MessageType} from "../_models/messages";
-import {Provider} from "../_models/page";
-import {PagedList} from "../_models/paged-list";
-import {FormDefinition} from "../generic-form/form";
-import {ParsedSeriesUrl} from "@mnema/_models/parsed-series-url";
-import {DownloadFiles} from "../_models/download-files";
-import {UpdateDownloadFileMarkers} from "../_models/update-download-file-markers";
+import {InfoStat} from "@mnema/_models/downloads/stats";
+import {DownloadRequest, SearchRequest, StopRequest} from "@mnema/_models/downloads/search";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
+import {ListContentData, Message, MessageType} from "@mnema/_models/downloads/messages";
+import {Provider} from "@mnema/_models/downloads/page";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {ParsedSeriesUrl} from "@mnema/_models/downloads/parsed-series-url";
+import {DownloadFiles} from "@mnema/_models/downloads/download-files";
+import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
 
 @Injectable({
   providedIn: 'root'

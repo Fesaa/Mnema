@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import {environment} from "../../environments/environment";
 import {HttpClient} from "@angular/common/http";
-import {Preferences} from "../_models/preferences";
+import {Preferences} from "@mnema/_models/settings/preferences";
 
 @Injectable({
   providedIn: 'root'

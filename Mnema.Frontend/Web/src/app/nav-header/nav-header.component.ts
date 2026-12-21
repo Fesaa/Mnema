@@ -1,13 +1,15 @@
 import {ChangeDetectionStrategy, Component, computed, inject, TemplateRef} from '@angular/core';
-import {Breakpoint, UtilityService} from "../_services/utility.service";
+import {UtilityService} from "../_services/utility.service";
 import {RouterLink, RouterLinkActive} from "@angular/router";
 import {NavService} from "../_services/nav.service";
-import {Button, ButtonGroupService} from "../_services/button-group.service";
+import {ButtonGroupService} from "../_services/button-group.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgTemplateOutlet} from "@angular/common";
 import {NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbOffcanvas} from "@ng-bootstrap/ng-bootstrap";
 import {PageService} from "../_services/page.service";
 import {CommandPaletteService} from "../command-palette/command-palette.service";
+import {Breakpoint} from "@mnema/_models/common/breakpoint";
+import {Button} from "@mnema/_models/common/button-group";
 
 @Component({
   selector: 'app-nav-header',

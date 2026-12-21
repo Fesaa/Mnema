@@ -8,14 +8,14 @@ import {
   ValidatorFn,
   Validators
 } from "@angular/forms";
-import {FormControlDefinition, FormControlOption, FormType, ValueType} from "./form";
+import {FormControlDefinition, FormControlOption, FormType, ValueType} from "@mnema/_models/generic-form/form";
 import {TypeaheadSettings} from "../type-ahead/typeahead.component";
 import {of} from "rxjs";
 import {MnemaValidators} from "../shared/validators";
-import {LoggingService, LogLevel} from "@mnema/_services/logging-service";
+import {LoggingService} from "@mnema/_services/logging-service";
 import {HttpClient} from "@angular/common/http";
-
-export type GenericBag = { [key: string]: any[] };
+import {LogLevel} from "@mnema/_models/common/log-level";
+import {GenericBag} from "@mnema/_models/generic-form/form";
 
 export const GENERIC_METADATA_FIELD = "metadata";
 

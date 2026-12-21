@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {ConnectionType} from "../connection.service";
+import {ConnectionType} from "@mnema/_models/integrations/connection";
 
 @Pipe({
   name: 'connectionType',

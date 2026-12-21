@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal} f
 import {FormsModule} from '@angular/forms';
 
 import {NavService} from '@mnema/_services/nav.service';
-import {FormDefinition} from '@mnema/generic-form/form';
+import {FormDefinition} from '@mnema/_models/generic-form/form';
 import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
 
 @Component({

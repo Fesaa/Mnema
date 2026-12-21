@@ -3,27 +3,7 @@ import {HubConnection, HubConnectionBuilder} from "@microsoft/signalr";
 import {environment} from "../../environments/environment";
 import {ReplaySubject} from "rxjs";
 import {SettingsService} from "@mnema/_services/settings.service";
-
-export enum EventType {
-  ContentInfoUpdate = "ContentInfoUpdate",
-  ContentSizeUpdate = "ContentSizeUpdate",
-  ContentProgressUpdate = "ContentProgressUpdate",
-  ContentStateUpdate = "ContentStateUpdate",
-  AddContent = "AddContent",
-  DeleteContent = "DeleteContent",
-  Notification = "Notification",
-  NotificationRead = "NotificationRead",
-  NotificationAdd = "NotificationAdd",
-  BulkContentInfoUpdate = "BulkContentInfoUpdate",
-  MetadataRefreshed= "MetadataRefreshed",
-  RefreshDashboard = "RefreshDashboard",
-  ScanUpdated = "ScanUpdated",
-}
-
-export interface Event<T> {
-  type: EventType;
-  data: T;
-}
+import {EventType, Event} from "@mnema/_models/common/signalr";
 
 @Injectable({
   providedIn: 'root'

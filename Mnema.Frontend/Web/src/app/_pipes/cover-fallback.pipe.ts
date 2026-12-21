@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {CoverFallbackMethod} from "../_models/preferences";
+import {CoverFallbackMethod} from "@mnema/_models/settings/preferences";
 
 @Pipe({
   name: 'coverFallback'

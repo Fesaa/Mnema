@@ -110,7 +110,7 @@ public class ImageService(ILogger<ImageService> logger, ISettingsService setting
             {
                 var settings = await GetImageConversionSettings(cancellationToken);
 
-                using var image = Image.NewFromStream(stream);
+                using var image = Image.NewFromStream(stream, access: Enums.Access.Sequential);
 
                 if (image.Width > WebpMaxDimension || image.Height > WebpMaxDimension)
                 {

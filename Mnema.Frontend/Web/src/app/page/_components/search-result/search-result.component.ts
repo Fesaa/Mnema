@@ -1,6 +1,6 @@
 import {Component, computed, inject, input, OnInit, signal} from '@angular/core';
-import {SearchInfo} from "@mnema/_models/Info";
-import {Page} from "@mnema/_models/page";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
+import {Page} from "@mnema/_models/downloads/page";
 import {bounceIn200ms} from "@mnema/_animations/bounce-in";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
 import {resolveCoverUrl} from "@mnema/_directives/cover.directive";
@@ -9,16 +9,16 @@ import {NgStyle} from "@angular/common";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ModalService} from "@mnema/_services/modal.service";
 import {DownloadModalComponent} from "../download-modal/download-modal.component";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {SeriesInfoComponent} from "../series-info/series-info.component";
-import {FormControlDefinition} from "@mnema/generic-form/form";
+import {FormControlDefinition} from "@mnema/_models/generic-form/form";
 import {SeriesService} from "@mnema/page/_components/series-info/series.service";
 import {tap} from "rxjs";
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
-import {ContentFormat, Format, MonitoredSeries} from "@mnema/features/monitored-series/monitored-series.service";
 import {Router} from "@angular/router";
+import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-search-result',

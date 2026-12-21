@@ -1,5 +1,5 @@
 import {Component, computed, inject, input, output, signal} from '@angular/core';
-import {ImportRunError, ImportRunErrorType, ImportSource} from "@mnema/features/import-runs/models";
+import {ImportRunError, ImportRunErrorType, ImportSource} from "@mnema/_models/import-runs/import-run";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {

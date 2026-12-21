@@ -1,9 +1,9 @@
 import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {JsonPipe} from '@angular/common';
-import {ContentFormat} from '@mnema/features/monitored-series/monitored-series.service';
-import {ParseResult} from '@mnema/_models/parse-result';
+import {ParseResult} from '@mnema/_models/downloads/parse-result';
 import {ParserService} from '@mnema/_services/parser.service';
+import {ContentFormat} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-parser-tester',

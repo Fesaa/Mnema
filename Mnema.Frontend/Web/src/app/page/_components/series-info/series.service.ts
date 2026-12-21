@@ -1,8 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "../../../../environments/environment";
-import {Provider} from "../../../_models/page";
-import {Series} from "./_types";
+import {Provider} from "@mnema/_models/downloads/page";
+import {Series} from "@mnema/_models/monitored-series/series";
 
 @Injectable({
   providedIn: 'root',

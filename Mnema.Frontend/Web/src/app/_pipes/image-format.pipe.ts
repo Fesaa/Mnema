@@ -1,5 +1,5 @@
 import {Pipe, PipeTransform} from '@angular/core';
-import {ImageFormat} from "../_models/preferences";
+import {ImageFormat} from "@mnema/_models/settings/preferences";
 
 @Pipe({
   name: 'imageFormat',

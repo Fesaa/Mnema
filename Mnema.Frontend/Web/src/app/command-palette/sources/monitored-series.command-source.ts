@@ -3,11 +3,11 @@ import {Router} from '@angular/router';
 import {translate} from '@jsverse/transloco';
 import {catchError, map, Observable, of} from 'rxjs';
 import {
-  MonitoredSeriesLookup,
   MonitoredSeriesService
 } from '@mnema/features/monitored-series/monitored-series.service';
-import {CommandGroup} from '../command.model';
-import {CommandSource} from '../command-source';
+import {CommandGroup} from '@mnema/_models/command-palette/command';
+import {MonitoredSeriesLookup} from "@mnema/_models/monitored-series/monitored-series";
+import {CommandSource} from "@mnema/_models/command-palette/command";
 
 const GROUP_KEY = 'monitored-series';
 const GROUP_ORDER = 50;

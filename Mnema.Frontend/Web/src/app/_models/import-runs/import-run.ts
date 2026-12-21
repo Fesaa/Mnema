@@ -1,4 +1,4 @@
-import {IntegrationType} from "@mnema/settings/settings/_components/integrations-settings/_components/integration/integration.service";
+import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 export enum ImportSource {
   Directory = 0,

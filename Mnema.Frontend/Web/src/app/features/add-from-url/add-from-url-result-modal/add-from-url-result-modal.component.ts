@@ -3,26 +3,23 @@ import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {catchError, EMPTY, finalize, tap} from "rxjs";
-import {ParsedSeriesUrl} from "@mnema/_models/parsed-series-url";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
-import {SearchInfo} from "@mnema/_models/Info";
-import {Provider} from "@mnema/_models/page";
+import {ParsedSeriesUrl} from "@mnema/_models/downloads/parsed-series-url";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
+import {Provider} from "@mnema/_models/downloads/page";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
-import {
-  ContentFormat,
-  Format,
-  MonitoredSeries
-} from "@mnema/features/monitored-series/monitored-series.service";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
 import {
   EditMonitoredSeriesModalComponent
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
+import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+
 @Component({
   selector: 'app-add-from-url-result-modal',
   imports: [

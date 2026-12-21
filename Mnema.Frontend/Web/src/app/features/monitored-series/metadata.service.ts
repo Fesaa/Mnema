@@ -1,60 +1,11 @@
-import type {ContentFormat} from "@mnema/features/monitored-series/monitored-series.service";
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {environment} from "@env/environment";
-import {PagedList} from "../../_models/paged-list";
-import {Series} from "../../page/_components/series-info/_types";
+import {PagedList} from "@mnema/_models/common/paged-list";
+import {Series} from "@mnema/_models/monitored-series/series";
 import {ModalService} from "@mnema/_services/modal.service";
-import {Observable} from "rxjs";
-import {
-  MetadataSearchModalComponent
-} from "@mnema/features/monitored-series/_components/metadata-search-modal/metadata-search-modal.component";
-
-export enum MetadataProvider {
-  Hardcover = 0,
-  Mangabaka = 1,
-  Upstream = 3,
-}
-
-export enum MetadataKind {
-  Series = 0,
-  Book = 1,
-}
-
-export interface SeriesReference {
-  id: string;
-  title: string;
-  position?: number | null;
-}
-
-export const MetadataProviders = [MetadataProvider.Hardcover, MetadataProvider.Mangabaka, MetadataProvider.Upstream];
-
-export interface MetadataSearchResult extends Series {
-  monitoredSeriesId: string[];
-  contentFormat?: ContentFormat | null;
-  knownVolumes?: number | null;
-  knownChapters?: number | null;
-  kind?: MetadataKind;
-  partOfSeries?: SeriesReference | null;
-}
-
-export interface MangabakaCollection {
-  id: string;
-  seriesId: number;
-  title?: string;
-  type?: string;
-  medium?: string;
-  countMain: number;
-  countExtra: number;
-  countOther: number;
-  languageIso?: string;
-  publisherName?: string;
-}
-
-export interface MetadataStatus {
-  mangabakaReady: boolean;
-  hardcoverConfigured: boolean;
-}
+import {from, Observable, switchMap} from "rxjs";
+import {MetadataProvider, MetadataKind, MetadataSearchResult, MangabakaCollection, MetadataStatus} from "@mnema/_models/monitored-series/metadata";
 
 @Injectable({
   providedIn: 'root',
@@ -88,11 +39,17 @@ export class MetadataService {
    * completes without emitting if the user cancels
    */
   pickSeries(provider: MetadataProvider, query: string): Observable<string> {
-    const [modal, component] = this.modalService.open(MetadataSearchModalComponent, {size: 'lg', centered: true});
-    component.provider.set(provider);
-    component.query.set(query);
+    // Loaded lazily: the modal (and its pipe) import this file, a static import here makes a cycle
+    // that can leave the modal's dependencies undefined at runtime (NG0919)
+    return from(import("@mnema/features/monitored-series/_components/metadata-search-modal/metadata-search-modal.component")).pipe(
+      switchMap(({MetadataSearchModalComponent}) => {
+        const [modal, component] = this.modalService.open(MetadataSearchModalComponent, {size: 'lg', centered: true});
+        component.provider.set(provider);
+        component.query.set(query);
 
-    return this.modalService.onClose$<string>(modal);
+        return this.modalService.onClose$<string>(modal);
+      }),
+    );
   }
 
   getCollections(externalId: string) {

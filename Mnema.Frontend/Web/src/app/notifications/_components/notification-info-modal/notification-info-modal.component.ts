@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, model} from '@angular/core';
-import {Notification} from "../../../_models/notifications";
+import {Notification} from "@mnema/_models/common/notifications";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {SafeHtmlPipe} from "../../../_pipes/safe-html-pipe";

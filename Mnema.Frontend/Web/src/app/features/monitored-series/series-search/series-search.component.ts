@@ -1,20 +1,17 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, EventEmitter, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
-import {FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
+import {FormsModule, ReactiveFormsModule} from "@angular/forms";
+import {toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute, Router} from "@angular/router";
-import {debounceTime, distinctUntilChanged, EMPTY, map, of, startWith, switchMap, tap, timer} from "rxjs";
-import {EMPTY_PAGE} from "@mnema/_models/paged-list";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
-import {Provider} from "@mnema/_models/page";
-import {FormControlDefinition} from "@mnema/generic-form/form";
+import {EMPTY, map, of, switchMap, tap, timer} from "rxjs";
+import {EMPTY_PAGE} from "@mnema/_models/common/paged-list";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
+import {Provider} from "@mnema/_models/downloads/page";
+import {FormControlDefinition} from "@mnema/_models/generic-form/form";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageService} from "@mnema/_services/page.service";
 import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {
-  MetadataKind,
-  MetadataProvider, MetadataProviders,
-  MetadataSearchResult,
   MetadataService
 } from "@mnema/features/monitored-series/metadata.service";
 import {
@@ -24,7 +21,7 @@ import {
   IntegrationWarningComponent,
   WarningSource
 } from "@mnema/shared/_component/integration-warning/integration-warning.component";
-import {PersonRole, PublicationStatus, Series} from "@mnema/page/_components/series-info/_types";
+import {PersonRole, PublicationStatus, Series} from "@mnema/_models/monitored-series/series";
 import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
@@ -38,12 +35,12 @@ import {
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ContentService} from "@mnema/_services/content.service";
 import {ToastService} from "@mnema/_services/toast.service";
-import {MetadataBag} from "@mnema/_models/search";
-import {SearchInfo} from "@mnema/_models/Info";
+import {MetadataBag} from "@mnema/_models/downloads/search";
+import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-modal/list-select-modal.component";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
-import {ContentFormat, Format} from "@mnema/features/monitored-series/monitored-series.service";
-
+import {MetadataKind, MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
+import {ContentFormat, Format} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-series-search',

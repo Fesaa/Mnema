@@ -1,6 +1,6 @@
 import {Component, EventEmitter, HostListener, inject, Input, OnInit, Output, signal} from '@angular/core';
 import {catchError, of, ReplaySubject, tap} from "rxjs";
-import {DirEntry} from "../../../_models/io";
+import {DirEntry} from "@mnema/_models/common/io";
 import {Stack} from "../../data-structures/stack";
 import {IoService} from "../../../_services/io.service";
 import {Clipboard} from "@angular/cdk/clipboard";

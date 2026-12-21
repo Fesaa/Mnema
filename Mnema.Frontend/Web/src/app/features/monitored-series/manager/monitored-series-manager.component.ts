@@ -1,18 +1,12 @@
-import {Component, computed, effect, EventEmitter, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {NavService} from "@mnema/_services/nav.service";
 import {
-  Format,
-  Formats,
-  MonitoredChapterStatus,
-  MonitoredSeries,
   MonitoredSeriesService
 } from "../monitored-series.service";
-import {PageService} from "@mnema/_services/page.service";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
-import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {debounceTime, distinctUntilChanged, switchMap, tap} from "rxjs";
-import {Provider} from "@mnema/_models/page";
+import {ReactiveFormsModule} from "@angular/forms";
+import {switchMap, tap} from "rxjs";
+import {Provider} from "@mnema/_models/downloads/page";
 import {
   IntegrationWarningComponent,
   WarningSource
@@ -38,11 +32,13 @@ import {
 import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
 import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
-import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 import {SettingsService} from "@mnema/_services/settings.service";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {Format, Formats, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+
 type Filter = {
   filterText: string;
   format: Format | EnumAllType;

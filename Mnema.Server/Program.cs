@@ -41,46 +41,9 @@ public class Program
         try
         {
             var host = CreateHostBuilder(args).Build();
-            using var scope = host.Services.CreateScope();
-            var services = scope.ServiceProvider;
-            var logger = services.GetRequiredService<ILogger<Program>>();
 
-            try
-            {
-                var context = services.GetRequiredService<MnemaDataContext>();
-
-                if ((await context.Database.GetPendingMigrationsAsync()).Any())
-                {
-                    logger.LogInformation("Migrating database to latest schema");
-
-                    await context.Database.MigrateAsync();
-
-                    logger.LogInformation("Database has been migrated, starting Mnema");
-                }
-
-                await new MigrateServerSettingsToNamedKeys().RunAsync(services, context, logger);
-
-                await new MigrateSubscriptionsToMonitoredSeries().RunAsync(services, context, logger);
-                await new PinMonitoredSeriesTitles().RunAsync(services, context, logger);
-
-                await context.SeedDatabase();
-
-                await new MigrateMetadataProviderSettings().RunAsync(services, context, logger);
-                await new RemoveObsoleteServerSettings().RunAsync(services, context, logger);
-                await new SetDefaultNamingPreferences().RunAsync(services, context, logger);
-                await new MetadataFieldMappingsMigration().RunAsync(services, context, logger);
-                await new MigrateLinkPreferences().RunAsync(services, context, logger);
-                await new MigrateValidTitles().RunAsync(services, context, logger);
-                await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
-                await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
-                await new MigrateImportScansRole().RunAsync(services, context, logger);
-                await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
-            }
-            catch (Exception ex)
-            {
-                logger.LogCritical(ex, "An exception occured while migrating the database. Mnema will not start");
+            if (!await MigrateDatabase(host.Services))
                 return;
-            }
 
             await host.RunAsync();
         }
@@ -92,6 +55,52 @@ public class Program
         {
             await Log.CloseAndFlushAsync();
         }
+    }
+
+    private static async Task<bool> MigrateDatabase(IServiceProvider rootServices)
+    {
+        using var scope = rootServices.CreateScope();
+        var services = scope.ServiceProvider;
+        var logger = services.GetRequiredService<ILogger<Program>>();
+
+        try
+        {
+            var context = services.GetRequiredService<MnemaDataContext>();
+
+            if ((await context.Database.GetPendingMigrationsAsync()).Any())
+            {
+                logger.LogInformation("Migrating database to latest schema");
+
+                await context.Database.MigrateAsync();
+
+                logger.LogInformation("Database has been migrated, starting Mnema");
+            }
+
+            await new MigrateServerSettingsToNamedKeys().RunAsync(services, context, logger);
+
+            await new MigrateSubscriptionsToMonitoredSeries().RunAsync(services, context, logger);
+            await new PinMonitoredSeriesTitles().RunAsync(services, context, logger);
+
+            await context.SeedDatabase();
+
+            await new MigrateMetadataProviderSettings().RunAsync(services, context, logger);
+            await new RemoveObsoleteServerSettings().RunAsync(services, context, logger);
+            await new SetDefaultNamingPreferences().RunAsync(services, context, logger);
+            await new MetadataFieldMappingsMigration().RunAsync(services, context, logger);
+            await new MigrateLinkPreferences().RunAsync(services, context, logger);
+            await new MigrateValidTitles().RunAsync(services, context, logger);
+            await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
+            await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
+            await new MigrateImportScansRole().RunAsync(services, context, logger);
+            await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
+        }
+        catch (Exception ex)
+        {
+            logger.LogCritical(ex, "An exception occured while migrating the database. Mnema will not start");
+            return false;
+        }
+
+        return true;
     }
 
     private static IHostBuilder CreateHostBuilder(string[] args)

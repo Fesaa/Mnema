@@ -1,6 +1,6 @@
 import {inject, Pipe, PipeTransform} from '@angular/core';
 import {TranslocoService} from "@jsverse/transloco";
-import {PublicationStatus} from "@mnema/page/_components/series-info/_types";
+import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 
 @Pipe({
   name: 'publicationStatus',

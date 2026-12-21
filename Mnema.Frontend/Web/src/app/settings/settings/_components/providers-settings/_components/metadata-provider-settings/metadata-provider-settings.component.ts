@@ -7,20 +7,20 @@ import {
   signal
 } from '@angular/core';
 import {FormService} from "@mnema/_services/form.service";
-import {MetadataProvider} from "@mnema/features/monitored-series/metadata.service";
 import {catchError, forkJoin, of, tap} from "rxjs";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 import {SettingsService} from "@mnema/_services/settings.service";
-import {MetadataProviderSettings} from "@mnema/_models/metadata-provider-settings";
+import {MetadataProviderSettings} from "@mnema/_models/settings/metadata-provider-settings";
 import {CdkDragDrop, CdkDragHandle, moveItemInArray} from "@angular/cdk/drag-drop";
-import {FormDefinition} from "@mnema/generic-form/form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {FormGroup} from "@angular/forms";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {LoadingSpinnerComponent} from "@mnema/shared/_component/loading-spinner/loading-spinner.component";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
+import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 
 @Component({
   selector: 'app-metadata-provider-settings',

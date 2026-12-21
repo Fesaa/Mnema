@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, model} from '@angular/core';
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
-import {Series} from "./_types";
+import {Series} from "@mnema/_models/monitored-series/series";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "../../../_pipes/utc-to-local.pipe";
 import {PersonRolePipe} from "@mnema/_pipes/person-role.pipe";

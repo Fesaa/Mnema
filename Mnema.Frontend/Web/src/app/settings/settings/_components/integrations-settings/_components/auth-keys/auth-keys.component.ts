@@ -1,14 +1,15 @@
 import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject} from '@angular/core';
-import {AuthKey, AuthKeyService} from "@mnema/settings/settings/_components/integrations-settings/_components/auth-keys/auth-key.service";
+import {AuthKeyService} from "@mnema/settings/settings/_components/integrations-settings/_components/auth-keys/auth-key.service";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {ModalService} from "@mnema/_services/modal.service";
 import {PageLoader} from "@mnema/shared/_component/paginator/paginator.component";
 import {finalize, switchMap} from "rxjs";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
-import {DefaultModalOptions} from "@mnema/_models/default-modal-options";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {Clipboard} from "@angular/cdk/clipboard";
 import {ToastService} from "@mnema/_services/toast.service";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
+import {AuthKey} from "@mnema/_models/integrations/auth-key";
 
 @Component({
   selector: 'app-auth-keys',

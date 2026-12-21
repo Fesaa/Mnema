@@ -2,9 +2,9 @@ import {Component, DestroyRef, HostListener, inject, OnInit} from '@angular/core
 import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
 import {NavHeaderComponent} from "./nav-header/nav-header.component";
 import {Title} from "@angular/platform-browser";
-import {Event, EventType, SignalRService} from "./_services/signal-r.service";
-import {Notification, NotificationColour} from "./_models/notifications";
-import {Breakpoint, UtilityService} from "./_services/utility.service";
+import {SignalRService} from "./_services/signal-r.service";
+import {Notification, NotificationColour} from "@mnema/_models/common/notifications";
+import {UtilityService} from "./_services/utility.service";
 import {translate, TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {filter, map, tap} from "rxjs";
@@ -13,6 +13,8 @@ import {NotificationService} from "./_services/notification.service";
 import {NavService} from "@mnema/_services/nav.service";
 import {RetoastService} from "ngx-retoast";
 import {CommandPaletteService} from './command-palette/command-palette.service';
+import {Breakpoint} from "@mnema/_models/common/breakpoint";
+import {Event, EventType} from "@mnema/_models/common/signalr";
 
 @Component({
   selector: 'app-root',

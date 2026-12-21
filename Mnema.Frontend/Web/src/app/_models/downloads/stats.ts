@@ -1,5 +1,5 @@
-import {Provider} from "./page";
-import {ContentAction} from "./content-action";
+import {Provider} from "@mnema/_models/downloads/page";
+import {ContentAction} from "@mnema/_models/downloads/content-action";
 
 export type InfoStat = {
   provider: Provider;

@@ -1,10 +1,10 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
-import {UpdateServerSettings} from '../../../../_models/config';
+import {UpdateServerSettings} from '@mnema/_models/settings/config';
 import {FormGroup} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {SettingsService} from "../../../../_services/settings.service";
 import {finalize, tap} from "rxjs";
-import {FormDefinition} from "@mnema/generic-form/form";
+import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
