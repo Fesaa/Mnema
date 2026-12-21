@@ -15,6 +15,7 @@ public interface INavigationalEntityRepository<TEntity, TEntityDto, in TFlags>
     Task<TEntity?> GetById(Guid id, TFlags flags = default, CancellationToken ct = default);
     Task<PagedList<TEntity>> GetAllPaged(PaginationParams paginationParams, TFlags flags = default, CancellationToken ct = default);
     Task<List<TEntity>> GetAll(TFlags flags = default, CancellationToken ct = default);
+    Task<List<TEntity>> GetAllUntracked(TFlags flags = default, CancellationToken ct = default);
 
     Task<TEntityDto?> GetDtoById(Guid id, TFlags flags = default, CancellationToken ct = default);
     Task<PagedList<TEntityDto>> GetAllDtosPaged(PaginationParams paginationParams, TFlags flags = default, CancellationToken ct = default);

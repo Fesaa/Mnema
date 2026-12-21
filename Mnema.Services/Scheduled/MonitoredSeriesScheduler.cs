@@ -74,7 +74,7 @@ internal class MonitoredSeriesScheduler(
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
 
-        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAll(MonitoredSeriesIncludes.Chapters, cancellationToken))
+        var entities = (await unitOfWork.MonitoredSeriesRepository.GetAllUntracked(MonitoredSeriesIncludes.Chapters, cancellationToken))
             .Where(ms => !ms.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
             .ToList();
 
