@@ -26,6 +26,10 @@ public class AutoMapperProfiles : Profile
         CreateMap<Connection, ConnectionDto>();
         CreateMap<ContentRelease, ContentReleaseDto>();
         CreateMap<Integration, IntegrationDto>();
+        CreateMap<MonitoredSeries, MonitoredSeriesSlimDto>();
+        CreateMap<MonitoredChapter, MonitoredChapterSlimDto>()
+            .ForMember(dest => dest.VolumeMarker, opt => opt.MapFrom(src => src.Volume))
+            .ForMember(dest => dest.ChapterMarker, opt => opt.MapFrom(src => src.Chapter));
         CreateMap<MonitoredSeries, MonitoredSeriesDto>()
             .ForMember(dest => dest.Chapters, opt
                 => opt.MapFrom(src

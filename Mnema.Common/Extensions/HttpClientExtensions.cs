@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -58,11 +59,11 @@ public static class HttpClientExtensions
 
             try
             {
-                var response = await httpClient.GetStringAsync(url, cancellationToken);
+                var bytes = await httpClient.GetByteArrayAsync(url, cancellationToken);
 
-                await cache.SetStringAsync(cacheKey, response, cacheEntryOptions ?? CacheEntryOptions, cancellationToken);
+                await cache.SetAsync(cacheKey, bytes, cacheEntryOptions ?? CacheEntryOptions, cancellationToken);
 
-                return Result<string, HttpRequestException>.Ok(response);
+                return Result<string, HttpRequestException>.Ok(Encoding.UTF8.GetString(bytes));
             }
             catch (HttpRequestException ex)
             {

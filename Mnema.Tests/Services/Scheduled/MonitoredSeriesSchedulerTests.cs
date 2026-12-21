@@ -40,7 +40,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>());
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -58,7 +58,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>());
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -72,13 +72,13 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
     public async Task FindMatch_ExternalIdMatch_ChapterNotMonitored_ReturnsNull()
     {
         var series = CreateMonitoredSeries(externalId: "123");
-        series.Chapters = [new MonitoredChapter { ExternalId = "release-1", Status = MonitoredChapterStatus.NotMonitored }];
+        series.Chapters = [new MonitoredChapterSlimDto { ExternalId = "release-1", Status = MonitoredChapterStatus.NotMonitored }];
 
         var release = CreateRelease(releaseId: "release-1", contentId: "123");
 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>());
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -96,7 +96,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>());
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -114,7 +114,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var series = CreateMonitoredSeries();
         series.SearchTitles = [new SearchTitle() { Title = "Spice and Wolf", NormalizedTitle = "Spice and Wolf".ToNormalized()}];
         series.Format = format;
-        series.Chapters = [new MonitoredChapter { Volume = "1", Status = MonitoredChapterStatus.Missing }];
+        series.Chapters = [new MonitoredChapterSlimDto { VolumeMarker = "1", Status = MonitoredChapterStatus.Missing }];
 
         var release = CreateRelease(releaseId: "release-1", contentId: null);
         release.ContentName = "Spice and Wolf";
@@ -136,7 +136,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(parser, scanner);
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -161,7 +161,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(parser, Substitute.For<IScannerService>());
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -180,7 +180,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var series = CreateMonitoredSeries();
         series.SearchTitles = [new SearchTitle() { Title = "Spice and Wolf", NormalizedTitle = "Spice and Wolf".ToNormalized()}];
         series.Format = (Format)1;
-        series.Chapters = [new MonitoredChapter { Volume = "1", Status = MonitoredChapterStatus.Missing }];
+        series.Chapters = [new MonitoredChapterSlimDto { VolumeMarker = "1", Status = MonitoredChapterStatus.Missing }];
 
         var release = CreateRelease(releaseId: "release-1", contentId: null);
         release.ContentName = "Spice and Wolf";
@@ -202,7 +202,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(parser, scanner);
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -215,7 +215,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
     [Fact]
     public async Task FindMatch_ManySeriesSameFormat_ParsesReleaseAndTorrentOnce()
     {
-        List<MonitoredSeries> monitoredReleases = [CreateMonitoredSeries(), CreateMonitoredSeries(), CreateMonitoredSeries()];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [CreateMonitoredSeries(), CreateMonitoredSeries(), CreateMonitoredSeries()];
         foreach (var monitored in monitoredReleases)
         {
             monitored.SearchTitles = [new SearchTitle() { Title = "Spice and Wolf", NormalizedTitle = "Spice and Wolf".ToNormalized()}];
@@ -266,8 +266,8 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         series.Format = format;
         series.Chapters =
         [
-            new MonitoredChapter { Volume = "1", Status = MonitoredChapterStatus.Available },
-            new MonitoredChapter { Volume = "2", Status = MonitoredChapterStatus.NotMonitored }
+            new MonitoredChapterSlimDto { VolumeMarker = "1", Status = MonitoredChapterStatus.Available },
+            new MonitoredChapterSlimDto { VolumeMarker = "2", Status = MonitoredChapterStatus.NotMonitored }
         ];
 
         var release = CreateRelease(releaseId: "release-1", contentId: null);
@@ -291,7 +291,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var scope = CreateScope(parser, scanner);
 
-        List<MonitoredSeries> monitoredReleases = [series];
+        List<MonitoredSeriesSlimDto> monitoredReleases = [series];
         var normalizedTitlesById = monitoredReleases.ToDictionary(
             m => m.Id,
             m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
@@ -465,7 +465,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var (unitOfWork, ctx, _) = await CreateDatabase();
         var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
 
-        ctx.MonitoredSeries.Add(CreateMonitoredSeries(externalId: "123"));
+        ctx.MonitoredSeries.Add(CreateMonitoredSeriesEntity(externalId: "123"));
         await ctx.SaveChangesAsync();
         ctx.ChangeTracker.Clear();
 
@@ -487,7 +487,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var (unitOfWork, ctx, _) = await CreateDatabase();
         var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
 
-        ctx.MonitoredSeries.Add(CreateMonitoredSeries(externalId: "123"));
+        ctx.MonitoredSeries.Add(CreateMonitoredSeriesEntity(externalId: "123"));
         ctx.ContentReleases.Add(new ContentRelease { Provider = Provider.Nyaa, ReleaseId = "r1" });
         await ctx.SaveChangesAsync();
         ctx.ChangeTracker.Clear();
@@ -513,7 +513,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var (unitOfWork, ctx, _) = await CreateDatabase();
         var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
 
-        ctx.MonitoredSeries.Add(CreateMonitoredSeries(externalId: "123"));
+        ctx.MonitoredSeries.Add(CreateMonitoredSeriesEntity(externalId: "123"));
         await ctx.SaveChangesAsync();
         ctx.ChangeTracker.Clear();
 
@@ -540,7 +540,22 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
     #region Helpers
 
-    private static MonitoredSeries CreateMonitoredSeries(string externalId = "", Provider provider = Provider.Nyaa) => new()
+    private static MonitoredSeriesSlimDto CreateMonitoredSeries(string externalId = "", Provider provider = Provider.Nyaa) => new()
+    {
+        Id = Guid.NewGuid(),
+        Title = "Spice and Wolf",
+        BaseDir = string.Empty,
+        Provider = provider,
+        HardcoverId = string.Empty,
+        MangaBakaId = string.Empty,
+        TitleOverride = string.Empty,
+        ExternalId = externalId,
+        SearchTitles = [],
+        Chapters = [],
+        Metadata = new MetadataBag()
+    };
+
+    private static MonitoredSeries CreateMonitoredSeriesEntity(string externalId = "", Provider provider = Provider.Nyaa) => new()
     {
         Id = Guid.NewGuid(),
         Title = "Spice and Wolf",
