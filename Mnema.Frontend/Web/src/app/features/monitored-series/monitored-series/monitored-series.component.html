@@ -78,6 +78,11 @@
                       <button type="button" ngbDropdownItem (click)="showResolvedSeries()">
                         <i class="fa fa-eye fa-fw me-2"></i>{{t('resolved-series')}}
                       </button>
+                      @if (s.provider === Provider.NYAA) {
+                        <button type="button" ngbDropdownItem (click)="pickReleaseProfile()">
+                          <i class="fa fa-star me-2"></i>{{t('release-profile')}}
+                        </button>
+                      }
                       @if (s.mangaBakaId) {
                         <button type="button" ngbDropdownItem (click)="pickCollection()" [title]="t('collection-tooltip')">
                           <i class="fa fa-layer-group fa-fw me-2"></i>{{t('pick-collection')}}

@@ -91,6 +91,12 @@ export class MonitoredSeriesService {
     return this.httpClient.post(`${this.baseUrl}/${id}/${chapterId}/set-status?status=${status}`, {});
   }
 
+  setReleaseProfile(id: string, profileId: string | null) {
+    return this.httpClient.post(`${this.baseUrl}/${id}/release-profile`, {}, {
+      params: profileId ? {profileId} : {},
+    });
+  }
+
   covers(id: string) {
     return this.httpClient.get<Cover[]>(`${this.baseUrl}/${id}/covers`);
   }

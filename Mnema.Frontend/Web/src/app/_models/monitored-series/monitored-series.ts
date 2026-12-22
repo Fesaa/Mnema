@@ -13,6 +13,7 @@ export type MonitoredSeries = {
   baseDir: string;
   format: Format;
   contentFormat: ContentFormat;
+  releaseProfileId?: string | null;
   hardcoverId: string,
   mangaBakaId: string;
   mangaBakaCollectionId?: string;

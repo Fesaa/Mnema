@@ -944,6 +944,12 @@
       "no-unmatched-chapters": "No unmatched chapters found",
       "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
       "select-status": "Set chapter status",
+      "select-release-profile": "Release profile",
+      "default-release-profile": "Use the default profile",
+      "release-profile-saved": {
+        "title": "Success",
+        "summary": "Release profile of {{name}} updated"
+      },
       "confirm-refresh-metadata": "Refresh metadata for {{name}}?",
       "confirm-update-file-metadata": "Overwrite the embedded metadata of every file of {{name}} with the upstream metadata? Manual edits to file metadata will be lost. Files are not renamed.",
       "file-metadata-updated": {
@@ -1035,6 +1041,7 @@
       "more-actions": "More actions",
       "import-files": "Upload files",
       "resolved-series": "View resolved metadata",
+      "release-profile": "Release profile",
       "pick-collection": "MangaBaka collection",
       "link-hardcover": "Link Hardcover",
       "link-mangabaka": "Link MangaBaka",

@@ -222,6 +222,25 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    /// <summary>
+    /// Without a profile, the series uses the default one
+    /// </summary>
+    [HttpPost("{id:guid}/release-profile")]
+    public async Task<IActionResult> SetReleaseProfile(Guid id, [FromQuery] Guid? profileId)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
+        if (series == null) return NotFound();
+
+        if (profileId is { } profile && !await unitOfWork.ReleaseProfileRepository.Exists(profile, HttpContext.RequestAborted))
+            return NotFound();
+
+        series.ReleaseProfileId = profileId;
+
+        await unitOfWork.CommitAsync();
+
+        return Ok();
+    }
+
     [HttpGet("{id:guid}/covers")]
     public async Task<ActionResult<List<CoverDto>>> GetCovers(Guid id)
     {
