@@ -13,6 +13,24 @@ namespace Mnema.Services.Releases;
 
 internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceScopeFactory scopeFactory) : IAcquisitionTracker
 {
+    public async Task Started(AcquiredRelease release, IReadOnlyList<TrackedFile> files)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+            SyncFiles(release, files);
+
+            await unitOfWork.AcquiredReleaseRepository.AddRangeAsync([release]);
+            await unitOfWork.CommitAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to add {Title} to the history", release.Title);
+        }
+    }
+
     public Task FilesFound(AcquisitionTarget target, IReadOnlyList<TrackedFile> files)
     {
         return Update(target, (_, releases) =>
@@ -85,7 +103,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
             using var scope = scopeFactory.CreateScope();
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-            await unitOfWork.AcquiredReleaseRepository.FailInterrupted(startedUtc, "Mnema restarted before the download finished");
+            await unitOfWork.AcquiredReleaseRepository.FailInterrupted(startedUtc, "Mnema restarted before this finished");
         }
         catch (Exception ex)
         {
@@ -145,7 +163,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
         if (imported > 0 && failed == 0) return (AcquisitionState.Imported, null);
         if (error != null) return (AcquisitionState.Failed, error);
         if (imported > 0) return (AcquisitionState.Imported, $"{failed} of {imported + failed} files could not be imported");
-        if (failed > 0) return (AcquisitionState.Failed, "The downloaded files could not be imported");
+        if (failed > 0) return (AcquisitionState.Failed, "The files could not be imported");
         if (files.Count > 0) return (AcquisitionState.Failed, "No file in this release matched a monitored volume");
 
         return (AcquisitionState.Failed, "Nothing was downloaded");

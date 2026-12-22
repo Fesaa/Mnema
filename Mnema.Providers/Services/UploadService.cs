@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
@@ -25,6 +26,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Providers.Cleanup;
+using Mnema.Providers.Extensions;
 using Mnema.Providers.Managers.Dropped;
 
 namespace Mnema.Providers.Services;
@@ -39,6 +41,7 @@ internal class UploadService(
     IFileSystem fileSystem,
     ISettingsService settingsService,
     IParserService parserService,
+    IAcquisitionTracker acquisitionTracker,
     [FromKeyedServices(ICleanupService.RawFileCleanupServiceKey)] ICleanupService cleanupService
 ) : IUploadService
 {
@@ -227,6 +230,19 @@ internal class UploadService(
 
     private async Task StartDroppedContent(DroppedContent droppedContent)
     {
+        await acquisitionTracker.Started(new AcquiredRelease
+        {
+            // Shared, so the import can find its release back
+            Id = droppedContent.Id,
+            MonitoredSeriesId = droppedContent.MonitoredSeriesId,
+            Provider = Provider.GenericFile,
+            ReleaseId = droppedContent.Id.ToString(),
+            ExternalId = droppedContent.Id.ToString(),
+            Title = droppedContent.Title,
+            Origin = AcquisitionOrigin.Manual,
+            State = AcquisitionState.Pending,
+        }, droppedContent.Files.ToTrackedFiles(false));
+
         await messageService.AddContent(new DroppedContentAdaptor(droppedContent).DownloadInfo);
 
         BackgroundJob.Enqueue<IUploadService>(s => s.Cleanup(droppedContent.Id, CancellationToken.None));
@@ -282,7 +298,24 @@ internal class UploadService(
 
         var sw = Stopwatch.StartNew();
 
-        await cleanupService.CleanupAsync(adaptor, cancellationToken);
+        string? error = null;
+        try
+        {
+            await cleanupService.CleanupAsync(adaptor, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            throw;
+        }
+        finally
+        {
+            var imported = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, CancellationToken.None) ?? droppedContent;
+
+            await acquisitionTracker.Finished(
+                new AcquisitionTarget(droppedContentId, Provider.GenericFile, droppedContentId.ToString()),
+                imported.Files.ToTrackedFiles(true), error);
+        }
 
         await DeleteDownloadDirectory(adaptor, cancellationToken);
 

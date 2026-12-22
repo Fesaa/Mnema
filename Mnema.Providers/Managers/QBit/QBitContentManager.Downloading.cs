@@ -25,6 +25,7 @@ using Mnema.Models.Publication;
 using BuildInfo = Mnema.Common.BuildInfo;
 using Mnema.Common.Helpers;
 using Mnema.Integrations.QBittorrent;
+using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -94,7 +95,7 @@ internal partial class QBitContentManager
             else
             {
                 logger.LogDebug("[{Title}/{Id}] No files to download, skipping", title, request.Id);
-                await acquisitionTracker.FilesFound(ToTarget(request), ToTrackedFiles(ToDownloadFiles(seriesFiles, toDownload), false));
+                await acquisitionTracker.FilesFound(ToTarget(request), ToDownloadFiles(seriesFiles, toDownload).ToTrackedFiles(false));
                 await acquisitionTracker.Cancelled(ToTarget(request), "Every file is already in the library, or not monitored");
                 return;
             }
@@ -114,7 +115,7 @@ internal partial class QBitContentManager
             var startedByAdd = newDownload && addUnpaused;
 
             externalDownload = await SaveExternalDownloadRecord(services.UnitOfWork, request, title, seriesFiles, toDownload, ct);
-            await acquisitionTracker.FilesFound(ToTarget(externalDownload), ToTrackedFiles(externalDownload.Files, false));
+            await acquisitionTracker.FilesFound(ToTarget(externalDownload), externalDownload.Files.ToTrackedFiles(false));
 
             if (hasNoDownloadsBecauseMissingMetadata)
             {

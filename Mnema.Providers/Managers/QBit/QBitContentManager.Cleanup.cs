@@ -18,6 +18,7 @@ using Mnema.Common.Extensions;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -75,7 +76,7 @@ internal partial class QBitContentManager
                 {
                     // The import loads its own copy, and saves the progress on there
                     var imported = await unitOfWork.ExternalDownloadRepository.GetById(externalDownload.Id, ct) ?? externalDownload;
-                    await acquisitionTracker.Finished(ToTarget(externalDownload), ToTrackedFiles(imported.Files, true), error);
+                    await acquisitionTracker.Finished(ToTarget(externalDownload), imported.Files.ToTrackedFiles(true), error);
 
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
                 }

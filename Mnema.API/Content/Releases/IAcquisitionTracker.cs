@@ -8,6 +8,8 @@ namespace Mnema.API.Content.Releases;
 
 public interface IAcquisitionTracker
 {
+    Task Started(AcquiredRelease release, IReadOnlyList<TrackedFile> files);
+
     Task FilesFound(AcquisitionTarget target, IReadOnlyList<TrackedFile> files);
     Task Finished(AcquisitionTarget target, IReadOnlyList<TrackedFile> files, string? error = null, IReadOnlyList<string>? removedPaths = null);
     Task Failed(AcquisitionTarget target, string reason);
