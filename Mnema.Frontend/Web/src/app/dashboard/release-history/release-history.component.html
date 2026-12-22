@@ -1,6 +1,15 @@
 <div *transloco="let t; prefix: 'downloads.page.history'">
-  <div class="my-4">
-    <input [formField]="queryForm" class="form-control search-input" [placeholder]="t('search-placeholder')"
+  <div class="d-flex flex-wrap align-items-center gap-3 my-4">
+    <div class="d-flex flex-wrap gap-2" role="group" [attr.aria-label]="t('filter-alt')">
+      @for (filter of filters(); track filter.key) {
+        <button type="button" class="state-filter" [class.active]="state() === filter.state"
+                [attr.aria-pressed]="state() === filter.state" (click)="state.set(filter.state)">
+          {{ t('state.' + filter.key) }} {{ filter.count }}
+        </button>
+      }
+    </div>
+
+    <input type="search" [formField]="queryForm" class="form-control search-input" [placeholder]="t('search-placeholder')"
            [attr.aria-label]="t('search-placeholder')">
   </div>
 
@@ -13,24 +22,32 @@
   >
     <ng-template #items let-items>
       @for (group of groupByDay(items); track group.day) {
-        <h3 class="settings-section-title mb-2">{{ dayLabel(group.day) ?? (group.day | date:'longDate') }}</h3>
+        <h3 class="day-title mb-2">{{ group.label }}</h3>
 
-        <div class="item-list mb-4">
+        <div class="release-list mb-4">
           @for (release of group.releases; track release.id) {
-            <div class="item-list-row d-flex align-items-center gap-3">
-              <div class="flex-grow-1 min-w-0">
-                <div class="release-name fw-semibold">{{ release.releaseName | defaultValue }}</div>
-                <div class="release-meta d-flex align-items-center gap-2">
-                  <app-badge>{{ release.provider | providerName }}</app-badge>
-                  <i class="fa fa-circle-info" [ngbTooltip]="release.releaseId"></i>
-                  <span>{{ release.contentName | defaultValue }}</span>
-                </div>
-              </div>
+            <button type="button" class="release-row" aria-haspopup="dialog" (click)="openDetails(release)">
+              <span class="release-time">{{ release.createdUtc | utcToLocalTime:'shortTime' }}</span>
 
-              <span class="release-time">{{ release.releaseDate | date:'shortTime' }}</span>
+              <span class="release-name">
+                <span class="fw-semibold">{{ release.title }}</span>
+                <span class="release-meta">
+                  <span class="pill">{{ release.provider | providerName }}</span>
+                  {{ release.seriesTitle }}
+                </span>
+              </span>
 
-              <button type="button" class="btn-text danger" (click)="delete(release)">{{ t('delete-label') }}</button>
-            </div>
+              <span class="release-files">
+                @switch (release.files.length) {
+                  @case (0) { {{ t('no-files') }} }
+                  @case (1) { {{ t('one-file') }} }
+                  @default { {{ t('file-count', {count: release.files.length}) }} }
+                }
+              </span>
+              <span class="release-state">
+                <span [class]="'pill ' + statePill(release.state)">{{ t(stateKey(release.state)) }}</span>
+              </span>
+            </button>
           }
         </div>
       }
@@ -38,8 +55,12 @@
 
     <ng-template #empty>
       <div class="py-5 text-center text-muted">
-        <h5 class="mb-1">{{ t('no-data') }}</h5>
-        <p class="mb-0">{{ t('no-data-description') }}</p>
+        @if (filtered()) {
+          <h5 class="mb-0">{{ t('no-match') }}</h5>
+        } @else {
+          <h5 class="mb-1">{{ t('no-data') }}</h5>
+          <p class="mb-0">{{ t('no-data-description') }}</p>
+        }
       </div>
     </ng-template>
   </app-paginator>

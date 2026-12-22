@@ -1,0 +1,62 @@
+<ng-container *transloco="let t; prefix: 'downloads.page.history'">
+  <div class="modal-container">
+    <div class="modal-header align-items-start">
+      <div class="min-w-0">
+        <h5 class="modal-title text-break" id="release-details-title">{{ release().title }}</h5>
+        <div class="release-meta">
+          <span [class]="'pill ' + statePill(release().state)">{{ t(stateKey(release().state)) }}</span>
+          <span class="pill">{{ release().provider | providerName }}</span>
+          @if (release().seriesTitle) {
+            <span>{{ release().seriesTitle }}</span>
+          }
+          <span>{{ t('acquired-at', {day: day(), time: release().createdUtc | utcToLocalTime:'shortTime'}) }}</span>
+        </div>
+      </div>
+      <button type="button" class="btn-close flex-shrink-0" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    <div class="modal-body scrollable-modal">
+      @if (release().failureReason) {
+        <p [class.failure]="release().state === AcquisitionState.Failed">{{ release().failureReason }}</p>
+      }
+
+      @if (release().files.length > 0) {
+        <div class="file-list">
+          <table class="file-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('columns.file') }}</th>
+                <th scope="col" class="file-saved">{{ t('columns.saved-as') }}</th>
+                <th scope="col" class="file-size">{{ t('columns.size') }}</th>
+                <th scope="col" class="file-state">{{ t('columns.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (file of release().files; track file.id) {
+                <tr>
+                  <td>{{ file.fileName }}</td>
+                  <td class="file-saved" [class.not-saved]="!file.importedPath" [attr.data-label]="t('columns.saved-as')"
+                      [title]="file.importedPath ?? ''">{{ file.importedPath ? baseName(file.importedPath) : '–' }}</td>
+                  <td class="file-size">{{ file.fileSize | fileSize }}</td>
+                  <td class="file-state">
+                    <span [class]="'pill ' + fileStatePill(file.state)">{{ t(fileStateKey(file.state)) }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="no-files">{{ t('no-files-description') }}</p>
+      }
+    </div>
+
+    <div class="modal-footer justify-content-between">
+      <button type="button" class="btn-text danger" (click)="delete()">{{ t('delete-label') }}</button>
+      @if (release().monitoredSeriesId) {
+        <a class="btn btn-primary" [routerLink]="['/monitored-series-detail', release().monitoredSeriesId]"
+           (click)="close()">{{ t('open-series') }}</a>
+      }
+    </div>
+  </div>
+</ng-container>

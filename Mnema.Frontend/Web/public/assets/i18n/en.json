@@ -486,13 +486,42 @@
       "active-label": "Active",
       "history-label": "History",
       "history": {
-        "search-placeholder": "Search...",
+        "filter-alt": "Filter by status",
+        "search-placeholder": "Search release or series",
         "today-label": "Today",
         "yesterday-label": "Yesterday",
-        "delete-label": "Delete",
-        "confirm-delete": "Are you sure you want to remove {{id}}?",
+        "state": {
+          "all": "All",
+          "Pending": "Pending",
+          "Imported": "Imported",
+          "Failed": "Failed",
+          "Cancelled": "Cancelled"
+        },
+        "file-state": {
+          "Pending": "Pending",
+          "Imported": "Imported",
+          "Superseded": "Replaced",
+          "Skipped": "Skipped",
+          "Failed": "Failed"
+        },
+        "no-files": "No files",
+        "one-file": "1 file",
+        "file-count": "{{count}} files",
+        "no-files-description": "No files recorded for this release",
+        "columns": {
+          "file": "Original file",
+          "saved-as": "Saved as",
+          "size": "Size",
+          "status": "Status"
+        },
+        "acquired-at": "{{day}} at {{time}}",
+        "close": "Close",
+        "open-series": "Open series",
+        "delete-label": "Delete from history",
+        "confirm-delete": "Are you sure you want to remove {{title}} from the history? Files in your library are kept.",
         "no-data": "No releases yet",
-        "no-data-description": "Releases show up here once they are grabbed from RSS"
+        "no-data-description": "Releases show up here once they are grabbed from RSS",
+        "no-match": "No releases match this filter"
       }
     },
     "active": {
