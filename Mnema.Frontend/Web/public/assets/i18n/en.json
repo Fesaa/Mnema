@@ -694,7 +694,7 @@
       "forceIndexChapterNumbers-title": "Force index chapter numbers",
       "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
       "allow_chapter_downloads-title": "Allow chapter downloads",
-      "allow_chapter_downloads-tooltip": "Enable if you want to download chapters (not linked to volumes)"
+      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes"
     },
     "info-modal": {
       "title": "Series Information - {{name}}",

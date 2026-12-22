@@ -171,6 +171,8 @@ internal class TorrentReleaseHandler(
 
         if (parserService.ParseFormat(file.FileName) != series.Format) return false;
 
+        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return false;
+
         var chapter = parserService.FindMatch(series.Chapters, parsed);
         if (chapter?.Status is MonitoredChapterStatus.Available or MonitoredChapterStatus.NotMonitored) return false;
 

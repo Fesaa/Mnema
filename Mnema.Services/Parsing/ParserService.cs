@@ -215,6 +215,11 @@ public partial class ParserService: IParserService
             );
     }
 
+    public bool IsChapter(IHasPositionMarkers item)
+    {
+        return !string.IsNullOrEmpty(EmptyIfDefaultChapter(item.ChapterMarker));
+    }
+
     public T? FindMatch<T>(IList<T> items, IHasPositionMarkers item, bool allowPartialVolumeMatch = true) where T : IHasPositionMarkers
     {
         // If both markers are missing, no match can be made

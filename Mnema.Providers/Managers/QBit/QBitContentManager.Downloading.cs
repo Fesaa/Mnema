@@ -96,7 +96,7 @@ internal partial class QBitContentManager
             {
                 logger.LogDebug("[{Title}/{Id}] No files to download, skipping", title, request.Id);
                 await acquisitionTracker.FilesFound(ToTarget(request), ToDownloadFiles(seriesFiles, toDownload).ToTrackedFiles(false));
-                await acquisitionTracker.Cancelled(ToTarget(request), "Every file is already in the library, or not monitored");
+                await acquisitionTracker.Cancelled(ToTarget(request), "Every file is already in the library, not monitored, or a chapter while those are not allowed");
                 return;
             }
         }
@@ -249,8 +249,11 @@ internal partial class QBitContentManager
                 }
             }
 
-            if (!allowChapters && string.IsNullOrEmpty(pair.ParseResult.VolumeMarker))
+            if (!allowChapters && parserService.IsChapter(pair.ParseResult))
+            {
+                logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter downloads are not allowed", title, request.Id, pair.File.FileName);
                 continue;
+            }
 
             toDownload.Add(pair);
         }

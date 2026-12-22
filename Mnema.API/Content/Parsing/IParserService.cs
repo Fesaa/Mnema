@@ -22,6 +22,7 @@ public interface IParserService
     string EmptyIfDefaultChapter(string? val);
     bool IsLooseLeafVolume(string? volumeNumber);
     string EmptyIfLooseLeafVolume(string? volumeNumber);
+    bool IsChapter(IHasPositionMarkers item);
     bool IsCoverImage(string filename);
     bool IsImage(string filePath);
     bool IsSupportedFile(string filePath);
