@@ -7,10 +7,13 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <!-- Pinned commit of Kareadita/Kavita (develop). Bump to pick up new API surface -->
-        <KavitaRef>6afe1efb25ca3be009a83a6ce9bf0234d818f0d6</KavitaRef>
+        <KavitaRef>40032ff080376b316b4f21ad019b046e1f7efad4</KavitaRef>
         <KavitaSpecUrl>https://raw.githubusercontent.com/Kareadita/Kavita/$(KavitaRef)/openapi.json</KavitaSpecUrl>
-        <KavitaOut>$(MSBuildProjectDirectory)/Kavita/Generated</KavitaOut>
+        <KavitaNSwagConfig>$(MSBuildProjectDirectory)/Kavita/nswag.json</KavitaNSwagConfig>
+        <KavitaOut>$(MSBuildProjectDirectory)/obj/Kavita</KavitaOut>
+        <KavitaSpec>$(KavitaOut)/openapi-$(KavitaRef).json</KavitaSpec>
+        <KavitaNSwagSpec>$(KavitaOut)/openapi.nswag.json</KavitaNSwagSpec>
+        <KavitaClient>$(KavitaOut)/KavitaClient.g.cs</KavitaClient>
     </PropertyGroup>
 
     <ItemGroup>
@@ -19,13 +22,12 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
+        <PackageReference Update="Newtonsoft.Json" GeneratePathProperty="true" />
+        <PackageReference Include="NSwag.MSBuild" Version="14.8.0">
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
         <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
-        <PackageReference Include="Microsoft.Kiota.Abstractions" Version="2.2.0" />
-        <PackageReference Include="Microsoft.Kiota.Http.HttpClientLibrary" Version="2.2.0" />
-        <PackageReference Include="Microsoft.Kiota.Serialization.Json" Version="2.2.0" />
-        <PackageReference Include="Microsoft.Kiota.Serialization.Text" Version="2.2.0" />
-        <PackageReference Include="Microsoft.Kiota.Serialization.Form" Version="2.2.0" />
-        <PackageReference Include="Microsoft.Kiota.Serialization.Multipart" Version="2.2.0" />
     </ItemGroup>
 
 
@@ -34,18 +36,60 @@
         <ProjectReference Include="..\Mnema.Common\Mnema.Common.csproj" />
         <ProjectReference Include="..\Mnema.Models\Mnema.Models.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="$(KavitaClient)" Visible="false" />
+    </ItemGroup>
+
+    <UsingTask TaskName="PrepareKavitaSpec" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Source ParameterType="System.String" Required="true" />
+            <Destination ParameterType="System.String" Required="true" />
+        </ParameterGroup>
+        <Task>
+            <Reference Include="$(PkgNewtonsoft_Json)/lib/netstandard2.0/Newtonsoft.Json.dll" />
+            <Using Namespace="System" />
+            <Using Namespace="System.IO" />
+            <Using Namespace="System.Linq" />
+            <Using Namespace="Newtonsoft.Json.Linq" />
+            <Code Type="Fragment" Language="cs">
+                <![CDATA[
+                Func<string, string> pascal = s => string.Concat(s.Split('-', '.', '_').Where(w => w != "").Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
+
+                var spec = JObject.Parse(File.ReadAllText(Source));
+                foreach (var path in ((JObject)spec["paths"]).Properties())
+                {
+                    foreach (var operation in ((JObject)path.Value).Properties().Where(o => o.Value["tags"] != null))
+                    {
+                        var tag = (string)operation.Value["tags"][0];
+                        var segments = path.Name.Split('/').Where(s => s != "" && s != "api").ToList();
+                        if (pascal(segments[0]).Equals(pascal(tag), StringComparison.OrdinalIgnoreCase)) segments.RemoveAt(0);
+
+                        var name = string.Concat(segments.Select(s => s[0] == '{' ? "By" + pascal(s.Trim('{', '}')) : pascal(s)));
+                        operation.Value["operationId"] = pascal(tag) + "_" + pascal(operation.Name) + name;
+                    }
+                }
+
+                File.WriteAllText(Destination, spec.ToString());
+                ]]>
+            </Code>
+        </Task>
+    </UsingTask>
+
     <Target Name="GenerateKavitaClient"
             BeforeTargets="CoreCompile;BeforeBuild"
-            Inputs="$(MSBuildProjectFullPath)"
-            Outputs="$(KavitaOut)/KavitaClient.cs">
-        <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
-              Command="dotnet tool restore" />
-        <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
-              Command="dotnet kiota generate -l CSharp -d &quot;$(KavitaSpecUrl)&quot; -o &quot;$(KavitaOut)&quot; -n Mnema.Integrations.Kavita.Client -c KavitaClient --exclude-backward-compatible --clean-output" />
+            Inputs="$(MSBuildProjectFullPath);$(KavitaNSwagConfig)"
+            Outputs="$(KavitaClient)">
+        <DownloadFile Condition="!Exists('$(KavitaSpec)')"
+                      SourceUrl="$(KavitaSpecUrl)"
+                      DestinationFolder="$(KavitaOut)"
+                      DestinationFileName="openapi-$(KavitaRef).json"
+                      Retries="3" />
 
-        <ItemGroup>
-            <Compile Include="$(KavitaOut)/**/*.cs" Exclude="@(Compile)" />
-        </ItemGroup>
+        <PrepareKavitaSpec Source="$(KavitaSpec)" Destination="$(KavitaNSwagSpec)" />
+
+        <Exec Command="$(NSwagExe_Net110) run &quot;$(KavitaNSwagConfig)&quot; &quot;/variables:Spec=$(KavitaNSwagSpec),Output=$(KavitaClient)&quot;" />
+        <Touch Files="$(KavitaClient)" />
     </Target>
 
 </Project>

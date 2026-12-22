@@ -18,6 +18,3 @@ Mnema.Metadata.Mangabaka.Lucene
 *.db-shm
 Mnema.Server/wwwroot/*
 _output/*
-
-# Generated Kiota client (built by Mnema.Integrations.csproj)
-Mnema.Integrations/Kavita/Generated/

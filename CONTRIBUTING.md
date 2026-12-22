@@ -22,11 +22,11 @@ Run `Mnema.Server (http)` in Rider to start
 
 ### Updating generated code
 
-**Kavita** (Kiota): Generated at build time
+**Kavita** (NSwag): Generated at build time from the OpenAPI document of a pinned Kavita commit. Neither the document nor the client is committed
 
 - Update `KavitaRef` in `Mnema.Integrations/Mnema.Integrations.csproj` to a newer commit of [Kareadita/Kavita](https://github.com/Kareadita/Kavita) and rebuild.
-- To use an endpoint that isn't generated yet, add an `--include-path` for it to the `GenerateKavitaClient` target and rebuild.
-- If the Kavita types are missing or the client looks stale, delete `Mnema.Integrations/Kavita/Generated` and rebuild.
+- Generator settings are in `Mnema.Integrations/Kavita/nswag.json`.
+- If the Kavita types are missing or the client looks stale, delete `Mnema.Integrations/obj/Kavita` and rebuild.
 
 **Hardcover** (StrawberryShake): generated from the committed `schema.graphql` and the queries in `Mnema.Metadata/Hardcover/Queries`.
 

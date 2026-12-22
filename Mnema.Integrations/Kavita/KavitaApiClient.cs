@@ -7,15 +7,9 @@ using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Kiota.Abstractions;
-using Microsoft.Kiota.Abstractions.Authentication;
-using Microsoft.Kiota.Http.HttpClientLibrary;
-using Microsoft.Kiota.Http.HttpClientLibrary.Middleware;
-using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Integrations.Kavita.Client;
-using Mnema.Integrations.Kavita.Client.Models;
 
 namespace Mnema.Integrations.Kavita;
 
@@ -30,13 +24,6 @@ public class KavitaApiException(string message, Exception? inner = null, bool is
 
 internal sealed class KavitaApiClient : IKavitaApiClient
 {
-    // Values of Kavita's SeriesFilterField, FilterComparison and FilterCombination enums
-    private const int FieldPublicationStatus = 2;
-    private const int FieldLibraries = 19;
-    private const int ComparisonContains = 5;
-    private const int ComparisonNotEqual = 9;
-    private const int CombinationAnd = 1;
-
     private readonly KavitaClient _client;
     private readonly Func<Task>? _lockIntegration;
 
@@ -44,12 +31,9 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     {
         EnsureHttpUrl(baseUrl);
 
-        var auth = new HeaderAuthenticationProvider(Headers.KavitaAuthKey, apiKey);
+        httpClient.DefaultRequestHeaders.Add(Headers.KavitaAuthKey, apiKey);
 
-        _client = new KavitaClient(new HttpClientRequestAdapter(auth, httpClient: httpClient)
-        {
-            BaseUrl = baseUrl.TrimEnd('/'),
-        });
+        _client = new KavitaClient(httpClient, baseUrl.TrimEnd('/'));
 
         _lockIntegration = lockIntegration;
         AuthenticationAuthKey = apiKey;
@@ -64,11 +48,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     {
         try
         {
-            var info = await _client.Api.Server.ServerInfoSlim.GetAsync(cancellationToken: cancellationToken)
-                       ?? throw new KavitaApiException("Kavita returned an empty server info response");
-
-            // server-info-slim is anonymous, so also hit an endpoint that requires a valid key
-            await _client.Api.Account.GetAsync(cancellationToken: cancellationToken);
+            var info = await _client.Server.GetServerInfoSlimAsync(cancellationToken);
 
             return info;
         }
@@ -84,47 +64,45 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     public async Task<IReadOnlyList<LibraryDto>> GetLibrariesAsync(CancellationToken cancellationToken = default)
     {
-        return await Wrap(() => _client.Api.Library.Libraries.GetAsync(cancellationToken: cancellationToken)) ?? [];
+        return await Wrap(() => _client.Library.GetLibrariesAsync(cancellationToken)) ?? [];
     }
 
     private static SeriesFilterV2Dto SeriesFilter(IReadOnlyCollection<int> libraryIds, bool excludeCompleted)
     {
         var statements = new List<SeriesFilterStatementDto>
         {
-            new() { Field = FieldLibraries, Comparison = ComparisonContains, Value = string.Join(',', libraryIds) },
+            new() {
+                Field = SeriesFilterField.Libraries,
+                Comparison = FilterComparison.Contains,
+                Value = string.Join(',', libraryIds)
+            },
         };
 
         if (excludeCompleted)
         {
             statements.Add(new SeriesFilterStatementDto
             {
-                Field = FieldPublicationStatus,
-                Comparison = ComparisonNotEqual,
-                Value = ((int)KavitaPublicationStatus.Completed).ToString(),
+                Field = SeriesFilterField.PublicationStatus,
+                Comparison = FilterComparison.NotEqual,
+                Value = ((int)PublicationStatus.Completed).ToString(),
             });
         }
 
-        return new SeriesFilterV2Dto { Combination = CombinationAnd, Statements = statements };
+        return new SeriesFilterV2Dto { Combination = FilterCombination.And, Statements = statements };
     }
 
     private async Task<PagedList<SeriesDto>> GetSeriesAsync(IReadOnlyCollection<int> libraryIds, bool excludeCompleted = false,
         int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
     {
-        var inspection = new HeadersInspectionHandlerOption { InspectResponseHeaders = true };
+        var response = await Wrap(() => _client.Series.PostV2Async(page, pageSize, SeriesFilter(libraryIds, excludeCompleted), cancellationToken))
+                       ?? throw new KavitaApiException("Kavita returned an empty series response");
 
-        var series = await Wrap(() => _client.Api.Series.V2.PostAsync(SeriesFilter(libraryIds, excludeCompleted), config =>
-        {
-            config.QueryParameters.PageNumber = page;
-            config.QueryParameters.PageSize = pageSize;
-            config.Options.Add(inspection);
-        }, cancellationToken)) ?? [];
-
-        return new PagedList<SeriesDto>(series, ReadTotalItems(inspection), page, pageSize);
+        return new PagedList<SeriesDto>(response.Result, ReadTotalItems(response.Headers), page, pageSize);
     }
 
-    private static int ReadTotalItems(HeadersInspectionHandlerOption inspection)
+    private static int ReadTotalItems(IReadOnlyDictionary<string, IEnumerable<string>> headers)
     {
-        var header = inspection.ResponseHeaders
+        var header = headers
             .FirstOrDefault(h => h.Key.Equals("Pagination", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault()
             ?? throw new KavitaApiException("Kavita did not return pagination information");
 
@@ -150,36 +128,32 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     public Task<SeriesDto?> GetSeriesByIdAsync(int seriesId, CancellationToken cancellationToken = default)
     {
-        return Wrap(() => _client.Api.Series[seriesId].GetAsync(cancellationToken: cancellationToken));
-    }
-
-    public Task<SeriesMetadataDto?> GetSeriesMetadataAsync(int seriesId,
-        CancellationToken cancellationToken = default)
-    {
-        return Wrap(() => _client.Api.Series.Metadata.GetAsync(
-            config => config.QueryParameters.SeriesId = seriesId, cancellationToken));
-    }
-
-    public Task<Stream?> GetSeriesCoverAsync(int seriesId, CancellationToken cancellationToken = default)
-    {
-        return Wrap(() => _client.Api.Image.SeriesCover.GetAsync(
-            config => config.QueryParameters.SeriesId = seriesId, cancellationToken));
+        return Wrap(() => _client.Series.GetBySeriesIdAsync(seriesId, cancellationToken));
     }
 
     public Task ScanFolderAsync(ScanFolderDto scanFolderDto, CancellationToken cancellationToken = default)
     {
-        return Wrap(() => _client.Api.Library.ScanFolder.PostAsync(scanFolderDto, cancellationToken: cancellationToken));
+        return Wrap(async () =>
+        {
+            await _client.Library.PostScanFolderAsync(scanFolderDto, cancellationToken);
+            return true;
+        });
     }
 
     private bool _locked;
 
-    private async Task<T> Wrap<T>(Func<Task<T>> request)
+    private async Task<T?> Wrap<T>(Func<Task<T>> request)
     {
         if (_locked) throw new KavitaApiException("The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again");
 
         try
         {
             return await request();
+        }
+        catch (ApiException ex) when (ex.StatusCode == 204)
+        {
+            // How ASP.NET sends null, the generated client only expects a 200
+            return default;
         }
         catch (ApiException ex)
         {
@@ -205,14 +179,15 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     private static KavitaApiException Describe(ApiException ex)
     {
-        var message = ex.ResponseStatusCode switch
+        var message = ex.StatusCode switch
         {
             401 or 403 => "Kavita rejected the API key",
             404 => "Kavita was not found at this url",
-            _ => $"Kavita responded with status {ex.ResponseStatusCode}",
+            >= 200 and < 300 => "Kavita sent a response Mnema does not understand",
+            _ => $"Kavita responded with status {ex.StatusCode}",
         };
 
-        var isConnectionFailure = ex.ResponseStatusCode is 401 or 403 or 404 or >= 500;
+        var isConnectionFailure = ex.StatusCode is 401 or 403 or 404 or >= 500;
         return new KavitaApiException(message, ex, isConnectionFailure);
     }
 

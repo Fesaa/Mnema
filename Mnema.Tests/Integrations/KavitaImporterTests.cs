@@ -16,7 +16,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Common.Helpers;
 using Mnema.Database;
 using Mnema.Integrations.Kavita;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Scanner;
@@ -25,6 +25,7 @@ using Mnema.Models.Internal;
 using Mnema.Tests.Common;
 using NSubstitute;
 using Xunit.Abstractions;
+using KavitaLibraryType = Mnema.Integrations.Kavita.Client.LibraryType;
 
 namespace Mnema.Tests.Integrations;
 
@@ -59,8 +60,8 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
 
         _client.GetLibrariesAsync(Arg.Any<CancellationToken>()).Returns(new List<LibraryDto>
         {
-            new() { Id = 1, Name = "Manga", Type = 0 },
-            new() { Id = 2, Name = "Books", Type = 2 },
+            new() { Id = 1, Name = "Manga", Type = KavitaLibraryType.Manga },
+            new() { Id = 2, Name = "Books", Type = KavitaLibraryType.Book },
         });
 
         _configuration = new ApplicationConfiguration { BaseDir = baseDir };
@@ -91,12 +92,12 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
             if (s.FolderPath == null && s.LowestFolderPath == null && !s.Name!.StartsWith("NoFolder"))
                 s.FolderPath = $"/default/{s.Name}";
 
-            if (s.FolderPath != null && !s.FolderPath.Contains("Missing") && !s.FolderPath.Contains("Empty"))
+            if (!string.IsNullOrEmpty(s.FolderPath) && !s.FolderPath.Contains("Missing") && !s.FolderPath.Contains("Empty"))
                 CreateFolder(s.FolderPath);
         }
 
         _client.GetAllSeriesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
-            .Returns(call => ToAsync(_allSeries.Where(x => call.Arg<IReadOnlyCollection<int>>().Contains(x.LibraryId!.Value)).ToList()));
+            .Returns(call => ToAsync(_allSeries.Where(x => call.Arg<IReadOnlyCollection<int>>().Contains(x.LibraryId)).ToList()));
     }
 
     private static async IAsyncEnumerable<PagedList<SeriesDto>> ToAsync(IReadOnlyCollection<SeriesDto> series, [EnumeratorCancellation] CancellationToken ct = default)
@@ -315,6 +316,24 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
         var result = Assert.Single((await OnlyScan(context)).Results);
         Assert.Equal("/library/manga/author", result.BaseDir);
         Assert.Equal("series_other_title", result.DirectoryName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Import_WithoutFolderPath_UsesTheLowestFolderPath(string? folderPath)
+    {
+        var (service, _, context, _) = await Setup(mappings:
+        [
+            new KavitaPathMapping { Kavita = "/manga", Mnema = "/library/manga" },
+        ]);
+        CreateFolder("/manga/author/series");
+        SetSeries(1, new SeriesDto { Id = 10, Name = "Lowest", MangaBakaId = 5, LowestFolderPath = "/manga/author/series", FolderPath = folderPath! });
+
+        await service.Import(Request(1), CancellationToken.None);
+
+        var result = Assert.Single((await OnlyScan(context)).Results);
+        Assert.Equal("series", result.DirectoryName);
     }
 
     [Fact]

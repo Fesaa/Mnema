@@ -14,7 +14,7 @@ using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.Common;
 using Mnema.Integrations.Kavita;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.User;

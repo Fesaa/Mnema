@@ -7,12 +7,14 @@ using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.Common;
 using Mnema.Integrations.Kavita;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services;
 using NSubstitute;
+using SeriesDto = Mnema.Integrations.Kavita.Client.SeriesDto;
 
 namespace Mnema.Tests.Services;
 
@@ -20,6 +22,32 @@ namespace Mnema.Tests.Services;
 public class UrlParserServiceTests
 {
     private const string MangadexId = "0f9d2f79-2c14-4a8a-9f0b-123456789abc";
+
+    [Theory]
+    [InlineData(5, 7, MetadataProvider.Mangabaka, "5")]
+    [InlineData(0, 7, MetadataProvider.Hardcover, "7")]
+    [InlineData(0, 0, null, null)]
+    public async Task ParseUrl_KavitaUrl_UsesTheIdThatIsSet(int mangaBakaId, int hardcoverId, MetadataProvider? provider, string? externalId)
+    {
+        var metadata = new MetadataBag();
+        metadata.SetKey(KavitaConfigurationProvider.UrlKey, "https://kavita.example");
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Kavita, Arg.Any<CancellationToken>())
+            .Returns(new Integration { Name = "Kavita", Type = IntegrationType.Kavita, Metadata = metadata });
+
+        var client = Substitute.For<IKavitaApiClient>();
+        client.GetSeriesByIdAsync(3, Arg.Any<CancellationToken>())
+            .Returns(new SeriesDto { Id = 3, MangaBakaId = mangaBakaId, HardcoverId = hardcoverId });
+        var factory = Substitute.For<IKavitaApiClientFactory>();
+        factory.Create(Arg.Any<MetadataBag>()).Returns(client);
+
+        var (service, _, _) = CreateService(unitOfWork, factory);
+
+        var result = await service.ParseUrl("https://kavita.example/library/1/series/3");
+
+        Assert.Equal(provider, result?.MetadataProvider);
+        Assert.Equal(externalId, result?.ExternalId);
+    }
 
     [Fact]
     public async Task ParseUrl_MangadexUrl_ReturnsMangadexId()
@@ -150,7 +178,7 @@ public class UrlParserServiceTests
     }
 
     private static (UrlParserService Service, IRepository Repository, IMetadataProviderService MetadataProvider)
-        CreateService()
+        CreateService(IUnitOfWork? unitOfWork = null, IKavitaApiClientFactory? kavitaFactory = null)
     {
         var repository = Substitute.For<IRepository>();
         repository.SeriesInfo(Arg.Any<DownloadRequestDto>(), Arg.Any<CancellationToken>())
@@ -215,6 +243,6 @@ public class UrlParserServiceTests
         services.AddKeyedSingleton<IMetadataProviderService>(MetadataProvider.Hardcover, metadataProvider);
         services.AddKeyedSingleton<IMetadataProviderService>(MetadataProvider.Mangabaka, metadataProvider);
 
-        return (new UrlParserService(services.BuildServiceProvider(), Substitute.For<IUnitOfWork>(), Substitute.For<IKavitaApiClientFactory>()), repository, metadataProvider);
+        return (new UrlParserService(services.BuildServiceProvider(), unitOfWork ?? Substitute.For<IUnitOfWork>(), kavitaFactory ?? Substitute.For<IKavitaApiClientFactory>()), repository, metadataProvider);
     }
 }
