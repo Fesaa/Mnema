@@ -73,6 +73,8 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
     [InlineData("Spice and Wolf Ch. 5.cbz", false, 0)]
     [InlineData("Spice and Wolf Ch. 5.cbz", true, 1)]
     [InlineData("Spice and Wolf Vol. 1 Ch. 5.cbz", false, 0)]
+    [InlineData("Spice and Wolf v01 c001-006.cbz", false, 1)]
+    [InlineData("Spice and Wolf c001-006.cbz", false, 0)]
     [InlineData("Spice and Wolf Vol. 1.cbz", false, 1)]
     [InlineData("Spice and Wolf.cbz", false, 1)]
     public async Task Chapters_NeedToBeAllowed(string fileName, bool allowed, int started)

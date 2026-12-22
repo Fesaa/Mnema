@@ -217,7 +217,10 @@ public partial class ParserService: IParserService
 
     public bool IsChapter(IHasPositionMarkers item)
     {
-        return !string.IsNullOrEmpty(EmptyIfDefaultChapter(item.ChapterMarker));
+        if (string.IsNullOrEmpty(EmptyIfDefaultChapter(item.ChapterMarker))) return false;
+
+        // Full volumes can list the chapters they contain, I.e. v11 c090-098
+        return string.IsNullOrEmpty(EmptyIfLooseLeafVolume(item.VolumeMarker)) || !IsRangeMarker(item.ChapterMarker);
     }
 
     public bool Covers(IHasPositionMarkers file, IHasPositionMarkers other)
