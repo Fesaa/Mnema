@@ -209,6 +209,12 @@ export class ButtonGroupService {
           tags: ['metadata', 'upstream', 'mangabaka', 'hardcover'],
         },
         {
+          title: translate('app.button-groups.settings.release-profiles'),
+          icon: 'fa fa-ranking-star',
+          navUrl: '/settings/release-profiles',
+          tags: ['torrent', 'score', 'rules', 'upgrades'],
+        },
+        {
           title: translate('app.button-groups.settings.integrations'),
           icon: 'fa fa-plug',
           navUrl: '/settings/integrations',

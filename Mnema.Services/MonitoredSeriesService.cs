@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
@@ -21,7 +22,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
 using Mnema.Integrations.Kavita;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -48,7 +49,8 @@ public class MonitoredSeriesService(
     INamingService namingService,
     IChapterCombineService chapterCombineService,
     IFileSystem fileSystem,
-    IKavitaApiClientFactory kavitaApiClientFactory
+    IKavitaApiClientFactory kavitaApiClientFactory,
+    IActivityService activityService
 ): IMonitoredSeriesService
 {
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -62,12 +64,14 @@ public class MonitoredSeriesService(
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+        await ValidateReleaseProfile(dto, cancellationToken);
 
         series.Title = dto.Title;
         series.BaseDir = dto.BaseDir;
         series.Provider = dto.Provider;
         series.ContentFormat = dto.ContentFormat;
         series.Format = dto.Format;
+        series.ReleaseProfileId = dto.ReleaseProfileId;
         series.SearchTitles = [.. dto.ValidTitles.Select(t => new SearchTitle { Title = t })];
         series.TitleOverride = dto.TitleOverride;
         series.HardcoverId = dto.HardcoverId;
@@ -91,6 +95,7 @@ public class MonitoredSeriesService(
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+        await ValidateReleaseProfile(dto, cancellationToken);
 
         var series = NewSeries(dto);
 
@@ -103,6 +108,12 @@ public class MonitoredSeriesService(
         return series.Id;
     }
 
+    private async Task ValidateReleaseProfile(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    {
+        if (dto.ReleaseProfileId is { } id && !await unitOfWork.ReleaseProfileRepository.Exists(id, cancellationToken))
+            throw new BadRequestException("The release profile does not exist");
+    }
+
     private static MonitoredSeries NewSeries(CreateOrUpdateMonitoredSeriesDto dto)
     {
         return new MonitoredSeries
@@ -112,6 +123,7 @@ public class MonitoredSeriesService(
             Provider = dto.Provider,
             ContentFormat = dto.ContentFormat,
             Format = dto.Format,
+            ReleaseProfileId = dto.ReleaseProfileId,
             HardcoverId = dto.HardcoverId,
             MangaBakaId = dto.MangaBakaId,
             MangaBakaCollectionId = dto.MangaBakaCollectionId,
@@ -280,6 +292,8 @@ public class MonitoredSeriesService(
                     throw new BadRequestException($"File already exists: {newPath}");
 
                 fileSystem.File.Move(path, newPath);
+                await unitOfWork.AcquiredReleaseRepository.UpdateImportedPath(
+                    configuration.UserPath(path), configuration.UserPath(newPath), cancellationToken);
                 path = newPath;
             }
         }
@@ -393,13 +407,18 @@ public class MonitoredSeriesService(
 
         var result = await chapterCombineService.Combine(series, chapters, ct);
 
+        var replacedPaths = chapters.Select(c => c.FilePath).OfType<string>().Append(result.FilePath).ToList();
+
         foreach (var chapter in chapters)
         {
             chapter.FilePath = result.FilePath;
             chapter.ComicInfo = result.ComicInfo;
+            // Made from several files, so it has no origin of its own
+            chapter.AcquiredFileId = null;
         }
 
         await unitOfWork.CommitAsync(ct);
+        await unitOfWork.AcquiredReleaseRepository.MarkSuperseded(replacedPaths, [], ct);
     }
 
     public async Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default)
@@ -496,6 +515,11 @@ public class MonitoredSeriesService(
         {
             unitOfWork.MonitoredSeriesRepository.Update(series);
             await unitOfWork.CommitAsync(ct);
+
+            foreach (var file in renamedFiles)
+            {
+                await unitOfWork.AcquiredReleaseRepository.UpdateImportedPath(file.CurrentPath, file.NewPath, ct);
+            }
 
             await SendKavitaScanRequests(renamedFiles, ct);
         }
@@ -761,6 +785,36 @@ public class MonitoredSeriesService(
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
 
+        await using var activity = activityService.Start(ActivityCategory.Metadata, "Refreshing metadata", mSeries.Title);
+
+        try
+        {
+            if (await RefreshMetadata(mSeries, firstRun, ct))
+            {
+                activity.Success(mSeries.Title);
+            }
+            else
+            {
+                activity.Failed($"No usable metadata found for {mSeries.Title}");
+            }
+        }
+        catch (Exception ex)
+        {
+            activity.Failed($"{mSeries.Title}: {ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default)
+    {
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, cancellationToken);
+        if (mSeries == null) return;
+
+        await RefreshMetadata(mSeries, false, cancellationToken);
+    }
+
+    private async Task<bool> RefreshMetadata(MonitoredSeries mSeries, bool firstRun, CancellationToken ct)
+    {
         var metadata = mSeries.MetadataForDownloadRequest();
         metadata.SetKey(MetadataResolverOptions.EnrichWithCovers, true);
 
@@ -768,7 +822,7 @@ public class MonitoredSeriesService(
         if (series == null)
         {
             logger.LogWarning("Monitored series {Title} has no metadata linked. Nothing will be downloaded", mSeries.Title);
-            return;
+            return false;
         }
 
         if (firstRun)
@@ -789,7 +843,7 @@ public class MonitoredSeriesService(
         if (string.IsNullOrEmpty(title))
         {
             logger.LogWarning("Resolved series {Title} has no title. not using as metadata", mSeries.Title);
-            return;
+            return false;
         }
 
         if (!string.IsNullOrEmpty(series.CoverUrl))
@@ -808,12 +862,15 @@ public class MonitoredSeriesService(
         var onDiskContent = scannerService.ScanDirectory(path, mSeries.ContentFormat, mSeries.Format, ct);
 
         SyncChapters(mSeries, series.Chapters, onDiskContent);
+        await LinkAcquiredFiles(mSeries, ct);
 
         mSeries.LastDataRefreshUtc = DateTime.UtcNow;
 
         await unitOfWork.CommitAsync(ct);
 
         await messageService.MetadataRefreshed(mSeries.Id);
+
+        return true;
     }
 
     private static void ApplyUpstreamContentFormat(MonitoredSeries mSeries, ContentFormat? upstreamContentFormat)
@@ -828,6 +885,19 @@ public class MonitoredSeriesService(
             ContentFormat.LightNovel or ContentFormat.Book => Format.Epub,
             _ => mSeries.Format
         };
+    }
+
+    private async Task LinkAcquiredFiles(MonitoredSeries mSeries, CancellationToken ct)
+    {
+        var paths = mSeries.Chapters.Select(c => c.FilePath).OfType<string>().Distinct().ToList();
+        var fileIds = await unitOfWork.AcquiredReleaseRepository.GetImportedFileIds(paths, ct);
+
+        foreach (var chapter in mSeries.Chapters)
+        {
+            chapter.AcquiredFileId = chapter.FilePath != null && fileIds.TryGetValue(chapter.FilePath, out var fileId)
+                ? fileId
+                : null;
+        }
     }
 
     internal void SyncChapters(MonitoredSeries mSeries, IList<Chapter> upstreamChapters, List<OnDiskContent> onDiskContent)

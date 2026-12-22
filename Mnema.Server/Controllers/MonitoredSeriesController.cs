@@ -18,6 +18,7 @@ using Mnema.API.Content.Covers;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
@@ -121,7 +122,7 @@ public class MonitoredSeriesController(
     [HttpGet("{id:guid}/resolved-series")]
     public async Task<ActionResult<Series>> GetResolvedSeries(Guid id)
     {
-        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (monitoredSeries == null) return NotFound();
 
         var series = await metadataResolver.ResolveSeriesAsync(monitoredSeries.Provider, monitoredSeries.MetadataForDownloadRequest(), HttpContext.RequestAborted);
@@ -132,8 +133,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/refresh-metadata")]
     public async Task<IActionResult> RefreshMetadata(Guid id)
     {
-        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (monitoredSeries == null) return NotFound();
+        if (!await unitOfWork.MonitoredSeriesRepository.Exists(id, HttpContext.RequestAborted)) return NotFound();
 
         BackgroundJob.Enqueue(() => monitoredSeriesService.EnrichWithMetadata(id, cancellationToken: CancellationToken.None));
 
@@ -143,7 +143,7 @@ public class MonitoredSeriesController(
     [HttpGet("{id:guid}/search")]
     public async Task<ActionResult<PagedList<SearchResult>>> Search(Guid id, [FromQuery] PaginationParams paginationParams)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         var req = new SearchRequest
@@ -159,7 +159,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/download")]
     public async Task<IActionResult> Download(Guid id, SearchResult result)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         if (mSeries.Provider != result.Provider) return BadRequest();
@@ -172,6 +172,7 @@ public class MonitoredSeriesController(
             TempTitle = mSeries.Title,
             Metadata = mSeries.MetadataForDownloadRequest(),
             DownloadUrl = result.DownloadUrl,
+            ReleaseName = result.Name,
             StartImmediately = true
         };
 
@@ -183,7 +184,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/download-external-id")]
     public async Task<IActionResult> DownloadExternalId(Guid id)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         if (string.IsNullOrWhiteSpace(mSeries.ExternalId)) return BadRequest();
@@ -211,10 +212,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/{chapterId:guid}/set-status")]
     public async Task<IActionResult> SetChapterStatus(Guid id, Guid chapterId, [FromQuery] MonitoredChapterStatus status)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (series == null) return NotFound();
-
-        var chapter = series.Chapters.FirstOrDefault(c => c.Id == chapterId);
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
         chapter.Status = status;
@@ -224,10 +222,29 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    /// <summary>
+    /// Without a profile, the series uses the default one
+    /// </summary>
+    [HttpPost("{id:guid}/release-profile")]
+    public async Task<IActionResult> SetReleaseProfile(Guid id, [FromQuery] Guid? profileId)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
+        if (series == null) return NotFound();
+
+        if (profileId is { } profile && !await unitOfWork.ReleaseProfileRepository.Exists(profile, HttpContext.RequestAborted))
+            return NotFound();
+
+        series.ReleaseProfileId = profileId;
+
+        await unitOfWork.CommitAsync();
+
+        return Ok();
+    }
+
     [HttpGet("{id:guid}/covers")]
     public async Task<ActionResult<List<CoverDto>>> GetCovers(Guid id)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (series == null) return NotFound();
 
         var covers = await coverService.GetCovers(series, HttpContext.RequestAborted);
@@ -239,10 +256,7 @@ public class MonitoredSeriesController(
     [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "chapterId"], VaryByQueryKeys = ["v"])]
     public async Task<IActionResult> GetCover(Guid id, Guid chapterId)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (series == null) return NotFound();
-
-        var chapter = series.Chapters.FirstOrDefault(c => c.Id == chapterId);
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
         var cover = await coverService.GetArchiveCover(chapter, HttpContext.RequestAborted);
@@ -427,6 +441,17 @@ public class MonitoredSeriesController(
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir)) return BadRequest();
 
         return Ok(await uploadService.UploadForExternalId(provider, externalId, kind, baseDir, ToUploadFiles(files), start, ct));
+    }
+
+    /// <summary>
+    /// Sets which release the files of chapters came from, so they can be upgraded
+    /// </summary>
+    [HttpPost("{id:guid}/origin")]
+    public async Task<IActionResult> AssignOrigin(Guid id, [FromBody] AssignOriginDto dto, [FromServices] IUpgradeService upgradeService)
+    {
+        await upgradeService.AssignOrigin(id, dto, HttpContext.RequestAborted);
+
+        return Ok();
     }
 
     [HttpPost("upload/{droppedContentId:guid}/start")]

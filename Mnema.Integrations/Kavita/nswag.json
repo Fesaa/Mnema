@@ -1,0 +1,35 @@
+{
+  "runtime": "Net110",
+  "documentGenerator": {
+    "fromDocument": {
+      "url": "$(Spec)"
+    }
+  },
+  "codeGenerators": {
+    "openApiToCSharpClient": {
+      "className": "{controller}Client",
+      "namespace": "Mnema.Integrations.Kavita.Client",
+      "operationGenerationMode": "MultipleClientsFromOperationId",
+      "clientClassAccessModifier": "internal",
+      "disposeHttpClient": false,
+      "wrapResponses": true,
+      "wrapResponseMethods": [
+        "SeriesClient.PostV2"
+      ],
+      "jsonLibrary": "SystemTextJson",
+      "jsonSerializerSettingsTransformationMethod": "KavitaClient.ConfigureJson",
+      "dateType": "System.DateOnly",
+      "dateTimeType": "System.DateTime",
+      "arrayType": "System.Collections.Generic.List",
+      "arrayInstanceType": "System.Collections.Generic.List",
+      "arrayBaseType": "System.Collections.Generic.List",
+      "responseArrayType": "System.Collections.Generic.List",
+      "generateNullableReferenceTypes": true,
+      "generateOptionalPropertiesAsNullable": true,
+      "generateOptionalParameters": true,
+      "generateDataAnnotations": false,
+      "generateDefaultValues": false,
+      "output": "$(Output)"
+    }
+  }
+}

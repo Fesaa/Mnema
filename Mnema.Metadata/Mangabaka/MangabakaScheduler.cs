@@ -1,7 +1,9 @@
+using System.Buffers;
 using System.Diagnostics;
-using System.Formats.Tar;
 using System.IO.Compression;
+using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using Hangfire;
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Cjk;
@@ -14,9 +16,12 @@ using Lucene.Net.Index;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
 using Mnema.Common.Extensions;
@@ -51,21 +56,38 @@ public static class MangabakaFields
     }
 }
 
-internal sealed record MangabakaIndexerSeries(int Id, MangabakaType Type, List<MangabakaTitle> Titles);
+internal sealed record MangabakaIndexerTitle(string Language, string Title);
+
+internal sealed record MangabakaIndexerSeries(int Id, MangabakaType Type, List<MangabakaIndexerTitle> Titles);
 
 public class MangabakaScheduler(
     ILogger<MangabakaScheduler> logger,
     IRecurringJobManagerV2 recurringJobManager,
     HttpClient httpClient,
     ApplicationConfiguration configuration,
+    IHostEnvironment environment,
     IServiceScopeFactory scopeFactory,
-    ISettingsService settingsService
+    ISettingsService settingsService,
+    IActivityService activityService
     ): IScheduled
 {
+    private const int DownloadStage = 1;
+    private const int ExtractStage = 2;
+    private const int SourceIndexStage = 3;
+    private const int SearchIndexStage = 4;
+
+    private static readonly ActivityStages DatabaseStages = ActivityStages.Weighted(45, 15, 10, 30);
+
     private const string JobId = "metadata.mangabaka";
     private const string CronExpression = "0 1 * * 0";
-    private const string DatabaseUrl = "https://api.mangabaka.org/v1/database/series.sqlite.tar.gz";
-    public const string DatabaseName = "Mnema.Metadata.Mangabaka.db";
+    private const string DumpBaseUrl = "https://api.mangabaka.org/v2/database/";
+    private const string DumpManifestUrl = DumpBaseUrl + "manifest.json";
+    public const string DatabaseName = "Mnema.Metadata.Mangabaka.V2.db";
+    /// <summary>
+    /// Holds the checksum of the dump currently in use
+    /// </summary>
+    private const string DatabaseVersionName = DatabaseName + ".sha256";
+    private const string LegacyDatabaseName = "Mnema.Metadata.Mangabaka.db";
     public const string LuceneIndexName = "Mnema.Metadata.Mangabaka.Lucene";
 
     public const LuceneVersion Version = LuceneVersion.LUCENE_48;
@@ -73,9 +95,21 @@ public class MangabakaScheduler(
     /// <summary>
     /// Increment to forcefully rebuild
     /// </summary>
-    private const int IndexVersion = 2;
+    private const int IndexVersion = 3;
 
     private static int _busy;
+
+    /// <summary>
+    /// Read only, as opening a missing database would otherwise create an empty one and stop it from being downloaded
+    /// </summary>
+    internal static string ConnectionString(ApplicationConfiguration configuration)
+    {
+        return new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Join(configuration.PersistentStorage, DatabaseName),
+            Mode = SqliteOpenMode.ReadOnly,
+        }.ToString();
+    }
 
     /// <summary>
     /// True once the database and index exist, and neither is being (re)built.
@@ -105,7 +139,17 @@ public class MangabakaScheduler(
         }
         else if (!Directory.Exists(indexPath) || await settingsService.GetSettingAsync(ServerSettingKeys.LuceneVersion, cancellationToken) < IndexVersion)
         {
-            await ReIndexLucene(cancellationToken);
+            await using var activity = activityService.Start(ActivityCategory.Database, "Rebuilding Mangabaka search index");
+            try
+            {
+                await ReIndexLucene(activity, 1, cancellationToken);
+                activity.Success("Search index is up to date");
+            }
+            catch (Exception ex)
+            {
+                activity.Failed(ex.Message);
+                throw;
+            }
         }
 
         // Correct typo from the past
@@ -117,10 +161,18 @@ public class MangabakaScheduler(
 
     public async Task DownloadDatabase(CancellationToken ct)
     {
+        await using var activity = activityService.Start(ActivityCategory.Database, "Updating Mangabaka database", stages: DatabaseStages);
+
         Interlocked.Increment(ref _busy);
         try
         {
-            await DownloadDatabaseCore(ct);
+            await DownloadDatabaseCore(activity, ct);
+            activity.Success("Database is up to date");
+        }
+        catch (Exception ex)
+        {
+            activity.Failed(ex.Message);
+            throw;
         }
         finally
         {
@@ -128,79 +180,168 @@ public class MangabakaScheduler(
         }
     }
 
-    private async Task DownloadDatabaseCore(CancellationToken ct)
+    private async Task DownloadDatabaseCore(IActivity activity, CancellationToken ct)
     {
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
-        var tempPath = Path.Join(configuration.PersistentStorage, $"{DatabaseName}.tar.gz");
+        var versionPath = Path.Join(configuration.PersistentStorage, DatabaseVersionName);
+        var archivePath = $"{dbPath}.zip";
+        var stagedPath = $"{dbPath}.staged";
 
-        logger.LogInformation("Downloading database {RemoteUrl} into {DbPath}", DatabaseUrl, dbPath);
+        activity.Update("Downloading", DownloadStage);
+
+        var manifest = await httpClient.GetFromJsonAsync<MangabakaDumpManifest>(DumpManifestUrl, ct);
+        var dump = manifest?.FindLatestSupported()
+                   ?? throw new InvalidOperationException("Mangabaka does not provide a database dump supported by this version of Mnema");
+
+        if (File.Exists(dbPath) && File.Exists(versionPath) &&
+            string.Equals((await File.ReadAllTextAsync(versionPath, ct)).Trim(), dump.Sha256, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogInformation("Database is already on the newest dump {File}", dump.File);
+            return;
+        }
+
+        logger.LogInformation("Downloading database {File} into {DbPath}", dump.File, dbPath);
         var sw = Stopwatch.StartNew();
 
+        // The current database stays in place until the new one is complete
         try
         {
-            var stream = await httpClient.GetStreamAsync(DatabaseUrl, ct);
+            await DownloadDump(dump, archivePath, activity, ct);
 
-            await using (var fileStream = File.Create(tempPath))
+            activity.Update("Extracting", ExtractStage);
+            await ExtractDatabase(archivePath, stagedPath, ct);
+
+            activity.Update("Creating indexes", SourceIndexStage);
+            await PrepareDatabase(stagedPath, ct);
+
+            // Idle pooled connections would keep reading the replaced file
+            await using (var connection = new SqliteConnection(ConnectionString(configuration)))
             {
-                await stream.CopyToAsync(fileStream, ct);
+                SqliteConnection.ClearPool(connection);
             }
 
-            await using (var compressedStream = File.OpenRead(tempPath))
-            await using (var gzipStream = new GZipStream(compressedStream, CompressionMode.Decompress))
-            await using (var tarReader = new TarReader(gzipStream))
-            {
-                while (await tarReader.GetNextEntryAsync(false, ct) is { } entry)
-                {
-                    if (!entry.Name.EndsWith(".db", StringComparison.OrdinalIgnoreCase) &&
-                        !entry.Name.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase)) continue;
-
-                    await entry.ExtractToFileAsync(dbPath, overwrite: true, ct);
-                    logger.LogDebug("Database extracted successfully to {DbPath}", dbPath);
-                    break;
-                }
-            }
+            File.Move(stagedPath, dbPath, overwrite: true);
         }
         finally
         {
-            if (File.Exists(tempPath))
-                File.Delete(tempPath);
+            File.Delete(archivePath);
+            File.Delete(stagedPath);
         }
 
         logger.LogInformation("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
 
-        await EnsureSourceIndexesAsync(ct);
-        await ReIndexLucene(ct);
+        await ReIndexLucene(activity, SearchIndexStage, ct);
+
+        // Only after indexing, so a failure there is retried instead of skipped
+        await File.WriteAllTextAsync(versionPath, dump.Sha256, ct);
+
+        RemoveLegacyDatabase();
     }
 
-    private async Task EnsureSourceIndexesAsync(CancellationToken cancellationToken)
+    private async Task DownloadDump(MangabakaDumpFile dump, string archivePath, IActivity activity, CancellationToken ct)
     {
-        logger.LogDebug("Creating source ID indexes on series table");
-        var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
-        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
+        using var response = await httpClient.GetAsync(DumpBaseUrl + Uri.EscapeDataString(dump.File), HttpCompletionOption.ResponseHeadersRead, ct);
+        response.EnsureSuccessStatusCode();
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        await using var fileStream = File.Create(archivePath);
+
+        var sha256 = await CopyWithProgress(stream, fileStream, dump.Size, activity, ct);
+        if (!string.Equals(sha256, dump.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Mangabaka dump {dump.File} has checksum {sha256}, expected {dump.Sha256}");
+    }
+
+    private static async Task ExtractDatabase(string archivePath, string destination, CancellationToken ct)
+    {
+        await using var archive = await ZipFile.OpenReadAsync(archivePath, ct);
+
+        var entry = archive.Entries.FirstOrDefault(e =>
+                        e.Name.EndsWith(".db", StringComparison.OrdinalIgnoreCase) ||
+                        e.Name.EndsWith(".sqlite", StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidDataException("The Mangabaka dump does not contain a database");
+
+        await entry.ExtractToFileAsync(destination, overwrite: true, ct);
+    }
+
+    /// <summary>
+    /// Copies the stream, and returns the SHA-256 of its content
+    /// </summary>
+    private static async Task<string> CopyWithProgress(Stream source, Stream destination, long totalBytes, IActivity activity, CancellationToken ct)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = ArrayPool<byte>.Shared.Rent(81920);
+        try
+        {
+            long copied = 0;
+            var lastPercentage = 0;
+
+            int read;
+            while ((read = await source.ReadAsync(buffer, ct)) > 0)
+            {
+                hash.AppendData(buffer, 0, read);
+                await destination.WriteAsync(buffer.AsMemory(0, read), ct);
+                copied += read;
+
+                var percentage = (int)(copied * 100 / totalBytes);
+                if (percentage == lastPercentage) continue;
+
+                lastPercentage = percentage;
+                activity.Update(stageProgress: percentage / 100f);
+            }
+
+            return Convert.ToHexStringLower(hash.GetHashAndReset());
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>
+    /// Adds the index used to find series by their AniList or MyAnimeList id
+    /// </summary>
+    private static async Task PrepareDatabase(string dbPath, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqliteConnection($"Data Source={dbPath};Pooling=False");
         await connection.OpenAsync(cancellationToken);
 
-        string[] indexes =
-        [
-            "CREATE INDEX IF NOT EXISTS idx_series_source_anilist_id ON series (source_anilist_id);",
-            "CREATE INDEX IF NOT EXISTS idx_series_source_my_anime_list_id ON series (source_my_anime_list_id);"
-        ];
-
-        foreach (var sql in indexes)
-        {
-            await using var cmd = connection.CreateCommand();
-            cmd.CommandText = sql;
-            await cmd.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        logger.LogDebug("Source ID indexes ready");
+        await using var cmd = connection.CreateCommand();
+        // The dump uses WAL, which needs extra files next to the database even when only reading
+        cmd.CommandText = """
+                          PRAGMA journal_mode = DELETE;
+                          CREATE INDEX IF NOT EXISTS idx_series_sources_provider_id ON series_sources (provider, id);
+                          """;
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private async Task ReIndexLucene(CancellationToken ct)
+    /// <summary>
+    /// The V1 database is several gigabytes, and no longer used
+    /// </summary>
+    private void RemoveLegacyDatabase()
+    {
+        // Other branches may still need it
+        if (environment.IsDevelopment()) return;
+
+        foreach (var suffix in new[] { "", "-wal", "-shm" })
+        {
+            var path = Path.Join(configuration.PersistentStorage, LegacyDatabaseName + suffix);
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Failed to remove the old Mangabaka database {Path}", path);
+            }
+        }
+    }
+
+    private async Task ReIndexLucene(IActivity activity, int stage, CancellationToken ct)
     {
         Interlocked.Increment(ref _busy);
         try
         {
-            await ReIndexLuceneCore(ct);
+            await ReIndexLuceneCore(activity, stage, ct);
         }
         finally
         {
@@ -208,7 +349,7 @@ public class MangabakaScheduler(
         }
     }
 
-    private async Task ReIndexLuceneCore(CancellationToken ct)
+    private async Task ReIndexLuceneCore(IActivity activity, int stage, CancellationToken ct)
     {
         logger.LogDebug("Reindexing {Index}", LuceneIndexName);
         var sw = Stopwatch.StartNew();
@@ -223,6 +364,11 @@ public class MangabakaScheduler(
         using var writer = new IndexWriter(indexPath, writerConfig);
 
         writer.DeleteAll();
+
+        activity.Update("Building search index", stage);
+
+        var lastId = await ctx.Series.MaxAsync(s => (int?)s.Id, ct) ?? 0;
+        var indexed = 0;
 
         await foreach (var series in BatchedSeries(ctx, ct: ct)
                            .Where(s => s.Titles.Count > 0)
@@ -248,6 +394,9 @@ public class MangabakaScheduler(
             }
 
             writer.AddDocument(document);
+
+            if (++indexed % 1000 == 0)
+                activity.Update(stageProgress: (float)series.Id / lastId);
         }
 
         writer.Commit();
@@ -272,23 +421,23 @@ public class MangabakaScheduler(
             var seekId = currentCursor;
 
             var items = await ctx.Series
-                .AsNoTracking()
-                .Where(s => s.MergedWith == null)
-                .Select(s => new { s.Id, s.Type, s.Titles})
-                .OrderBy(s => s.Id)
                 .Where(s => s.Id > seekId)
+                .OrderBy(s => s.Id)
                 .Take(batchSize)
+                .Select(s => new MangabakaIndexerSeries(
+                    s.Id,
+                    s.Type,
+                    s.Titles
+                        .OrderBy(t => t.Position)
+                        .Select(t => new MangabakaIndexerTitle(t.Language, t.Title))
+                        .ToList()))
                 .ToListAsync(cancellationToken: ct);
 
             if (items.Count == 0)
                 yield break;
 
             foreach (var series in items)
-                yield return new MangabakaIndexerSeries(
-                    series.Id,
-                    series.Type,
-                    series.Titles ?? []
-                    );
+                yield return series;
 
             currentCursor = items[^1].Id;
             hasMore = items.Count >= batchSize;

@@ -24,12 +24,31 @@ public class AutoMapperProfiles : Profile
         CreateMap<Notification, NotificationDto>();
         CreateMap<Preferences, PreferencesDto>();
         CreateMap<Connection, ConnectionDto>();
-        CreateMap<ContentRelease, ContentReleaseDto>();
+        CreateMap<AcquiredFile, AcquiredFileDto>();
+        CreateMap<AcquiredRelease, AcquiredReleaseDto>()
+            .ForMember(dest => dest.SeriesTitle, opt
+                => opt.MapFrom(src => src.MonitoredSeries == null ? null : src.MonitoredSeries.Title))
+            .ForMember(dest => dest.Files, opt
+                => opt.MapFrom(src => src.Files.OrderBy(f => f.SourcePath)));
+        CreateMap<ReleaseProfile, ReleaseProfileDto>();
         CreateMap<Integration, IntegrationDto>();
         CreateMap<MonitoredSeries, MonitoredSeriesSlimDto>();
         CreateMap<MonitoredChapter, MonitoredChapterSlimDto>()
             .ForMember(dest => dest.VolumeMarker, opt => opt.MapFrom(src => src.Volume))
-            .ForMember(dest => dest.ChapterMarker, opt => opt.MapFrom(src => src.Chapter));
+            .ForMember(dest => dest.ChapterMarker, opt => opt.MapFrom(src => src.Chapter))
+            .ForMember(dest => dest.CurrentFile, opt => opt.MapFrom(src =>
+                src.AcquiredFile == null
+                || src.AcquiredFile.State != AcquiredFileState.Imported
+                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                    ? null
+                    : new CurrentFile
+                    {
+                        FileName = src.AcquiredFile.FileName,
+                        ReleaseTitle = src.AcquiredFile.AcquiredRelease.Title,
+                        FileSize = src.AcquiredFile.FileSize,
+                        VolumeMarker = src.AcquiredFile.VolumeMarker,
+                        ChapterMarker = src.AcquiredFile.ChapterMarker,
+                    }));
         CreateMap<MonitoredSeries, MonitoredSeriesDto>()
             .ForMember(dest => dest.Chapters, opt
                 => opt.MapFrom(src
@@ -40,7 +59,13 @@ public class AutoMapperProfiles : Profile
         CreateMap<MonitoredSeries, MonitoredSeriesLookupDto>();
         CreateMap<MonitoredChapter, MonitoredChapterDto>()
             .ForMember(dest => dest.SeriesTitle, opt
-                => opt.MapFrom(src => src.Series.Title));
+                => opt.MapFrom(src => src.Series.Title))
+            .ForMember(dest => dest.ReleaseTitle, opt => opt.MapFrom(src =>
+                src.AcquiredFile == null
+                || src.AcquiredFile.State != AcquiredFileState.Imported
+                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                    ? null
+                    : src.AcquiredFile.AcquiredRelease.Title));
         CreateMap<MonitoredChapter, MonitoredChapterOptionDto>();
         CreateMap<Cover, CoverDto>();
         CreateMap<AuthKey, AuthKeyDto>();

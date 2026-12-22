@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -24,6 +25,26 @@ public sealed record DownloadRequestDto: IValidatableObject
     public bool StartImmediately { get; set; }
 
     public required MetadataBag Metadata { get; set; }
+
+    /// <summary>
+    /// The acquired release this download was started for. One is created when the download starts if null
+    /// </summary>
+    public Guid? AcquiredReleaseId { get; set; }
+
+    /// <summary>
+    /// Name of the release on the provider, if it differs from <see cref="TempTitle"/>
+    /// </summary>
+    public string? ReleaseName { get; set; }
+
+    /// <summary>
+    /// The only files in the torrent to download. Everything that is missing if null
+    /// </summary>
+    public List<string>? SourcePaths { get; set; }
+
+    /// <summary>
+    /// The files in <see cref="SourcePaths"/> that replace a file in the library
+    /// </summary>
+    public List<string> UpgradePaths { get; set; } = [];
 
     public T GetKey<T>(IMetadataKey<T> key)
     {

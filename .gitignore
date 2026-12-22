@@ -10,6 +10,9 @@ appsettings.Development.json
 .DS_Store
 Mnema.sln.DotSettings.user
 *.db
+*.db.sha256
+*.db.zip
+*.db.staged
 Mnema.Metadata.Mangabaka.Lucene
 *.tar.gz
 **/bin/
@@ -18,6 +21,3 @@ Mnema.Metadata.Mangabaka.Lucene
 *.db-shm
 Mnema.Server/wwwroot/*
 _output/*
-
-# Generated Kiota client (built by Mnema.Integrations.csproj)
-Mnema.Integrations/Kavita/Generated/

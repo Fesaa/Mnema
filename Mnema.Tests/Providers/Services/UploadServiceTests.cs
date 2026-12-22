@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
@@ -284,6 +285,7 @@ public class UploadServiceTests(ITestOutputHelper outputHelper) : DatabaseTests(
             _fileSystem,
             settingsService,
             _parser,
+            Substitute.For<IAcquisitionTracker>(),
             Substitute.For<ICleanupService>()
         );
     }

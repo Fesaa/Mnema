@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {environment} from "@env/environment";
 import {HttpClient} from "@angular/common/http";
 import {PagedList} from "@mnema/_models/common/paged-list";
-import {ContentReleaseDto} from "@mnema/_models/dashboard/release";
+import {AcquiredRelease, AcquisitionState, AcquisitionStateCount} from "@mnema/_models/dashboard/release";
 
 @Injectable({
   providedIn: 'root',
@@ -12,12 +12,14 @@ export class ReleasesService {
   private readonly httpClient = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  getGrabbedReleases(pageNumber: number, pageSize: number, query?: string) {
-    return this.httpClient.get<PagedList<ContentReleaseDto>>(`${this.apiUrl}Releases/releases?pageNumber=${pageNumber}&pageSize=${pageSize}&query=${query ?? ''}`)
+  getReleases(pageNumber: number, pageSize: number, query: string, state: AcquisitionState | null) {
+    return this.httpClient.get<PagedList<AcquiredRelease>>(`${this.apiUrl}Releases/releases`, {
+      params: {pageNumber, pageSize, query, ...(state === null ? {} : {state})}
+    });
   }
 
-  getImportedReleases(pageNumber: number, pageSize: number, query?: string) {
-    return this.httpClient.get<PagedList<ContentReleaseDto>>(`${this.apiUrl}Releases/imported?pageNumber=${pageNumber}&pageSize=${pageSize}&query=${query ?? ''}`)
+  getStateCounts(query: string) {
+    return this.httpClient.get<AcquisitionStateCount[]>(`${this.apiUrl}Releases/state-counts`, {params: {query}});
   }
 
   deleteRelease(id: string) {

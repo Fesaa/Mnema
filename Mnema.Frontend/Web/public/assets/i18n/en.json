@@ -50,6 +50,7 @@
         "preferences": "Preferences",
         "pages": "Pages",
         "providers": "Providers",
+        "release-profiles": "Release profiles",
         "integrations": "Integrations",
         "server": "Server"
       }
@@ -70,7 +71,26 @@
       "settings-label": "Settings",
       "palette-placeholder-label": "Search or jump to...",
       "notifications-unread-alt": "Notifications, {{count}} unread",
-      "manage-pages-label": "Manage pages"
+      "manage-pages-label": "Manage pages",
+      "activity-alt": "Activity, {{count}} running",
+      "activity-failed-alt": "An activity failed"
+    },
+    "activity": {
+      "title": "Activity",
+      "running": "{{count}} running",
+      "idle": "Idle",
+      "stage": "Stage {{current}} of {{total}}",
+      "empty": "Nothing running right now",
+      "finished": "Recently finished",
+      "failed-alt": "Failed",
+      "succeeded-alt": "Finished",
+      "duration-tooltip": "How long it took",
+      "disconnected-tooltip": "Not connected, live updates are paused. Click to reconnect",
+      "categories": {
+        "metadata": "Metadata",
+        "releases": "Release watcher",
+        "database": "Database"
+      }
     },
     "command-palette": {
       "title-alt": "Command palette",
@@ -231,7 +251,8 @@
         "sameAs": "Value must be the same as {{ other }}",
         "startsWith": "Must start with {{ prefix }}",
         "isUrl": "This field must be a valid url.",
-        "pattern": "This field does not match the required pattern."
+        "pattern": "This field does not match the required pattern.",
+        "wholeNumber": "This has to be a whole number."
       }
     },
     "file-drag-and-drop-upload": {
@@ -469,16 +490,42 @@
       "active-label": "Active",
       "history-label": "History",
       "history": {
-        "source-alt": "Release source",
-        "content": "RSS grabbed",
-        "imported": "Imported (QBIT)",
-        "search-placeholder": "Search...",
+        "filter-alt": "Filter by status",
+        "search-placeholder": "Search release or series",
         "today-label": "Today",
         "yesterday-label": "Yesterday",
-        "delete-label": "Delete",
-        "confirm-delete": "Are you sure you want to remove {{id}}?",
+        "state": {
+          "all": "All",
+          "Pending": "Pending",
+          "Imported": "Imported",
+          "Failed": "Failed",
+          "Cancelled": "Cancelled"
+        },
+        "file-state": {
+          "Pending": "Pending",
+          "Imported": "Imported",
+          "Superseded": "Replaced",
+          "Skipped": "Skipped",
+          "Failed": "Failed"
+        },
+        "no-files": "No files",
+        "one-file": "1 file",
+        "file-count": "{{count}} files",
+        "no-files-description": "No files recorded for this release",
+        "columns": {
+          "file": "Original file",
+          "saved-as": "Saved as",
+          "size": "Size",
+          "status": "Status"
+        },
+        "acquired-at": "{{day}} at {{time}}",
+        "close": "Close",
+        "open-series": "Open series",
+        "delete-label": "Delete from history",
+        "confirm-delete": "Are you sure you want to remove {{title}} from the history? Files in your library are kept.",
         "no-data": "No releases yet",
-        "no-data-description": "Releases show up here once they are grabbed from RSS or imported from qBittorrent"
+        "no-data-description": "Releases show up here once they are grabbed from RSS",
+        "no-match": "No releases match this filter"
       }
     },
     "active": {
@@ -520,9 +567,10 @@
         "volume-short": "Vol",
         "chapter-short": "Ch",
         "hint": "Markers are free text, for example 1, 1.5, or 3-6.",
-        "hint-monitored": "Pick the chapter this file belongs to. Only chapters that are missing or upcoming are listed.",
+        "hint-monitored": "Pick the chapter this file belongs to. Picking one you already have replaces its file.",
+        "replaces-file": "{{chapter}} (replaces current file)",
         "keep-current": "Keep current",
-        "no-chapters": "No missing or upcoming chapters are known for this series.",
+        "no-chapters": "No monitored chapters are known for this series.",
         "no-data": "No files found for this download",
         "volume-for": "Volume marker for {{file}}",
         "chapter-for": "Chapter marker for {{file}}",
@@ -649,7 +697,7 @@
       "forceIndexChapterNumbers-title": "Force index chapter numbers",
       "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
       "allow_chapter_downloads-title": "Allow chapter downloads",
-      "allow_chapter_downloads-tooltip": "Enable if you want to download chapters (not linked to volumes)"
+      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes"
     },
     "info-modal": {
       "title": "Series Information - {{name}}",
@@ -890,12 +938,18 @@
     "detail": {
       "last-updated": "Last updated {{time}}",
       "chapters": "Chapters",
-      "show-not-monitored": "Show not monitored",
+      "show-not-monitored": "Show ignored",
       "unmatched-chapters": "UnMatched Chapters",
       "no-chapters": "No chapters found",
       "no-unmatched-chapters": "No unmatched chapters found",
       "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
       "select-status": "Set chapter status",
+      "select-release-profile": "Release profile",
+      "default-release-profile": "Use the default profile",
+      "release-profile-saved": {
+        "title": "Success",
+        "summary": "Release profile of {{name}} updated"
+      },
       "confirm-refresh-metadata": "Refresh metadata for {{name}}?",
       "confirm-update-file-metadata": "Overwrite the embedded metadata of every file of {{name}} with the upstream metadata? Manual edits to file metadata will be lost. Files are not renamed.",
       "file-metadata-updated": {
@@ -987,10 +1041,32 @@
       "more-actions": "More actions",
       "import-files": "Upload files",
       "resolved-series": "View resolved metadata",
+      "release-profile": "Release profile",
+      "set-release": "Set release",
       "pick-collection": "MangaBaka collection",
       "link-hardcover": "Link Hardcover",
       "link-mangabaka": "Link MangaBaka",
       "delete": "Stop monitoring"
+    },
+    "set-release-modal": {
+      "title": "Set release — {{name}}",
+      "close": "Close",
+      "explanation": "Mnema can only upgrade files when it knows which torrent they came from. Enter the name of the release, and select the files that are from it.",
+      "name-label": "Release name",
+      "name-placeholder": "The title of the torrent, including the group",
+      "selected-count": "{{count}} of {{total}} selected",
+      "only-unknown": "Only files without a release",
+      "unknown": "No release known",
+      "all-known": "The release of every file is known.",
+      "no-files": "This series has no files yet.",
+      "cancel": "Cancel",
+      "save": "Set release",
+      "toasts": {
+        "success": {
+          "title": "Success",
+          "summary": "Release set for {{count}} files"
+        }
+      }
     },
     "rename-modal": {
       "title": "Rename files — {{name}}",
@@ -1837,6 +1913,123 @@
       "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)",
       "EditionLanguages-title": "Edition languages",
       "EditionLanguages-tooltip": "Books without an edition in one of these languages are not added. Separate languages with a comma, in order of preference, as a name or ISO 639-1 code (I.e. English,fr). Leave empty to use any language."
+    },
+    "release-profiles": {
+      "title": "Release profiles",
+      "add": "Add profile",
+      "default": "Default",
+      "edit-label": "Edit",
+      "duplicate-label": "Duplicate",
+      "delete-label": "Delete",
+      "copy-name": "{{name}} (copy)",
+      "confirm-delete": "Delete the profile {{name}}? Series that use it go back to the default profile.",
+      "toasts": {
+        "save": {
+          "title": "Success",
+          "summary": "{{name}} saved"
+        },
+        "delete": {
+          "title": "Success",
+          "summary": "{{name}} deleted"
+        }
+      },
+      "empty": {
+        "title": "No release profiles yet",
+        "description": "Create profiles to filter and upgrade downloads"
+      }
+    },
+    "edit-release-profile-modal": {
+      "title": "Edit profile",
+      "title-new": "Add profile",
+      "close": "{{common.close}}",
+      "save": "Save profile",
+      "name-label": "Name",
+      "default-label": "Default",
+      "scores": "Scores",
+      "minimum-label": "Minimum score",
+      "upgrades-label": "Upgrade",
+      "until-label": "Until the score is",
+      "unreachable": "Minium score is lower than the maximum assignable score",
+      "rules": "Rules",
+      "add-rule": "Add rule",
+      "no-rules": "No rules yet, so every file scores 0",
+      "try-title": "Try it out",
+      "try-label": "File name",
+      "try-placeholder": "Paste the name of a file",
+      "try-title-label": "Release title",
+      "try-size-label": "Size in MB",
+      "no-matches": "No rule matches",
+      "found-group": "Group:",
+      "found-source": "Source:",
+      "found-nothing": "Unknown",
+      "verdict": {
+        "Accepted": "Downloaded",
+        "BelowMinimum": "Skipped, score too low",
+        "Rejected": "Rejected"
+      },
+      "sources": {
+        "Digital": "{{settings.release-rule.source.Digital}}",
+        "DigitalCompilation": "{{settings.release-rule.source.DigitalCompilation}}",
+        "Unknown": "{{settings.release-rule.source.Unknown}}"
+      }
+    },
+    "release-rule": {
+      "unnamed": "New rule",
+      "enabled-alt": "Use the rule {{name}}",
+      "never": "Never",
+      "name-label": "Rule name",
+      "if": "If",
+      "and-if": "and",
+      "then": "then",
+      "field-alt": "What to look at",
+      "comparison-alt": "Comparison",
+      "values-alt": "Values",
+      "regex-alt": "Regex",
+      "action-alt": "Effect",
+      "score-alt": "Score",
+      "add-condition": "Add condition",
+      "remove-condition-alt": "Remove condition",
+      "delete-label": "Delete rule",
+      "field": {
+        "Name": "Name",
+        "FileName": "File name only",
+        "ReleaseTitle": "Release title only",
+        "Group": "Group",
+        "Source": "Source",
+        "FileSize": "File size"
+      },
+      "comparison": {
+        "Contains": "contains",
+        "not-Contains": "does not contain",
+        "Regex": "matches regex",
+        "not-Regex": "does not match regex",
+        "AnyOf": "is",
+        "not-AnyOf": "is not",
+        "Between": "is between",
+        "not-Between": "is not between"
+      },
+      "source": {
+        "Digital": "Digital",
+        "DigitalCompilation": "Digital compilation",
+        "Unknown": "Unknown"
+      },
+      "size": {
+        "and": "and",
+        "minimum-alt": "Smallest size in MB",
+        "maximum-alt": "Largest size in MB",
+        "minimum-placeholder": "Any",
+        "maximum-placeholder": "Any"
+      },
+      "action": {
+        "Score": "score",
+        "Reject": "reject"
+      },
+      "problem": {
+        "name": "This rule needs a name",
+        "value": "Every condition needs a value",
+        "size": "The smallest size is larger than the largest",
+        "score": "The score has to be a whole number"
+      }
     },
     "edit-page-modal": {
       "title": "Edit page {{name}}",

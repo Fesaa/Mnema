@@ -14,6 +14,7 @@ export class PillInputComponent {
   inputId = input<string>();
   disabled = input(false);
   ariaLabel = input<string>();
+  suggestions = input<string[]>([]);
 
   protected draft = signal('');
 

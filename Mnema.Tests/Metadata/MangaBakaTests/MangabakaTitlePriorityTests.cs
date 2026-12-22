@@ -6,12 +6,11 @@ namespace Mnema.Tests.Metadata.MangaBakaTests;
 public class MangabakaTitlePriorityTests
 {
 
-    private MangabakaSeries Series(List<MangabakaTitle>? titles) => new() { Titles = titles };
+    private MangabakaSeries Series(List<MangabakaTitle> titles) => new() { Titles = titles };
 
     [Fact]
-    public void FindTitleByPriority_NullOrEmptyTitles_ReturnsEmptyString()
+    public void FindTitleByPriority_NoTitles_ReturnsEmptyString()
     {
-        Assert.Equal(string.Empty, MangabakaMetadataService.FindTitleByPriority(Series(null), ["en", "{Native}"]));
         Assert.Equal(string.Empty, MangabakaMetadataService.FindTitleByPriority(Series([]), ["en", "{Native}"]));
     }
 

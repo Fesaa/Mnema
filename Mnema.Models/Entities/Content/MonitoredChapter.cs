@@ -6,7 +6,7 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Models.Entities.Content;
 
-public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasPositionMarkers
+public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasFilePath
 {
     public Guid Id { get; set; }
     public string ExternalId { get; set; }
@@ -27,6 +27,9 @@ public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasPositionMarkers
     public string? RefUrl { get; set; }
 
     public string? FilePath { get; set; }
+
+    public Guid? AcquiredFileId { get; set; }
+    public AcquiredFile? AcquiredFile { get; set; }
 
     [JsonColumn]
     public ComicInfo? ComicInfo { get; set; }

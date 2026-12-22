@@ -36,15 +36,14 @@ public class ContentController(
         var items = results.Items.ToList();
         var ids = items.Select(i => i.Id).ToList();
 
-        var monitoredSeries = (await unitOfWork.MonitoredSeriesRepository
-            .GetByExternalIds(ids, searchRequest.Provider, HttpContext.RequestAborted))
-            .ToDictionary(m => m.ExternalId, m => m.Id);
+        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository
+            .GetIdsByExternalIds(ids, searchRequest.Provider, HttpContext.RequestAborted);
 
         foreach (var item in items)
         {
-            if (monitoredSeries.TryGetValue(item.Id, out var id))
+            if (monitoredSeries.TryGetValue(item.Id, out var monitoredIds))
             {
-                item.MonitoredSeriesId = id;
+                item.MonitoredSeriesId = monitoredIds[0];
             }
         }
 
@@ -54,7 +53,7 @@ public class ContentController(
     }
 
     [HttpGet("recently-updated")]
-    public async Task<ActionResult<IList<ContentRelease>>> GetRecentlyUpdated([FromQuery] Provider provider)
+    public async Task<ActionResult<IList<FeedRelease>>> GetRecentlyUpdated([FromQuery] Provider provider)
     {
         var repository = serviceProvider.GetKeyedService<IContentRepository>(provider);
         if (repository == null)
@@ -156,6 +155,9 @@ public class ContentController(
     [HttpPost("download")]
     public async Task<IActionResult> Download(DownloadRequestDto request)
     {
+        // Not up to the client, always start a new release
+        request.AcquiredReleaseId = null;
+
         await downloadService.StartDownload(request);
 
         return Ok();

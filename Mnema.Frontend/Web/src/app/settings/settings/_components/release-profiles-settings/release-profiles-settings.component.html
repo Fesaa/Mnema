@@ -1,0 +1,43 @@
+<div *transloco="let t; prefix: 'settings.release-profiles'">
+  <div class="d-flex justify-content-between align-items-start gap-3 mb-3 flex-wrap">
+    <div>
+      <h2 class="settings-page-title mb-1">{{ t('title') }}</h2>
+    </div>
+
+    <button type="button" class="btn btn-outline-primary" (click)="add()">
+      <i class="fa fa-plus me-2" aria-hidden="true"></i>{{ t('add') }}
+    </button>
+  </div>
+
+  @if (profiles(); as profiles) {
+    <app-item-list [items]="profiles" [trackByIdFunc]="trackBy">
+      <ng-template #row let-item>
+        <div class="d-flex flex-wrap align-items-center gap-2 column-gap-4">
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 fw-semibold">
+              {{ item.name }}
+              @if (item.isDefault) {
+                <span class="pill">{{ t('default') }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-3">
+            <button type="button" class="btn-text" (click)="edit(item)">{{ t('edit-label') }}</button>
+            <button type="button" class="btn-text" (click)="duplicate(item)">{{ t('duplicate-label') }}</button>
+            @if (!item.isDefault) {
+              <button type="button" class="btn-text danger" (click)="remove(item)">{{ t('delete-label') }}</button>
+            }
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #empty>
+        <div class="py-5 text-center text-muted">
+          <h5 class="mb-1">{{ t('empty.title') }}</h5>
+          <p class="mb-0">{{ t('empty.description') }}</p>
+        </div>
+      </ng-template>
+    </app-item-list>
+  }
+</div>

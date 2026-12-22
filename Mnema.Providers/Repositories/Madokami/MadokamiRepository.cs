@@ -62,7 +62,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
         return new PagedList<SearchResult>(items, all.Count, pagination.PageNumber, pagination.PageSize);
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var result = await Client.GetCachedStringAsync("recent", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
@@ -71,7 +71,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
         var document = result.Unwrap().ToHtmlDocument();
 
         var nodes = document.DocumentNode.QuerySelectorAll("tbody td:first-child")?.ToList();
-        if (nodes == null) return new List<ContentRelease>();
+        if (nodes == null) return new List<FeedRelease>();
 
         return nodes.Select(node =>
         {
@@ -80,7 +80,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
 
             var text = node.InnerText.ReplaceLineEndings(string.Empty).Trim();
 
-            return new ContentRelease
+            return new FeedRelease
             {
                 Provider = Provider.MadoKami,
                 ReleaseId = text, // There is no real id we can use. This is hopefully sufficient

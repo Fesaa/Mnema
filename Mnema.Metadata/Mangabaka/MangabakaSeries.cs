@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Runtime.Serialization;
-using System.Text.Json.Serialization;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities;
 
@@ -29,34 +28,6 @@ public static class MangabakaPublicationStatusExtensions
     {
         return status is MangabakaPublicationStatus.Completed or MangabakaPublicationStatus.Cancelled;
     }
-}
-
-public class MangabakaPublisher
-{
-    [JsonPropertyName("name")]
-    public string Name { get; set; }
-    [JsonPropertyName("type")]
-    public string? Type { get; set; }
-
-    public static string Original = nameof(Original);
-    public static string English = nameof(English);
-}
-
-public class MangabakaTitle
-{
-    [JsonPropertyName("language")]
-    public string Language { get; set; }
-
-    [JsonPropertyName("traits")]
-    public List<string> Traits { get; set; }
-
-    [JsonPropertyName("title")]
-    public string Title { get; set; }
-
-    [JsonPropertyName("is_primary")]
-    public bool IsPrimary { get; set;}
-
-    public bool IsNative => Traits.Contains("native", StringComparer.InvariantCultureIgnoreCase);
 }
 
 internal enum MangabakaTagWeight
@@ -92,139 +63,27 @@ internal enum MangabakaType
 internal enum MangabakaContentRating
 {
     [EnumMember(Value = "safe")]
-    [JsonStringEnumMemberName( "safe")]
     Safe,
     [EnumMember(Value = "suggestive")]
-    [JsonStringEnumMemberName( "suggestive")]
     Suggestive,
     [EnumMember(Value = "erotica")]
-    [JsonStringEnumMemberName( "erotica")]
     Erotica,
     [EnumMember(Value = "pornographic")]
-    [JsonStringEnumMemberName( "pornographic")]
     Pornographic,
 }
 
-internal class MangabakaTagV2
-{
-    [JsonPropertyName("is_spoiler")]
-    public bool IsSpoiler { get; set; }
-
-    [JsonPropertyName("is_genre")]
-    public bool IsGenre { get; set; }
-
-    [JsonPropertyName("name")]
-    public string Name { get; set; }
-
-    [JsonPropertyName("weight")]
-    public MangabakaTagWeight Weight { get; set; }
-
-    [JsonPropertyName("content_rating")]
-    public MangabakaContentRating ContentRating { get; set; }
-}
-
-internal class MangabakaLinkV2: ILinkInfo
-{
-    [JsonPropertyName("id")]
-    public string Id { get; set; } = string.Empty;
-
-    [JsonPropertyName("url")]
-    public string Url { get; set; } = string.Empty;
-
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = string.Empty;
-
-    [JsonPropertyName("type")]
-    public string Type { get; set; } = string.Empty;
-
-    [JsonPropertyName("language")]
-    public string Language { get; set; } = string.Empty;
-
-    [JsonPropertyName("name_display")]
-    public string DisplayName { get; set; } = string.Empty;
-}
-
-[Table("series", Schema = "main")]
+[Table("series")]
 internal class MangabakaSeries
 {
     [Key]
     [Column("id")]
     public int Id { get; set; }
 
-    [Column("state")]
-    public string? State { get; set; }
-
-    [Column("merged_with")]
-    public int? MergedWith { get; set; }
-
-    [Column("titles")]
-    public List<MangabakaTitle>? Titles { get; set; }
-
     [Column("published_start_date")]
     public DateOnly? StartDate { get; set; }
 
-    [Column("published_end_date")]
-    public DateOnly? EndDate { get; set; }
-
-    [Column("published_start_date_is_estimated")]
-    public bool? StartDateIsEstimated { get; set; }
-
-    [Column("published_end_date_is_estimated")]
-    public bool? EndDateIsEstimated { get; set; }
-
-    [Column("romanized_title")]
-    public string? RomanizedTitle { get; set; }
-
-    [Column("secondary_titles_en")]
-    public string? SecondaryTitlesEn { get; set; }
-
-    [Column("cover_raw_url")]
-    public string? CoverRawUrl { get; set; }
-
-    [Column("cover_raw_size")]
-    public int? CoverRawSize { get; set; }
-
-    [Column("cover_raw_width")]
-    public int? CoverRawWidth { get; set; }
-
-    [Column("cover_raw_format")]
-    public string? CoverRawFormat { get; set; }
-
-    [Column("cover_raw_height")]
-    public int? CoverRawHeight { get; set; }
-
-    [Column("cover_raw_blurhash")]
-    public string? CoverRawBlurhash { get; set; }
-
-    [Column("cover_raw_thumbhash")]
-    public string? CoverRawThumbhash { get; set; }
-
-    [Column("cover_x150_x1")]
-    public string? CoverX150X1 { get; set; }
-
-    [Column("cover_x150_x2")]
-    public string? CoverX150X2 { get; set; }
-
-    [Column("cover_x150_x3")]
-    public string? CoverX150X3 { get; set; }
-
-    [Column("cover_x250_x1")]
-    public string? CoverX250X1 { get; set; }
-
-    [Column("cover_x250_x2")]
-    public string? CoverX250X2 { get; set; }
-
-    [Column("cover_x250_x3")]
-    public string? CoverX250X3 { get; set; }
-
-    [Column("cover_x350_x1")]
-    public string? CoverX350X1 { get; set; }
-
-    [Column("cover_x350_x2")]
-    public string? CoverX350X2 { get; set; }
-
-    [Column("cover_x350_x3")]
-    public string? CoverX350X3 { get; set; }
+    [Column("cover_url_template")]
+    public string? CoverUrlTemplate { get; set; }
 
     [Column("authors")]
     public List<string>? Authors { get; set; }
@@ -238,68 +97,171 @@ internal class MangabakaSeries
     [Column("status")]
     public MangabakaPublicationStatus Status { get; set; }
 
-    [Column("is_licensed")]
-    public int? IsLicensed { get; set; }
-
-    [Column("has_anime")]
-    public int? HasAnime { get; set; }
-
-    [Column("anime")]
-    public string? Anime { get; set; }
-
     [Column("content_rating")]
-    public MangabakaContentRating? ContentRating { get; set; }
+    public MangabakaContentRating ContentRating { get; set; }
 
     [Column("type")]
     public MangabakaType Type { get; set; }
 
-    [Column("rating")]
-    public float? Rating { get; set; }
+    [Column("original_language")]
+    public string? OriginalLanguage { get; set; }
 
     [Column("final_volume")]
-    public string? FinalVolume { get; set; }
-
-    [Column("final_chapter")]
-    public string? FinalChapter { get; set; }
+    public double? FinalVolume { get; set; }
 
     [Column("total_chapters")]
-    public string? TotalChapters { get; set; }
+    public double? TotalChapters { get; set; }
 
-    [Column("links")]
-    public List<string>? Links { get; set; }
+    public List<MangabakaTitle> Titles { get; set; } = [];
+    public List<MangabakaSource> Sources { get; set; } = [];
+    public List<MangabakaSeriesTag> Tags { get; set; } = [];
+    public List<MangabakaSeriesPublisher> Publishers { get; set; } = [];
+    public List<MangabakaLink> Links { get; set; } = [];
 
-    [Column("links_v2")]
-    public List<MangabakaLinkV2>? LinksV2 { get; set; }
+    [NotMapped]
+    public string? NativeLanguage => Titles.FirstOrDefault(t => t.IsNative)?.Language.RemoveSuffix("-latn", StringComparison.OrdinalIgnoreCase);
 
-    [Column("publishers")]
-    public List<MangabakaPublisher>? Publishers { get; set; }
+    public string? SourceId(string provider) => Sources.FirstOrDefault(s => s.Provider == provider)?.Id;
+}
 
-    [Column("relationships")]
-    public string? Relationships { get; set; }
+[Table("series_titles")]
+public class MangabakaTitle
+{
+    [Column("series_id")]
+    public int SeriesId { get; set; }
 
-    [Column("genres")]
-    public List<string>? Genres { get; set; }
+    [Column("position")]
+    public int Position { get; set; }
 
-    [Column("genres_v2")]
-    public string? GenresV2 { get; set; }
+    [Column("language")]
+    public string Language { get; set; } = string.Empty;
 
-    [Column("tags")]
-    public string? Tags { get; set; }
+    [Column("traits")]
+    public List<string> Traits { get; set; } = [];
 
-    [Column("tags_v2")]
-    public List<MangabakaTagV2>? TagsV2 { get; set; }
+    [Column("title")]
+    public string Title { get; set; } = string.Empty;
 
-    [Column("last_updated_at")]
-    public string? LastUpdatedAt { get; set; }
+    [Column("is_primary")]
+    public bool IsPrimary { get; set; }
 
-    [Column("source_anilist_id")]
-    public int? SourceAnilistId { get; set; }
+    [NotMapped]
+    public bool IsNative => Traits.Contains("native", StringComparer.InvariantCultureIgnoreCase);
+}
 
-    [Column("source_my_anime_list_id")]
-    public string? SourceMyAnimeListId { get; set; }
+/// <summary>
+/// The id of a series on another website
+/// </summary>
+[Table("series_sources")]
+internal class MangabakaSource
+{
+    public const string Anilist = "anilist";
+    public const string MyAnimeList = "my_anime_list";
+    public const string MangaUpdates = "manga_updates";
 
-    [Column("source_manga_updates_id")]
-    public string? SourceMangaUpdatesId { get; set; }
+    [Column("series_id")]
+    public int SeriesId { get; set; }
 
-    public string? NativeLanguage => Titles?.FirstOrDefault(t => t.IsNative)?.Language.RemoveSuffix("-latn", StringComparison.OrdinalIgnoreCase);
+    [Column("provider")]
+    public string Provider { get; set; } = string.Empty;
+
+    [Column("id")]
+    public string? Id { get; set; }
+}
+
+[Table("tags")]
+internal class MangabakaTag
+{
+    [Key]
+    [Column("id")]
+    public long Id { get; set; }
+
+    [Column("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [Column("is_genre")]
+    public bool IsGenre { get; set; }
+
+    [Column("content_rating")]
+    public MangabakaContentRating ContentRating { get; set; }
+}
+
+[Table("series_tags")]
+internal class MangabakaSeriesTag
+{
+    [Column("series_id")]
+    public int SeriesId { get; set; }
+
+    [Column("position")]
+    public int Position { get; set; }
+
+    [Column("tag_id")]
+    public long TagId { get; set; }
+
+    [Column("weight")]
+    public MangabakaTagWeight Weight { get; set; }
+
+    public MangabakaTag Tag { get; set; } = null!;
+}
+
+[Table("publishers")]
+internal class MangabakaPublisher
+{
+    [Key]
+    [Column("id")]
+    public int Id { get; set; }
+
+    [Column("name")]
+    public string Name { get; set; } = string.Empty;
+}
+
+[Table("series_publishers")]
+internal class MangabakaSeriesPublisher
+{
+    [Column("series_id")]
+    public int SeriesId { get; set; }
+
+    [Column("position")]
+    public int Position { get; set; }
+
+    [Column("publisher_id")]
+    public int? PublisherId { get; set; }
+
+    [Column("language")]
+    public string? Language { get; set; }
+
+    public MangabakaPublisher? Publisher { get; set; }
+}
+
+[Table("series_links")]
+internal class MangabakaLink : ILinkInfo
+{
+    [Column("series_id")]
+    public int SeriesId { get; set; }
+
+    [Column("position")]
+    public int Position { get; set; }
+
+    [Column("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [Column("url")]
+    public string Url { get; set; } = string.Empty;
+
+    [Column("language")]
+    public string Language { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Merged series are not present in the series table, only their id and the series they were merged into are kept
+/// </summary>
+[Table("series_merged")]
+internal class MangabakaMergedSeries
+{
+    [Key]
+    [Column("id")]
+    public int Id { get; set; }
+
+    [Column("merged_with")]
+    public int MergedWith { get; set; }
 }

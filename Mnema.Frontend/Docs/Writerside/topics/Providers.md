@@ -13,13 +13,15 @@ before a download starts. These (and maybe more in the future) can be configured
 ### Nyaa
 
 Downloading from Nyaa requires the [qBittorrent integration](Connections.md#qbittorrent) to be set up, and will parse releases for matching `Valid Titles` in monitored series.
-It is recommended you have `Hardcover` and/or `Mangabaka` ids linked. Leave external id empty
+It is recommended you have `Hardcover` and/or `Mangabaka` ids linked. Leave external id empty, series with one are skipped.
+
+Use [release profiles](Release-Profiles.md) to choose which releases you prefer, and to upgrade files once a better one is released.
 
 Torrents matching to a list of naming conversions will be considered a grouped release. And will parse the files inside
 as separate series. Multi-month grouped releases, such as `Monthly ... Volumes Update - September-October 2026`, are recognized too.
 
 <note>
-    If you want to download non-volumes (chapters) from Nyaa. You will need to enable it in advanced settings
+    Only full volumes are downloaded by default. Enable <b>Allow chapter downloads</b> in the advanced settings of the series if you want separate chapters as well
 </note>
 
 ### Mangadex
@@ -57,6 +59,6 @@ Works, but rate limits tend to mess up large downloads. Might be removed in the 
 1) Update the Provider enums, and the provider-pipe
 2) In `Mnema.Provider` create a new directory with the name of your website and
     - Create a class implementing `IRepository`. You can extend `AbstractRepository` if you're communicating with an api for QOL methods. Look at others for examples.
-    - Implement all methods (ContentReleases are **required** to have ReleaseId set)
+    - Implement all methods (`FeedRelease`s are **required** to have `ReleaseId` set, and need `ContentId` to match a monitored series by its external id)
     - Update `ServiceProviderExtensions` in the same project. Look at the others for what's needed
 3) Everything will now magically work and update

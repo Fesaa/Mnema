@@ -47,5 +47,10 @@ public interface IMonitoredSeriesService
     Task<FormDefinition> GetMetadataForm(Provider provider, CancellationToken cancellationToken = default);
 
     Task EnrichWithMetadata(Guid guid, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Same as <see cref="EnrichWithMetadata"/>, without starting an activity
+    /// </summary>
+    Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default);
     Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default);
 }

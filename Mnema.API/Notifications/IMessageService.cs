@@ -24,4 +24,5 @@ public interface IMessageService
 
     Task MetadataRefreshed(Guid seriesId);
     Task ScanUpdated(Guid scanId, ImportRunStatus status, int? processed = null, int? total = null);
+    Task ActivityUpdated(ActivityDto activity);
 }

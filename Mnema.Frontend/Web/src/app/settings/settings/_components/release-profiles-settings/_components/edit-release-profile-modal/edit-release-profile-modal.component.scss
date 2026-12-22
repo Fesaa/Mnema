@@ -1,0 +1,89 @@
+.profile-name {
+  flex: 1 1 16rem;
+}
+
+// Lines the checkbox up with the inputs, which have a label above them
+.check {
+  min-height: 2.5rem;
+  margin-top: 1.75rem;
+
+  @media (max-width: 575.98px) {
+    margin-top: 0;
+  }
+}
+
+.score {
+  width: 8rem;
+}
+
+.explain {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.problem {
+  font-size: 0.875rem;
+  color: var(--error-color);
+}
+
+.unreachable {
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--warning-color) 55%, black);
+}
+
+.rule-list,
+.result {
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.try-name {
+  flex: 1 1 16rem;
+}
+
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--surface-border);
+  }
+}
+
+.verdict {
+  --verdict-color: var(--success-color);
+
+  background-color: color-mix(in srgb, var(--verdict-color) 14%, transparent);
+  color: color-mix(in srgb, var(--verdict-color) 60%, black);
+
+  &.below-minimum {
+    --verdict-color: var(--warning-color);
+  }
+
+  &.rejected {
+    --verdict-color: var(--error-color);
+  }
+}
+
+.total {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.found {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  row-gap: 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+
+  b {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}

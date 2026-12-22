@@ -1,27 +1,50 @@
 import {Provider} from "@mnema/_models/downloads/page";
 
-export interface ContentReleaseDto {
-  /** The id in the database */
+export enum AcquisitionOrigin {
+  Feed = 0,
+  Manual = 1,
+  Search = 2,
+  Assigned = 3,
+}
+
+export enum AcquisitionState {
+  Pending = 0,
+  Imported = 1,
+  Failed = 2,
+  Cancelled = 3,
+}
+
+export enum AcquiredFileState {
+  Pending = 0,
+  Imported = 1,
+  Superseded = 2,
+  Skipped = 3,
+  Failed = 4,
+}
+
+export interface AcquiredRelease {
   id: string;
-
-  /** The provider this release came from */
   provider: Provider;
-
-  /** The id that uniquely defines this content release */
   releaseId: string;
-
-  /** The id that uniquely defines the content this release is part of */
-  contentId?: string | null;
-
-  /** Name of the release (e.g., chapter name) */
-  releaseName: string;
-
-  /** Name of the content (e.g., series name) */
-  contentName: string;
-
-  /** Time this release was published */
-  releaseDate: string; // ISO 8601 string
-
+  title: string;
+  monitoredSeriesId: string | null;
+  seriesTitle: string | null;
+  origin: AcquisitionOrigin;
+  state: AcquisitionState;
+  failureReason: string | null;
+  files: AcquiredFile[];
   createdUtc: string;
-  lastModifiedUtc: string;
+}
+
+export interface AcquiredFile {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  state: AcquiredFileState;
+  importedPath: string | null;
+}
+
+export interface AcquisitionStateCount {
+  state: AcquisitionState;
+  count: number;
 }

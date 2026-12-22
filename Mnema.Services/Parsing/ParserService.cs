@@ -215,6 +215,44 @@ public partial class ParserService: IParserService
             );
     }
 
+    public bool IsChapter(IHasPositionMarkers item)
+    {
+        if (string.IsNullOrEmpty(EmptyIfDefaultChapter(item.ChapterMarker))) return false;
+
+        // Full volumes can list the chapters they contain, I.e. v11 c090-098
+        return string.IsNullOrEmpty(EmptyIfLooseLeafVolume(item.VolumeMarker)) || !IsRangeMarker(item.ChapterMarker);
+    }
+
+    public bool Covers(IHasPositionMarkers file, IHasPositionMarkers other)
+    {
+        var fileVolume = EmptyIfLooseLeafVolume(file.VolumeMarker);
+        var fileChapter = EmptyIfDefaultChapter(file.ChapterMarker);
+        var volume = EmptyIfLooseLeafVolume(other.VolumeMarker);
+        var chapter = EmptyIfDefaultChapter(other.ChapterMarker);
+
+        // A volume has all of its chapters, but a chapter never has a full volume
+        if (string.IsNullOrEmpty(fileChapter))
+            return fileVolume == volume && (!string.IsNullOrEmpty(volume) || string.IsNullOrEmpty(chapter));
+        if (string.IsNullOrEmpty(chapter))
+            return false;
+
+        if (!string.IsNullOrEmpty(fileVolume) && !string.IsNullOrEmpty(volume) && fileVolume != volume)
+            return false;
+
+        return fileChapter == chapter
+            || (IsRangeMarker(fileChapter)
+                && MinNumberFromRange(chapter) >= MinNumberFromRange(fileChapter)
+                && MaxNumberFromRange(chapter) <= MaxNumberFromRange(fileChapter));
+    }
+
+    public bool CoversFileOf<T>(IEnumerable<T> chapters, T chapter, IHasPositionMarkers file) where T : IHasFilePath
+    {
+        // The new file is named after the chapter, so that has to cover everything as well
+        return chapters
+            .Where(c => c.FilePath == chapter.FilePath)
+            .All(c => Covers(file, c) && Covers(chapter, c));
+    }
+
     public T? FindMatch<T>(IList<T> items, IHasPositionMarkers item, bool allowPartialVolumeMatch = true) where T : IHasPositionMarkers
     {
         // If both markers are missing, no match can be made

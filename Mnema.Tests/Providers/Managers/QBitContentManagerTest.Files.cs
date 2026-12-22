@@ -134,7 +134,7 @@ public partial class QBitContentManagerTest
     }
 
     [Fact]
-    public async Task GetFiles_MonitoredSeries_ReturnsMissingAndUpcomingChapters()
+    public async Task GetFiles_MonitoredSeries_ReturnsMonitoredChapters()
     {
         var (unitOfWork, _, _) = await CreateDatabase();
         var services = CreateServices(unitOfWork, new ParserService());
@@ -159,10 +159,10 @@ public partial class QBitContentManagerTest
         var result = await services.QBitContentManager.GetFiles(externalDownload.Id.ToString());
 
         Assert.NotNull(result.MonitoredChapters);
-        Assert.Equal(2, result.MonitoredChapters.Count);
+        Assert.Equal(3, result.MonitoredChapters.Count);
         Assert.Contains(result.MonitoredChapters, c => c.Id == missing.Id);
         Assert.Contains(result.MonitoredChapters, c => c.Id == upcoming.Id);
-        Assert.DoesNotContain(result.MonitoredChapters, c => c.Id == available.Id);
+        Assert.Contains(result.MonitoredChapters, c => c.Id == available.Id);
         Assert.DoesNotContain(result.MonitoredChapters, c => c.Id == notMonitored.Id);
     }
 
@@ -301,14 +301,54 @@ public partial class QBitContentManagerTest
             ]));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateFileMarkers_AvailableChapter_ReplacesItsFile_UnlessOthersShareIt(bool shared)
+    {
+        const string path = "/Manga/Spice and Wolf/v09.cbz";
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+
+        var series = CreateMonitoredSeries();
+        var chapter = CreateMonitoredChapter(series, "9", string.Empty, MonitoredChapterStatus.Available, 9, "Vol 9");
+        var other = CreateMonitoredChapter(series, "10", string.Empty, MonitoredChapterStatus.Available, 10, "Vol 10");
+        chapter.FilePath = path;
+        other.FilePath = shared ? path : "/Manga/Spice and Wolf/v10.cbz";
+        series.Chapters = [chapter, other];
+        unitOfWork.MonitoredSeriesRepository.Add(series);
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.MonitoredSeriesId, series.Id);
+        var externalDownload = CreateExternalDownload(ContentState.Waiting, metadata);
+        unitOfWork.ExternalDownloadRepository.Add(externalDownload);
+        await unitOfWork.CommitAsync();
+
+        Task Update() => services.QBitContentManager.UpdateFileMarkers(externalDownload.Id.ToString(),
+            [new UpdateDownloadFileMarkersDto { Path = "Spice and Wolf v01.cbz", MonitoredChapterId = chapter.Id }]);
+
+        if (shared)
+        {
+            await Assert.ThrowsAsync<BadRequestException>(Update);
+            return;
+        }
+
+        await Update();
+
+        var updated = await unitOfWork.ExternalDownloadRepository.GetById(externalDownload.Id);
+        var file = updated!.Files.Single(f => f.FullPath == "Spice and Wolf v01.cbz");
+        Assert.Equal(path, file.ReplacesPath);
+        Assert.True(file.PickedByHand);
+    }
+
     [Fact]
-    public async Task UpdateFileMarkers_MonitoredSeries_RejectsUnavailableChapter()
+    public async Task UpdateFileMarkers_MonitoredSeries_RejectsNotMonitoredChapter()
     {
         var (unitOfWork, _, _) = await CreateDatabase();
         var services = CreateServices(unitOfWork);
 
         var series = CreateMonitoredSeries();
-        var chapter = CreateMonitoredChapter(series, "9", string.Empty, MonitoredChapterStatus.Available, 9, "Vol 9");
+        var chapter = CreateMonitoredChapter(series, "9", string.Empty, MonitoredChapterStatus.NotMonitored, 9, "Vol 9");
         series.Chapters = [chapter];
         unitOfWork.MonitoredSeriesRepository.Add(series);
         await unitOfWork.CommitAsync();

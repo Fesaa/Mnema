@@ -177,14 +177,14 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider,
         var series = await kavitaClient.GetSeriesByIdAsync(seriesId, cancellationToken);
         if (series is null) return null;
 
-        if (series.MangaBakaId is not null)
+        if (series.MangaBakaId > 0)
         {
-            return new UrlTarget(null, MetadataProvider.Mangabaka, series.MangaBakaId.Value.ToString());
+            return new UrlTarget(null, MetadataProvider.Mangabaka, series.MangaBakaId.ToString());
         }
 
-        if (series.HardcoverId is not null)
+        if (series.HardcoverId > 0)
         {
-            return new UrlTarget(null, MetadataProvider.Hardcover, series.HardcoverId.Value.ToString());
+            return new UrlTarget(null, MetadataProvider.Hardcover, series.HardcoverId.ToString());
         }
 
         return null;

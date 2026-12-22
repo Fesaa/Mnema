@@ -52,6 +52,7 @@ export enum EventType {
   MetadataRefreshed= "MetadataRefreshed",
   RefreshDashboard = "RefreshDashboard",
   ScanUpdated = "ScanUpdated",
+  ActivityUpdated = "ActivityUpdated",
 }
 
 export interface Event<T> {

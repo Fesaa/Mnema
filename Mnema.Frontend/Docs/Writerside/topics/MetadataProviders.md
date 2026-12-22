@@ -28,6 +28,10 @@ Mangabaka has a ton of Metadata, not all of it may interest you. Tags & Genres c
 
 ![mangabaka_metadata_settings.png](mangabaka_metadata_settings.png)
 
+### Database
+
+Mnema searches a local copy of the MangaBaka database. It is downloaded on first start, and checked for a newer version every week.
+
 ### Collection medium
 
 Mangabaka groups its volume and chapter records into collections (Paperback, hardcover, digital). You can pick a preference.

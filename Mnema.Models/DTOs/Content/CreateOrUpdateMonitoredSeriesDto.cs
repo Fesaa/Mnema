@@ -20,6 +20,8 @@ public class CreateOrUpdateMonitoredSeriesDto
 
     public ContentFormat ContentFormat { get; set; }
     public Format Format { get; set; }
+    /// <inheritdoc cref="MonitoredSeries.ReleaseProfileId" />
+    public Guid? ReleaseProfileId { get; set; }
 
     public string HardcoverId { get; set; }
     public string MangaBakaId { get; set; }

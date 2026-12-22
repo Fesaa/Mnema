@@ -65,10 +65,8 @@ public class HardcoverMetadataService(
 
         var seriesList = seriesResponse.Data?.Series ?? [];
 
-        var monitoredSeriesById = (await unitOfWork.MonitoredSeriesRepository
-            .GetByHardcoverIds(seriesIds.Select(id => id.ToString()).ToList(), cancellationToken))
-            .GroupBy(s => s.HardcoverId)
-            .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
+        var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
+            .GetIdsByHardcoverIds(seriesIds.Select(id => id.ToString()).ToList(), cancellationToken);
 
         var seriesResults = seriesList
             .Select(s => ConvertFromHardcoverSeries(settings, s, monitoredSeriesById));
@@ -104,10 +102,8 @@ public class HardcoverMetadataService(
 
         if (series == null) return null;
 
-        var monitoredSeriesById = (await unitOfWork.MonitoredSeriesRepository
-                .GetByHardcoverIds([series.Id.ToString()], cancellationToken))
-            .GroupBy(s => s.HardcoverId)
-            .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
+        var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
+            .GetIdsByHardcoverIds([series.Id.ToString()], cancellationToken);
 
         return ConvertFromHardcoverSeries(settings, series, monitoredSeriesById);
     }

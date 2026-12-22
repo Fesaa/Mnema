@@ -14,7 +14,7 @@ using Mnema.Models.Entities;
 using Mnema.Models.Internal;
 using Mnema.Common.Helpers;
 using Mnema.Integrations.Kavita;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 
 namespace Mnema.Services.Connections;
 

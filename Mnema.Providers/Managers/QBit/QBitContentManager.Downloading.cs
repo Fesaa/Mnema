@@ -13,6 +13,7 @@ using Mnema.API.Content.Providers;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
@@ -24,6 +25,7 @@ using Mnema.Models.Publication;
 using BuildInfo = Mnema.Common.BuildInfo;
 using Mnema.Common.Helpers;
 using Mnema.Integrations.QBittorrent;
+using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -34,6 +36,19 @@ internal partial class QBitContentManager
     [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
     [AutomaticRetry(Attempts = 1, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public async Task DownloadTorrent(DownloadRequestDto request, CancellationToken ct)
+    {
+        try
+        {
+            await StartTorrent(request, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            await acquisitionTracker.Failed(ToTarget(request), ex.Message);
+            throw;
+        }
+    }
+
+    private async Task StartTorrent(DownloadRequestDto request, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(request.DownloadUrl))
             return;
@@ -47,6 +62,7 @@ internal partial class QBitContentManager
         if (string.IsNullOrEmpty(title))
         {
             logger.LogWarning("[{Id}] Downloaded content has no title, aborting download", request.Id);
+            await acquisitionTracker.Failed(ToTarget(request), "Could not find a title for this release");
             return;
         }
 
@@ -57,7 +73,7 @@ internal partial class QBitContentManager
         }
 
         var mSeries = request.GetKey(RequestConstants.MonitoredSeriesId) is { } monitoredSeriesId
-            ? await services.UnitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, ct: ct)
+            ? await services.UnitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, MonitoredSeriesIncludes.Chapters, ct)
             : null;
 
         var torrentInfo = await services.ScannerService.ParseTorrentFile(request.DownloadUrl, ct);
@@ -79,6 +95,8 @@ internal partial class QBitContentManager
             else
             {
                 logger.LogDebug("[{Title}/{Id}] No files to download, skipping", title, request.Id);
+                await acquisitionTracker.FilesFound(ToTarget(request), ToDownloadFiles(seriesFiles, toDownload).ToTrackedFiles(false));
+                await acquisitionTracker.Cancelled(ToTarget(request), "Every file is already in the library, not monitored, or a chapter while those are not allowed");
                 return;
             }
         }
@@ -97,6 +115,7 @@ internal partial class QBitContentManager
             var startedByAdd = newDownload && addUnpaused;
 
             externalDownload = await SaveExternalDownloadRecord(services.UnitOfWork, request, title, seriesFiles, toDownload, ct);
+            await acquisitionTracker.FilesFound(ToTarget(externalDownload), externalDownload.Files.ToTrackedFiles(false));
 
             if (hasNoDownloadsBecauseMissingMetadata)
             {
@@ -137,6 +156,7 @@ internal partial class QBitContentManager
             services.ConnectionService.CommunicateDownloadFailure(BuildDownloadInfo(request, series, externalDownload), ex);
 
             await services.UnitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
+            await acquisitionTracker.Failed(ToTarget(externalDownload), ex.Message);
         }
     }
 
@@ -201,7 +221,18 @@ internal partial class QBitContentManager
 
         foreach (var pair in seriesFiles)
         {
-            if (!IsFileNew(pair, existingContent, title, request.Id, parserService))
+            if (request.SourcePaths != null && !request.SourcePaths.Contains(pair.File.FilePath))
+            {
+                logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Not requested", title, request.Id, pair.File.FileName);
+                continue;
+            }
+
+            if (mSeries != null && request.UpgradePaths.Contains(pair.File.FilePath))
+            {
+                pair.ReplacesPath = FindReplacedPath(mSeries, pair.ParseResult, parserService);
+            }
+
+            if (pair.ReplacesPath == null && !IsFileNew(pair, existingContent, title, request.Id, parserService))
             {
                 continue;
             }
@@ -223,13 +254,26 @@ internal partial class QBitContentManager
                 }
             }
 
-            if (!allowChapters && string.IsNullOrEmpty(pair.ParseResult.VolumeMarker))
+            if (!allowChapters && parserService.IsChapter(pair.ParseResult))
+            {
+                logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter downloads are not allowed", title, request.Id, pair.File.FileName);
                 continue;
+            }
 
             toDownload.Add(pair);
         }
 
         return new FileFilterResult(toDownload, unmatchedNewFiles);
+    }
+
+    private static string? FindReplacedPath(MonitoredSeries mSeries, IHasPositionMarkers file, IParserService parserService)
+    {
+        var chapter = parserService.FindMatch(mSeries.Chapters, file);
+
+        return chapter is { Status: MonitoredChapterStatus.Available, FilePath: not null }
+            && parserService.CoversFileOf(mSeries.Chapters, chapter, file)
+                ? chapter.FilePath
+                : null;
     }
 
     internal bool IsFileNew(ParsedTorrentFile pair, List<OnDiskContent> existingContent, string title, string requestId, IParserService parserService)
@@ -271,8 +315,8 @@ internal partial class QBitContentManager
             {
                 Category = MnemaCategory,
                 Tags = [request.Provider.ToString()],
-                // Scope downloads to our own paths
-                DownloadFolder = Path.Join(downloadDir, BuildInfo.AppName),
+                // Scope downloads to our own paths. qBittorrent resolves relative paths against its own directory, not ours
+                DownloadFolder = Path.GetFullPath(Path.Join(downloadDir, BuildInfo.AppName)),
                 Paused = paused,
             };
 
@@ -293,15 +337,9 @@ internal partial class QBitContentManager
             Metadata = request.Metadata,
             BaseDir = request.BaseDir,
             State = ContentState.Waiting,
-            Files = seriesFiles.Select(pair => new DownloadFile
-            {
-                FileName = pair.File.FileName,
-                FullPath = pair.File.FilePath,
-                FileSize =  pair.File.FileSize,
-                VolumeMarker = pair.ParseResult.VolumeMarker,
-                ChapterMarker = pair.ParseResult.ChapterMarker,
-                Selected = toDownload.Contains(pair)
-            }).ToList(),
+            Files = ToDownloadFiles(seriesFiles, toDownload),
+            // May have been removed from the history before the download started
+            AcquiredReleaseId = await uow.AcquiredReleaseRepository.Exists(request.AcquiredReleaseId, ct) ? request.AcquiredReleaseId : null,
         };
 
         externalDownload.Metadata.SetKey(RequestConstants.ExternalDownloadId, externalDownload.Id);
@@ -311,6 +349,19 @@ internal partial class QBitContentManager
 
         return externalDownload;
     }
+
+    private static List<DownloadFile> ToDownloadFiles(List<ParsedTorrentFile> seriesFiles, List<ParsedTorrentFile> toDownload) => seriesFiles
+        .Select(pair => new DownloadFile
+        {
+            FileName = pair.File.FileName,
+            FullPath = pair.File.FilePath,
+            FileSize =  pair.File.FileSize,
+            VolumeMarker = pair.ParseResult.VolumeMarker,
+            ChapterMarker = pair.ParseResult.ChapterMarker,
+            Selected = toDownload.Contains(pair),
+            ReplacesPath = pair.ReplacesPath,
+        })
+        .ToList();
 
     internal async Task ApplyTorrentFileFiltersAsync(string requestId, List<ParsedTorrentFile> seriesFiles, List<ParsedTorrentFile> toDownload, bool newDownload, CancellationToken ct, bool required = true)
     {
@@ -375,7 +426,13 @@ internal partial class QBitContentManager
             services.ConnectionService.CommunicateDownloadStarted(info);
     }
 
-    internal record ParsedTorrentFile(TorrentFile File, ParseResult ParseResult);
+    internal record ParsedTorrentFile(TorrentFile File, ParseResult ParseResult)
+    {
+        /// <summary>
+        /// User path of the file in the library this one replaces
+        /// </summary>
+        public string? ReplacesPath { get; set; }
+    }
 
     internal record FileFilterResult(List<ParsedTorrentFile> ToDownload, List<ParsedTorrentFile> UnmatchedNewFiles);
 

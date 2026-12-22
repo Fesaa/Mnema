@@ -42,11 +42,11 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
             (ex, elapsed) => searchMetrics.RecordSearch(searchRequest.Provider, ex, elapsed));
     }
 
-    public async Task<List<ContentRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken)
+    public async Task<List<FeedRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken)
     {
         using var scope = serviceScopeFactory.CreateScope();
 
-        List<ContentRelease> releases = [];
+        List<FeedRelease> releases = [];
 
         foreach (var provider in providers)
         {
@@ -112,7 +112,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         connectionService.CommunicateProviderEnabledSwitch(provider);
     }
 
-    private async Task<IList<ContentRelease>> GetRecentlyUpdated(Provider provider, IContentRepository repository,
+    private async Task<IList<FeedRelease>> GetRecentlyUpdated(Provider provider, IContentRepository repository,
         CancellationToken cancellationToken)
     {
         try

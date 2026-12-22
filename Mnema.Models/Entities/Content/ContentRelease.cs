@@ -7,6 +7,7 @@ namespace Mnema.Models.Entities.Content;
 
 public enum ReleaseType { Processed, Imported }
 
+[Obsolete("Use AcquiredRelease")]
 [Index(nameof(Type))]
 [Index(nameof(Type), nameof(ReleaseId), IsUnique = true)]
 public class ContentRelease: IEntityDate, IDatabaseEntity

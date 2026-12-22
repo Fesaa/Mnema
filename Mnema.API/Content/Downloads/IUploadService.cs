@@ -18,6 +18,7 @@ public interface IUploadService
     Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, MetadataKind kind, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken);
     Task Start(Guid droppedContentId, IReadOnlyList<UpdateDownloadFileMarkersDto> files, CancellationToken cancellationToken);
     Task Cancel(Guid droppedContentId, CancellationToken cancellationToken);
+    Task RemoveInterrupted(CancellationToken cancellationToken);
 
     [AutomaticRetry(Attempts = 0)]
     [Queue(HangfireQueue.TorrentCleanup)]

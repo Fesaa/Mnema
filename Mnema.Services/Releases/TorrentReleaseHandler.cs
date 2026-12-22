@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Releases;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Metrics;
+using Mnema.API.Monitoring;
+using Mnema.Common;
+using Mnema.Common.Extensions;
+using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
+using Mnema.Models.Publication;
+
+namespace Mnema.Services.Releases;
+
+internal class TorrentReleaseHandler(
+    ILogger<TorrentReleaseHandler> logger,
+    IUnitOfWork unitOfWork,
+    IParserService parserService,
+    IReleaseNameParser nameParser,
+    TorrentReleaseInspector inspector,
+    ReleaseDownloader releaseDownloader,
+    ReleaseMetrics releaseMetrics) : IReleaseHandler
+{
+    private sealed record PreparedProfile(Guid? Id, ReleaseEvaluator Evaluator);
+
+    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile)
+    {
+        public HashSet<(string Volume, string Chapter)> Claimed { get; } = [];
+    }
+
+    private sealed record ScoredFile(TorrentFile File, ParseResult Parsed, (string Volume, string Chapter) Claim, int Score, bool IsUpgrade);
+
+    /// <summary>
+    /// A release with the files that can be downloaded for a series
+    /// </summary>
+    private sealed record Option(FeedRelease Release, Candidate Candidate, List<ScoredFile> Files)
+    {
+        public int Coverage { get; } = Files.Select(f => f.Claim).Distinct().Count();
+    }
+
+    public async Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series,
+        Action<int>? onRelease, CancellationToken cancellationToken)
+    {
+        var profiles = await unitOfWork.ReleaseProfileRepository.GetAll(cancellationToken);
+        var defaultProfile = Prepare(profiles.Find(p => p.IsDefault));
+        var profilesById = profiles.ToDictionary(p => p.Id, Prepare);
+
+        // An external id links to exact content on the provider, which a torrent feed doesn't have
+        var candidates = series
+            .Where(s => string.IsNullOrEmpty(s.ExternalId))
+            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), s.SearchTitles.Select(t => t.NormalizedTitle).ToHashSet(),
+                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile))
+            .ToList();
+
+        await ClaimPendingFiles(candidates, cancellationToken);
+
+        List<Option> options = [];
+        var failed = 0;
+
+        for (var i = 0; i < releases.Count; i++)
+        {
+            var release = releases[i];
+            onRelease?.Invoke(i);
+
+            try
+            {
+                foreach (var (torrent, matches) in await OpenMatching(release, candidates, cancellationToken))
+                {
+                    if (FindOption(torrent, matches) is { } option)
+                        options.Add(option);
+                }
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Failed to process {Title}, trying again next run", release.ReleaseName);
+                failed++;
+            }
+        }
+
+        var (started, failedDownloads) = await DownloadBest(options, cancellationToken);
+
+        return new ReleaseHandlerResult(started, failed + failedDownloads);
+    }
+
+    private static PreparedProfile Prepare(ReleaseProfile? profile) => new(profile?.Id, new ReleaseEvaluator(profile));
+
+    private async Task ClaimPendingFiles(List<Candidate> candidates, CancellationToken cancellationToken)
+    {
+        var pendingFiles = (await unitOfWork.AcquiredReleaseRepository
+                .GetPendingFiles(candidates.Select(c => c.Series.Id).ToList(), cancellationToken))
+            .ToLookup(f => f.MonitoredSeriesId);
+
+        foreach (var candidate in candidates)
+        {
+            candidate.Claimed.UnionWith(pendingFiles[candidate.Series.Id].Select(f => ToClaim(candidate, f)));
+        }
+    }
+
+    private async Task<List<(TorrentRelease, List<Candidate>)>> OpenMatching(FeedRelease release, List<Candidate> candidates,
+        CancellationToken cancellationToken)
+    {
+        if (!release.IsGroupedRelease)
+        {
+            var matches = MatchTitle(release, candidates);
+            return matches.Count == 0 ? [] : [(await inspector.Open(release, cancellationToken), matches)];
+        }
+
+        if (candidates.Count == 0) return [];
+
+        var torrents = await inspector.OpenGrouped(release, cancellationToken);
+        var newIds = await unitOfWork.AcquiredReleaseRepository
+            .FilterReleases(torrents.Select(t => t.Release.ReleaseId).ToList(), cancellationToken);
+
+        return torrents
+            .Where(t => newIds.Contains(t.Release.ReleaseId))
+            .Select(t => (t, MatchTitle(t.Release, candidates)))
+            .ToList();
+    }
+
+    private List<Candidate> MatchTitle(FeedRelease release, List<Candidate> candidates)
+    {
+        var name = release.ContentName.OrNonEmpty(release.ReleaseName);
+        var titlesByFormat = new Dictionary<ContentFormat, List<string>>();
+
+        return candidates.Where(c =>
+        {
+            if (!titlesByFormat.TryGetValue(c.Series.ContentFormat, out var titles))
+            {
+                titles = parserService.FullParse(name, c.Series.ContentFormat).Series
+                    .Select(s => s.ToNormalized())
+                    .ToList();
+                titlesByFormat[c.Series.ContentFormat] = titles;
+            }
+
+            return titles.Any(c.Titles.Contains);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Returns the release for the first series that wants something in it
+    /// </summary>
+    private Option? FindOption(TorrentRelease torrent, List<Candidate> candidates)
+    {
+        var filesByFormat = new Dictionary<ContentFormat, List<(TorrentFile, ParseResult)>>();
+
+        foreach (var candidate in candidates)
+        {
+            if (!filesByFormat.TryGetValue(candidate.Series.ContentFormat, out var files))
+            {
+                files = torrent.Files
+                    .Select(f => (f, parserService.FullParse(f.FileName, candidate.Series.ContentFormat)))
+                    .ToList();
+                filesByFormat[candidate.Series.ContentFormat] = files;
+            }
+
+            var accepted = files
+                .Where(f => IsWanted(candidate, f.Item1, f.Item2))
+                .Select(f => Score(torrent.Release, candidate, f.Item1, f.Item2))
+                .WhereNotNull()
+                .ToList();
+
+            if (accepted.Count > 0)
+                return new Option(torrent.Release, candidate, accepted);
+        }
+
+        return null;
+    }
+
+    private ScoredFile? Score(FeedRelease release, Candidate candidate, TorrentFile file, ParseResult parsed)
+    {
+        var subject = new ReleaseSubject(nameParser, file.FileName, release.ReleaseName, file.FileSize);
+        var evaluation = candidate.Profile.Evaluator.Evaluate(subject);
+
+        switch (evaluation.Verdict)
+        {
+            case ReleaseVerdict.Rejected:
+                logger.LogTrace("Not downloading {FileName}: Rejected by {Rule}", file.FileName, evaluation.RejectedBy);
+                releaseMetrics.RecordFileDecision(release.Provider, ReleaseMetrics.FileRejected);
+                return null;
+            case ReleaseVerdict.BelowMinimum:
+                logger.LogTrace("Not downloading {FileName}: Score {Score} is below the minimum", file.FileName, evaluation.Score);
+                releaseMetrics.RecordFileDecision(release.Provider, ReleaseMetrics.FileBelowMinimum);
+                return null;
+        }
+
+        var chapter = parserService.FindMatch(candidate.Series.Chapters, parsed);
+        var current = chapter is { Status: MonitoredChapterStatus.Available } ? chapter.CurrentFile : null;
+
+        if (current != null)
+        {
+            var currentEvaluation = candidate.Profile.Evaluator.Evaluate(
+                new ReleaseSubject(nameParser, current.FileName, current.ReleaseTitle, current.FileSize));
+
+            if (!candidate.Profile.Evaluator.IsUpgrade(evaluation, currentEvaluation))
+            {
+                logger.LogTrace("Not downloading {FileName}: Score {Score} is no upgrade for {CurrentFile} with {CurrentScore}",
+                    file.FileName, evaluation.Score, current.FileName, currentEvaluation.Score);
+                releaseMetrics.RecordFileDecision(release.Provider, ReleaseMetrics.FileNoUpgrade);
+                return null;
+            }
+        }
+
+        return new ScoredFile(file, parsed, ToClaim(candidate, parsed), evaluation.Score, current != null);
+    }
+
+    /// <summary>
+    /// Downloads every volume and chapter from the release that has the best file for it
+    /// </summary>
+    private async Task<(int Started, int Failed)> DownloadBest(List<Option> options, CancellationToken cancellationToken)
+    {
+        var started = 0;
+        var failed = 0;
+        var remaining = options.ToList();
+
+        // Picked again after every download, if one fails the next best release can take its place
+        while (FindBest(remaining) is var (option, files))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            remaining.Remove(option);
+
+            var acquiredFiles = files
+                .Select(f => new AcquiredFile
+                {
+                    FileName = f.File.FileName,
+                    SourcePath = f.File.FilePath,
+                    FileSize = f.File.FileSize,
+                    VolumeMarker = f.Parsed.VolumeMarker,
+                    ChapterMarker = f.Parsed.ChapterMarker,
+                    State = AcquiredFileState.Pending,
+                    ScoreAtGrab = f.Score,
+                })
+                .ToList();
+
+            var candidate = option.Candidate;
+            if (!await releaseDownloader.Start(option.Release, candidate.Series, false, acquiredFiles, candidate.Profile.Id,
+                    files.Where(f => f.IsUpgrade).Select(f => f.File.FilePath).ToList(), cancellationToken))
+            {
+                failed++;
+                continue;
+            }
+
+            started++;
+            candidate.Claimed.UnionWith(files.Select(f => f.Claim));
+
+            foreach (var file in option.Files)
+            {
+                var picked = files.Contains(file);
+                logger.LogTrace("{Decision} {FileName} for {Title}, with score {Score}",
+                    picked ? "Downloading" : "Not downloading", file.File.FileName, candidate.Series.Title, file.Score);
+                releaseMetrics.RecordFileDecision(option.Release.Provider, picked ? ReleaseMetrics.FilePicked : ReleaseMetrics.FileOutscored);
+            }
+        }
+
+        foreach (var option in remaining)
+        {
+            logger.LogTrace("Not downloading {Title}: Another release is better, or already downloading", option.Release.ReleaseName);
+            foreach (var _ in option.Files)
+            {
+                releaseMetrics.RecordFileDecision(option.Release.Provider, ReleaseMetrics.FileOutscored);
+            }
+        }
+
+        return (started, failed);
+    }
+
+    private (Option Option, List<ScoredFile> Files)? FindBest(List<Option> options)
+    {
+        // The feed order decides if everything else is the same
+        var best = options
+            .SelectMany(o => o.Files
+                .Where(f => !o.Candidate.Claimed.Contains(f.Claim))
+                .GroupBy(f => f.Claim)
+                .Select(g => (Option: o, Files: g.ToList(), Score: g.Max(f => f.Score))))
+            .GroupBy(x => (x.Option.Candidate.Series.Id, x.Files[0].Claim))
+            .Select(g => g
+                .OrderByDescending(x => x.Score)
+                .ThenByDescending(x => x.Option.Coverage)
+                .ThenByDescending(x => x.Option.Release.Seeders)
+                .First())
+            .GroupBy(x => x.Option)
+            .FirstOrDefault();
+
+        return best == null ? null : (best.Key, best.SelectMany(x => WithoutDuplicates(x.Files)).ToList());
+    }
+
+    /// <summary>
+    /// A torrent can have several versions of the same volume or chapter
+    /// </summary>
+    private IEnumerable<ScoredFile> WithoutDuplicates(List<ScoredFile> files)
+    {
+        return files
+            .GroupBy(f => (parserService.EmptyIfLooseLeafVolume(f.Parsed.VolumeMarker), parserService.EmptyIfDefaultChapter(f.Parsed.ChapterMarker)))
+            .SelectMany(g => g.Key is ("", "") ? g : g.OrderByDescending(f => f.Score).Take(1));
+    }
+
+    private bool IsWanted(Candidate candidate, TorrentFile file, ParseResult parsed)
+    {
+        var series = candidate.Series;
+
+        if (parserService.ParseFormat(file.FileName) != series.Format) return false;
+
+        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return false;
+
+        var chapter = parserService.FindMatch(series.Chapters, parsed);
+        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return false;
+        if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return false;
+
+        // Unmatched volumes are kept, the download is added paused so the metadata can be corrected
+        if (chapter == null && series.Chapters.Count > 0
+            && string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker))
+            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return false;
+
+        return !candidate.Claimed.Contains(ToClaim(candidate, parsed));
+    }
+
+    private bool CanUpgrade(Candidate candidate, MonitoredChapterSlimDto chapter, ParseResult parsed)
+    {
+        return candidate.Profile.Evaluator.UpgradesEnabled
+            && chapter.CurrentFile != null
+            && parserService.Covers(parsed, chapter.CurrentFile)
+            && parserService.CoversFileOf(candidate.Series.Chapters, chapter, parsed);
+    }
+
+    private (string, string) ToClaim(Candidate candidate, IHasPositionMarkers item)
+    {
+        var markers = parserService.FindMatch(candidate.Series.Chapters, item) ?? item;
+
+        return (parserService.EmptyIfLooseLeafVolume(markers.VolumeMarker), parserService.EmptyIfDefaultChapter(markers.ChapterMarker));
+    }
+}

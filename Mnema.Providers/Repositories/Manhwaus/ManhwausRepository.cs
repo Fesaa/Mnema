@@ -55,9 +55,9 @@ public class ManhwausRepository(IHttpClientFactory httpClientFactory, IDistribut
         return new PagedList<SearchResult>(items, items.Count, 0, 20);
     }
 
-    public Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
-        return Task.FromResult<IList<ContentRelease>>([]);
+        return Task.FromResult<IList<FeedRelease>>([]);
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)

@@ -1,0 +1,118 @@
+.release-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+}
+
+.failure {
+  color: var(--error-color);
+}
+
+.no-files {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.file-list {
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.file-table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.9375rem;
+
+  th,
+  td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--background-secondary);
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    border-bottom-color: var(--surface-border);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  td.file-saved,
+  td.file-size {
+    color: var(--text-secondary);
+  }
+
+  .file-saved {
+    width: 30%;
+  }
+
+  .file-size {
+    width: 6rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .file-state {
+    width: 7.5rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  // Each file becomes a block, there is no room for the columns
+  .file-table {
+    &,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 0.25rem 1rem;
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--background-secondary);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    td,
+    td.file-saved,
+    td.file-size,
+    td.file-state {
+      width: auto;
+      padding: 0;
+      border: 0;
+      text-align: start;
+    }
+
+    td:first-child,
+    td.file-saved {
+      grid-column: 1 / -1;
+    }
+
+    td.file-saved::before {
+      content: attr(data-label) ': ';
+    }
+
+    td.not-saved {
+      display: none;
+    }
+  }
+}

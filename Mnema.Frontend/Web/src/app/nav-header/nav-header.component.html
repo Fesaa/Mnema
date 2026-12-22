@@ -4,6 +4,10 @@
       <header class="top-bar d-flex align-items-center gap-2 px-3">
         <a class="brand text-decoration-none" routerLink="/active-downloads">{{ t('brand-label') }}</a>
         <span class="flex-grow-1"></span>
+        <button type="button" class="nav-item icon-only position-relative"
+                [attr.aria-label]="t('activity-alt', {count: runningActivities()})" (click)="openSheet(activitySheet)">
+          <ng-container [ngTemplateOutlet]="activityIcon" />
+        </button>
         <ng-container [ngTemplateOutlet]="notificationsTemplate" />
       </header>
 
@@ -72,6 +76,18 @@
           </div>
         </div>
 
+        <div ngbDropdown #activityDropdown="ngbDropdown" placement="bottom-end" autoClose="outside">
+          <button type="button" class="nav-item icon-only no-caret position-relative" ngbDropdownToggle
+                  [attr.aria-label]="t('activity-alt', {count: runningActivities()})">
+            <ng-container [ngTemplateOutlet]="activityIcon" />
+          </button>
+          <div ngbDropdownMenu class="nav-menu activity-menu">
+            @if (activityDropdown.isOpen()) {
+              <app-activity-panel />
+            }
+          </div>
+        </div>
+
         <ng-container [ngTemplateOutlet]="notificationsTemplate" />
 
         <a class="nav-item icon-only text-decoration-none" routerLink="/settings" routerLinkActive="active"
@@ -80,6 +96,21 @@
         </a>
       </header>
     }
+
+    <ng-template #activityIcon>
+      <i class="fa fa-arrows-rotate" [class.running]="runningActivities() > 0" aria-hidden="true"></i>
+      @if (hasUnseenFailure()) {
+        <span class="count count-corner failure" role="img" [attr.aria-label]="t('activity-failed-alt')">!</span>
+      } @else if (runningActivities() > 0) {
+        <span class="count count-corner" aria-hidden="true">{{ runningActivities() }}</span>
+      }
+    </ng-template>
+
+    <ng-template #activitySheet>
+      <div class="offcanvas-body p-0">
+        <app-activity-panel />
+      </div>
+    </ng-template>
 
     <ng-template #notificationsTemplate>
       @if (notificationsLink(); as link) {

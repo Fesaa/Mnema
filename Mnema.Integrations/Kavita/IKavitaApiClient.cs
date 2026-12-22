@@ -3,34 +3,9 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 
 namespace Mnema.Integrations.Kavita;
-
-/// <summary>
-///     Kavita's <c>PublicationStatus</c>, for interpreting <see cref="SeriesMetadataDto.PublicationStatus"/>
-/// </summary>
-public enum KavitaPublicationStatus
-{
-    OnGoing = 0,
-    Hiatus = 1,
-    Completed = 2,
-    Cancelled = 3,
-    Ended = 4,
-}
-
-/// <summary>
-///     Kavita's <c>LibraryType</c>, for interpreting <see cref="LibraryDto.Type"/>
-/// </summary>
-public enum KavitaLibraryType
-{
-    Manga = 0,
-    Comic = 1,
-    Book = 2,
-    Image = 3,
-    LightNovel = 4,
-    ComicVine = 5,
-}
 
 public interface IKavitaApiClient
 {
@@ -59,10 +34,6 @@ public interface IKavitaApiClient
         CancellationToken cancellationToken = default);
 
     Task<SeriesDto?> GetSeriesByIdAsync(int seriesId, CancellationToken cancellationToken = default);
-
-    Task<SeriesMetadataDto?> GetSeriesMetadataAsync(int seriesId, CancellationToken cancellationToken = default);
-
-    Task<Stream?> GetSeriesCoverAsync(int seriesId, CancellationToken cancellationToken = default);
 
     Task ScanFolderAsync(ScanFolderDto scanFolderDto, CancellationToken cancellationToken = default);
 }

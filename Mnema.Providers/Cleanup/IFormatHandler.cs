@@ -19,4 +19,9 @@ internal interface IFormatHandler
 {
     Format SupportedFormat { get; }
     Task HandleAsync(FormatHandlerContext context);
+
+    /// <summary>
+    /// Whether the file can be opened and has content
+    /// </summary>
+    Task<bool> IsReadable(string path);
 }

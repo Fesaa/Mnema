@@ -102,6 +102,11 @@ internal class MessageService(IHubContext<MessageHub> ctx) : IMessageService
         });
     }
 
+    public async Task ActivityUpdated(ActivityDto activity)
+    {
+        await Send(nameof(MessageEventType.ActivityUpdated), activity);
+    }
+
     private async Task Send(string method, object? body = null)
     {
         await ctx.Clients.All.SendAsync(method, body);

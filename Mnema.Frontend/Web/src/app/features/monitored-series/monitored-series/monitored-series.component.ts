@@ -66,8 +66,13 @@ import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {
   RenameFilesModalComponent
 } from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
+import {
+  SetReleaseModalComponent
+} from "@mnema/features/monitored-series/_components/set-release-modal/set-release-modal.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {Provider} from "@mnema/_models/downloads/page";
+import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
 
 @Component({
@@ -85,6 +90,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
   private readonly monitoredSeriesService = inject(MonitoredSeriesService);
   private readonly metadataService = inject(MetadataService);
+  private readonly releaseProfileService = inject(ReleaseProfileService);
   private readonly transLoco = inject(TranslocoService);
   private readonly modalService = inject(ModalService);
   private readonly signalR = inject(SignalRService);
@@ -105,6 +111,7 @@ export class MonitoredSeriesComponent implements OnInit {
   protected selectedFilePath = signal('');
 
   protected readonly Format = Format;
+  protected readonly Provider = Provider;
   protected readonly PublicationStatus = PublicationStatus;
 
   protected publicationStatusColour(status: PublicationStatus): 'primary' | 'secondary' | 'error' | 'warning' {
@@ -652,6 +659,49 @@ export class MonitoredSeriesComponent implements OnInit {
         );
       }),
       tap(mSeries => this.series.set(mSeries)),
+    ).subscribe();
+  }
+
+  protected pickReleaseProfile() {
+    this.releaseProfileService.getProfiles().pipe(
+      switchMap(profiles => {
+        const [modal, component] = this.modalService.open(ListSelectModalComponent<string | null>, {
+          size: "lg", centered: true
+        });
+
+        component.title.set(this.transLoco.translate('series.detail.select-release-profile'));
+        component.inputItems.set([
+          {
+            value: null,
+            label: this.transLoco.translate('series.detail.default-release-profile'),
+            subLabel: profiles.find(p => p.isDefault)?.name,
+          },
+          ...profiles.map(p => ({value: p.id, label: p.name})),
+        ]);
+        component.preSelectedItems.set([this.series().releaseProfileId ?? null]);
+        component.requireConfirmation.set(true);
+
+        return this.modalService.onClose$<string | null>(modal, false);
+      }),
+      switchMap(profileId => this.monitoredSeriesService.setReleaseProfile(this.series().id, profileId).pipe(
+        tap(() => {
+          this.series.update(series => ({...series, releaseProfileId: profileId}));
+          this.toastR.successLoco('series.detail.release-profile-saved', {}, {name: this.series().title});
+        }),
+      )),
+    ).subscribe();
+  }
+
+  protected setRelease() {
+    const [modal, component] = this.modalService.open(SetReleaseModalComponent, {
+      ...DefaultModalOptions,
+      ariaLabelledBy: 'set-release-title',
+    });
+    component.series.set(this.series());
+
+    this.modalService.onClose$(modal).pipe(
+      switchMap(() => this.monitoredSeriesService.get(this.series().id)),
+      tap(series => this.series.set(series)),
     ).subscribe();
   }
 

@@ -11,6 +11,7 @@ using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Notifications;
 using Mnema.API.Settings;
@@ -29,10 +30,12 @@ internal partial class QBitContentManager(
     ILogger<QBitContentManager> logger,
     ApplicationConfiguration configuration,
     IServiceScopeFactory scopeFactory,
-    IQBitClientFactory qBitClientFactory)
+    IQBitClientFactory qBitClientFactory,
+    IAcquisitionTracker acquisitionTracker)
     : IContentManager, IConfigurationProvider, IContentFileManager, IDisposable
 {
     private const string MnemaCategory = "Mnema";
+    private const string CancelledReason = "Cancelled before the download finished";
     private static readonly Version ApiKeyMinimumWebApiVersion = new(2, 14, 1);
 
     private readonly SemaphoreSlim _clientLock = new(1, 1);
@@ -106,6 +109,7 @@ internal partial class QBitContentManager(
         if (!request.DeleteFromDownloadClient)
         {
             await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id);
+            await acquisitionTracker.Cancelled(ToTarget(externalDownload), CancelledReason);
             await messageService.DeleteContent(request.Id);
             return;
         }
@@ -126,6 +130,7 @@ internal partial class QBitContentManager(
         }
 
         await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id);
+        await acquisitionTracker.Cancelled(ToTarget(externalDownload), CancelledReason);
         await messageService.DeleteContent(request.Id);
     }
 

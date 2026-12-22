@@ -1,0 +1,79 @@
+<ng-container *transloco="let t; prefix: 'app.activity'">
+  <div class="head d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-bold">{{ t('title') }}</span>
+      @if (disconnected()) {
+        <button type="button" class="disconnected" [disabled]="reconnecting()" (click)="reconnect()"
+                [title]="t('disconnected-tooltip')" [attr.aria-label]="t('disconnected-tooltip')">
+          <i class="fa" [class.fa-link-slash]="!reconnecting()" [class.fa-spinner]="reconnecting()"
+             [class.fa-spin]="reconnecting()" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+    <span class="meta">{{ runningCount() ? t('running', {count: runningCount()}) : t('idle') }}</span>
+  </div>
+
+  @for (group of groups(); track group.key) {
+    <div class="group d-flex align-items-center gap-2">
+      <i [class]="group.icon" aria-hidden="true"></i>{{ t('categories.' + group.key) }}
+    </div>
+
+    @for (item of group.items; track item.activity.id) {
+      <div class="activity">
+        <div class="d-flex align-items-baseline justify-content-between gap-3">
+          <span class="fw-semibold text-truncate">{{ item.activity.title }}</span>
+          @if (item.percentage !== null) {
+            <span class="meta number">{{ item.percentage }}%</span>
+          }
+        </div>
+        <div class="d-flex align-items-baseline justify-content-between gap-3 meta">
+          <span class="text-truncate" [title]="item.activity.description">{{ item.activity.description }}</span>
+          @if (item.segments.length > 1) {
+            <span class="number">{{ t('stage', {current: item.activity.stage, total: item.segments.length}) }}</span>
+          }
+        </div>
+        <div class="segments" role="progressbar" [attr.aria-label]="item.activity.title"
+             [attr.aria-valuenow]="item.percentage" aria-valuemin="0" aria-valuemax="100">
+          @for (segment of item.segments; track $index) {
+            <div class="segment" [class.unknown]="segment.progress === null" [style.flex-grow]="segment.weight">
+              <div class="fill" [style.width.%]="segment.progress === null ? null : segment.progress * 100"></div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  } @empty {
+    <div class="empty">
+      <i class="fa fa-mug-hot" aria-hidden="true"></i>
+      {{ t('empty') }}
+    </div>
+  }
+
+  @if (finished().length > 0) {
+    <div class="group done d-flex align-items-center gap-2">
+      <i class="fa fa-clock-rotate-left" aria-hidden="true"></i>{{ t('finished') }}
+    </div>
+
+    @for (item of finished(); track item.activity.id) {
+      @let failed = item.activity.status === ActivityStatus.Failed;
+
+      <div class="activity d-flex gap-2">
+        <i class="status fa" [class.fa-circle-exclamation]="failed" [class.fa-circle-check]="!failed" [class.failed]="failed"
+           role="img" [attr.aria-label]="failed ? t('failed-alt') : t('succeeded-alt')"></i>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex align-items-baseline justify-content-between gap-3">
+            <span class="fw-semibold text-truncate">{{ item.activity.title }}</span>
+            <div class="d-flex gap-2">
+              <span class="meta number">
+                <span [title]="t('duration-tooltip')">{{ item.seconds | time }}</span> · {{ item.when }}
+              </span>
+              <i class="fa fa-xmark cursor-pointer" (click)="dismissActivity(item.activity)"></i>
+            </div>
+
+          </div>
+          <div class="meta description" [class.failed]="failed">{{ item.activity.description }}</div>
+        </div>
+      </div>
+    }
+  }
+</ng-container>

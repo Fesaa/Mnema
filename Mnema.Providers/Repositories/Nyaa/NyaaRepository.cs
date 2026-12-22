@@ -8,7 +8,6 @@ using System.Xml.Serialization;
 using Flurl;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
-using Mnema.API.Content.Scanning;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
@@ -21,8 +20,7 @@ using Mnema.Providers.Extensions;
 namespace Mnema.Providers.Repositories.Nyaa;
 
 public class NyaaRepository(
-    IHttpClientFactory httpClientFactory, IGroupedReleaseDetector groupedReleaseDetector,
-    IScannerService scannerService, IParserService parserService
+    IHttpClientFactory httpClientFactory, IGroupedReleaseDetector groupedReleaseDetector
     ): IContentRepository
 {
 
@@ -67,7 +65,7 @@ public class NyaaRepository(
         return new PagedList<SearchResult>(items, items.Count, 1, items.Count);
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var url = "/"
             .SetQueryParam("page", "rss")
@@ -82,56 +80,18 @@ public class NyaaRepository(
             return [];
         }
 
-        List<ContentRelease> releases = [];
-
-        foreach (var item in feed.Channel.Items)
-        {
-            if (!groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, item.Title))
+        return feed.Channel.Items
+            .Select(item => new FeedRelease
             {
-                releases.Add(new ContentRelease
-                {
-                    ReleaseId = item.InfoHash,
-                    ReleaseName = item.Title,
-                    ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat) ?? DateTime.UtcNow,
-                    DownloadUrl =  item.Link,
-                    Provider = Provider.Nyaa,
-                });
-                continue;
-            }
-
-            var torrentInfo = await scannerService.ParseTorrentFile(item.Link, cancellationToken);
-
-            releases.AddRange(torrentInfo.Files
-                .Select(f =>
-                {
-                    var contentFormat = f.FileName.GetFileType().ContentFormatFromFileExt();
-                    return contentFormat == null ? null : parserService.FullParse(f.FileName, contentFormat.Value);
-                })
-                .WhereNotNull()
-                .GroupMergingSeries()
-                .Select(g =>
-                {
-                    if (g.Items.Count == 0) return null;
-
-                    var lastestResult = g.Items.MaxBy(i => i.Chapter.MaxNumber);
-                    if (lastestResult == null) return null;
-
-                    return new ContentRelease
-                    {
-                        ReleaseId = $"{item.InfoHash}#{g.Series.First().ToNormalized()}",
-                        ContentId = item.InfoHash,
-                        ReleaseName = g.Series.First(),
-                        ContentName = lastestResult.Input,
-                        ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat) ?? DateTime.UtcNow,
-                        DownloadUrl =  item.Link,
-                        Provider = Provider.Nyaa,
-                        IsGroupedRelease = true,
-                    };
-                })
-                .WhereNotNull());
-        }
-
-        return releases;
+                ReleaseId = item.InfoHash,
+                ReleaseName = item.Title,
+                ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat) ?? DateTime.UtcNow,
+                DownloadUrl = item.Link,
+                Provider = Provider.Nyaa,
+                IsGroupedRelease = groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, item.Title),
+                Seeders = item.Seeders,
+            })
+            .ToList();
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)

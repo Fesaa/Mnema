@@ -216,7 +216,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
         }).ToList();
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var settings = await _unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.Mangadex, cancellationToken);
 
@@ -243,7 +243,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
                 var json = JsonSerializer.Serialize(relationShip.Attributes);
                 var mangaAttr = JsonSerializer.Deserialize<MangaAttributes>(json, HttpClientExtensions.JsonSerializerOptions);
 
-                return new ContentRelease
+                return new FeedRelease
                 {
                     ReleaseId = chapter.Id,
                     ReleaseName = chapter.Attributes.Title ?? string.Empty,

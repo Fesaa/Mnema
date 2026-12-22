@@ -15,4 +15,16 @@ public class DownloadFile
     /// True if this file has been processed in cleanup
     /// </summary>
     public bool Processed { get; set; } = false;
+    /// <summary>
+    /// User path the file was imported to. Null for processed files that did not match anything
+    /// </summary>
+    public string? ImportedPath { get; set; }
+    /// <summary>
+    /// User path of the file in the library this one replaces
+    /// </summary>
+    public string? ReplacesPath { get; set; }
+    /// <summary>
+    /// The profile is not checked for files picked by hand
+    /// </summary>
+    public bool PickedByHand { get; set; }
 }

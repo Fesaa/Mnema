@@ -130,7 +130,7 @@ internal class DynastyRepository(
             .ToList() ?? [];
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var result = await Client.GetCachedStringAsync("chapters/added", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
@@ -147,7 +147,7 @@ internal class DynastyRepository(
                 var title = node.QuerySelector(".name")?.InnerText ?? string.Empty;
                 var dateNode = node.QuerySelectorAll("small").LastOrDefault();
 
-                return new ContentRelease
+                return new FeedRelease
                 {
                     ReleaseId = node.QuerySelector(".name").GetAttributeValue("href", string.Empty),
                     ContentId = id,

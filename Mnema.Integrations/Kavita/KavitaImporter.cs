@@ -18,12 +18,13 @@ using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
-using Mnema.Integrations.Kavita.Client.Models;
+using Mnema.Integrations.Kavita.Client;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Scanner;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
+using KavitaLibraryType = Mnema.Integrations.Kavita.Client.LibraryType;
 
 namespace Mnema.Integrations.Kavita;
 
@@ -67,9 +68,8 @@ public class KavitaImporter(
                     Key = Libraries.Key,
                     Validators = FormValidatorsBuilder.Required,
                     Options = libraries
-                        .Where(l => l.Id.HasValue)
                         .OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
-                        .Select(l => new SelectOption<int>(l.Name ?? $"Library {l.Id}", l.Id!.Value) { Literal = true })
+                        .Select(l => new SelectOption<int>(l.Name ?? $"Library {l.Id}", l.Id) { Literal = true })
                         .ToList(),
                 },
                 new SwitchFieldDefinition
@@ -102,8 +102,7 @@ public class KavitaImporter(
             throw new BadRequestException("Select at least one library to import");
 
         var libraries = (await client.GetLibrariesAsync(cancellationToken))
-            .Where(l => l.Id.HasValue)
-            .ToDictionary(l => l.Id!.Value);
+            .ToDictionary(l => l.Id);
 
         var unknown = libraryIds.Where(id => !libraries.ContainsKey(id)).ToList();
         if (unknown.Count > 0)
@@ -159,34 +158,24 @@ public class KavitaImporter(
 
     protected override async Task Process(KavitaScanContext run, ImportRun scan, SeriesDto series, ExternalIdLookup known, CancellationToken cancellationToken)
     {
-        if (series.LibraryId is not { } libraryId || !run.Libraries.TryGetValue(libraryId, out var library))
+        if (!run.Libraries.TryGetValue(series.LibraryId, out var library))
         {
             throw new BadRequestException("Kavita returned a series of a library that was not selected");
         }
 
         var mappings = run.Client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
 
-        var result = await CreateResult(series, library, known, run.Metadata, mappings, cancellationToken);
-        if (result is not null)
-        {
-            scan.Results.Add(result);
-        }
+        scan.Results.Add(await CreateResult(series, library, known, run.Metadata, mappings, cancellationToken));
     }
 
-    private async Task<ImportCandidate?> CreateResult(SeriesDto series, LibraryDto library, ExternalIdLookup known,
+    private async Task<ImportCandidate> CreateResult(SeriesDto series, LibraryDto library, ExternalIdLookup known,
         MetadataBag scanMetadata, IReadOnlyList<KavitaPathMapping> mappings, CancellationToken ct)
     {
-        if (!series.Id.HasValue)
-        {
-            Logger.LogWarning("Kavita returned a series without id in library {Library}, ignoring", library.Name);
-            return null;
-        }
-
         var name = new[] { series.Name, series.LocalizedName, series.OriginalName }
             .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"Kavita series {series.Id}";
 
-        var mangaBakaId = series.MangaBakaId ?? 0;
-        var hardcoverId = series.HardcoverId ?? 0;
+        var mangaBakaId = series.MangaBakaId;
+        var hardcoverId = series.HardcoverId;
 
         if (mangaBakaId <= 0 && (series.AniListId > 0 || series.MalId > 0))
         {
@@ -195,7 +184,7 @@ public class KavitaImporter(
                 series.MalId > 0 ? series.MalId.ToString() : null, ct);
         }
 
-        var folder = series.FolderPath ?? series.LowestFolderPath;
+        var folder = string.IsNullOrWhiteSpace(series.FolderPath) ? series.LowestFolderPath : series.FolderPath;
         var (baseDir, directoryName) = string.IsNullOrWhiteSpace(folder)
             ? (string.Empty, string.Empty)
             : PathHelper.SplitLastSegment(ToUserPath(folder, mappings));
@@ -213,7 +202,7 @@ public class KavitaImporter(
 
         var result = new ImportCandidate
         {
-            ExternalId = series.Id.Value.ToString(),
+            ExternalId = series.Id.ToString(),
             Status = ImportCandidateStatus.Queued,
             MatchConfidence = confidence,
             BaseDir = baseDir,
@@ -224,9 +213,9 @@ public class KavitaImporter(
             Files = [],
         };
 
-        result.Metadata.SetKey(LibraryId, library.Id!.Value);
+        result.Metadata.SetKey(LibraryId, library.Id);
         result.Metadata.SetKey(LibraryName, library.Name ?? string.Empty);
-        if (library.Type.HasValue) result.Metadata.SetKey(LibraryType, (KavitaLibraryType) library.Type.Value);
+        result.Metadata.SetKey(LibraryType, library.Type);
         result.Metadata.SetKey(FolderPath, folder);
 
         var (contentFormat, format) = FormatsOf(library);
@@ -285,7 +274,7 @@ public class KavitaImporter(
 
     private static (ContentFormat, Format) FormatsOf(LibraryDto library)
     {
-        return (KavitaLibraryType?) library.Type switch
+        return library.Type switch
         {
             KavitaLibraryType.Comic or KavitaLibraryType.ComicVine => (ContentFormat.Comic, Format.Archive),
             KavitaLibraryType.LightNovel => (ContentFormat.LightNovel, Format.Epub),
@@ -302,12 +291,11 @@ public class KavitaImporter(
     {
         var contentFormat = library.Type switch
         {
-            (int) KavitaLibraryType.Book => ContentFormat.Book,
-            (int) KavitaLibraryType.Comic => ContentFormat.Comic,
-            (int) KavitaLibraryType.LightNovel => ContentFormat.LightNovel,
-            (int) KavitaLibraryType.ComicVine => ContentFormat.Comic,
-            not null => ContentFormat.Manga,
-            _ => (ContentFormat?) null,
+            KavitaLibraryType.Book => ContentFormat.Book,
+            KavitaLibraryType.Comic => ContentFormat.Comic,
+            KavitaLibraryType.LightNovel => ContentFormat.LightNovel,
+            KavitaLibraryType.ComicVine => ContentFormat.Comic,
+            _ => ContentFormat.Manga,
         };
 
         var titles = new[] { series.Name, series.LocalizedName, series.OriginalName }

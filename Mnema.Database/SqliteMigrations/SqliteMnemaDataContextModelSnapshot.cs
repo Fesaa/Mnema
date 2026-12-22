@@ -16,7 +16,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218105954_SqliteBookFileFormatAndStagedUploads";
+    public override string LastMigrationId => "20261222213646_SqliteAddAcquiredReleases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -100,6 +100,116 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Connections");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.AcquiredFile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("AcquiredReleaseId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ChapterMarker")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("FileSize")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("ImportedPath")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("ScoreAtGrab")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("SourcePath")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("State")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("VolumeMarker")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AcquiredReleaseId");
+
+                b.HasIndex("ImportedPath");
+
+                b.ToTable("AcquiredFiles");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.AcquiredRelease", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DownloadUrl")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FailureReason")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("ImportedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("LastModifiedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("MonitoredSeriesId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Origin")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("Provider")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("ReleaseDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ReleaseId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("State")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExternalId");
+
+                b.HasIndex("MonitoredSeriesId");
+
+                b.HasIndex("ReleaseProfileId");
+
+                b.HasIndex("Provider", "ReleaseId");
+
+                b.ToTable("AcquiredReleases");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.ContentRelease", b =>
@@ -207,6 +317,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("AcquiredReleaseId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("BaseDir")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -247,6 +360,8 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("AcquiredReleaseId");
 
                 b.HasIndex("ExternalId");
 
@@ -290,6 +405,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("AcquiredFileId")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Chapter")
@@ -343,6 +461,8 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("AcquiredFileId");
 
                 b.HasIndex("SeriesId");
 
@@ -411,6 +531,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RefUrl")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Summary")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -435,7 +558,42 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("ReleaseProfileId");
+
                 b.ToTable("MonitoredSeries");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ReleaseProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MinimumScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Rules")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<int>("UpgradeUntilScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("UpgradesEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("ReleaseProfiles");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>
@@ -975,15 +1133,66 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.ToTable("ServerSettings");
             });
 
+        modelBuilder.Entity("Mnema.Models.Entities.Content.AcquiredFile", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.AcquiredRelease", "AcquiredRelease")
+                    .WithMany("Files")
+                    .HasForeignKey("AcquiredReleaseId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("AcquiredRelease");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.AcquiredRelease", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
+                    .WithMany()
+                    .HasForeignKey("MonitoredSeriesId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("MonitoredSeries");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ExternalDownload", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.AcquiredRelease", "AcquiredRelease")
+                    .WithMany()
+                    .HasForeignKey("AcquiredReleaseId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("AcquiredRelease");
+            });
+
         modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredChapter", b =>
             {
+                b.HasOne("Mnema.Models.Entities.Content.AcquiredFile", "AcquiredFile")
+                    .WithMany()
+                    .HasForeignKey("AcquiredFileId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "Series")
                     .WithMany("Chapters")
                     .HasForeignKey("SeriesId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.Navigation("AcquiredFile");
+
                 b.Navigation("Series");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredSeries", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>
@@ -1032,6 +1241,11 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ImportRun");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.AcquiredRelease", b =>
+            {
+                b.Navigation("Files");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredSeries", b =>

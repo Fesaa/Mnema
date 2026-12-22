@@ -15,6 +15,10 @@ From this page you can decide to trigger a download, edit its options and other 
     Metadata is refreshed every 7 days, you may trigger the job early via the hangfire dashboard. Or click on the last refresh date to refresh a specific series
 </tip>
 
+### Release profile
+
+Series that download from Nyaa can use their own [release profile](Release-Profiles.md), pick one from the menu on the series' page. Otherwise the default profile is used.
+
 ### Directory name
 
 By default the series' directory is named after the series' title, relative to the base directory of the series. If your
@@ -27,7 +31,7 @@ for `/media/Books/Author Name/Custom Title` use `Books/Author Name` as base dire
 
 Everything is considered a chapter, so for volume release you'll find them here too. You can view and edit all chapters here
 
-The chapters tab lists every chapter Mnema knows about, with its status. Switch it to `Not Monitored` to prevent it from being downloaded in the future.
+The chapters tab lists every chapter Mnema knows about, with its status. Switch it to `Ignored` to prevent it from being downloaded in the future.
 
 * A volume file, such as `Series Vol. 1.cbz`, covers every chapter in that volume.
 * A range file, such as `Chapter 1-10.cbz`, covers every chapter in the range.

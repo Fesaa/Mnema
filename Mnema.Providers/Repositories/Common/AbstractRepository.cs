@@ -48,7 +48,7 @@ public abstract class AbstractRepository(IDistributedCache cache): IRepository
     public abstract Task<PagedList<SearchResult>> Search(SearchRequest request, PaginationParams pagination,
         CancellationToken cancellationToken);
 
-    public abstract Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
+    public abstract Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
 
     public abstract Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken);
 

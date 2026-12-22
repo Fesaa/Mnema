@@ -19,9 +19,9 @@ public interface IUnitOfWork
     ISettingsRepository SettingsRepository { get; }
     INotificationRepository NotificationRepository { get; }
     IConnectionRepository ConnectionRepository { get; }
-    IContentReleaseRepository ContentReleaseRepository { get; }
+    IAcquiredReleaseRepository AcquiredReleaseRepository { get; }
+    IReleaseProfileRepository ReleaseProfileRepository { get; }
     IIntegrationRepository IntegrationRepository { get; }
-    IContentReleaseRepository ImportedReleaseRepository { get; }
     IMonitoredSeriesRepository MonitoredSeriesRepository { get; }
     IAuthKeyRepository AuthKeyRepository { get; }
     IProviderSettingsRepository ProviderSettingsRepository { get; }

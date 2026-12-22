@@ -18,6 +18,7 @@ using Mnema.Common.Extensions;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -57,6 +58,7 @@ internal partial class QBitContentManager
                 }
 
                 var sw = Stopwatch.StartNew();
+                string? error = null;
 
                 try
                 {
@@ -64,6 +66,7 @@ internal partial class QBitContentManager
                 }
                 catch (Exception ex)
                 {
+                    error = ex.Message;
                     logger.LogError(ex, "Failed to cleanup external download {Title} - {TorrentHash}", externalDownload.Title, externalDownload.ExternalId);
 
                     var downloadInfo = new ExternalDownloadContent(externalDownload, torrentInfo).DownloadInfo;
@@ -71,6 +74,21 @@ internal partial class QBitContentManager
                 }
                 finally
                 {
+                    // The import loads its own copy, and saves the progress on there
+                    var imported = await unitOfWork.ExternalDownloadRepository.GetById(externalDownload.Id, ct) ?? externalDownload;
+                    var replacedPaths = imported.Files
+                        .Where(f => f.ImportedPath != null)
+                        .Select(f => f.ReplacesPath)
+                        .OfType<string>()
+                        .ToList();
+                    await acquisitionTracker.Finished(ToTarget(externalDownload), imported.Files.ToTrackedFiles(true), error, replacedPaths);
+
+                    var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
+                    if (monitoredSeriesId != null)
+                    {
+                        BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+                    }
+
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
                 }
 
@@ -101,12 +119,6 @@ internal partial class QBitContentManager
 
         await cleanupService.CleanupAsync(content, ct);
 
-        var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
-        if (monitoredSeriesId != null)
-        {
-            BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
-        }
-
         await messageService.DeleteContent(externalDownload.Id.ToString());
         connectionService.CommunicateDownloadFinished(content.DownloadInfo);
     }
@@ -129,6 +141,11 @@ internal partial class QBitContentManager
             logger.LogWarning("Torrent to get no longer exists on the integration: {Id}", hash);
 
             await unitOfWork.ExternalDownloadRepository.DeleteByExternalId(hash, ct);
+            foreach (var externalDownload in externalDownloads)
+            {
+                await acquisitionTracker.Cancelled(ToTarget(externalDownload), "The torrent was removed from the download client");
+            }
+
             return (null!, []);
         }
 

@@ -12,6 +12,7 @@ using Mnema.Common.Extensions;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -70,11 +71,14 @@ internal partial class QBitContentManager
 
         externalDownload.Files.ForEach(file =>
         {
-            file.Selected = selectedIds.Contains(file.FullPath);
+            var selected = selectedIds.Contains(file.FullPath);
+            file.PickedByHand |= selected && !file.Selected;
+            file.Selected = selected;
         });
 
         unitOfWork.ExternalDownloadRepository.Update(externalDownload);
         await unitOfWork.CommitAsync(ct);
+        await acquisitionTracker.FilesFound(ToTarget(externalDownload), externalDownload.Files.ToTrackedFiles(false));
 
         return null;
     }

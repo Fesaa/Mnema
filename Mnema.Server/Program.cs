@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -11,8 +12,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Content.Downloads;
+using Mnema.API.Content.Releases;
 using Mnema.Common;
 using Mnema.Database;
+using Mnema.Models.Internal;
 using Mnema.Server.Extensions;
 using Mnema.Server.Logging;
 using Mnema.Server.ManualMigrations;
@@ -93,6 +97,17 @@ public class Program
             await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
             await new MigrateImportScansRole().RunAsync(services, context, logger);
             await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
+            await new MigrateContentReleasesToAcquiredReleases().RunAsync(services, context, logger);
+
+            await services.GetRequiredService<IAcquisitionTracker>().FailInterrupted(DateTime.UtcNow);
+
+            // Without Postgres, jobs are kept in memory and won't continue on restart
+            var configuration = services.GetRequiredService<IConfiguration>();
+            if (string.IsNullOrEmpty(configuration.GetConnectionString(ConfigurationKeys.PostgresConnectionKey)))
+            {
+                await services.GetRequiredService<IUploadService>().RemoveInterrupted(CancellationToken.None);
+                await services.GetRequiredService<IAcquisitionTracker>().RemoveLostTorrents();
+            }
         }
         catch (Exception ex)
         {

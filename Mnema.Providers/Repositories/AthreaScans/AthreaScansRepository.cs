@@ -66,7 +66,7 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
         return new PagedList<SearchResult>(items, totalPages * 10, pagination.PageNumber, 10);
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var result = await HttpClient.GetCachedStringAsync("/", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
@@ -98,7 +98,7 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
 
             if (string.IsNullOrEmpty(chapterId)) return null;
 
-            return new ContentRelease
+            return new FeedRelease
             {
                 Provider = Provider.AthreaScans,
                 ReleaseId = chapterId,

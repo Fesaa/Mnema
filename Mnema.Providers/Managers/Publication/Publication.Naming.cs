@@ -18,6 +18,7 @@ internal partial class Publication
         => _namingService.GetVolumeDirectoryName(Title, chapter.VolumeMarker);
 
     private readonly Dictionary<string, string> _stagingPaths = new();
+    private readonly Dictionary<string, Chapter> _downloadedChapters = new();
 
     internal string StagingRoot
     {

@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Data;
@@ -19,16 +17,15 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
     Task<List<MonitoredSeriesLookupDto>> LookupMonitoredSeries(string query, int limit, CancellationToken cancellationToken);
     Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default);
     Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default);
-    Task<List<MonitoredSeries>> GetSeriesEligibleForRefresh(CancellationToken cancellationToken = default);
-    Task<List<MonitoredSeries>> GetByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default);
-    Task<List<MonitoredSeries>> GetByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default);
-    Task<List<MonitoredSeries>> GetByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default);
-    /// <summary>
-    /// Every monitored series by its MangaBaka and Hardcover id, to check many series without a query each
-    /// </summary>
+    Task<List<SeriesRefreshInfo>> GetSeriesEligibleForRefresh(CancellationToken cancellationToken = default);
+    Task<Dictionary<string, List<Guid>>> GetIdsByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default);
+    Task<Dictionary<string, List<Guid>>> GetIdsByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default);
+    Task<Dictionary<string, List<Guid>>> GetIdsByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default);
+    Task<MonitoredChapter?> GetChapter(Guid seriesId, Guid chapterId, CancellationToken cancellationToken = default);
     Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByMetadataIds(string hardcoverId, string mangaBakaId, CancellationToken cancellationToken = default);
     Task<List<MonitoredSeries>> GetByProvider(Provider provider, CancellationToken cancellationToken = default);
+    Task<List<string>> GetScheduledExternalIds(Provider provider, CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByTitle(string title, Provider provider, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -56,8 +53,14 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
 [Flags]
 public enum MonitoredSeriesIncludes
 {
-    Chapters = 0,
+    None = 0,
+    Chapters = 1 << 0,
 }
+
+/// <summary>
+/// What the metadata refresh needs to know up front, the series itself is loaded when it is refreshed
+/// </summary>
+public sealed record SeriesRefreshInfo(Guid Id, string Title, Provider Provider);
 
 /// <summary>
 /// Ids of monitored series by their external (metadata provider) id
