@@ -74,10 +74,8 @@ internal class MangabakaMetadataService(
                 .Where(s => s.MergedWith == null)
                 .ToListAsync(cancellationToken);
 
-            var monitoredSeriesById = (await unitOfWork.MonitoredSeriesRepository
-                    .GetByMangaBakaIds(seriesData.Select(s => s.Id.ToString()).ToList(), cancellationToken))
-                .GroupBy(s => s.MangaBakaId)
-                .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
+            var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
+                .GetIdsByMangaBakaIds(seriesData.Select(s => s.Id.ToString()).ToList(), cancellationToken);
 
             var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(cancellationToken);
             var metadataPreferences = await unitOfWork.MetadataProviderSettingsRepository.GetMetadataProviderSettings(MetadataProvider.Mangabaka, cancellationToken);
@@ -200,10 +198,8 @@ internal class MangabakaMetadataService(
         var series = await ctx.Series.FirstOrDefaultAsync(s => s.Id == seriesId, ct);
         if (series == null) return null;
 
-        var monitoredSeriesById = (await unitOfWork.MonitoredSeriesRepository
-                .GetByMangaBakaIds([series.Id.ToString()], ct))
-            .GroupBy(s => s.MangaBakaId)
-            .ToDictionary(s => s.Key, s => s.Select(m => m.Id).ToList());
+        var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
+            .GetIdsByMangaBakaIds([series.Id.ToString()], ct);
 
         var collectionId = metadata.GetKey(RequestConstants.MangaBakaCollectionIdKey);
 

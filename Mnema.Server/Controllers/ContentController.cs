@@ -36,15 +36,14 @@ public class ContentController(
         var items = results.Items.ToList();
         var ids = items.Select(i => i.Id).ToList();
 
-        var monitoredSeries = (await unitOfWork.MonitoredSeriesRepository
-            .GetByExternalIds(ids, searchRequest.Provider, HttpContext.RequestAborted))
-            .ToDictionary(m => m.ExternalId, m => m.Id);
+        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository
+            .GetIdsByExternalIds(ids, searchRequest.Provider, HttpContext.RequestAborted);
 
         foreach (var item in items)
         {
-            if (monitoredSeries.TryGetValue(item.Id, out var id))
+            if (monitoredSeries.TryGetValue(item.Id, out var monitoredIds))
             {
-                item.MonitoredSeriesId = id;
+                item.MonitoredSeriesId = monitoredIds[0];
             }
         }
 

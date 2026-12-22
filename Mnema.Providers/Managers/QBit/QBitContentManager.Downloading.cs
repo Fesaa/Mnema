@@ -13,6 +13,7 @@ using Mnema.API.Content.Providers;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
@@ -57,7 +58,7 @@ internal partial class QBitContentManager
         }
 
         var mSeries = request.GetKey(RequestConstants.MonitoredSeriesId) is { } monitoredSeriesId
-            ? await services.UnitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, ct: ct)
+            ? await services.UnitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, MonitoredSeriesIncludes.Chapters, ct)
             : null;
 
         var torrentInfo = await services.ScannerService.ParseTorrentFile(request.DownloadUrl, ct);

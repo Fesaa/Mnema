@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
@@ -39,7 +40,7 @@ internal partial class Publication
         var monitoredSeriesId = Request.Metadata.GetKey(RequestConstants.MonitoredSeriesId);
         if (monitoredSeriesId != null)
         {
-            _monitoredSeries = await _unitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId.Value, ct: cancellationToken);
+            _monitoredSeries = await _unitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId.Value, MonitoredSeriesIncludes.Chapters, cancellationToken);
         }
 
         var preferences = await _unitOfWork.SettingsRepository.GetPreferencesAsync(cancellationToken);

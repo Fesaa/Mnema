@@ -121,7 +121,7 @@ public class MonitoredSeriesController(
     [HttpGet("{id:guid}/resolved-series")]
     public async Task<ActionResult<Series>> GetResolvedSeries(Guid id)
     {
-        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (monitoredSeries == null) return NotFound();
 
         var series = await metadataResolver.ResolveSeriesAsync(monitoredSeries.Provider, monitoredSeries.MetadataForDownloadRequest(), HttpContext.RequestAborted);
@@ -132,8 +132,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/refresh-metadata")]
     public async Task<IActionResult> RefreshMetadata(Guid id)
     {
-        var monitoredSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (monitoredSeries == null) return NotFound();
+        if (!await unitOfWork.MonitoredSeriesRepository.Exists(id, HttpContext.RequestAborted)) return NotFound();
 
         BackgroundJob.Enqueue(() => monitoredSeriesService.EnrichWithMetadata(id, cancellationToken: CancellationToken.None));
 
@@ -143,7 +142,7 @@ public class MonitoredSeriesController(
     [HttpGet("{id:guid}/search")]
     public async Task<ActionResult<PagedList<SearchResult>>> Search(Guid id, [FromQuery] PaginationParams paginationParams)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         var req = new SearchRequest
@@ -159,7 +158,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/download")]
     public async Task<IActionResult> Download(Guid id, SearchResult result)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         if (mSeries.Provider != result.Provider) return BadRequest();
@@ -183,7 +182,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/download-external-id")]
     public async Task<IActionResult> DownloadExternalId(Guid id)
     {
-        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (mSeries == null) return NotFound();
 
         if (string.IsNullOrWhiteSpace(mSeries.ExternalId)) return BadRequest();
@@ -211,10 +210,7 @@ public class MonitoredSeriesController(
     [HttpPost("{id:guid}/{chapterId:guid}/set-status")]
     public async Task<IActionResult> SetChapterStatus(Guid id, Guid chapterId, [FromQuery] MonitoredChapterStatus status)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (series == null) return NotFound();
-
-        var chapter = series.Chapters.FirstOrDefault(c => c.Id == chapterId);
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
         chapter.Status = status;
@@ -227,7 +223,7 @@ public class MonitoredSeriesController(
     [HttpGet("{id:guid}/covers")]
     public async Task<ActionResult<List<CoverDto>>> GetCovers(Guid id)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: HttpContext.RequestAborted);
         if (series == null) return NotFound();
 
         var covers = await coverService.GetCovers(series, HttpContext.RequestAborted);
@@ -239,10 +235,7 @@ public class MonitoredSeriesController(
     [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "chapterId"], VaryByQueryKeys = ["v"])]
     public async Task<IActionResult> GetCover(Guid id, Guid chapterId)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, HttpContext.RequestAborted);
-        if (series == null) return NotFound();
-
-        var chapter = series.Chapters.FirstOrDefault(c => c.Id == chapterId);
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
         var cover = await coverService.GetArchiveCover(chapter, HttpContext.RequestAborted);

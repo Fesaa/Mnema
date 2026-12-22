@@ -43,7 +43,6 @@ internal class MonitoredSeriesMetadataScheduler(
     {
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        var monitoredSeriesService = scope.ServiceProvider.GetRequiredService<IMonitoredSeriesService>();
         var connectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
 
         var series = await unitOfWork.MonitoredSeriesRepository.GetSeriesEligibleForRefresh(ct);
@@ -71,6 +70,9 @@ internal class MonitoredSeriesMetadataScheduler(
 
             try
             {
+                using var seriesScope = scopeFactory.CreateScope();
+                var monitoredSeriesService = seriesScope.ServiceProvider.GetRequiredService<IMonitoredSeriesService>();
+
                 await monitoredSeriesService.EnrichWithMetadata(mSeries.Id, cancellationToken: ct);
             }
             catch (Exception ex)

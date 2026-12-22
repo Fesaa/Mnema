@@ -105,38 +105,48 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ToListAsync(cancellationToken);
     }
 
-    public Task<List<MonitoredSeries>> GetSeriesEligibleForRefresh(CancellationToken cancellationToken = default)
+    public Task<List<SeriesRefreshInfo>> GetSeriesEligibleForRefresh(CancellationToken cancellationToken = default)
     {
         var cutoffDate = DateTime.UtcNow.AddDays(-7);
 
         return Ctx.MonitoredSeries
-            .Includes(MonitoredSeriesIncludes.Chapters)
             .Where(s => s.LastDataRefreshUtc < cutoffDate)
             .Where(s => !string.IsNullOrEmpty(s.HardcoverId) || !string.IsNullOrEmpty(s.MangaBakaId))
+            .Select(s => new SeriesRefreshInfo(s.Id, s.Title, s.Provider))
             .ToListAsync(cancellationToken);
     }
 
-    public Task<List<MonitoredSeries>> GetByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<string, List<Guid>>> GetIdsByHardcoverIds(List<string> ids, CancellationToken cancellationToken = default)
     {
-        return Ctx.MonitoredSeries
-            .Includes(MonitoredSeriesIncludes.Chapters)
+        return await Ctx.MonitoredSeries
             .Where(s => ids.Contains(s.HardcoverId))
-            .ToListAsync(cancellationToken);
+            .Select(s => new { s.Id, s.HardcoverId })
+            .GroupBy(s => s.HardcoverId)
+            .ToDictionaryAsync(g => g.Key, g => g.Select(s => s.Id).ToList(), cancellationToken);
     }
 
-    public Task<List<MonitoredSeries>> GetByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<string, List<Guid>>> GetIdsByMangaBakaIds(List<string> ids, CancellationToken cancellationToken = default)
     {
-        return Ctx.MonitoredSeries
-            .Includes(MonitoredSeriesIncludes.Chapters)
+        return await Ctx.MonitoredSeries
             .Where(s => ids.Contains(s.MangaBakaId))
-            .ToListAsync(cancellationToken);
+            .Select(s => new { s.Id, s.MangaBakaId })
+            .GroupBy(s => s.MangaBakaId)
+            .ToDictionaryAsync(g => g.Key, g => g.Select(s => s.Id).ToList(), cancellationToken);
     }
 
-    public Task<List<MonitoredSeries>> GetByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<string, List<Guid>>> GetIdsByExternalIds(List<string> ids, Provider provider, CancellationToken cancellationToken = default)
     {
-        return Ctx.MonitoredSeries
+        return await Ctx.MonitoredSeries
             .Where(s => ids.Contains(s.ExternalId) && s.Provider == provider)
-            .ToListAsync(cancellationToken);
+            .Select(s => new { s.Id, s.ExternalId })
+            .GroupBy(s => s.ExternalId)
+            .ToDictionaryAsync(g => g.Key, g => g.Select(s => s.Id).ToList(), cancellationToken);
+    }
+
+    public Task<MonitoredChapter?> GetChapter(Guid seriesId, Guid chapterId, CancellationToken cancellationToken = default)
+    {
+        return Ctx.MonitoredChapters
+            .FirstOrDefaultAsync(c => c.Id == chapterId && c.SeriesId == seriesId, cancellationToken);
     }
 
     public async Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default)
