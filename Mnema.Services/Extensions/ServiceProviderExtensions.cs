@@ -28,6 +28,7 @@ using Mnema.Models.Entities;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
+using Mnema.Services.Parsing;
 using Mnema.Services.Releases;
 using Mnema.Services.Scheduled;
 using Mnema.Services.Store;
@@ -57,6 +58,7 @@ public static class ServiceProviderExtensions
         services.AddScoped<IImageService, ImageService>();
         services.AddScoped<IIntegrationService, IntegrationService>();
         services.AddScoped<IParserService, ParserService>();
+        services.AddSingleton<IReleaseNameParser, ReleaseNameParser>();
         services.AddScoped<INamingService, NamingService>();
         services.AddScoped<IMetadataResolver, MetadataResolver>();
         services.AddScoped<IMonitoredSeriesService, MonitoredSeriesService>();
