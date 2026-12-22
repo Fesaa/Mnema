@@ -11,23 +11,39 @@ using Mnema.Common;
 using Mnema.Database.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 
 namespace Mnema.Database.Repositories;
 
 public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IAcquiredReleaseRepository
 {
-    public Task<PagedList<ContentReleaseDto>> GetReleases(string? query, PaginationParams paginationParams,
-        CancellationToken cancellationToken)
+    public Task<PagedList<AcquiredReleaseDto>> GetReleases(string? query, AcquisitionState? state,
+        PaginationParams paginationParams, CancellationToken cancellationToken)
+    {
+        return Search(query)
+            .WhereIf(state != null, r => r.State == state)
+            .ProjectTo<AcquiredReleaseDto>(mapper.ConfigurationProvider)
+            .OrderByDescending(r => r.CreatedUtc)
+            .ThenBy(r => r.Id)
+            .AsPagedList(paginationParams, cancellationToken);
+    }
+
+    public Task<List<AcquisitionStateCountDto>> GetStateCounts(string? query, CancellationToken cancellationToken)
+    {
+        return Search(query)
+            .GroupBy(r => r.State)
+            .Select(g => new AcquisitionStateCountDto(g.Key, g.Count()))
+            .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<AcquiredRelease> Search(string? query)
     {
         query = query?.ToLower();
 
         return ctx.AcquiredReleases
             .WhereIf(!string.IsNullOrEmpty(query), r => EF.Functions.Like(r.ReleaseId.ToLower(), $"%{query}%")
             || EF.Functions.Like(r.Title.ToLower(), $"%{query}%")
-            || (r.MonitoredSeries != null && EF.Functions.Like(r.MonitoredSeries.Title.ToLower(), $"%{query}%")))
-            .ProjectTo<ContentReleaseDto>(mapper.ConfigurationProvider)
-            .OrderByDescending(r => r.CreatedUtc)
-            .AsPagedList(paginationParams, cancellationToken);
+            || (r.MonitoredSeries != null && EF.Functions.Like(r.MonitoredSeries.Title.ToLower(), $"%{query}%")));
     }
 
     public Task Delete(Guid id, CancellationToken cancellationToken)
@@ -35,6 +51,11 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
         return ctx.AcquiredReleases
             .Where(r => r.Id == id)
             .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<bool> Exists(Guid? id, CancellationToken cancellationToken)
+    {
+        return id != null && await ctx.AcquiredReleases.AnyAsync(r => r.Id == id, cancellationToken);
     }
 
     public async Task<HashSet<string>> FilterReleases(List<string> releaseIds, CancellationToken cancellationToken = default)
@@ -66,5 +87,54 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
         }
 
         ctx.AcquiredReleases.AddRange(releases);
+    }
+
+    public Task Discard(AcquiredRelease release, CancellationToken cancellationToken = default)
+    {
+        var entry = ctx.Entry(release);
+        var isSaved = entry.State is not (EntityState.Added or EntityState.Detached);
+        entry.State = EntityState.Detached;
+
+        return isSaved ? Delete(release.Id, cancellationToken) : Task.CompletedTask;
+    }
+
+    public Task<List<AcquiredRelease>> GetForDownload(AcquisitionTarget target, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredReleases
+            .Include(r => r.Files)
+            .Where(r => r.Id == target.ReleaseId
+                || (r.State == AcquisitionState.Pending
+                    && r.Provider == target.Provider
+                    && r.ExternalId == target.ExternalId
+                    && (target.MonitoredSeriesId == null || r.MonitoredSeriesId == target.MonitoredSeriesId)))
+            .OrderBy(r => r.CreatedUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task MarkSuperseded(List<string> paths, List<Guid> byReleaseIds, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredFiles
+            .Where(f => f.State == AcquiredFileState.Imported
+                && f.ImportedPath != null
+                && paths.Contains(f.ImportedPath)
+                && !byReleaseIds.Contains(f.AcquiredReleaseId))
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.State, AcquiredFileState.Superseded), cancellationToken);
+    }
+
+    public Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredFiles
+            .Where(f => f.State == AcquiredFileState.Imported && f.ImportedPath == currentPath)
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.ImportedPath, newPath), cancellationToken);
+    }
+
+    public Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredReleases
+            .Where(r => r.State == AcquisitionState.Pending && r.Provider != Provider.Nyaa && r.CreatedUtc < beforeUtc)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.State, AcquisitionState.Failed)
+                .SetProperty(r => r.FailureReason, reason)
+                .SetProperty(r => r.LastModifiedUtc, DateTime.UtcNow), cancellationToken);
     }
 }

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Notifications;
@@ -26,6 +27,7 @@ using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Providers.Managers.Dropped;
 using Mnema.Providers.Managers.QBit;
+using Publication = Mnema.Providers.Managers.Publication.Publication;
 
 namespace Mnema.Providers.Cleanup;
 
@@ -219,6 +221,7 @@ internal class RawFileCleanupService(
         {
             logger.LogDebug("[{Title}/{Id}] Skipping file {FileName} as it could not be matched",
                 context.Title, context.Series?.Id, fileName);
+            await MarkFileProcessedAsync(context, file, markers, null);
             return;
         }
 
@@ -248,17 +251,35 @@ internal class RawFileCleanupService(
         logger.LogDebug("Finished processing file {FileName} -> {DestPath} for cleanup in {Elapsed}",
             sourceFile, destPath, sw.Elapsed.ToReadableString());
 
-        await MarkFileProcessedAsync(context, file);
+        await MarkFileProcessedAsync(context, file, markers, configuration.UserPath(destPath));
     }
 
-    private async Task MarkFileProcessedAsync(CleanupContext context, FileToProcess file)
+    private async Task MarkFileProcessedAsync(CleanupContext context, FileToProcess file, IHasPositionMarkers markers, string? importedPath)
     {
-        if (file.DownloadFile is null) return;
+        if (file.DownloadFile is null)
+        {
+            if (context.Content is Publication publication)
+            {
+                publication.TrackedFiles.Add(new TrackedFile
+                {
+                    FileName = fileSystem.Path.GetFileName(file.SourceFile),
+                    SourcePath = fileSystem.Path.GetRelativePath(context.DownloadDirectory, file.SourceFile),
+                    FileSize = fileSystem.FileInfo.New(file.SourceFile).Length,
+                    VolumeMarker = markers.VolumeMarker,
+                    ChapterMarker = markers.ChapterMarker,
+                    State = importedPath == null ? AcquiredFileState.Skipped : AcquiredFileState.Imported,
+                    ImportedPath = importedPath,
+                });
+            }
+
+            return;
+        }
 
         await _progressLock.WaitAsync();
         try
         {
             file.DownloadFile.Processed = true;
+            file.DownloadFile.ImportedPath = importedPath;
 
             if (context.ExternalDownload is not null)
                 unitOfWork.ExternalDownloadRepository.Update(context.ExternalDownload);

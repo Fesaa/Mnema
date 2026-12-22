@@ -15,4 +15,8 @@ public class DownloadFile
     /// True if this file has been processed in cleanup
     /// </summary>
     public bool Processed { get; set; } = false;
+    /// <summary>
+    /// User path the file was imported to. Null for processed files that did not match anything
+    /// </summary>
+    public string? ImportedPath { get; set; }
 }

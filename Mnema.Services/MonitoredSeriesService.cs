@@ -282,6 +282,8 @@ public class MonitoredSeriesService(
                     throw new BadRequestException($"File already exists: {newPath}");
 
                 fileSystem.File.Move(path, newPath);
+                await unitOfWork.AcquiredReleaseRepository.UpdateImportedPath(
+                    configuration.UserPath(path), configuration.UserPath(newPath), cancellationToken);
                 path = newPath;
             }
         }
@@ -498,6 +500,11 @@ public class MonitoredSeriesService(
         {
             unitOfWork.MonitoredSeriesRepository.Update(series);
             await unitOfWork.CommitAsync(ct);
+
+            foreach (var file in renamedFiles)
+            {
+                await unitOfWork.AcquiredReleaseRepository.UpdateImportedPath(file.CurrentPath, file.NewPath, ct);
+            }
 
             await SendKavitaScanRequests(renamedFiles, ct);
         }

@@ -14,6 +14,7 @@ using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Providers;
 using Mnema.API.Content.Publication;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Metrics;
 using Mnema.API.Notifications;
@@ -24,10 +25,12 @@ using Mnema.Common.Helpers;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using System.Collections.Concurrent;
 
 namespace Mnema.Providers.Managers.Publication;
 
@@ -96,6 +99,16 @@ internal partial class Publication(
     /// </summary>
     internal IList<string> ToRemovePaths { get; set; } = [];
 
+    /// <summary>
+    ///     What happened to each file during cleanup
+    /// </summary>
+    internal ConcurrentBag<TrackedFile> TrackedFiles { get; } = [];
+
+    /// <summary>
+    ///     Why the download was stopped, null if it finished or was cancelled
+    /// </summary>
+    internal string? FailureReason { get; set; }
+
     public DownloadRequestDto Request { get; } = request;
 
     public async Task Cleanup()
@@ -141,6 +154,7 @@ internal partial class Publication(
                 if (!_fileSystem.Directory.Exists(src))
                 {
                     _logger.LogWarning("[{Title}/{Id}] Source directory {Dir} does not exist, skipping", Title, Id, src);
+                    TrackChapter(path, null);
                     continue;
                 }
 
@@ -149,10 +163,13 @@ internal partial class Publication(
 
                 await ZipFile.CreateFromDirectoryAsync(src, dest, CompressionLevel.Optimal, false);
 
+                TrackChapter(path, dest);
+
                 _fileSystem.Directory.Delete(src, true);
             }
             catch (Exception ex)
             {
+                TrackChapter(path, null);
                 _logger.LogError(ex, "[{Title}/{Id}] An exception occured finishing up a chapter at {Path}", Title, Id, path);
             }
         }
@@ -171,6 +188,25 @@ internal partial class Publication(
             Title, Id, sw.Elapsed.ToReadableString(), ToRemovePaths.Count, DownloadedPaths.Count);
 
         _connectionService.CommunicateDownloadFinished(DownloadInfo);
+    }
+
+    private void TrackChapter(string path, string? importedPath)
+    {
+        if (TrackedFiles.Any(f => f.SourcePath == path)) return;
+
+        var chapter = _downloadedChapters.GetValueOrDefault(path);
+
+        TrackedFiles.Add(new TrackedFile
+        {
+            FileName = chapter?.Title is { Length: > 0 } title ? title : _fileSystem.Path.GetFileName(path),
+            SourcePath = path,
+            FileSize = importedPath == null ? 0 : _fileSystem.FileInfo.New(importedPath).Length,
+            VolumeMarker = chapter?.VolumeMarker ?? string.Empty,
+            ChapterMarker = chapter?.ChapterMarker ?? string.Empty,
+            State = importedPath == null ? AcquiredFileState.Failed : AcquiredFileState.Imported,
+            ImportedPath = importedPath == null ? null : _configuration.UserPath(importedPath),
+            ReleaseId = chapter?.Id,
+        });
     }
 
     public ContentState State { get; private set; } = ContentState.Queued;
@@ -226,8 +262,8 @@ internal partial class Publication(
 
         if (reason != null)
         {
+            FailureReason = reason.Message;
             _connectionService.CommunicateDownloadFailure(DownloadInfo, reason);
-
         }
 
         if (await _publicationManager.GetPublicationById(Id) == null) return;

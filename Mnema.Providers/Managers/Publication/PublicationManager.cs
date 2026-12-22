@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Content.Publication;
+using Mnema.API.Content.Releases;
 using Mnema.API.Metrics;
 using Mnema.API.Notifications;
 using Mnema.API.Settings;
@@ -24,6 +25,7 @@ namespace Mnema.Providers.Managers.Publication;
 
 internal partial class PublicationManager : IPublicationManager, IAsyncDisposable
 {
+    private readonly IAcquisitionTracker _acquisitionTracker;
     private readonly ApplicationConfiguration _configuration;
     private readonly DownloadMetrics _downloadMetrics;
 
@@ -42,7 +44,8 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         IServiceScopeFactory scopeFactory,
         IFileSystem fileSystem,
         ApplicationConfiguration configuration,
-        DownloadMetrics downloadMetrics
+        DownloadMetrics downloadMetrics,
+        IAcquisitionTracker acquisitionTracker
     )
     {
         _logger = logger;
@@ -50,6 +53,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         _scopeFactory = scopeFactory;
         _configuration = configuration;
         _downloadMetrics = downloadMetrics;
+        _acquisitionTracker = acquisitionTracker;
 
         var channelOptions = new BoundedChannelOptions(100)
         {
@@ -275,6 +279,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
                 Stopwatch.GetElapsedTime(started));
 
             _logger.LogError(ex, "Unhandled exceptions while loading metadata {Title}", publication.Title);
+            SetFailureReason(publication, ex);
 
             await StopDownload(new StopRequestDto
             {
@@ -300,6 +305,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exceptions while downloading {Title}", publication.Title);
+            SetFailureReason(publication, ex);
 
             using var scope = _scopeFactory.CreateScope();
             var externalConnectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
@@ -312,6 +318,11 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
                 DeleteFiles = true,
             });
         }
+    }
+
+    private static void SetFailureReason(IPublication publication, Exception ex)
+    {
+        if (publication is Publication p) p.FailureReason ??= ex.Message;
     }
 
     private async Task<Publication> CreatePublication(DownloadRequestDto request)

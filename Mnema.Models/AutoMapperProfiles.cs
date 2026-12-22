@@ -24,12 +24,12 @@ public class AutoMapperProfiles : Profile
         CreateMap<Notification, NotificationDto>();
         CreateMap<Preferences, PreferencesDto>();
         CreateMap<Connection, ConnectionDto>();
-        CreateMap<AcquiredRelease, ContentReleaseDto>()
-            .ForMember(dest => dest.ContentId, opt => opt.MapFrom(src => src.ExternalId))
-            .ForMember(dest => dest.ReleaseName, opt => opt.MapFrom(src => src.Title))
-            .ForMember(dest => dest.ContentName, opt
-                => opt.MapFrom(src => src.MonitoredSeries == null ? string.Empty : src.MonitoredSeries.Title))
-            .ForMember(dest => dest.ReleaseDate, opt => opt.MapFrom(src => src.ReleaseDate ?? src.CreatedUtc));
+        CreateMap<AcquiredFile, AcquiredFileDto>();
+        CreateMap<AcquiredRelease, AcquiredReleaseDto>()
+            .ForMember(dest => dest.SeriesTitle, opt
+                => opt.MapFrom(src => src.MonitoredSeries == null ? null : src.MonitoredSeries.Title))
+            .ForMember(dest => dest.Files, opt
+                => opt.MapFrom(src => src.Files.OrderBy(f => f.SourcePath)));
         CreateMap<Integration, IntegrationDto>();
         CreateMap<MonitoredSeries, MonitoredSeriesSlimDto>();
         CreateMap<MonitoredChapter, MonitoredChapterSlimDto>()

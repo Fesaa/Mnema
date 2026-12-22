@@ -318,7 +318,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var downloadService = Substitute.For<IDownloadService>();
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release], [series], CancellationToken.None);
 
@@ -340,7 +340,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var downloadService = Substitute.For<IDownloadService>();
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release], [series], CancellationToken.None);
 
@@ -364,7 +364,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var downloadService = Substitute.For<IDownloadService>();
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release1, release2], [seriesA, seriesB], CancellationToken.None);
 
@@ -390,7 +390,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         var downloadService = Substitute.For<IDownloadService>();
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release1, release2], [seriesA, seriesB], CancellationToken.None);
 
@@ -410,7 +410,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var downloadService = Substitute.For<IDownloadService>();
         downloadService.HasContent(release.Provider, release.ContentId!).Returns(true);
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release], [series], CancellationToken.None);
 
@@ -431,7 +431,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var downloadService = Substitute.For<IDownloadService>();
         downloadService.StartDownload(Arg.Any<DownloadRequestDto>()).Returns(Task.FromException(new Exception("boom")));
         var connectionService = Substitute.For<IConnectionService>();
-        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService);
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), downloadService, connectionService, unitOfWork);
 
         var result = await scheduler.ProcessMonitoredReleases(scope, [release], [series], CancellationToken.None);
 
@@ -578,6 +578,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         await scheduler.RunWatcher(CancellationToken.None);
 
+        ctx.ChangeTracker.Clear();
         var saved = Assert.Single(await ctx.AcquiredReleases.ToListAsync());
         Assert.Null(saved.MonitoredSeriesId);
     }

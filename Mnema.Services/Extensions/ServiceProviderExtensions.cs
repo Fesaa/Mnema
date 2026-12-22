@@ -13,6 +13,7 @@ using Mnema.API.Content.Covers;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
+using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Images;
 using Mnema.API.Metadata;
@@ -27,6 +28,7 @@ using Mnema.Models.Entities;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
+using Mnema.Services.Releases;
 using Mnema.Services.Scheduled;
 using Mnema.Services.Store;
 
@@ -51,6 +53,7 @@ public static class ServiceProviderExtensions
         services.AddScoped<IDownloadService, DownloadService>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IActivityService, ActivityService>();
+        services.AddSingleton<IAcquisitionTracker, AcquisitionTracker>();
         services.AddScoped<IImageService, ImageService>();
         services.AddScoped<IIntegrationService, IntegrationService>();
         services.AddScoped<IParserService, ParserService>();

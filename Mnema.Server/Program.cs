@@ -11,6 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Content.Releases;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Server.Extensions;
@@ -94,6 +95,8 @@ public class Program
             await new MigrateImportScansRole().RunAsync(services, context, logger);
             await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
             await new MigrateContentReleasesToAcquiredReleases().RunAsync(services, context, logger);
+
+            await services.GetRequiredService<IAcquisitionTracker>().FailInterrupted(DateTime.UtcNow);
         }
         catch (Exception ex)
         {

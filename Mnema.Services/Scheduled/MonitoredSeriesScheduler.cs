@@ -130,16 +130,6 @@ internal class MonitoredSeriesScheduler(
 
         var result = await ProcessMonitoredReleases(scope, newReleases, entities, cancellationToken, activity);
 
-        try
-        {
-            await unitOfWork.AcquiredReleaseRepository.AddRangeAsync(result.Releases, cancellationToken);
-            await unitOfWork.CommitAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An error occurred while saving processed releases to the database. Duplicate downloads may start. Report this!");
-        }
-
         logger.LogInformation(
             "Found {TotalReleases} releases, {NewReleases} have not been processed. Started {StartedDownloads} downloads, {FailedDownloads} downloads failed. Ran for {Elapsed}",
             releases.Count,
@@ -198,8 +188,9 @@ internal class MonitoredSeriesScheduler(
     {
         var downloadService = scope.ServiceProvider.GetRequiredService<IDownloadService>();
         var connectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
+        var releaseUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-        Dictionary<string, Guid> actedOnIds = [];
+        List<AcquiredRelease> acquiredReleases = [];
         HashSet<string> startedContent = [];
 
         var processedDownloads = 0;
@@ -219,8 +210,14 @@ internal class MonitoredSeriesScheduler(
             var match = await FindMatch(scope, remainingSeries, release, normalizedTitlesById, cancellationToken);
             if (match == null) continue;
 
+            var acquiredRelease = ToAcquiredRelease(release, match.Id);
+
             try
             {
+                // Has to exist before the download starts, as the download will update it
+                await releaseUnitOfWork.AcquiredReleaseRepository.AddRangeAsync([acquiredRelease], cancellationToken);
+                await releaseUnitOfWork.CommitAsync(cancellationToken);
+
                 if (string.IsNullOrEmpty(release.ContentId) || !startedContent.Contains(release.ContentId) || release.IsGroupedRelease)
                 {
 
@@ -239,6 +236,7 @@ internal class MonitoredSeriesScheduler(
                             Metadata = metadata,
                             DownloadUrl = release.DownloadUrl,
                             StartImmediately = true,
+                            AcquiredReleaseId = acquiredRelease.Id,
                         });
                         releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadStarted);
                     }
@@ -259,7 +257,7 @@ internal class MonitoredSeriesScheduler(
                 }
 
                 remainingSeries.Remove(match);
-                actedOnIds[release.ReleaseId] = match.Id;
+                acquiredReleases.Add(acquiredRelease);
 
                 processedDownloads++;
             }
@@ -267,6 +265,8 @@ internal class MonitoredSeriesScheduler(
             {
                 logger.LogError(e, "Error downloading content {Title} - {MonitoredSeriesId}", match.Title, match.Id);
                 failedDownloads++;
+                // Not in the history, so the next run tries again
+                await releaseUnitOfWork.AcquiredReleaseRepository.Discard(acquiredRelease, CancellationToken.None);
                 releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadFailed);
 
                 connectionService.CommunicateException($"Error starting automatic download {match.Title} - {match.Id} - {match.Provider}", e);
@@ -276,14 +276,7 @@ internal class MonitoredSeriesScheduler(
 
         // This will include all releases, while only one per content is used.
         // This is correct as we don't want to start a new download for these. They'll have been downloaded already
-        return new ProcessResult(
-            releases
-                .Where(r => actedOnIds.ContainsKey(r.ReleaseId))
-                .Select(r => ToAcquiredRelease(r, actedOnIds[r.ReleaseId]))
-                .ToList(),
-            processedDownloads,
-            failedDownloads
-        );
+        return new ProcessResult(acquiredReleases, processedDownloads, failedDownloads);
     }
 
     private static AcquiredRelease ToAcquiredRelease(FeedRelease release, Guid monitoredSeriesId) => new()

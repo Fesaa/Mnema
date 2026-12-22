@@ -57,6 +57,7 @@ internal partial class QBitContentManager
                 }
 
                 var sw = Stopwatch.StartNew();
+                string? error = null;
 
                 try
                 {
@@ -64,6 +65,7 @@ internal partial class QBitContentManager
                 }
                 catch (Exception ex)
                 {
+                    error = ex.Message;
                     logger.LogError(ex, "Failed to cleanup external download {Title} - {TorrentHash}", externalDownload.Title, externalDownload.ExternalId);
 
                     var downloadInfo = new ExternalDownloadContent(externalDownload, torrentInfo).DownloadInfo;
@@ -71,6 +73,10 @@ internal partial class QBitContentManager
                 }
                 finally
                 {
+                    // The import loads its own copy, and saves the progress on there
+                    var imported = await unitOfWork.ExternalDownloadRepository.GetById(externalDownload.Id, ct) ?? externalDownload;
+                    await acquisitionTracker.Finished(ToTarget(externalDownload), ToTrackedFiles(imported.Files, true), error);
+
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
                 }
 
@@ -129,6 +135,11 @@ internal partial class QBitContentManager
             logger.LogWarning("Torrent to get no longer exists on the integration: {Id}", hash);
 
             await unitOfWork.ExternalDownloadRepository.DeleteByExternalId(hash, ct);
+            foreach (var externalDownload in externalDownloads)
+            {
+                await acquisitionTracker.Cancelled(ToTarget(externalDownload), "The torrent was removed from the download client");
+            }
+
             return (null!, []);
         }
 

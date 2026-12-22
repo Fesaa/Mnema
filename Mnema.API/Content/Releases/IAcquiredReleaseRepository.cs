@@ -10,8 +10,10 @@ namespace Mnema.API.Content.Releases;
 
 public interface IAcquiredReleaseRepository
 {
-    Task<PagedList<ContentReleaseDto>> GetReleases(string? query, PaginationParams paginationParams, CancellationToken cancellationToken);
+    Task<PagedList<AcquiredReleaseDto>> GetReleases(string? query, AcquisitionState? state, PaginationParams paginationParams, CancellationToken cancellationToken);
+    Task<List<AcquisitionStateCountDto>> GetStateCounts(string? query, CancellationToken cancellationToken);
     Task Delete(Guid id, CancellationToken cancellationToken);
+    Task<bool> Exists(Guid? id, CancellationToken cancellationToken);
 
     /// <summary>
     /// Returns the ids that are not already present in the database
@@ -27,4 +29,10 @@ public interface IAcquiredReleaseRepository
     /// <param name="releases"></param>
     /// <param name="cancellationToken"></param>
     Task AddRangeAsync(ICollection<AcquiredRelease> releases, CancellationToken cancellationToken = default);
+
+    Task Discard(AcquiredRelease release, CancellationToken cancellationToken = default);
+    Task<List<AcquiredRelease>> GetForDownload(AcquisitionTarget target, CancellationToken cancellationToken = default);
+    Task MarkSuperseded(List<string> paths, List<Guid> byReleaseIds, CancellationToken cancellationToken = default);
+    Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default);
+    Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default);
 }

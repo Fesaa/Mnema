@@ -193,6 +193,7 @@ internal partial class Publication
         var userPath = ChapterUserPath(chapter);
         DownloadedPaths.Add(userPath);
         _stagingPaths[userPath] = chapterPath;
+        _downloadedChapters[userPath] = chapter;
 
         try
         {

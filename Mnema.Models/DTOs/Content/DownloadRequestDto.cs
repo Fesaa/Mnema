@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
@@ -24,6 +25,11 @@ public sealed record DownloadRequestDto: IValidatableObject
     public bool StartImmediately { get; set; }
 
     public required MetadataBag Metadata { get; set; }
+
+    /// <summary>
+    /// The acquired release this download was started for, null if started by hand
+    /// </summary>
+    public Guid? AcquiredReleaseId { get; set; }
 
     public T GetKey<T>(IMetadataKey<T> key)
     {

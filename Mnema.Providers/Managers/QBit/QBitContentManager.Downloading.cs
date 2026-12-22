@@ -36,6 +36,19 @@ internal partial class QBitContentManager
     [AutomaticRetry(Attempts = 1, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public async Task DownloadTorrent(DownloadRequestDto request, CancellationToken ct)
     {
+        try
+        {
+            await StartTorrent(request, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            await acquisitionTracker.Failed(ToTarget(request), ex.Message);
+            throw;
+        }
+    }
+
+    private async Task StartTorrent(DownloadRequestDto request, CancellationToken ct)
+    {
         if (string.IsNullOrEmpty(request.DownloadUrl))
             return;
 
@@ -48,6 +61,7 @@ internal partial class QBitContentManager
         if (string.IsNullOrEmpty(title))
         {
             logger.LogWarning("[{Id}] Downloaded content has no title, aborting download", request.Id);
+            await acquisitionTracker.Failed(ToTarget(request), "Could not find a title for this release");
             return;
         }
 
@@ -80,6 +94,8 @@ internal partial class QBitContentManager
             else
             {
                 logger.LogDebug("[{Title}/{Id}] No files to download, skipping", title, request.Id);
+                await acquisitionTracker.FilesFound(ToTarget(request), ToTrackedFiles(ToDownloadFiles(seriesFiles, toDownload), false));
+                await acquisitionTracker.Cancelled(ToTarget(request), "Every file is already in the library, or not monitored");
                 return;
             }
         }
@@ -98,6 +114,7 @@ internal partial class QBitContentManager
             var startedByAdd = newDownload && addUnpaused;
 
             externalDownload = await SaveExternalDownloadRecord(services.UnitOfWork, request, title, seriesFiles, toDownload, ct);
+            await acquisitionTracker.FilesFound(ToTarget(externalDownload), ToTrackedFiles(externalDownload.Files, false));
 
             if (hasNoDownloadsBecauseMissingMetadata)
             {
@@ -138,6 +155,7 @@ internal partial class QBitContentManager
             services.ConnectionService.CommunicateDownloadFailure(BuildDownloadInfo(request, series, externalDownload), ex);
 
             await services.UnitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
+            await acquisitionTracker.Failed(ToTarget(externalDownload), ex.Message);
         }
     }
 
@@ -294,15 +312,9 @@ internal partial class QBitContentManager
             Metadata = request.Metadata,
             BaseDir = request.BaseDir,
             State = ContentState.Waiting,
-            Files = seriesFiles.Select(pair => new DownloadFile
-            {
-                FileName = pair.File.FileName,
-                FullPath = pair.File.FilePath,
-                FileSize =  pair.File.FileSize,
-                VolumeMarker = pair.ParseResult.VolumeMarker,
-                ChapterMarker = pair.ParseResult.ChapterMarker,
-                Selected = toDownload.Contains(pair)
-            }).ToList(),
+            Files = ToDownloadFiles(seriesFiles, toDownload),
+            // May have been removed from the history before the download started
+            AcquiredReleaseId = await uow.AcquiredReleaseRepository.Exists(request.AcquiredReleaseId, ct) ? request.AcquiredReleaseId : null,
         };
 
         externalDownload.Metadata.SetKey(RequestConstants.ExternalDownloadId, externalDownload.Id);
@@ -312,6 +324,18 @@ internal partial class QBitContentManager
 
         return externalDownload;
     }
+
+    private static List<DownloadFile> ToDownloadFiles(List<ParsedTorrentFile> seriesFiles, List<ParsedTorrentFile> toDownload) => seriesFiles
+        .Select(pair => new DownloadFile
+        {
+            FileName = pair.File.FileName,
+            FullPath = pair.File.FilePath,
+            FileSize =  pair.File.FileSize,
+            VolumeMarker = pair.ParseResult.VolumeMarker,
+            ChapterMarker = pair.ParseResult.ChapterMarker,
+            Selected = toDownload.Contains(pair)
+        })
+        .ToList();
 
     internal async Task ApplyTorrentFileFiltersAsync(string requestId, List<ParsedTorrentFile> seriesFiles, List<ParsedTorrentFile> toDownload, bool newDownload, CancellationToken ct, bool required = true)
     {

@@ -20,6 +20,7 @@ using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Providers.Managers.QBit;
 using Mnema.Services;
+using Mnema.Services.Releases;
 using NSubstitute;
 using Xunit.Abstractions;
 
@@ -104,7 +105,8 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
             Substitute.For<ILogger<QBitContentManager>>(),
             new ApplicationConfiguration(),
             scopeFactory,
-            qBitClientFactory);
+            qBitClientFactory,
+            new AcquisitionTracker(Substitute.For<ILogger<AcquisitionTracker>>(), scopeFactory));
 
         return new Services(qBitClient, qBitContentManager, messageService, cleanupService, parserService, scannerService, metadataResolver, unitOfWork);
     }

@@ -75,6 +75,7 @@ internal partial class QBitContentManager
 
         unitOfWork.ExternalDownloadRepository.Update(externalDownload);
         await unitOfWork.CommitAsync(ct);
+        await acquisitionTracker.FilesFound(ToTarget(externalDownload), ToTrackedFiles(externalDownload.Files, false));
 
         return null;
     }
