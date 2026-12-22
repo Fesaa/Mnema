@@ -12,7 +12,15 @@
   }
 
   <input class="pill-draft flex-grow-1" type="text" [id]="inputId()" [disabled]="disabled()"
-         [attr.aria-label]="ariaLabel()" [placeholder]="t('placeholder')"
+         [attr.aria-label]="ariaLabel()" [attr.list]="suggestions().length > 0 ? inputId() + '-suggestions' : null" [placeholder]="t('placeholder')"
          [value]="draft()" (input)="draft.set($any($event.target).value)"
          (keydown)="onKeydown($event)" (blur)="commit()">
+
+  @if (suggestions().length > 0) {
+    <datalist [id]="inputId() + '-suggestions'">
+      @for (suggestion of suggestions(); track suggestion) {
+        <option [value]="suggestion"></option>
+      }
+    </datalist>
+  }
 </div>

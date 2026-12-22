@@ -50,6 +50,7 @@
         "preferences": "Preferences",
         "pages": "Pages",
         "providers": "Providers",
+        "release-profiles": "Release profiles",
         "integrations": "Integrations",
         "server": "Server"
       }
@@ -250,7 +251,8 @@
         "sameAs": "Value must be the same as {{ other }}",
         "startsWith": "Must start with {{ prefix }}",
         "isUrl": "This field must be a valid url.",
-        "pattern": "This field does not match the required pattern."
+        "pattern": "This field does not match the required pattern.",
+        "wholeNumber": "This has to be a whole number."
       }
     },
     "file-drag-and-drop-upload": {
@@ -1883,6 +1885,123 @@
       "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)",
       "EditionLanguages-title": "Edition languages",
       "EditionLanguages-tooltip": "Books without an edition in one of these languages are not added. Separate languages with a comma, in order of preference, as a name or ISO 639-1 code (I.e. English,fr). Leave empty to use any language."
+    },
+    "release-profiles": {
+      "title": "Release profiles",
+      "add": "Add profile",
+      "default": "Default",
+      "edit-label": "Edit",
+      "duplicate-label": "Duplicate",
+      "delete-label": "Delete",
+      "copy-name": "{{name}} (copy)",
+      "confirm-delete": "Delete the profile {{name}}? Series that use it go back to the default profile.",
+      "toasts": {
+        "save": {
+          "title": "Success",
+          "summary": "{{name}} saved"
+        },
+        "delete": {
+          "title": "Success",
+          "summary": "{{name}} deleted"
+        }
+      },
+      "empty": {
+        "title": "No release profiles yet",
+        "description": "Create profiles to filter and upgrade downloads"
+      }
+    },
+    "edit-release-profile-modal": {
+      "title": "Edit profile",
+      "title-new": "Add profile",
+      "close": "{{common.close}}",
+      "save": "Save profile",
+      "name-label": "Name",
+      "default-label": "Default",
+      "scores": "Scores",
+      "minimum-label": "Minimum score",
+      "upgrades-label": "Upgrade",
+      "until-label": "Until the score is",
+      "unreachable": "Minium score is lower than the maximum assignable score",
+      "rules": "Rules",
+      "add-rule": "Add rule",
+      "no-rules": "No rules yet, so every file scores 0",
+      "try-title": "Try it out",
+      "try-label": "File name",
+      "try-placeholder": "Paste the name of a file",
+      "try-title-label": "Release title",
+      "try-size-label": "Size in MB",
+      "no-matches": "No rule matches",
+      "found-group": "Group:",
+      "found-source": "Source:",
+      "found-nothing": "Unknown",
+      "verdict": {
+        "Accepted": "Downloaded",
+        "BelowMinimum": "Skipped, score too low",
+        "Rejected": "Rejected"
+      },
+      "sources": {
+        "Digital": "{{settings.release-rule.source.Digital}}",
+        "DigitalCompilation": "{{settings.release-rule.source.DigitalCompilation}}",
+        "Unknown": "{{settings.release-rule.source.Unknown}}"
+      }
+    },
+    "release-rule": {
+      "unnamed": "New rule",
+      "enabled-alt": "Use the rule {{name}}",
+      "never": "Never",
+      "name-label": "Rule name",
+      "if": "If",
+      "and-if": "and",
+      "then": "then",
+      "field-alt": "What to look at",
+      "comparison-alt": "Comparison",
+      "values-alt": "Values",
+      "regex-alt": "Regex",
+      "action-alt": "Effect",
+      "score-alt": "Score",
+      "add-condition": "Add condition",
+      "remove-condition-alt": "Remove condition",
+      "delete-label": "Delete rule",
+      "field": {
+        "Name": "Name",
+        "FileName": "File name only",
+        "ReleaseTitle": "Release title only",
+        "Group": "Group",
+        "Source": "Source",
+        "FileSize": "File size"
+      },
+      "comparison": {
+        "Contains": "contains",
+        "not-Contains": "does not contain",
+        "Regex": "matches regex",
+        "not-Regex": "does not match regex",
+        "AnyOf": "is",
+        "not-AnyOf": "is not",
+        "Between": "is between",
+        "not-Between": "is not between"
+      },
+      "source": {
+        "Digital": "Digital",
+        "DigitalCompilation": "Digital compilation",
+        "Unknown": "Unknown"
+      },
+      "size": {
+        "and": "and",
+        "minimum-alt": "Smallest size in MB",
+        "maximum-alt": "Largest size in MB",
+        "minimum-placeholder": "Any",
+        "maximum-placeholder": "Any"
+      },
+      "action": {
+        "Score": "score",
+        "Reject": "reject"
+      },
+      "problem": {
+        "name": "This rule needs a name",
+        "value": "Every condition needs a value",
+        "size": "The smallest size is larger than the largest",
+        "score": "The score has to be a whole number"
+      }
     },
     "edit-page-modal": {
       "title": "Edit page {{name}}",

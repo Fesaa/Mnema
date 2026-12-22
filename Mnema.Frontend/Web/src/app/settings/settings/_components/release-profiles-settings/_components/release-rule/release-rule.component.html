@@ -1,0 +1,107 @@
+<ng-container *transloco="let t; prefix: 'settings.release-rule'">
+  <div class="rule-row d-flex align-items-center gap-3" [class.open]="open()">
+    <input type="checkbox" class="form-check-input mt-0 flex-shrink-0" [checked]="rule().enabled"
+           [attr.aria-label]="t('enabled-alt', {name: rule().name || t('unnamed')})"
+           (change)="patch({enabled: $any($event.target).checked})">
+
+    <button type="button" class="rule-toggle d-flex align-items-center gap-3" [class.disabled]="!rule().enabled"
+            [attr.aria-expanded]="open()" (click)="toggled.emit()">
+      <span class="flex-grow-1 min-w-0">
+        <span class="d-block fw-semibold text-break">{{ rule().name || t('unnamed') }}</span>
+        @if (problem(); as problem) {
+          <span class="rule-problem d-block" role="alert">{{ t('problem.' + problem) }}</span>
+        }
+      </span>
+      <span [class]="'pill flex-shrink-0 ' + effectPill(rule())">{{ effectLabel(rule()) }}</span>
+      <i class="fa flex-shrink-0" [class.fa-chevron-down]="!open()" [class.fa-chevron-up]="open()" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  @if (open()) {
+    <div class="rule-editor d-flex flex-column gap-3">
+      <div class="rule-name">
+        <label class="form-label small fw-semibold mb-1" [for]="id() + '-name'">{{ t('name-label') }}</label>
+        <input type="text" class="form-control" [id]="id() + '-name'" [value]="rule().name"
+               (input)="patch({name: $any($event.target).value})">
+      </div>
+
+      @for (condition of rule().conditions; track $index; let index = $index) {
+        <div class="d-flex align-items-start gap-2">
+          <span class="lead-word">{{ $first ? t('if') : t('and-if') }}</span>
+
+          <div class="condition d-flex flex-wrap align-items-start gap-2">
+            <select class="form-select field" [attr.aria-label]="t('field-alt')"
+                    (change)="setField($index, $any($event.target).value)">
+              @for (field of fields; track field) {
+                <option [value]="field" [selected]="field === condition.field">{{ t('field.' + RuleField[field]) }}</option>
+              }
+            </select>
+
+            <select class="form-select comparison" [attr.aria-label]="t('comparison-alt')"
+                    (change)="setComparison($index, $any($event.target).selectedIndex)">
+              @for (option of comparisons(condition.field); track comparisonKey(option.operator, option.negate)) {
+                <option [selected]="option.operator === condition.operator && option.negate === condition.negate">
+                  {{ t(comparisonKey(option.operator, option.negate)) }}
+                </option>
+              }
+            </select>
+
+            @if (condition.operator === RuleOperator.Between) {
+              <div class="values d-flex align-items-center gap-2">
+                <input type="number" min="0" step="any" class="form-control" [attr.aria-label]="t('size.minimum-alt')"
+                       [placeholder]="t('size.minimum-placeholder')" [value]="condition.values[0]"
+                       (input)="setValues($index, [$any($event.target).value, condition.values[1]])">
+                {{ t('size.and') }}
+                <input type="number" min="0" step="any" class="form-control" [attr.aria-label]="t('size.maximum-alt')"
+                       [placeholder]="t('size.maximum-placeholder')" [value]="condition.values[1]"
+                       (input)="setValues($index, [condition.values[0], $any($event.target).value])">
+                MB
+              </div>
+            } @else if (condition.field === RuleField.Source) {
+              <div class="values d-flex flex-wrap align-items-center column-gap-3">
+                @for (source of sources; track source) {
+                  <label class="source d-flex align-items-center gap-2">
+                    <input type="checkbox" class="form-check-input mt-0" [checked]="condition.values.includes(source)"
+                           (change)="toggleSource(index, source)">
+                    {{ t('source.' + source) }}
+                  </label>
+                }
+              </div>
+            } @else if (condition.operator === RuleOperator.Regex) {
+              <input type="text" class="form-control values font-monospace" [attr.aria-label]="t('regex-alt')"
+                     autocapitalize="off" autocomplete="off" spellcheck="false" [value]="condition.values[0] ?? ''"
+                     (input)="setValues($index, [$any($event.target).value])">
+            } @else {
+              <app-pill-input class="values" [inputId]="id() + '-values-' + $index" [ariaLabel]="t('values-alt')"
+                              [suggestions]="condition.field === RuleField.Group ? knownGroups() : []"
+                              [values]="condition.values" (valuesChange)="setValues($index, $event)" />
+            }
+          </div>
+
+          <button type="button" class="remove-condition" [attr.aria-label]="t('remove-condition-alt')"
+                  [disabled]="rule().conditions.length === 1" (click)="removeCondition($index)">
+            <i class="fa fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="lead-word">{{ t('then') }}</span>
+        <select class="form-select action" [attr.aria-label]="t('action-alt')"
+                (change)="patch({action: $any($event.target).selectedIndex})">
+          <option [selected]="rule().action === RuleAction.Score">{{ t('action.Score') }}</option>
+          <option [selected]="rule().action === RuleAction.Reject">{{ t('action.Reject') }}</option>
+        </select>
+        @if (rule().action === RuleAction.Score) {
+          <input type="number" step="1" class="form-control score" [attr.aria-label]="t('score-alt')"
+                 [value]="rule().score" (input)="patch({score: $any($event.target).valueAsNumber})">
+        }
+      </div>
+
+      <div class="d-flex justify-content-between gap-3">
+        <button type="button" class="btn-text danger" (click)="removed.emit()">{{ t('delete-label') }}</button>
+        <button type="button" class="btn-text" (click)="addCondition()">{{ t('add-condition') }}</button>
+      </div>
+    </div>
+  }
+</ng-container>

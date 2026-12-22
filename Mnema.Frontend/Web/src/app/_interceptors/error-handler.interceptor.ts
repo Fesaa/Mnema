@@ -1,13 +1,17 @@
-import {HttpInterceptorFn} from '@angular/common/http';
+import {HttpContextToken, HttpInterceptorFn} from '@angular/common/http';
 import {catchError} from "rxjs";
 import {inject} from "@angular/core";
 import {RetoastService} from "ngx-retoast";
+
+/** For requests that show their own errors, being logged out is still handled */
+export const SKIP_ERROR_TOAST = new HttpContextToken(() => false);
 
 export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
   const toastr = inject(RetoastService);
 
   return next(req).pipe(
     catchError(err => {
+      if (req.context.get(SKIP_ERROR_TOAST) && err.status !== 401) throw err;
 
       switch (err.status) {
         case 404:

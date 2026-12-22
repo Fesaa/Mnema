@@ -1,0 +1,96 @@
+:host {
+  display: block;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--surface-border);
+  }
+}
+
+.rule-row {
+  padding: 0 1rem;
+
+  &.open {
+    background-color: var(--surface-hover);
+  }
+}
+
+.rule-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+
+  &.disabled {
+    opacity: 0.55;
+  }
+}
+
+.rule-problem {
+  font-size: 0.8125rem;
+  color: var(--error-color);
+}
+
+.rule-editor {
+  padding: 1rem;
+  border-top: 1px solid var(--surface-border);
+  background-color: color-mix(in srgb, var(--surface-hover) 50%, var(--surface-card));
+}
+
+.rule-name {
+  max-width: 20rem;
+}
+
+.lead-word {
+  flex: 0 0 2.25rem;
+  line-height: 2.5rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.condition {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.field,
+.comparison {
+  flex: 1 1 8rem;
+  width: auto;
+}
+
+.values {
+  flex: 3 1 14rem;
+  min-width: 0;
+}
+
+.source {
+  min-height: 2.5rem;
+  font-size: 0.9375rem;
+}
+
+.action {
+  flex: 0 1 12rem;
+  min-width: 0;
+  width: auto;
+}
+
+.score {
+  flex: 0 0 5rem;
+  width: 5rem;
+}
+
+.remove-condition {
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}

@@ -23,6 +23,11 @@ export const routes: Routes = [
           .then(m => m.ProvidersSettingsComponent)
       },
       {
+        path: 'release-profiles',
+        loadComponent: () => import('@mnema/settings/settings/_components/release-profiles-settings/release-profiles-settings.component')
+          .then(m => m.ReleaseProfilesSettingsComponent)
+      },
+      {
         path: 'integrations',
         loadComponent: () => import('@mnema/settings/settings/_components/integrations-settings/integrations-settings.component')
           .then(m => m.IntegrationsSettingsComponent)

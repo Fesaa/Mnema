@@ -1,0 +1,129 @@
+<ng-container *transloco="let t; prefix: 'settings.edit-release-profile-modal'">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h5 class="modal-title" id="release-profile-title">{{ isNew() ? t('title-new') : t('title') }}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    <div class="modal-body scrollable-modal d-flex flex-column gap-4" [formGroup]="form">
+      <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2">
+        <app-form-field class="profile-name" [control]="form.controls.name" [label]="t('name-label')"
+                        labelFor="profile-name" [showChanges]="true">
+          <input id="profile-name" type="text" class="form-control" formControlName="name">
+        </app-form-field>
+        <label class="check d-flex align-items-center gap-2">
+          <input type="checkbox" class="form-check-input mt-0" formControlName="isDefault">
+          {{ t('default-label') }}
+        </label>
+      </div>
+
+      <section>
+        <h6 class="settings-section-title mb-2">{{ t('scores') }}</h6>
+        <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2">
+          <app-form-field [control]="form.controls.minimumScore" [label]="t('minimum-label')"
+                          labelFor="profile-minimum" [showChanges]="true">
+            <input id="profile-minimum" type="number" step="1" class="form-control score" formControlName="minimumScore">
+          </app-form-field>
+          <label class="check d-flex align-items-center gap-2">
+            <input type="checkbox" class="form-check-input mt-0" formControlName="upgradesEnabled">
+            {{ t('upgrades-label') }}
+          </label>
+          @if (form.controls.upgradesEnabled.value) {
+            <app-form-field [control]="form.controls.upgradeUntilScore" [label]="t('until-label')"
+                            labelFor="profile-until" [showChanges]="true">
+              <input id="profile-until" type="number" step="1" class="form-control score" formControlName="upgradeUntilScore">
+            </app-form-field>
+          }
+        </div>
+        @if (unreachable()) {
+          <p class="unreachable mt-2 mb-0" role="status">
+            <i class="fa fa-triangle-exclamation me-2" aria-hidden="true"></i>{{ t('unreachable', {score: highestScore()}) }}
+          </p>
+        }
+      </section>
+
+      <section>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="settings-section-title mb-0">{{ t('rules') }}</h6>
+          <button type="button" class="btn btn-outline-primary" (click)="addRule()">{{ t('add-rule') }}</button>
+        </div>
+
+        <div class="rule-list">
+          @for (control of form.controls.rules.controls; track control.value.key) {
+            <app-release-rule [rule]="control.value" (ruleChange)="updateRule(control, $event)"
+                              [open]="openRule() === control.value.key" (toggled)="toggleRule(control.value.key)"
+                              [knownGroups]="knownGroups()" (removed)="removeRule($index)" />
+          } @empty {
+            <p class="explain text-center m-0 p-4">{{ t('no-rules') }}</p>
+          }
+        </div>
+      </section>
+
+      <section>
+        <h6 class="settings-section-title mb-2">{{ t('try-title') }}</h6>
+        <div class="d-flex flex-wrap gap-3">
+          <div class="try-name">
+            <label class="form-label small fw-semibold mb-1" for="try-name">{{ t('try-label') }}</label>
+            <input id="try-name" type="text" class="form-control" autocomplete="off" spellcheck="false"
+                   [placeholder]="t('try-placeholder')" [value]="fileName()" (input)="fileName.set($any($event.target).value)">
+          </div>
+          @if (usesReleaseTitle()) {
+            <div class="try-name">
+              <label class="form-label small fw-semibold mb-1" for="try-title">{{ t('try-title-label') }}</label>
+              <input id="try-title" type="text" class="form-control" autocomplete="off" spellcheck="false"
+                     [value]="releaseTitle()" (input)="releaseTitle.set($any($event.target).value)">
+            </div>
+          }
+          @if (usesFileSize()) {
+            <div>
+              <label class="form-label small fw-semibold mb-1" for="try-size">{{ t('try-size-label') }}</label>
+              <input id="try-size" type="number" min="0" step="any" class="form-control score" [value]="fileSize() || ''"
+                     (input)="fileSize.set($any($event.target).valueAsNumber || 0)">
+            </div>
+          }
+        </div>
+
+        <div aria-live="polite">
+          @if (test(); as test) {
+            @if (test.result; as result) {
+              <div class="result mt-3">
+                <div class="result-row verdict" [class]="verdictClass(result.verdict)">
+                  <span class="fw-semibold">{{ t('verdict.' + ReleaseVerdict[result.verdict]) }}</span>
+                  @if (result.verdict !== ReleaseVerdict.Rejected) {
+                    <span class="total">{{ scoreLabel(result.score) }}</span>
+                  }
+                </div>
+
+                @for (rule of result.matchedRules; track $index) {
+                  <div class="result-row">
+                    <span class="text-break">{{ rule.name }}</span>
+                    <span [class]="'pill flex-shrink-0 ' + effectPill(rule)">{{ effectLabel(rule) }}</span>
+                  </div>
+                } @empty {
+                  <div class="result-row found">{{ t('no-matches') }}</div>
+                }
+
+                <div class="result-row found">
+                  <span>{{ t('found-group') }} <b>{{ result.groups.join(', ') || t('found-nothing') }}</b></span>
+                  <span>{{ t('found-source') }} <b>{{ t('sources.' + ReleaseSource[result.source]) }}</b></span>
+                </div>
+              </div>
+            } @else {
+              <p class="problem text-break mt-2 mb-0">{{ test.error }}</p>
+            }
+          }
+        </div>
+      </section>
+    </div>
+
+    <app-save-bar
+      [form]="form"
+      [inline]="true"
+      [alwaysVisible]="true"
+      [saving]="saving()"
+      [saveLabel]="t('save')"
+      (save)="save()"
+      (discard)="close()"
+    />
+  </div>
+</ng-container>
