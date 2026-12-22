@@ -13,7 +13,10 @@ namespace Mnema.Services.Activities;
 
 internal sealed class ActivityService(ILogger<ActivityService> logger, IMessageService messageService) : IActivityService
 {
-    internal const int MaxFinished = 25;
+    /// <summary>
+    /// Per category, so frequent activities don't push out the others
+    /// </summary>
+    internal const int MaxFinishedPerCategory = 5;
 
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, Activity> _running = [];
@@ -62,8 +65,8 @@ internal sealed class ActivityService(ILogger<ActivityService> logger, IMessageS
             _running.Remove(activity.Id);
             _finished.Add(activity);
 
-            if (_finished.Count > MaxFinished)
-                _finished.RemoveAt(0);
+            if (_finished.Count(a => a.Category == activity.Category) > MaxFinishedPerCategory)
+                _finished.RemoveAt(_finished.FindIndex(a => a.Category == activity.Category));
         }
     }
 

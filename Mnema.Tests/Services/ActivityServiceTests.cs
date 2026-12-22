@@ -31,7 +31,8 @@ public class ActivityServiceTests
 
     private List<ActivityDto> Sent => _sent.Select(s => s.Dto).ToList();
 
-    private IActivity Start(ActivityStages? stages = null) => _service.Start(ActivityCategory.Metadata, "Title", stages: stages);
+    private IActivity Start(ActivityStages? stages = null, ActivityCategory category = ActivityCategory.Metadata)
+        => _service.Start(category, "Title", stages: stages);
 
     [Fact]
     public async Task DisposedWithoutResult_IsFailed()
@@ -115,17 +116,19 @@ public class ActivityServiceTests
     }
 
     [Fact]
-    public async Task OnlyKeepsMostRecentFinished()
+    public async Task OnlyKeepsMostRecentFinished_PerCategory()
     {
-        for (var i = 0; i < ActivityService.MaxFinished + 2; i++)
+        await using (var activity = Start())
+            activity.Success("Metadata");
+
+        for (var i = 0; i < ActivityService.MaxFinishedPerCategory + 2; i++)
         {
-            await using var activity = Start();
+            await using var activity = Start(category: ActivityCategory.Releases);
             activity.Success($"{i}");
         }
 
         var activities = _service.GetActivities();
-        Assert.Equal(ActivityService.MaxFinished, activities.Count);
-        Assert.Equal("2", activities[0].Description);
+        Assert.Equal(["Metadata", "2", "3", "4", "5", "6"], activities.Select(a => a.Description));
     }
 
     [Fact]

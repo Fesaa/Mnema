@@ -6,7 +6,7 @@ import {ActivityService} from "../../_services/activity.service";
 import {SignalRService} from "../../_services/signal-r.service";
 import {TimePipe} from "../../_pipes/time.pipe";
 
-const MAX_FINISHED = 5;
+const MAX_FINISHED_PER_CATEGORY = 5;
 
 const CATEGORIES = [
   {category: ActivityCategory.Metadata, key: 'metadata', icon: 'fa fa-tags'},
@@ -52,8 +52,7 @@ export class ActivityPanelComponent {
       .filter(group => group.items.length > 0);
   });
 
-  protected readonly finished = computed(() => this.activityService.finished()
-    .slice(0, MAX_FINISHED)
+  protected readonly finished = computed(() => this.mostRecentPerCategory(this.activityService.finished())
     .map(activity => ({
       activity,
       // At least 1, the pipe shows 0 as unknown
@@ -71,6 +70,17 @@ export class ActivityPanelComponent {
 
   protected dismissActivity(activity: Activity) {
     this.activityService.dismissActivity(activity.id).subscribe();
+  }
+
+  /** Frequent activities, like checking for releases, would otherwise push out all others */
+  private mostRecentPerCategory(finished: Activity[]): Activity[] {
+    const counts = new Map<ActivityCategory, number>();
+
+    return finished.filter(({category}) => {
+      const count = (counts.get(category) ?? 0) + 1;
+      counts.set(category, count);
+      return count <= MAX_FINISHED_PER_CATEGORY;
+    });
   }
 
   private segments(activity: Activity): Segment[] {
