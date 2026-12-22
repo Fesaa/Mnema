@@ -10,7 +10,7 @@ export class MonitoredChapterStatusPipe implements PipeTransform {
   transform(value: MonitoredChapterStatus): string {
     switch (value) {
       case MonitoredChapterStatus.NotMonitored:
-        return 'Not Monitored';
+        return 'Ignored';
       case MonitoredChapterStatus.Missing:
         return 'Missing';
       case MonitoredChapterStatus.Upcoming:

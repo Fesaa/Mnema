@@ -181,11 +181,11 @@ internal class TorrentReleaseHandler(
         switch (evaluation.Verdict)
         {
             case ReleaseVerdict.Rejected:
-                logger.LogDebug("Not downloading {FileName}: Rejected by {Rule}", file.FileName, evaluation.RejectedBy);
+                logger.LogTrace("Not downloading {FileName}: Rejected by {Rule}", file.FileName, evaluation.RejectedBy);
                 releaseMetrics.RecordFileDecision(release.Provider, ReleaseMetrics.FileRejected);
                 return null;
             case ReleaseVerdict.BelowMinimum:
-                logger.LogDebug("Not downloading {FileName}: Score {Score} is below the minimum", file.FileName, evaluation.Score);
+                logger.LogTrace("Not downloading {FileName}: Score {Score} is below the minimum", file.FileName, evaluation.Score);
                 releaseMetrics.RecordFileDecision(release.Provider, ReleaseMetrics.FileBelowMinimum);
                 return null;
         }
@@ -252,7 +252,7 @@ internal class TorrentReleaseHandler(
             foreach (var file in option.Files)
             {
                 var picked = files.Contains(file);
-                logger.LogDebug("{Decision} {FileName} for {Title}, with score {Score}",
+                logger.LogTrace("{Decision} {FileName} for {Title}, with score {Score}",
                     picked ? "Downloading" : "Not downloading", file.File.FileName, candidate.Series.Title, file.Score);
                 releaseMetrics.RecordFileDecision(option.Release.Provider, picked ? ReleaseMetrics.FilePicked : ReleaseMetrics.FileOutscored);
             }
@@ -260,7 +260,7 @@ internal class TorrentReleaseHandler(
 
         foreach (var option in remaining)
         {
-            logger.LogDebug("Not downloading {Title}: Another release is better, or already downloading", option.Release.ReleaseName);
+            logger.LogTrace("Not downloading {Title}: Another release is better, or already downloading", option.Release.ReleaseName);
             foreach (var _ in option.Files)
             {
                 releaseMetrics.RecordFileDecision(option.Release.Provider, ReleaseMetrics.FileOutscored);
