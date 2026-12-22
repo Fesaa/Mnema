@@ -15,8 +15,32 @@ Press the bell icon on a result to start monitoring it.
 
 ## How it works
 
-Every 15m Mnema will retrieve all recently updated chapters/releases/... from every provider you're at least monitoring one series one.
-For Nyaa it will check against Valid Titles, and the content of the torrent to decide if there's any new files to download. All others
-will start a download if the series matches, and the chapter has not been imported yet.
+Every 15m Mnema retrieves all recently updated chapters/releases/... from every provider you're monitoring at least one series on.
 
-You can check which items got imported via the releases settings page. Delete them to auto re-download (If the item is present in the next check.)
+For Nyaa, it checks the title of the torrent against the `Valid Titles`, and its content to decide if there are any files you want.
+[Release profiles](Release-Profiles.md) then decide which files are good enough, which release is the best one, and if a file you already have should be upgraded.
+
+All others start a download if the series matches, and the chapter is not ignored.
+
+## History
+
+The **History** tab on the downloads page lists everything Mnema downloaded, including downloads you started yourself and uploads.
+Search by release or series, or filter by status.
+
+| Status    | Meaning                                                                    |
+|-----------|----------------------------------------------------------------------------|
+| Pending   | Queued, downloading, or waiting to be imported                             |
+| Imported  | Its files were added to your library                                       |
+| Failed    | The download or import went wrong, open the release to see why             |
+| Cancelled | The download was stopped, or there was nothing in it to download           |
+
+Open a release to see its original files, what they were saved as, and what happened to each of them. `Replaced` means a newer file took its place,
+`Skipped` that the file was not needed.
+
+A release in the history is not downloaded automatically again, even if it failed. Delete it from the history to let Mnema consider it again, if it is still present
+in the next check. Files in your library are kept.
+
+<note>
+    Deleting an imported torrent also makes Mnema forget where its files came from, so they can no longer be <a href="Release-Profiles.md" anchor="upgrades">upgraded</a>.
+</note>
+
