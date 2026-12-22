@@ -42,6 +42,7 @@ public interface IAcquiredReleaseRepository
     Task LinkChapters(List<string> paths, CancellationToken cancellationToken = default);
     Task<List<TorrentFileName>> GetTorrentFileNames(CancellationToken cancellationToken = default);
     Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default);
+    Task<int> DeleteLostTorrents(CancellationToken cancellationToken = default);
 }
 
 public sealed record PendingFile(Guid MonitoredSeriesId, string VolumeMarker, string ChapterMarker) : IHasPositionMarkers;

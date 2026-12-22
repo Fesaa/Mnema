@@ -46,11 +46,6 @@ public sealed record DownloadRequestDto: IValidatableObject
     /// </summary>
     public List<string> UpgradePaths { get; set; } = [];
 
-    /// <summary>
-    /// Every file that matches a monitored chapter may replace the one in the library
-    /// </summary>
-    public bool ReplaceExisting { get; set; }
-
     public T GetKey<T>(IMetadataKey<T> key)
     {
         return Metadata.GetKey(key);

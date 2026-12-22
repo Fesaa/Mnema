@@ -227,7 +227,7 @@ internal partial class QBitContentManager
                 continue;
             }
 
-            if (mSeries != null && (request.ReplaceExisting || request.UpgradePaths.Contains(pair.File.FilePath)))
+            if (mSeries != null && request.UpgradePaths.Contains(pair.File.FilePath))
             {
                 pair.ReplacesPath = FindReplacedPath(mSeries, pair.ParseResult, parserService);
             }

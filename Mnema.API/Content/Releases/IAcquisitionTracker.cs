@@ -15,6 +15,7 @@ public interface IAcquisitionTracker
     Task Failed(AcquisitionTarget target, string reason);
     Task Cancelled(AcquisitionTarget target, string reason);
     Task FailInterrupted(DateTime startedUtc);
+    Task RemoveLostTorrents();
 }
 
 public sealed record AcquisitionTarget(Guid? ReleaseId, Provider Provider, string ExternalId, Guid? MonitoredSeriesId = null);

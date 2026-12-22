@@ -140,6 +140,48 @@ public partial class QBitContentManagerTest
     }
 
     [Fact]
+    public async Task FilterFilesToDownload_ManualBatch_OnlyDownloadsMissing()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+
+        services.ScannerService
+            .ScanDirectory(Arg.Any<string>(), Arg.Any<ContentFormat>(), Arg.Any<Format>(), Arg.Any<CancellationToken>())
+            .Returns([new OnDiskContent { FileName = "Spice and Wolf Vol. 1.cbz", Volume = "1" }]);
+
+        var mSeries = new MonitoredSeries
+        {
+            Title = "Spice and Wolf",
+            BaseDir = string.Empty,
+            Chapters = [
+                new MonitoredChapter
+                {
+                    Volume = "1",
+                    Status = MonitoredChapterStatus.Available,
+                    FilePath = "Spice and Wolf/Spice and Wolf Vol. 1.cbz",
+                },
+                new MonitoredChapter
+                {
+                    Volume = "2",
+                    Status = MonitoredChapterStatus.Missing,
+                }
+            ]
+        };
+
+        var seriesFiles = new[] { "Spice And Wolf Vol. 1.cbz", "Spice And Wolf Vol. 2.cbz" }
+            .Select(name => new QBitContentManager.ParsedTorrentFile(
+                new TorrentFile(name, name, 0), services.ParserService.FullParse(name, ContentFormat.Manga)))
+            .ToList();
+
+        var toDownload = services.QBitContentManager.FilterFilesToDownload(CreateDownloadRequestDto(), string.Empty,
+            seriesFiles, mSeries, services.ToResolvedSeries(), CancellationToken.None).ToDownload;
+
+        var file = Assert.Single(toDownload);
+        Assert.Equal("Spice And Wolf Vol. 2.cbz", file.File.FileName);
+        Assert.Null(file.ReplacesPath);
+    }
+
+    [Fact]
     public async Task EnsureTorrentAddedAsync_NotAddedAgain()
     {
         var (unitOfWork, _, _) = await CreateDatabase();

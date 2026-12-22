@@ -49,6 +49,7 @@ internal class TorrentReleaseInspector(IScannerService scannerService, IParserSe
                     DownloadUrl = release.DownloadUrl,
                     Provider = release.Provider,
                     IsGroupedRelease = true,
+                    Seeders = release.Seeders,
                 }, torrent.Files.Where(f => fileNames.Contains(f.FileName)).ToList());
             })
             .ToList();

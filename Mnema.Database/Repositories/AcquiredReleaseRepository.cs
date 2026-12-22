@@ -94,7 +94,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
         var entry = ctx.Entry(release);
         var isSaved = entry.State is not (EntityState.Added or EntityState.Detached);
 
-        foreach (var file in release.Files)
+        foreach (var file in release.Files.ToList())
         {
             ctx.Entry(file).State = EntityState.Detached;
         }
@@ -221,5 +221,14 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
                 .SetProperty(r => r.State, AcquisitionState.Failed)
                 .SetProperty(r => r.FailureReason, reason)
                 .SetProperty(r => r.LastModifiedUtc, DateTime.UtcNow), cancellationToken);
+    }
+
+    public Task<int> DeleteLostTorrents(CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredReleases
+            .Where(r => r.State == AcquisitionState.Pending && r.Provider == Provider.Nyaa)
+            .Where(r => !ctx.ExternalDownloads.Any(d => d.AcquiredReleaseId == r.Id
+                || (r.ReleaseId == r.ExternalId && d.ExternalId == r.ExternalId)))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

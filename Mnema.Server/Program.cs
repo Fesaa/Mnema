@@ -106,6 +106,7 @@ public class Program
             if (string.IsNullOrEmpty(configuration.GetConnectionString(ConfigurationKeys.PostgresConnectionKey)))
             {
                 await services.GetRequiredService<IUploadService>().RemoveInterrupted(CancellationToken.None);
+                await services.GetRequiredService<IAcquisitionTracker>().RemoveLostTorrents();
             }
         }
         catch (Exception ex)

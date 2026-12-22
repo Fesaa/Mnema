@@ -149,6 +149,25 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
         }
     }
 
+    public async Task RemoveLostTorrents()
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+            var removed = await unitOfWork.AcquiredReleaseRepository.DeleteLostTorrents();
+            if (removed > 0)
+            {
+                logger.LogWarning("Removed {Count} torrent releases from the history, they were still queued when Mnema stopped", removed);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to remove torrent releases that were lost by a restart");
+        }
+    }
+
     private Task Stop(AcquisitionTarget target, AcquisitionState state, AcquiredFileState fileState, string reason)
     {
         return Update(target, (_, releases) =>

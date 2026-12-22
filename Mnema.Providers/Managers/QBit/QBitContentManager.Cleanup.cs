@@ -83,6 +83,12 @@ internal partial class QBitContentManager
                         .ToList();
                     await acquisitionTracker.Finished(ToTarget(externalDownload), imported.Files.ToTrackedFiles(true), error, replacedPaths);
 
+                    var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
+                    if (monitoredSeriesId != null)
+                    {
+                        BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+                    }
+
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
                 }
 
@@ -111,19 +117,7 @@ internal partial class QBitContentManager
 
         await messageService.StateUpdate(externalDownload.Id.ToString(), ContentState.Cleanup);
 
-        try
-        {
-            await cleanupService.CleanupAsync(content, ct);
-        }
-        finally
-        {
-            // Some files may have been imported if it failed
-            var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
-            if (monitoredSeriesId != null)
-            {
-                BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
-            }
-        }
+        await cleanupService.CleanupAsync(content, ct);
 
         await messageService.DeleteContent(externalDownload.Id.ToString());
         connectionService.CommunicateDownloadFinished(content.DownloadInfo);
