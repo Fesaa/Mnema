@@ -155,6 +155,9 @@ public class ContentController(
     [HttpPost("download")]
     public async Task<IActionResult> Download(DownloadRequestDto request)
     {
+        // Not up to the client, always start a new release
+        request.AcquiredReleaseId = null;
+
         await downloadService.StartDownload(request);
 
         return Ok();

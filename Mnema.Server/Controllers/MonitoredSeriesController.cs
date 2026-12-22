@@ -171,6 +171,7 @@ public class MonitoredSeriesController(
             TempTitle = mSeries.Title,
             Metadata = mSeries.MetadataForDownloadRequest(),
             DownloadUrl = result.DownloadUrl,
+            ReleaseName = result.Name,
             StartImmediately = true
         };
 

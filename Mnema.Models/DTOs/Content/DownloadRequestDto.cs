@@ -27,9 +27,14 @@ public sealed record DownloadRequestDto: IValidatableObject
     public required MetadataBag Metadata { get; set; }
 
     /// <summary>
-    /// The acquired release this download was started for, null if started by hand
+    /// The acquired release this download was started for. One is created when the download starts if null
     /// </summary>
     public Guid? AcquiredReleaseId { get; set; }
+
+    /// <summary>
+    /// Name of the release on the provider, if it differs from <see cref="TempTitle"/>
+    /// </summary>
+    public string? ReleaseName { get; set; }
 
     public T GetKey<T>(IMetadataKey<T> key)
     {

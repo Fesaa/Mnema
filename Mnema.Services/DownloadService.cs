@@ -7,8 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Data;
+using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 
 namespace Mnema.Services;
@@ -27,7 +29,55 @@ internal class DownloadService(ILogger<DownloadService> logger, IServiceScopeFac
             request.StartImmediately = false;
         }
 
-        await contentManager.Download(request);
+        // The watcher adds its own releases
+        if (request.AcquiredReleaseId != null)
+        {
+            await contentManager.Download(request);
+            return;
+        }
+
+        var releaseUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var release = await AddManualRelease(releaseUnitOfWork, request);
+
+        try
+        {
+            await contentManager.Download(request);
+        }
+        catch when (release != null)
+        {
+            // Never started, I.e. it's already being downloaded
+            await releaseUnitOfWork.AcquiredReleaseRepository.Discard(release);
+            throw;
+        }
+    }
+
+    private async Task<AcquiredRelease?> AddManualRelease(IUnitOfWork releaseUnitOfWork, DownloadRequestDto request)
+    {
+        var release = new AcquiredRelease
+        {
+            MonitoredSeriesId = request.GetKey(RequestConstants.MonitoredSeriesId),
+            Provider = request.Provider,
+            ReleaseId = request.Id,
+            ExternalId = request.Id,
+            Title = request.ReleaseName.OrNonEmpty(request.TempTitle, request.Id),
+            DownloadUrl = request.DownloadUrl,
+            Origin = AcquisitionOrigin.Manual,
+            State = AcquisitionState.Pending,
+        };
+
+        try
+        {
+            await releaseUnitOfWork.AcquiredReleaseRepository.AddRangeAsync([release]);
+            await releaseUnitOfWork.CommitAsync();
+
+            request.AcquiredReleaseId = release.Id;
+            return release;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to add {Title} to the history, downloading without it", release.Title);
+            return null;
+        }
     }
 
     public Task CancelDownload(StopRequestDto request)

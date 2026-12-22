@@ -120,7 +120,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             var releases = await unitOfWork.AcquiredReleaseRepository.GetForDownload(target);
-            // Started by hand, or removed from the history
+            // Removed from the history
             if (releases.Count == 0) return;
 
             await update(unitOfWork, releases);
