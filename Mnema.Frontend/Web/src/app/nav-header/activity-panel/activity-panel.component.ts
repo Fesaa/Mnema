@@ -3,6 +3,7 @@ import {TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from "luxon";
 import {Activity, ActivityCategory, ActivityStatus} from "@mnema/_models/common/activity";
 import {ActivityService} from "../../_services/activity.service";
+import {TimePipe} from "../../_pipes/time.pipe";
 
 const MAX_FINISHED = 5;
 
@@ -21,7 +22,7 @@ interface Segment {
   selector: 'app-activity-panel',
   templateUrl: './activity-panel.component.html',
   styleUrl: './activity-panel.component.scss',
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, TimePipe],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ActivityPanelComponent {
@@ -50,6 +51,8 @@ export class ActivityPanelComponent {
     .slice(0, MAX_FINISHED)
     .map(activity => ({
       activity,
+      // At least 1, the pipe shows 0 as unknown
+      seconds: Math.max(1, Math.round((Date.parse(activity.finishedUtc!) - Date.parse(activity.startedUtc)) / 1000)),
       when: DateTime.fromISO(activity.finishedUtc!).toRelative({style: 'short'}),
     })));
 

@@ -83,6 +83,7 @@
       "finished": "Recently finished",
       "failed-alt": "Failed",
       "succeeded-alt": "Finished",
+      "duration-tooltip": "How long it took",
       "categories": {
         "metadata": "Metadata",
         "releases": "Release watcher",

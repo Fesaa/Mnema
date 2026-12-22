@@ -55,7 +55,9 @@
           <div class="d-flex align-items-baseline justify-content-between gap-3">
             <span class="fw-semibold text-truncate">{{ item.activity.title }}</span>
             <div class="d-flex gap-2">
-              <span class="meta number">{{ item.when }}</span>
+              <span class="meta number">
+                <span [title]="t('duration-tooltip')">{{ item.seconds | time }}</span> · {{ item.when }}
+              </span>
               <i class="fa fa-xmark cursor-pointer" (click)="dismissActivity(item.activity)"></i>
             </div>
 
