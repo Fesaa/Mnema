@@ -1,0 +1,16 @@
+.file-list {
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.file-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.75rem;
+
+  & + & {
+    border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.1));
+  }
+}

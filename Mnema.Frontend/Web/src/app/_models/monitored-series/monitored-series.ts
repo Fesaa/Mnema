@@ -67,6 +67,7 @@ export type MonitoredChapter = {
   coverUrl?: string;
   refUrl?: string;
   filePath?: string;
+  releaseTitle?: string;
   releaseDate?: string;
   lastModifiedUtc: string;
 }

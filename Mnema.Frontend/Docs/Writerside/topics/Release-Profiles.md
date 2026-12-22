@@ -64,3 +64,10 @@ and if the new file turns out to be damaged the current one is kept.
     Files that were already in your library, were uploaded, came from another provider, or were combined into a volume have no known torrent, and are not upgraded.
     The same goes for files whose release you deleted from the <a href="Automatic-Downloads.md" anchor="history">history</a>.
 </note>
+
+### Setting the release yourself
+
+If you know which release your files came from, you can tell Mnema so they can be upgraded as well. Open the menu on the [series' page](Monitored-Series.md#series-page)
+and select **Set release**. Enter the title of the torrent, and select the files that are from it.
+
+Files without a known release are selected by default. Turn off **Only files without a release** to see which release the others came from, or to correct it.

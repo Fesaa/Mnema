@@ -1,0 +1,69 @@
+<ng-container *transloco="let t; prefix: 'series.set-release-modal'">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <h5 class="modal-title fw-semibold" id="set-release-title">{{t('title', {name: series().title})}}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    <div class="modal-body scrollable-modal">
+      @if (files().length === 0) {
+        <div class="alert alert-info mb-0">
+          <i class="fa fa-info-circle me-1" aria-hidden="true"></i> {{t('no-files')}}
+        </div>
+      } @else {
+        <p class="text-body-secondary">{{t('explanation')}}</p>
+
+        <label class="form-label fw-semibold mb-1" for="set-release-name">{{t('name-label')}}</label>
+        <input id="set-release-name" type="text" class="form-control mb-3" autocomplete="off" spellcheck="false"
+               [placeholder]="t('name-placeholder')" [value]="releaseName()"
+               (input)="releaseName.set($any($event.target).value)">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="set-release-select-all" [disabled]="visibleFiles().length === 0"
+                   [checked]="allSelected()" (change)="toggleAll()">
+            <label class="form-check-label" for="set-release-select-all">
+              {{t('selected-count', {count: selected.count(), total: visibleFiles().length})}}
+            </label>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="set-release-only-unknown"
+                   [checked]="onlyUnknown()" (change)="toggleOnlyUnknown()">
+            <label class="form-check-label" for="set-release-only-unknown">{{t('only-unknown')}}</label>
+          </div>
+        </div>
+
+        @if (visibleFiles().length > 0) {
+          <ul class="file-list list-unstyled mb-0">
+            @for (file of visibleFiles(); track file.path; let i = $index) {
+              <li class="file-row">
+                <input class="form-check-input mt-1" type="checkbox" [id]="'set-release-' + i"
+                       [checked]="selected.has(file)" (change)="selected.toggle(file)">
+                <label class="flex-grow-1 min-w-0 clickable" [for]="'set-release-' + i" [title]="file.path">
+                  <span class="d-block text-truncate">{{file.name}}</span>
+                  <span class="d-block small text-body-secondary text-break">{{file.releaseTitle ?? t('unknown')}}</span>
+                </label>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-body-secondary mb-0">{{t('all-known')}}</p>
+        }
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">{{t('cancel')}}</button>
+      <button type="button" class="btn btn-primary" (click)="save()" [disabled]="!canSave()">
+        @if (saving()) {
+          <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+        }
+        {{t('save')}}
+      </button>
+    </div>
+
+  </div>
+
+</ng-container>

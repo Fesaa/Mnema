@@ -25,6 +25,10 @@ public class MonitoredChapterDto: IDatabaseEntity, IHasPositionMarkers
     public string? RefUrl { get; set; }
 
     public string? FilePath { get; set; }
+    /// <summary>
+    /// Title of the torrent release the file came from, null if not known
+    /// </summary>
+    public string? ReleaseTitle { get; set; }
     public float SortOrder { get; set; }
 
     /// <summary>

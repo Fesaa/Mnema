@@ -66,6 +66,9 @@ import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {
   RenameFilesModalComponent
 } from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
+import {
+  SetReleaseModalComponent
+} from "@mnema/features/monitored-series/_components/set-release-modal/set-release-modal.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 import {Provider} from "@mnema/_models/downloads/page";
@@ -686,6 +689,19 @@ export class MonitoredSeriesComponent implements OnInit {
           this.toastR.successLoco('series.detail.release-profile-saved', {}, {name: this.series().title});
         }),
       )),
+    ).subscribe();
+  }
+
+  protected setRelease() {
+    const [modal, component] = this.modalService.open(SetReleaseModalComponent, {
+      ...DefaultModalOptions,
+      ariaLabelledBy: 'set-release-title',
+    });
+    component.series.set(this.series());
+
+    this.modalService.onClose$(modal).pipe(
+      switchMap(() => this.monitoredSeriesService.get(this.series().id)),
+      tap(series => this.series.set(series)),
     ).subscribe();
   }
 

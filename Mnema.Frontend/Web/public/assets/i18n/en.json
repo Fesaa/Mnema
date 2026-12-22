@@ -1042,10 +1042,31 @@
       "import-files": "Upload files",
       "resolved-series": "View resolved metadata",
       "release-profile": "Release profile",
+      "set-release": "Set release",
       "pick-collection": "MangaBaka collection",
       "link-hardcover": "Link Hardcover",
       "link-mangabaka": "Link MangaBaka",
       "delete": "Stop monitoring"
+    },
+    "set-release-modal": {
+      "title": "Set release — {{name}}",
+      "close": "Close",
+      "explanation": "Mnema can only upgrade files when it knows which torrent they came from. Enter the name of the release, and select the files that are from it.",
+      "name-label": "Release name",
+      "name-placeholder": "The title of the torrent, including the group",
+      "selected-count": "{{count}} of {{total}} selected",
+      "only-unknown": "Only files without a release",
+      "unknown": "No release known",
+      "all-known": "The release of every file is known.",
+      "no-files": "This series has no files yet.",
+      "cancel": "Cancel",
+      "save": "Set release",
+      "toasts": {
+        "success": {
+          "title": "Success",
+          "summary": "Release set for {{count}} files"
+        }
+      }
     },
     "rename-modal": {
       "title": "Rename files — {{name}}",

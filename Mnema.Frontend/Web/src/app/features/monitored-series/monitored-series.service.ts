@@ -97,6 +97,10 @@ export class MonitoredSeriesService {
     });
   }
 
+  setOrigin(id: string, chapterIds: string[], releaseName: string) {
+    return this.httpClient.post(`${this.baseUrl}/${id}/origin`, {chapterIds, releaseName});
+  }
+
   covers(id: string) {
     return this.httpClient.get<Cover[]>(`${this.baseUrl}/${id}/covers`);
   }

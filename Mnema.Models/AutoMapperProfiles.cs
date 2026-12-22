@@ -59,7 +59,13 @@ public class AutoMapperProfiles : Profile
         CreateMap<MonitoredSeries, MonitoredSeriesLookupDto>();
         CreateMap<MonitoredChapter, MonitoredChapterDto>()
             .ForMember(dest => dest.SeriesTitle, opt
-                => opt.MapFrom(src => src.Series.Title));
+                => opt.MapFrom(src => src.Series.Title))
+            .ForMember(dest => dest.ReleaseTitle, opt => opt.MapFrom(src =>
+                src.AcquiredFile == null
+                || src.AcquiredFile.State != AcquiredFileState.Imported
+                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                    ? null
+                    : src.AcquiredFile.AcquiredRelease.Title));
         CreateMap<MonitoredChapter, MonitoredChapterOptionDto>();
         CreateMap<Cover, CoverDto>();
         CreateMap<AuthKey, AuthKeyDto>();
