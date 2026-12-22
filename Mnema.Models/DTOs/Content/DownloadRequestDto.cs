@@ -36,6 +36,11 @@ public sealed record DownloadRequestDto: IValidatableObject
     /// </summary>
     public string? ReleaseName { get; set; }
 
+    /// <summary>
+    /// The only files in the torrent to download. Everything that is missing if null
+    /// </summary>
+    public List<string>? SourcePaths { get; set; }
+
     public T GetKey<T>(IMetadataKey<T> key)
     {
         return Metadata.GetKey(key);

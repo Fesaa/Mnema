@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 using Microsoft.AspNetCore.Authentication;
@@ -25,6 +26,7 @@ using Mnema.API.Search;
 using Mnema.API.Settings;
 using Mnema.Common.Extensions;
 using Mnema.Models.Entities;
+using Mnema.Models.Enums;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
@@ -55,6 +57,7 @@ public static class ServiceProviderExtensions
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IActivityService, ActivityService>();
         services.AddSingleton<IAcquisitionTracker, AcquisitionTracker>();
+        services.AddReleaseHandlers();
         services.AddScoped<IImageService, ImageService>();
         services.AddScoped<IIntegrationService, IntegrationService>();
         services.AddScoped<IParserService, ParserService>();
@@ -91,6 +94,24 @@ public static class ServiceProviderExtensions
     public static void MapMnema(this IEndpointRouteBuilder builder)
     {
         builder.MapHub<MessageHub>("/ws");
+    }
+
+    private static void AddReleaseHandlers(this IServiceCollection services)
+    {
+        services.AddScoped<ReleaseDownloader>();
+        services.AddScoped<TorrentReleaseInspector>();
+
+        foreach (var provider in Enum.GetValues<Provider>())
+        {
+            if (provider == Provider.Nyaa)
+            {
+                services.AddKeyedScoped<IReleaseHandler, TorrentReleaseHandler>(provider);
+            }
+            else
+            {
+                services.AddKeyedScoped<IReleaseHandler, DirectReleaseHandler>(provider);
+            }
+        }
     }
 
     private static void AddScheduled(this IServiceCollection services)

@@ -221,6 +221,12 @@ internal partial class QBitContentManager
 
         foreach (var pair in seriesFiles)
         {
+            if (request.SourcePaths != null && !request.SourcePaths.Contains(pair.File.FilePath))
+            {
+                logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Not requested", title, request.Id, pair.File.FileName);
+                continue;
+            }
+
             if (!IsFileNew(pair, existingContent, title, request.Id, parserService))
             {
                 continue;

@@ -93,6 +93,12 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
     {
         var entry = ctx.Entry(release);
         var isSaved = entry.State is not (EntityState.Added or EntityState.Detached);
+
+        foreach (var file in release.Files)
+        {
+            ctx.Entry(file).State = EntityState.Detached;
+        }
+
         entry.State = EntityState.Detached;
 
         return isSaved ? Delete(release.Id, cancellationToken) : Task.CompletedTask;
@@ -108,6 +114,23 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
                     && r.ExternalId == target.ExternalId
                     && (target.MonitoredSeriesId == null || r.MonitoredSeriesId == target.MonitoredSeriesId)))
             .OrderBy(r => r.CreatedUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<PendingFile>> GetPendingFiles(List<Guid> monitoredSeriesIds, CancellationToken cancellationToken = default)
+    {
+        // The download is queued first, without this a release would wait forever if that got lost
+        var queuedAfter = DateTime.UtcNow.AddHours(-1);
+
+        return ctx.AcquiredFiles
+            .Where(f => f.State == AcquiredFileState.Pending
+                && f.AcquiredRelease.State == AcquisitionState.Pending
+                && f.AcquiredRelease.MonitoredSeriesId != null
+                && monitoredSeriesIds.Contains(f.AcquiredRelease.MonitoredSeriesId.Value)
+                && (f.AcquiredRelease.Provider != Provider.Nyaa
+                    || f.AcquiredRelease.CreatedUtc > queuedAfter
+                    || ctx.ExternalDownloads.Any(d => d.ExternalId == f.AcquiredRelease.ExternalId)))
+            .Select(f => new PendingFile(f.AcquiredRelease.MonitoredSeriesId!.Value, f.VolumeMarker, f.ChapterMarker))
             .ToListAsync(cancellationToken);
     }
 

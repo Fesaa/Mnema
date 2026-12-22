@@ -10,11 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Activities;
-using Mnema.API.Connections;
-using Mnema.API.Content.Downloads;
-using Mnema.API.Content.Parsing;
-using Mnema.API.Content.Providers;
-using Mnema.API.Content.Scanning;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Metrics;
 using Mnema.API.Monitoring;
@@ -24,11 +20,8 @@ using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
-using Mnema.Models.Publication;
 
 namespace Mnema.Services.Scheduled;
-
-internal sealed record ProcessResult(List<AcquiredRelease> Releases, int StartedDownloads, int FailedDownloads);
 
 internal class MonitoredSeriesScheduler(
     ILogger<MonitoredSeriesScheduler> logger,
@@ -92,7 +85,7 @@ internal class MonitoredSeriesScheduler(
 
         try
         {
-            await RunWatcher(scope, unitOfWork, searchService, entities, activity, cancellationToken);
+            await RunWatcher(unitOfWork, searchService, entities, activity, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -101,7 +94,7 @@ internal class MonitoredSeriesScheduler(
         }
     }
 
-    private async Task RunWatcher(IServiceScope scope, IUnitOfWork unitOfWork, ISearchService searchService,
+    private async Task RunWatcher(IUnitOfWork unitOfWork, ISearchService searchService,
         List<MonitoredSeriesSlimDto> entities, IActivity activity, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
@@ -128,19 +121,19 @@ internal class MonitoredSeriesScheduler(
         var newReleases = await FilterProcessedReleases(unitOfWork, releases, cancellationToken);
         RecordFoundReleases(releases, newReleases);
 
-        var result = await ProcessMonitoredReleases(scope, newReleases, entities, cancellationToken, activity);
+        var result = await HandleReleases(newReleases, entities, activity, cancellationToken);
 
         logger.LogInformation(
             "Found {TotalReleases} releases, {NewReleases} have not been processed. Started {StartedDownloads} downloads, {FailedDownloads} downloads failed. Ran for {Elapsed}",
             releases.Count,
             newReleases.Count,
-            result.StartedDownloads,
-            result.FailedDownloads,
+            result.Started,
+            result.Failed,
             sw.Elapsed.ToReadableString()
         );
 
-        var summary = $"{newReleases.Count} new releases, {result.StartedDownloads} matched";
-        activity.Success(result.FailedDownloads > 0 ? $"{summary}, {result.FailedDownloads} failed to start" : summary);
+        var summary = $"{newReleases.Count} new releases, {result.Started} matched";
+        activity.Success(result.Failed > 0 ? $"{summary}, {result.Failed} failed to start" : summary);
     }
 
     protected async Task<List<Provider>> GetProviders(List<MonitoredSeriesSlimDto> entities, CancellationToken cancellationToken)
@@ -177,203 +170,45 @@ internal class MonitoredSeriesScheduler(
         var newIds = await unitOfWork.AcquiredReleaseRepository
             .FilterReleases(releaseIds, cancellationToken);
 
-        return releases.Where(r => newIds.Contains(r.ReleaseId)).ToList();
+        // Grouped releases are tracked per series, which are only known after opening them
+        return releases.Where(r => r.IsGroupedRelease || newIds.Contains(r.ReleaseId)).ToList();
     }
 
-    public async Task<ProcessResult> ProcessMonitoredReleases(
-        IServiceScope scope, List<FeedRelease> releases,
-        List<MonitoredSeriesSlimDto> monitoredReleases, CancellationToken cancellationToken,
-        IActivity? activity = null
-    )
+    private async Task<ReleaseHandlerResult> HandleReleases(List<FeedRelease> releases, List<MonitoredSeriesSlimDto> monitoredSeries,
+        IActivity activity, CancellationToken cancellationToken)
     {
-        var downloadService = scope.ServiceProvider.GetRequiredService<IDownloadService>();
-        var connectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
-        var releaseUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var started = 0;
+        var failed = 0;
+        var handled = 0;
 
-        List<AcquiredRelease> acquiredReleases = [];
-        HashSet<string> startedContent = [];
-
-        var processedDownloads = 0;
-        var failedDownloads = 0;
-
-        var normalizedTitlesById = monitoredReleases.ToDictionary(
-            m => m.Id,
-            m => m.SearchTitles.Select(t => t.NormalizedTitle).ToList());
-
-        var remainingSeries = new List<MonitoredSeriesSlimDto>(monitoredReleases);
-
-        for (var i = 0; i < releases.Count; i++)
+        foreach (var group in releases.GroupBy(r => r.Provider))
         {
-            var release = releases[i];
-            activity?.Update($"Processing release {i + 1} of {releases.Count}", ProcessStage, (float)i / releases.Count);
-
-            var match = await FindMatch(scope, remainingSeries, release, normalizedTitlesById, cancellationToken);
-            if (match == null) continue;
-
-            var acquiredRelease = ToAcquiredRelease(release, match.Id);
+            var providerReleases = group.ToList();
+            var offset = handled;
 
             try
             {
-                // Has to exist before the download starts, as the download will update it
-                await releaseUnitOfWork.AcquiredReleaseRepository.AddRangeAsync([acquiredRelease], cancellationToken);
-                await releaseUnitOfWork.CommitAsync(cancellationToken);
+                using var scope = scopeFactory.CreateScope();
+                var handler = scope.ServiceProvider.GetRequiredKeyedService<IReleaseHandler>(group.Key);
 
-                if (string.IsNullOrEmpty(release.ContentId) || !startedContent.Contains(release.ContentId) || release.IsGroupedRelease)
-                {
+                var result = await handler.Handle(
+                    providerReleases,
+                    monitoredSeries.Where(m => m.Provider == group.Key).ToList(),
+                    i => activity.Update($"Processing release {offset + i + 1} of {releases.Count}", ProcessStage, (float)(offset + i) / releases.Count),
+                    cancellationToken);
 
-                    if (release.IsGroupedRelease || !await downloadService.HasContent(release.Provider, release.ContentId ?? release.ReleaseId))
-                    {
-                        var metadata = match.MetadataForDownloadRequest();
-                        metadata.SetKey(RequestConstants.AllowPartialChapterData, true);
-                        metadata.SetKey(RequestConstants.IsGroupedDownload, release.IsGroupedRelease);
-
-                        await downloadService.StartDownload(new DownloadRequestDto
-                        {
-                            Provider = release.Provider,
-                            Id = release.ContentId ?? release.ReleaseId,
-                            BaseDir = match.BaseDir,
-                            TempTitle = release.ContentName,
-                            Metadata = metadata,
-                            DownloadUrl = release.DownloadUrl,
-                            StartImmediately = true,
-                            AcquiredReleaseId = acquiredRelease.Id,
-                        });
-                        releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadStarted);
-                    }
-                    else
-                    {
-                        logger.LogDebug("Content {Title} - {Id} is already being downloaded, not starting new download",
-                            release.ContentName.OrNonEmpty(match.Title), release.ContentId ?? release.ReleaseId);
-                    }
-                }
-                else
-                {
-                    logger.LogDebug("Skipping release {@Release}", release);
-                }
-
-                if (!string.IsNullOrEmpty(release.ContentId))
-                {
-                    startedContent.Add(release.ContentId);
-                }
-
-                remainingSeries.Remove(match);
-                acquiredReleases.Add(acquiredRelease);
-
-                processedDownloads++;
+                started += result.Started;
+                failed += result.Failed;
             }
-            catch (Exception e)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                logger.LogError(e, "Error downloading content {Title} - {MonitoredSeriesId}", match.Title, match.Id);
-                failedDownloads++;
-                // Not in the history, so the next run tries again
-                await releaseUnitOfWork.AcquiredReleaseRepository.Discard(acquiredRelease, CancellationToken.None);
-                releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadFailed);
-
-                connectionService.CommunicateException($"Error starting automatic download {match.Title} - {match.Id} - {match.Provider}", e);
+                logger.LogError(ex, "Failed to handle releases from {Provider}", group.Key.ToString());
+                failed++;
             }
 
+            handled += providerReleases.Count;
         }
 
-        // This will include all releases, while only one per content is used.
-        // This is correct as we don't want to start a new download for these. They'll have been downloaded already
-        return new ProcessResult(acquiredReleases, processedDownloads, failedDownloads);
-    }
-
-    private static AcquiredRelease ToAcquiredRelease(FeedRelease release, Guid monitoredSeriesId) => new()
-    {
-        MonitoredSeriesId = monitoredSeriesId,
-        Provider = release.Provider,
-        ReleaseId = release.ReleaseId,
-        ExternalId = release.ContentId.OrNonEmpty(release.ReleaseId),
-        Title = release.ReleaseName.OrNonEmpty(release.ContentName),
-        DownloadUrl = release.DownloadUrl,
-        ReleaseDate = release.ReleaseDate == default ? null : release.ReleaseDate,
-        Origin = AcquisitionOrigin.Feed,
-        State = AcquisitionState.Pending,
-    };
-
-    public static async Task<MonitoredSeriesSlimDto?> FindMatch(
-        IServiceScope scope, List<MonitoredSeriesSlimDto> monitoredReleases, FeedRelease release,
-        IReadOnlyDictionary<Guid, List<string>> normalizedTitlesById, CancellationToken ct)
-    {
-        var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();
-        var scannerService = scope.ServiceProvider.GetRequiredService<IScannerService>();
-
-        var toParseName = release.ContentName.OrNonEmpty(release.ReleaseName);
-
-        var normalizedSeriesNamesByFormat = new Dictionary<ContentFormat, List<string>>();
-        var chaptersByFormat = new Dictionary<ContentFormat, List<Chapter>>();
-
-        ParsedTorrentInfo? torrent = null;
-
-        foreach (var monitoredRelease in monitoredReleases.Where(m => m.Provider == release.Provider))
-        {
-            // Require exact match
-            if (!string.IsNullOrEmpty(monitoredRelease.ExternalId))
-            {
-                if (monitoredRelease.ExternalId != release.ContentId)
-                    continue;
-
-                var chapter = monitoredRelease.Chapters
-                    .FirstOrDefault(c => c.ExternalId == release.ReleaseId);
-
-                if (chapter?.Status == MonitoredChapterStatus.NotMonitored)
-                    return null;
-
-                return monitoredRelease;
-            }
-
-            var normalizedTitles = normalizedTitlesById[monitoredRelease.Id];
-
-            if (!normalizedSeriesNamesByFormat.TryGetValue(monitoredRelease.ContentFormat, out var normalizedSeriesNames))
-            {
-                normalizedSeriesNames = parserService.FullParse(toParseName, monitoredRelease.ContentFormat).Series
-                    .Select(seriesName => seriesName.ToNormalized())
-                    .ToList();
-                normalizedSeriesNamesByFormat[monitoredRelease.ContentFormat] = normalizedSeriesNames;
-            }
-
-            var hasTitleMatch = normalizedSeriesNames.Any(normalizedTitles.Contains);
-
-            if (!hasTitleMatch)
-                continue;
-
-            // Ensure the release is in the correct format
-            torrent ??= await scannerService.ParseTorrentFile(release.DownloadUrl, ct);
-
-            if (!chaptersByFormat.TryGetValue(monitoredRelease.ContentFormat, out var chapters))
-            {
-                chapters = torrent.Files
-                    .Select(f =>
-                    {
-                        var chapterParseResult = parserService.FullParse(f.FileName, monitoredRelease.ContentFormat);
-
-                        return new Chapter
-                        {
-                            Id = string.Empty,
-                            Title = string.Empty,
-                            FileName = f.FileName,
-                            VolumeMarker = chapterParseResult.Volume.Value,
-                            ChapterMarker = chapterParseResult.Chapter.Value,
-                        };
-                    }).ToList();
-                chaptersByFormat[monitoredRelease.ContentFormat] = chapters;
-            }
-
-            var formats = chapters.Select(c => parserService.ParseFormat(c.FileName)).ToList();
-            if (!formats.Contains(monitoredRelease.Format))
-                continue;
-
-            var shouldSkipDownload = chapters
-                .Select(chapter => parserService.FindMatch(monitoredRelease.Chapters, chapter))
-                .All(c => c?.Status is MonitoredChapterStatus.Available or MonitoredChapterStatus.NotMonitored);
-
-            if (shouldSkipDownload)
-                continue;
-
-            return monitoredRelease;
-        }
-
-        return null;
+        return new ReleaseHandlerResult(started, failed);
     }
 }

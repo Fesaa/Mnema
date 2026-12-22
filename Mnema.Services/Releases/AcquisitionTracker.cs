@@ -74,6 +74,12 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
                 release.ImportedUtc = release.State == AcquisitionState.Imported ? DateTime.UtcNow : null;
             }
 
+            // Expected from the feed, but not part of the download
+            foreach (var file in releases.SelectMany(r => r.Files).Where(f => f.State == AcquiredFileState.Pending))
+            {
+                file.State = AcquiredFileState.Skipped;
+            }
+
             var replacedPaths = files
                 .Where(f => f.State == AcquiredFileState.Imported)
                 .Select(f => f.ImportedPath)

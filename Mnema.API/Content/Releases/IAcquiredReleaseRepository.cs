@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Publication;
 
 namespace Mnema.API.Content.Releases;
 
@@ -32,9 +33,12 @@ public interface IAcquiredReleaseRepository
 
     Task Discard(AcquiredRelease release, CancellationToken cancellationToken = default);
     Task<List<AcquiredRelease>> GetForDownload(AcquisitionTarget target, CancellationToken cancellationToken = default);
+    Task<List<PendingFile>> GetPendingFiles(List<Guid> monitoredSeriesIds, CancellationToken cancellationToken = default);
     Task MarkSuperseded(List<string> paths, List<Guid> byReleaseIds, CancellationToken cancellationToken = default);
     Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, Guid>> GetImportedFileIds(List<string> paths, CancellationToken cancellationToken = default);
     Task LinkChapters(List<string> paths, CancellationToken cancellationToken = default);
     Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default);
 }
+
+public sealed record PendingFile(Guid MonitoredSeriesId, string VolumeMarker, string ChapterMarker) : IHasPositionMarkers;
