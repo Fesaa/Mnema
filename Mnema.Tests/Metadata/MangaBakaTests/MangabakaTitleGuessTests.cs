@@ -19,7 +19,10 @@ public class MangabakaTitleGuessTests
         var titles = new List<MangabakaTitle> { new() { Language = "en", Title = title, Traits = [] } };
         titles.AddRange(otherTitles.Select(t => new MangabakaTitle { Language = "ja", Title = t, Traits = [] }));
 
-        return new MangabakaSeries { Id = id, Titles = titles, RomanizedTitle = romanized, Type = type };
+        if (romanized != null)
+            titles.Add(new MangabakaTitle { Language = "ja-Latn", Title = romanized });
+
+        return new MangabakaSeries { Id = id, Titles = titles, Type = type };
     }
 
     [Fact]

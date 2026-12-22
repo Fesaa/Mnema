@@ -70,8 +70,8 @@ internal class MangabakaMetadataService(
                 .ToDictionary(d => int.Parse(searcher.Doc(d.Doc).Get(MangabakaFields.Id)), d => d.Score);
 
             var seriesData = await ctx.Series
+                .WithMetadata()
                 .Where(s => results.Keys.Contains(s.Id))
-                .Where(s => s.MergedWith == null)
                 .ToListAsync(cancellationToken);
 
             var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
@@ -82,7 +82,7 @@ internal class MangabakaMetadataService(
 
             var sortedResults = seriesData
                 .OrderByDescending(s => results[s.Id])
-                .Select(s => ConvertToSeries(s, monitoredSeriesById, metadataPreferences, preferences, []))
+                .Select(s => ConvertToSeries(s, monitoredSeriesById.GetValueOrDefault(s.Id.ToString()) ?? [], metadataPreferences, preferences, []))
                 .ToList();
 
             return new PagedList<MetadataSearchResult>(sortedResults, totalHits, paginationParams.PageNumber, paginationParams.PageSize);
@@ -195,11 +195,15 @@ internal class MangabakaMetadataService(
         var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(ct);
         var metadataPreferences = await unitOfWork.MetadataProviderSettingsRepository.GetMetadataProviderSettings(MetadataProvider.Mangabaka, ct);
 
-        var series = await ctx.Series.FirstOrDefaultAsync(s => s.Id == seriesId, ct);
+        var resolvedId = await ResolveMergedId(seriesId, ct);
+
+        var series = await ctx.Series.WithMetadata().FirstOrDefaultAsync(s => s.Id == resolvedId, ct);
         if (series == null) return null;
 
+        // Monitored series may still be linked to the id from before the merge
         var monitoredSeriesById = await unitOfWork.MonitoredSeriesRepository
-            .GetIdsByMangaBakaIds([series.Id.ToString()], ct);
+            .GetIdsByMangaBakaIds([.. new[] { seriesId, resolvedId }.Distinct().Select(id => id.ToString())], ct);
+        var monitoredSeriesIds = monitoredSeriesById.Values.SelectMany(ids => ids).ToList();
 
         var collectionId = metadata.GetKey(RequestConstants.MangaBakaCollectionIdKey);
 
@@ -209,7 +213,18 @@ internal class MangabakaMetadataService(
             chapters = await GetChapters(series, metadataPreferences, collectionId, ct);
         }
 
-        return ConvertToSeries(series, monitoredSeriesById, metadataPreferences, preferences, chapters);
+        return ConvertToSeries(series, monitoredSeriesIds, metadataPreferences, preferences, chapters);
+    }
+
+    /// <summary>
+    /// Follows a merge to the series that is kept, returns the id as is when the series was never merged
+    /// </summary>
+    private async Task<int> ResolveMergedId(int seriesId, CancellationToken cancellationToken)
+    {
+        return await ctx.MergedSeries
+            .Where(m => m.Id == seriesId)
+            .Select(m => (int?) m.MergedWith)
+            .FirstOrDefaultAsync(cancellationToken) ?? seriesId;
     }
 
     private async Task<List<Chapter>> GetChapters(MangabakaSeries series, MetadataProviderSettings settings,
@@ -418,14 +433,16 @@ internal class MangabakaMetadataService(
         if (!int.TryParse(externalId, out var seriesId))
             return [];
 
-        var series = await ctx.Series.FirstOrDefaultAsync(s => s.Id == seriesId, cancellationToken);
+        seriesId = await ResolveMergedId(seriesId, cancellationToken);
+
+        var series = await ctx.Series.Include(s => s.Titles).FirstOrDefaultAsync(s => s.Id == seriesId, cancellationToken);
         if (series == null) return [];
 
         List<MangabakaCover> covers = [];
 
         var pagination = new Pagination
         {
-            Next = $"/v1/series/{externalId}/images?page=1&limit=50"
+            Next = $"/v1/series/{seriesId}/images?page=1&limit=50"
         };
 
         while (!string.IsNullOrEmpty(pagination?.Next))
@@ -450,10 +467,10 @@ internal class MangabakaMetadataService(
                 await Task.Delay(100, cancellationToken);
         }
 
-        var languages = series.Titles?
+        var languages = series.Titles
             .Where(t => t.Traits.Contains("native"))
             .Select(t => t.Language)
-            .Distinct().ToList() ?? [];
+            .Distinct().ToList();
 
         return covers.GroupBy(c => c.Type + c.Index).Select(g =>
         {
@@ -474,57 +491,68 @@ internal class MangabakaMetadataService(
         }).WhereNotNull().ToList();
     }
 
-    private static MetadataSearchResult ConvertToSeries(MangabakaSeries series, Dictionary<string, List<Guid>> monitoredSeriesIds, MetadataProviderSettings settings, Preferences preferences, IList<Chapter> chapters)
+    internal static MetadataSearchResult ConvertToSeries(MangabakaSeries series, List<Guid> monitoredSeriesIds, MetadataProviderSettings settings, Preferences preferences, IList<Chapter> chapters)
     {
-        var publishers = series.Publishers?
-            .Where(p => p.Type == MangabakaPublisher.Original || p.Type == MangabakaPublisher.English)
-            .Select(p => Person.Create(p.Name, PersonRole.Publisher)) ?? [];
+        // Only the original and English publishers
+        var publishers = series.Publishers
+            .Where(p => p.Publisher != null && p.Language != null &&
+                        (p.Language == series.OriginalLanguage || p.Language == "en"))
+            .Select(p => Person.Create(p.Publisher!.Name, PersonRole.Publisher));
         var writers = series.Authors?
             .Select(p => Person.Create(p, PersonRole.Writer)) ?? [];
         var artists = series.Artists?
             .Select(p => Person.Create(p, PersonRole.Colorist)) ?? [];
 
-        var contentRating = series.TagsV2?
-            .Select(t => (MangabakaContentRating?)t.ContentRating)
+        var contentRating = series.Tags
+            .Select(t => t.Tag.ContentRating)
             .Append(series.ContentRating)
-            .DefaultIfEmpty(null)
             .Max();
+
+        var knownVolumes = ParseCount(series.FinalVolume);
+        var knownChapters = ParseCount(series.TotalChapters);
 
         return new MetadataSearchResult
         {
             Id = series.Id.ToString(),
-            MonitoredSeriesId = monitoredSeriesIds.GetValueOrDefault(series.Id.ToString()) ?? [],
+            MonitoredSeriesId = monitoredSeriesIds,
             Title = FindTitleByPriority(series, settings.GetKey(MangaBakaMetadataConfiguration.SeriesNameLanguagePriority).ToList()),
             LocalizedSeries = FindTitleByPriority(series, settings.GetKey(MangaBakaMetadataConfiguration.LocalizedSeriesNameLanguagePriority).ToList(), true),
             Summary = series.Description ?? string.Empty,
             Status = FromMangabakaPublicationStatus(series.Status),
             RefUrl = $"https://mangabaka.org/{series.Id}",
-            Tags = series.TagsV2?
+            Tags = series.Tags
                 .Where(t => t.Weight < settings.GetKey(MangaBakaMetadataConfiguration.MinimumTagWeight))
-                .Select(t => new Tag(t.Name, t.IsGenre))
-                .ToList() ?? [],
+                .Select(t => new Tag(t.Tag.Name, t.Tag.IsGenre))
+                .ToList(),
             AgeRating = FromMangaBakaContentRating(contentRating),
             People = publishers.Concat(writers).Concat(artists).ToList(),
             Links = CollectLinks(series, preferences),
-            CoverUrl = series.CoverX350X3,
+            CoverUrl = CoverUrl(series.CoverUrlTemplate),
             Year = series.StartDate?.Year,
-            HighestVolumeNumber = series.Status.HasFinalCount() ? series.FinalVolume.AsFloat() : null,
-            HighestChapterNumber = series.Status.HasFinalCount() ? series.FinalChapter.AsFloat() : null,
-            KnownVolumes = ParseCount(series.FinalVolume),
-            KnownChapters = ParseCount(series.TotalChapters) ?? ParseCount(series.FinalChapter),
+            HighestVolumeNumber = series.Status.HasFinalCount() ? knownVolumes : null,
+            // Releases by volume never reach the chapter count, so it is only final when there are no volumes
+            HighestChapterNumber = series.Status.HasFinalCount() && knownVolumes == null ? knownChapters : null,
+            KnownVolumes = knownVolumes,
+            KnownChapters = knownChapters,
             Chapters = chapters,
             ContentFormat = ContentFormatOf(series),
         };
     }
 
     /// <summary>
-    /// Null when missing, unparsable or not positive. Mangabaka keeps these as strings
+    /// Null when missing or not positive
     /// </summary>
-    private static float? ParseCount(string? value)
+    private static float? ParseCount(double? value) => value > 0 ? (float) value : null;
+
+    // Mangabaka only serves a fixed set of widths, others are not found
+    private const string CoverWidth = "960";
+    private const string CoverFormat = "jpg";
+
+    private static string? CoverUrl(string? template)
     {
-        return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var count) && count > 0
-            ? count
-            : null;
+        return template?
+            .Replace("{width}", CoverWidth)
+            .Replace("{format}", CoverFormat);
     }
 
     private static ContentFormat? ContentFormatOf(MangabakaSeries series) => ContentFormatOf(series.Type);
@@ -551,12 +579,18 @@ internal class MangabakaMetadataService(
         return ContentFormatOf(type) is not { } format || format == wanted;
     }
 
-    public Task<int?> FindMangabakaSeries(int? aniListId, string? malId, CancellationToken cancellationToken)
+    public async Task<int?> FindMangabakaSeries(int? aniListId, string? malId, CancellationToken cancellationToken)
     {
-        return ctx.Series
-            .Where(s => (aniListId != null && s.SourceAnilistId == aniListId) ||
-                        (malId != null && s.SourceMyAnimeListId == malId))
-            .Select(s => (int?) s.Id)
+        var aniListSourceId = aniListId?.ToString(CultureInfo.InvariantCulture);
+        if (aniListSourceId == null && malId == null) return null;
+
+        return await ctx.Sources
+            .Where(s => (aniListSourceId != null && s.Provider == MangabakaSource.Anilist && s.Id == aniListSourceId) ||
+                        (malId != null && s.Provider == MangabakaSource.MyAnimeList && s.Id == malId))
+            // AniList first
+            .OrderBy(s => s.Provider)
+            .ThenBy(s => s.SeriesId)
+            .Select(s => (int?) s.SeriesId)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -585,8 +619,8 @@ internal class MangabakaMetadataService(
         if (ids.Count == 0) return null;
 
         var candidates = await ctx.Series
+            .Include(s => s.Titles)
             .Where(s => ids.Contains(s.Id))
-            .Where(s => s.MergedWith == null)
             .ToListAsync(cancellationToken);
 
         return PickExactTitleMatch(candidates, title);
@@ -602,9 +636,7 @@ internal class MangabakaMetadataService(
         if (string.IsNullOrEmpty(normalized)) return null;
 
         var matches = candidates
-            .Where(s => (s.Titles?.Select(t => t.Title) ?? [])
-                .Append(s.RomanizedTitle)
-                .Any(t => t.ToNormalized() == normalized))
+            .Where(s => s.Titles.Any(t => t.Title.ToNormalized() == normalized))
             .ToList();
 
         return matches.Count == 1 ? matches[0].Id : null;
@@ -627,29 +659,23 @@ internal class MangabakaMetadataService(
                 : f)
             .ToList();
 
-        var links = (series.LinksV2 ?? [])
+        var links = series.Links
             .Where(link => LinkFilter.IsAllowed(link, filters))
             .Select(link => link.Url)
             .ToList();
 
-        if (series.SourceAnilistId != null && LinkFilter.IsHostnameAllowed("anilist.co", filters))
-        {
-            links.Add($"https://anilist.co/manga/{series.SourceAnilistId}");
-        }
-
-        if (!string.IsNullOrEmpty(series.SourceMyAnimeListId) &&
-            LinkFilter.IsHostnameAllowed("myanimelist.net", filters))
-        {
-            links.Add($"https://myanimelist.net/manga/{series.SourceMyAnimeListId}");
-        }
-
-        if (!string.IsNullOrEmpty(series.SourceMangaUpdatesId) &&
-            LinkFilter.IsHostnameAllowed("www.mangaupdates.com", filters))
-        {
-            links.Add($"https://www.mangaupdates.com/series/{series.SourceMangaUpdatesId}");
-        }
+        AddSourceLink(MangabakaSource.Anilist, "anilist.co", "manga");
+        AddSourceLink(MangabakaSource.MyAnimeList, "myanimelist.net", "manga");
+        AddSourceLink(MangabakaSource.MangaUpdates, "www.mangaupdates.com", "series");
 
         return links;
+
+        void AddSourceLink(string provider, string hostname, string path)
+        {
+            var id = series.SourceId(provider);
+            if (!string.IsNullOrEmpty(id) && LinkFilter.IsHostnameAllowed(hostname, filters))
+                links.Add($"https://{hostname}/{path}/{id}");
+        }
     }
 
     /// <summary>
@@ -659,7 +685,7 @@ internal class MangabakaMetadataService(
     public static string FindTitleByPriority(MangabakaSeries series, List<string> priorities, bool isLocalized = false)
     {
         var titles = series.Titles;
-        if (titles == null || titles.Count == 0) return string.Empty;
+        if (titles.Count == 0) return string.Empty;
 
         if (priorities.Count == 0)
         {
@@ -700,7 +726,7 @@ internal class MangabakaMetadataService(
         };
     }
 
-    private static AgeRating FromMangaBakaContentRating(MangabakaContentRating? contentRating)
+    private static AgeRating FromMangaBakaContentRating(MangabakaContentRating contentRating)
     {
         return contentRating switch
         {
@@ -708,7 +734,6 @@ internal class MangabakaMetadataService(
             MangabakaContentRating.Suggestive => AgeRating.Mature15Plus,
             MangabakaContentRating.Erotica => AgeRating.Mature17Plus,
             MangabakaContentRating.Pornographic => AgeRating.R18Plus,
-            null => AgeRating.Unknown,
             _ => throw new ArgumentOutOfRangeException(nameof(contentRating), contentRating, null)
         };
     }

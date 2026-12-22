@@ -72,13 +72,14 @@ public static class ServiceProviderExtensions
                 (s, _) => s.GetRequiredService<IMangabakaMetadataService>());
             services.AddKeyedScoped<IConfigurationProvider, MangaBakaMetadataConfiguration>(MetadataProvider.Mangabaka);
 
-            var connectionString = $"Data Source={Path.Join(configuration.PersistentStorage, MangabakaScheduler.DatabaseName)}";
+            var connectionString = MangabakaScheduler.ConnectionString(configuration);
             services.AddDbContextPool<MangabakaDbContext>(options =>
             {
                 options.UseSqlite(connectionString, builder =>
                 {
                     builder.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
                 });
+                options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
                 options.EnableDetailedErrors();
                 options.EnableSensitiveDataLogging();
             });

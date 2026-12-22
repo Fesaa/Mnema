@@ -10,6 +10,9 @@ appsettings.Development.json
 .DS_Store
 Mnema.sln.DotSettings.user
 *.db
+*.db.sha256
+*.db.zip
+*.db.staged
 Mnema.Metadata.Mangabaka.Lucene
 *.tar.gz
 **/bin/

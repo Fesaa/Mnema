@@ -374,9 +374,9 @@ public class LinkFilterTests
         Assert.False(filter.Matches(link));
     }
 
-    private static MangabakaLinkV2 CreateLink(string url, string language)
+    private static MangabakaLink CreateLink(string url, string language)
     {
-        return new MangabakaLinkV2
+        return new MangabakaLink
         {
             Url = url,
             Language = language

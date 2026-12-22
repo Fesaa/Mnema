@@ -26,11 +26,15 @@ main() {
   # Seed the Mangabaka database and index from the dev config so they aren't downloaded and rebuilt.
   # -c clones on APFS (instant, no extra disk); other platforms fall back to a plain copy
   DEV_CONFIG="$ROOT/Mnema.Server/config"
-  if [[ -f "$DEV_CONFIG/Mnema.Metadata.Mangabaka.db" && -d "$DEV_CONFIG/Mnema.Metadata.Mangabaka.Lucene" ]]; then
+  if [[ -f "$DEV_CONFIG/Mnema.Metadata.Mangabaka.V2.db" && -d "$DEV_CONFIG/Mnema.Metadata.Mangabaka.Lucene" ]]; then
     CP_FLAGS=(-R)
     [[ "$(uname)" == "Darwin" ]] && CP_FLAGS=(-Rc)
     mkdir -p config/persistent
-    cp "${CP_FLAGS[@]}" "$DEV_CONFIG/Mnema.Metadata.Mangabaka.db" "$DEV_CONFIG/Mnema.Metadata.Mangabaka.Lucene" config/persistent/
+    cp "${CP_FLAGS[@]}" "$DEV_CONFIG/Mnema.Metadata.Mangabaka.V2.db" "$DEV_CONFIG/Mnema.Metadata.Mangabaka.Lucene" config/persistent/
+    # Without the checksum the same dump is downloaded again on the next refresh
+    if [[ -f "$DEV_CONFIG/Mnema.Metadata.Mangabaka.V2.db.sha256" ]]; then
+      cp "$DEV_CONFIG/Mnema.Metadata.Mangabaka.V2.db.sha256" config/persistent/
+    fi
   else
     echo "No dev Mangabaka database found in $DEV_CONFIG, Mnema will download it"
   fi

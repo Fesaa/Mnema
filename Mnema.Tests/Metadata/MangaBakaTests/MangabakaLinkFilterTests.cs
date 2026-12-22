@@ -17,7 +17,7 @@ public class MangabakaLinkFilterTests
         var preferences = CreatePreferences(
             new LinkFilter(LinkFilterMode.Exclude, LinkFilterType.Hostname, filterValue));
         var series = CreateSeries("en", Link("https://example.com/en", "en"));
-        series.SourceMangaUpdatesId = "abc";
+        series.Sources.Add(new MangabakaSource { Provider = MangabakaSource.MangaUpdates, Id = "abc" });
 
         var links = MangabakaMetadataService.CollectLinks(series, preferences);
 
@@ -56,16 +56,16 @@ public class MangabakaLinkFilterTests
         Assert.Empty(MangabakaMetadataService.CollectLinks(english, preferences));
     }
 
-    private static MangabakaLinkV2 Link(string url, string language)
+    private static MangabakaLink Link(string url, string language)
     {
-        return new MangabakaLinkV2
+        return new MangabakaLink
         {
             Url = url,
             Language = language,
         };
     }
 
-    private static MangabakaSeries CreateSeries(string nativeLanguage, params MangabakaLinkV2[] links)
+    private static MangabakaSeries CreateSeries(string nativeLanguage, params MangabakaLink[] links)
     {
         return new MangabakaSeries
         {
@@ -79,7 +79,7 @@ public class MangabakaLinkFilterTests
                     Traits = ["native"],
                 }
             ],
-            LinksV2 = [.. links],
+            Links = [.. links],
         };
     }
 
