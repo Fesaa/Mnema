@@ -1,6 +1,15 @@
 <ng-container *transloco="let t; prefix: 'app.activity'">
   <div class="head d-flex align-items-center justify-content-between">
-    <span class="fw-bold">{{ t('title') }}</span>
+    <div class="d-flex align-items-center gap-2">
+      <span class="fw-bold">{{ t('title') }}</span>
+      @if (disconnected()) {
+        <button type="button" class="disconnected" [disabled]="reconnecting()" (click)="reconnect()"
+                [title]="t('disconnected-tooltip')" [attr.aria-label]="t('disconnected-tooltip')">
+          <i class="fa" [class.fa-link-slash]="!reconnecting()" [class.fa-spinner]="reconnecting()"
+             [class.fa-spin]="reconnecting()" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
     <span class="meta">{{ runningCount() ? t('running', {count: runningCount()}) : t('idle') }}</span>
   </div>
 

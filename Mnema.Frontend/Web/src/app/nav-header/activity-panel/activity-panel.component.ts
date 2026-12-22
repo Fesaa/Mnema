@@ -3,6 +3,7 @@ import {TranslocoDirective} from "@jsverse/transloco";
 import {DateTime} from "luxon";
 import {Activity, ActivityCategory, ActivityStatus} from "@mnema/_models/common/activity";
 import {ActivityService} from "../../_services/activity.service";
+import {SignalRService} from "../../_services/signal-r.service";
 import {TimePipe} from "../../_pipes/time.pipe";
 
 const MAX_FINISHED = 5;
@@ -28,6 +29,10 @@ interface Segment {
 export class ActivityPanelComponent {
 
   private readonly activityService = inject(ActivityService);
+  private readonly signalR = inject(SignalRService);
+
+  protected readonly disconnected = this.signalR.disconnected;
+  protected readonly reconnecting = this.signalR.reconnecting;
 
   protected readonly ActivityStatus = ActivityStatus;
   protected readonly runningCount = computed(() => this.activityService.running().length);
@@ -58,6 +63,10 @@ export class ActivityPanelComponent {
 
   constructor() {
     effect(() => this.activityService.markSeen());
+  }
+
+  protected reconnect() {
+    void this.signalR.reconnect();
   }
 
   protected dismissActivity(activity: Activity) {

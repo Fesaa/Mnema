@@ -84,6 +84,7 @@
       "failed-alt": "Failed",
       "succeeded-alt": "Finished",
       "duration-tooltip": "How long it took",
+      "disconnected-tooltip": "Not connected, live updates are paused. Click to reconnect",
       "categories": {
         "metadata": "Metadata",
         "releases": "Release watcher",

@@ -1,4 +1,4 @@
-import {effect, inject, Injectable} from '@angular/core';
+import {effect, inject, Injectable, signal} from '@angular/core';
 import {HubConnection, HubConnectionBuilder} from "@microsoft/signalr";
 import {environment} from "../../environments/environment";
 import {ReplaySubject, Subject} from "rxjs";
@@ -22,6 +22,14 @@ export class SignalRService {
   private connectedSource = new Subject<void>();
   public connected$ = this.connectedSource.asObservable();
 
+  private readonly _disconnected = signal(false);
+  /** The connection was lost or could not be made. False while connecting for the first time */
+  readonly disconnected = this._disconnected.asReadonly();
+
+  private readonly _reconnecting = signal(false);
+  /** True while a {@link reconnect} is in progress */
+  readonly reconnecting = this._reconnecting.asReadonly();
+
   constructor() {
     effect(() => {
       if (this.settingsService.isAuthenticated()) {
@@ -37,6 +45,28 @@ export class SignalRService {
     return this.hubConnection.stop();
   }
 
+  /** Tries to connect again right away, also when automatic reconnecting has given up */
+  async reconnect() {
+    if (this._reconnecting()) return;
+
+    this._reconnecting.set(true);
+    try {
+      // Can't be started while it is still waiting for its next automatic attempt
+      await this.hubConnection.stop();
+      await this.hubConnection.start();
+      this.onConnected();
+    } catch (error) {
+      console.error('Error reconnecting to SignalR hub:', error);
+    } finally {
+      this._reconnecting.set(false);
+    }
+  }
+
+  private onConnected() {
+    this._disconnected.set(false);
+    this.connectedSource.next();
+  }
+
   startConnection() {
     this.hubConnection = new HubConnectionBuilder()
       .withUrl(this.baseUrl.substring(0, this.baseUrl.length - "api/".length) + "ws")
@@ -45,12 +75,15 @@ export class SignalRService {
 
     this.hubConnection
       .start()
-      .then(() => this.connectedSource.next())
+      .then(() => this.onConnected())
       .catch((error) => {
+        this._disconnected.set(true);
         console.error('Error connecting to SignalR hub:', error);
       });
 
-    this.hubConnection.onreconnected(() => this.connectedSource.next());
+    this.hubConnection.onreconnected(() => this.onConnected());
+    this.hubConnection.onreconnecting(() => this._disconnected.set(true));
+    this.hubConnection.onclose(() => this._disconnected.set(true));
 
     this.hubConnection.on(EventType.ContentSizeUpdate, (message) => {
       this.eventsSource.next({
