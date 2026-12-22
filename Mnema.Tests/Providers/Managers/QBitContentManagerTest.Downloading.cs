@@ -1,9 +1,12 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
@@ -211,6 +214,24 @@ public partial class QBitContentManagerTest
 
         await services.QBitClient.Received()
             .AddTorrentsAsync(Arg.Is<AddTorrentUrlsRequest>(r => r.Paused == paused), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task EnsureTorrentAddedAsync_RelativeDownloadDir_SendsFullPath()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+
+        await new SettingsService(unitOfWork, Substitute.For<INamingService>())
+            .SetSettingAsync(ServerSettingKeys.DownloadDir, "config/downloads");
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        await services.QBitContentManager.EnsureTorrentAddedAsync(CreateDownloadRequestDto(), paused: false, CancellationToken.None);
+
+        var expected = Path.Join(Directory.GetCurrentDirectory(), "config", "downloads", BuildInfo.AppName);
+        await services.QBitClient.Received()
+            .AddTorrentsAsync(Arg.Is<AddTorrentUrlsRequest>(r => r.DownloadFolder == expected), CancellationToken.None);
     }
 
     [Fact]

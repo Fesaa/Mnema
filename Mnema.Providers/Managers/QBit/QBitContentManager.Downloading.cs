@@ -315,8 +315,8 @@ internal partial class QBitContentManager
             {
                 Category = MnemaCategory,
                 Tags = [request.Provider.ToString()],
-                // Scope downloads to our own paths
-                DownloadFolder = Path.Join(downloadDir, BuildInfo.AppName),
+                // Scope downloads to our own paths. qBittorrent resolves relative paths against its own directory, not ours
+                DownloadFolder = Path.GetFullPath(Path.Join(downloadDir, BuildInfo.AppName)),
                 Paused = paused,
             };
 

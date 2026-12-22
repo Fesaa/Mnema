@@ -84,7 +84,9 @@ internal class RawFileCleanupService(
         var destDir = PrepareDestinationDirectory(request, title);
 
         var downloadDir = content.DownloadDir;
-        if (!PathHelper.IsUnder(downloadDir, configuredDownloadDir))
+        // qBittorrent reports where the files are on disk. Other content may start with a / while being relative
+        var isPathOnDisk = content is ExternalDownloadContent && Path.IsPathFullyQualified(downloadDir);
+        if (!isPathOnDisk && !PathHelper.IsUnder(downloadDir, configuredDownloadDir))
         {
             downloadDir = Path.Join(configuredDownloadDir, downloadDir);
         }

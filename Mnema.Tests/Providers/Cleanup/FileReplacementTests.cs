@@ -16,6 +16,7 @@ using Mnema.API.Metadata;
 using Mnema.API.Notifications;
 using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
@@ -24,6 +25,7 @@ using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Providers.Cleanup;
+using Mnema.Providers.Managers.QBit;
 using Mnema.Services;
 using NSubstitute;
 
@@ -97,11 +99,40 @@ public sealed class FileReplacementTests : IDisposable
         Assert.Equal(pickedByHand, file.ImportedPath != null);
     }
 
-    private async Task Import(params DownloadFile[] files)
+    [Theory]
+    [InlineData("config/downloads")]
+    [InlineData("/somewhere/else")]
+    public async Task Torrent_IsImportedFromWhereTheClientSavedIt(string configuredDownloadDir)
     {
+        var file = Download("new.cbz", "1", "new.jpg");
+
+        await Import([file], configuredDownloadDir, fromTorrent: true);
+
+        Assert.Equal(["new.jpg"], Pages("Demo Vol. 1.cbz"));
+        Assert.NotNull(file.ImportedPath);
+    }
+
+    [Fact]
+    public async Task OtherContent_WithLeadingSlash_StaysRelativeToTheDownloadDir()
+    {
+        Directory.CreateDirectory(Path.Join(_root, "downloads", "Manga"));
+        var file = Download("Manga/new.cbz", "1", "new.jpg");
+        file.FullPath = "new.cbz";
+
+        await Import([file], contentDownloadDir: "/Manga");
+
+        Assert.Equal(["new.jpg"], Pages("Demo Vol. 1.cbz"));
+    }
+
+    private Task Import(params DownloadFile[] files) => Import(files, null);
+
+    private async Task Import(DownloadFile[] files, string? configuredDownloadDir = null, string? contentDownloadDir = null, bool fromTorrent = false)
+    {
+        var downloads = Path.Join(_root, "downloads");
         var fileSystem = new FileSystem();
         var parserService = new ParserService();
 
+        var metadata = new MetadataBag();
         var externalDownload = new ExternalDownload
         {
             Id = Guid.NewGuid(),
@@ -109,12 +140,11 @@ public sealed class FileReplacementTests : IDisposable
             Title = "Demo",
             Provider = Provider.Nyaa,
             BaseDir = "Manga",
-            Metadata = new MetadataBag(),
+            Metadata = metadata,
             State = ContentState.Cleanup,
             Files = [.. files],
             AcquiredReleaseId = Guid.NewGuid(),
         };
-        var metadata = new MetadataBag();
         metadata.SetKey(RequestConstants.ExternalDownloadId, externalDownload.Id);
         metadata.SetKey(RequestConstants.TitleOverride, "Demo");
 
@@ -140,11 +170,11 @@ public sealed class FileReplacementTests : IDisposable
         });
 
         var settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, Arg.Any<CancellationToken>()).Returns(Path.Join(_root, "downloads"));
+        settingsService.GetSettingAsync(ServerSettingKeys.DownloadDir, Arg.Any<CancellationToken>()).Returns(configuredDownloadDir ?? downloads);
 
         var content = Substitute.For<IContent>();
         content.Title.Returns("Demo");
-        content.DownloadDir.Returns(Path.Join(_root, "downloads"));
+        content.DownloadDir.Returns(contentDownloadDir ?? downloads);
         content.Request.Returns(new DownloadRequestDto
         {
             Provider = Provider.Nyaa,
@@ -163,7 +193,9 @@ public sealed class FileReplacementTests : IDisposable
             [new ArchiveFormatHandler(fileSystem, imageService, parserService, new HttpClient())],
             Substitute.For<IMetadataResolver>(), Substitute.For<IMessageService>(), _upgradeService);
 
-        await service.CleanupAsync(content);
+        await service.CleanupAsync(fromTorrent
+            ? new ExternalDownloadContent(externalDownload, new TorrentInfo { Hash = "a", SavePath = downloads })
+            : content);
     }
 
     private DownloadFile Download(string name, string volume, string entry)
