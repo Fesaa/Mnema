@@ -182,6 +182,20 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<string>> GetScheduledExternalIds(Provider provider, CancellationToken cancellationToken = default)
+    {
+        var series = await Ctx.MonitoredSeries
+            .AsNoTracking()
+            .Where(s => s.Provider == provider)
+            .Select(s => new { s.ExternalId, s.Metadata })
+            .ToListAsync(cancellationToken);
+
+        return series
+            .Where(s => !s.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
+            .Select(s => s.ExternalId)
+            .ToList();
+    }
+
     public Task<MonitoredSeries?> GetByTitle(string title, Provider provider, CancellationToken cancellationToken = default)
     {
         var normalizedTitle = title.ToNormalized();

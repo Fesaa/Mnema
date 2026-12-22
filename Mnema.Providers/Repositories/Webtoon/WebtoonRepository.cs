@@ -218,14 +218,9 @@ internal partial class WebtoonRepository(
 
     public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
-        var monitoredWebtoons = await unitOfWork.MonitoredSeriesRepository
-            .GetByProvider(Provider.Webtoons, cancellationToken);
-        if (monitoredWebtoons.Count == 0) return [];
-
-        var toCheckIds = monitoredWebtoons
-            .Where(m => !m.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
-            .Select(m => m.ExternalId)
-            .ToList();
+        var toCheckIds = await unitOfWork.MonitoredSeriesRepository
+            .GetScheduledExternalIds(Provider.Webtoons, cancellationToken);
+        if (toCheckIds.Count == 0) return [];
 
         List<ContentRelease> releases = [];
 

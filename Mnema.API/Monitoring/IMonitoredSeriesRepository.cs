@@ -29,6 +29,7 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
     Task<ExternalIdLookup> GetExternalIdLookup(CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByMetadataIds(string hardcoverId, string mangaBakaId, CancellationToken cancellationToken = default);
     Task<List<MonitoredSeries>> GetByProvider(Provider provider, CancellationToken cancellationToken = default);
+    Task<List<string>> GetScheduledExternalIds(Provider provider, CancellationToken cancellationToken = default);
     Task<MonitoredSeries?> GetByTitle(string title, Provider provider, CancellationToken cancellationToken = default);
 
     /// <summary>
