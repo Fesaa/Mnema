@@ -71,7 +71,9 @@ internal partial class QBitContentManager
 
         externalDownload.Files.ForEach(file =>
         {
-            file.Selected = selectedIds.Contains(file.FullPath);
+            var selected = selectedIds.Contains(file.FullPath);
+            file.PickedByHand |= selected && !file.Selected;
+            file.Selected = selected;
         });
 
         unitOfWork.ExternalDownloadRepository.Update(externalDownload);

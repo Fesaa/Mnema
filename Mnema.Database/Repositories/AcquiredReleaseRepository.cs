@@ -117,6 +117,32 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
             .ToListAsync(cancellationToken);
     }
 
+    public Task<AcquiredRelease?> GetWithFiles(Guid id, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredReleases
+            .AsNoTracking()
+            .Include(r => r.Files)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    }
+
+    public Task<CurrentFile?> GetCurrentFile(string path, CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredFiles
+            .Where(f => f.State == AcquiredFileState.Imported
+                && f.ImportedPath == path
+                && f.AcquiredRelease.Provider == Provider.Nyaa)
+            .OrderByDescending(f => f.AcquiredRelease.CreatedUtc)
+            .Select(f => new CurrentFile
+            {
+                FileName = f.FileName,
+                ReleaseTitle = f.AcquiredRelease.Title,
+                FileSize = f.FileSize,
+                VolumeMarker = f.VolumeMarker,
+                ChapterMarker = f.ChapterMarker,
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<List<PendingFile>> GetPendingFiles(List<Guid> monitoredSeriesIds, CancellationToken cancellationToken = default)
     {
         // The download is queued first, without this a release would wait forever if that got lost
@@ -131,6 +157,15 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
                     || f.AcquiredRelease.CreatedUtc > queuedAfter
                     || ctx.ExternalDownloads.Any(d => d.ExternalId == f.AcquiredRelease.ExternalId)))
             .Select(f => new PendingFile(f.AcquiredRelease.MonitoredSeriesId!.Value, f.VolumeMarker, f.ChapterMarker))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<TorrentFileName>> GetTorrentFileNames(CancellationToken cancellationToken = default)
+    {
+        return ctx.AcquiredFiles
+            .Where(f => f.AcquiredRelease.Provider == Provider.Nyaa)
+            .Select(f => new TorrentFileName(f.FileName, f.AcquiredRelease.Title))
+            .Distinct()
             .ToListAsync(cancellationToken);
     }
 

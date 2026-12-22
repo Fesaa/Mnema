@@ -33,12 +33,16 @@ public interface IAcquiredReleaseRepository
 
     Task Discard(AcquiredRelease release, CancellationToken cancellationToken = default);
     Task<List<AcquiredRelease>> GetForDownload(AcquisitionTarget target, CancellationToken cancellationToken = default);
+    Task<AcquiredRelease?> GetWithFiles(Guid id, CancellationToken cancellationToken = default);
+    Task<CurrentFile?> GetCurrentFile(string path, CancellationToken cancellationToken = default);
     Task<List<PendingFile>> GetPendingFiles(List<Guid> monitoredSeriesIds, CancellationToken cancellationToken = default);
     Task MarkSuperseded(List<string> paths, List<Guid> byReleaseIds, CancellationToken cancellationToken = default);
     Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<string, Guid>> GetImportedFileIds(List<string> paths, CancellationToken cancellationToken = default);
     Task LinkChapters(List<string> paths, CancellationToken cancellationToken = default);
+    Task<List<TorrentFileName>> GetTorrentFileNames(CancellationToken cancellationToken = default);
     Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default);
 }
 
 public sealed record PendingFile(Guid MonitoredSeriesId, string VolumeMarker, string ChapterMarker) : IHasPositionMarkers;
+public sealed record TorrentFileName(string FileName, string ReleaseTitle);

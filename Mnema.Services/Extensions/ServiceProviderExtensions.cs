@@ -100,6 +100,8 @@ public static class ServiceProviderExtensions
     {
         services.AddScoped<ReleaseDownloader>();
         services.AddScoped<TorrentReleaseInspector>();
+        services.AddScoped<IReleaseProfileService, ReleaseProfileService>();
+        services.AddScoped<IUpgradeService, UpgradeService>();
 
         foreach (var provider in Enum.GetValues<Provider>())
         {

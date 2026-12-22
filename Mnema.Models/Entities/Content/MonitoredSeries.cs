@@ -49,6 +49,8 @@ public class MonitoredSeries: IEntityDate, IDatabaseEntity, IMonitoredSeriesMeta
     public ContentFormat ContentFormat { get; set; }
     public Format Format { get; set; }
 
+    public Guid? ReleaseProfileId { get; set; }
+
     /// <summary>
     /// Whether the series is still being published, as reported by the metadata provider. Unknown until the metadata has been loaded
     /// </summary>

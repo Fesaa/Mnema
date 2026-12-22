@@ -18,6 +18,7 @@ using Mnema.API.Content.Covers;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
+using Mnema.API.Content.Releases;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
@@ -421,6 +422,17 @@ public class MonitoredSeriesController(
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir)) return BadRequest();
 
         return Ok(await uploadService.UploadForExternalId(provider, externalId, kind, baseDir, ToUploadFiles(files), start, ct));
+    }
+
+    /// <summary>
+    /// Sets which release the files of chapters came from, so they can be upgraded
+    /// </summary>
+    [HttpPost("{id:guid}/origin")]
+    public async Task<IActionResult> AssignOrigin(Guid id, [FromBody] AssignOriginDto dto, [FromServices] IUpgradeService upgradeService)
+    {
+        await upgradeService.AssignOrigin(id, dto, HttpContext.RequestAborted);
+
+        return Ok();
     }
 
     [HttpPost("upload/{droppedContentId:guid}/start")]

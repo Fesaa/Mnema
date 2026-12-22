@@ -31,7 +31,7 @@ internal class DirectReleaseHandler(ReleaseDownloader releaseDownloader) : IRele
             var chapter = match.Chapters.FirstOrDefault(c => c.ExternalId == release.ReleaseId);
             if (chapter?.Status == MonitoredChapterStatus.NotMonitored) continue;
 
-            if (await releaseDownloader.Start(release, match, startedContent.Contains(match.ExternalId), null, cancellationToken))
+            if (await releaseDownloader.Start(release, match, startedContent.Contains(match.ExternalId), null, null, null, cancellationToken))
             {
                 startedContent.Add(match.ExternalId);
                 remainingSeries.Remove(match);

@@ -227,7 +227,12 @@ internal partial class QBitContentManager
                 continue;
             }
 
-            if (!IsFileNew(pair, existingContent, title, request.Id, parserService))
+            if (mSeries != null && (request.ReplaceExisting || request.UpgradePaths.Contains(pair.File.FilePath)))
+            {
+                pair.ReplacesPath = FindReplacedPath(mSeries, pair.ParseResult, parserService);
+            }
+
+            if (pair.ReplacesPath == null && !IsFileNew(pair, existingContent, title, request.Id, parserService))
             {
                 continue;
             }
@@ -259,6 +264,16 @@ internal partial class QBitContentManager
         }
 
         return new FileFilterResult(toDownload, unmatchedNewFiles);
+    }
+
+    private static string? FindReplacedPath(MonitoredSeries mSeries, IHasPositionMarkers file, IParserService parserService)
+    {
+        var chapter = parserService.FindMatch(mSeries.Chapters, file);
+
+        return chapter is { Status: MonitoredChapterStatus.Available, FilePath: not null }
+            && parserService.CoversFileOf(mSeries.Chapters, chapter, file)
+                ? chapter.FilePath
+                : null;
     }
 
     internal bool IsFileNew(ParsedTorrentFile pair, List<OnDiskContent> existingContent, string title, string requestId, IParserService parserService)
@@ -343,7 +358,8 @@ internal partial class QBitContentManager
             FileSize =  pair.File.FileSize,
             VolumeMarker = pair.ParseResult.VolumeMarker,
             ChapterMarker = pair.ParseResult.ChapterMarker,
-            Selected = toDownload.Contains(pair)
+            Selected = toDownload.Contains(pair),
+            ReplacesPath = pair.ReplacesPath,
         })
         .ToList();
 
@@ -410,7 +426,13 @@ internal partial class QBitContentManager
             services.ConnectionService.CommunicateDownloadStarted(info);
     }
 
-    internal record ParsedTorrentFile(TorrentFile File, ParseResult ParseResult);
+    internal record ParsedTorrentFile(TorrentFile File, ParseResult ParseResult)
+    {
+        /// <summary>
+        /// User path of the file in the library this one replaces
+        /// </summary>
+        public string? ReplacesPath { get; set; }
+    }
 
     internal record FileFilterResult(List<ParsedTorrentFile> ToDownload, List<ParsedTorrentFile> UnmatchedNewFiles);
 

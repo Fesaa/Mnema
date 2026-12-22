@@ -27,6 +27,8 @@ public sealed record MonitoredSeriesDto: IDatabaseEntity
 
     public ContentFormat ContentFormat { get; init; }
     public Format Format { get; init; }
+    /// <inheritdoc cref="MonitoredSeries.ReleaseProfileId" />
+    public Guid? ReleaseProfileId { get; init; }
 
     /// <inheritdoc cref="MonitoredSeries.PublicationStatus" />
     public PublicationStatus PublicationStatus { get; init; }

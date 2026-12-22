@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Compression;
+using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
@@ -40,6 +41,21 @@ internal class ArchiveFormatHandler(
 
         await AddMetadataAsync(context, destArchive);
         await AddCoverIfNeededAsync(context, destArchive, foundCover);
+    }
+
+    public async Task<bool> IsReadable(string path)
+    {
+        try
+        {
+            await using var stream = fileSystem.File.OpenRead(path);
+            await using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+            return archive.Entries.Any(e => e.Length > 0 && parserService.IsImage(e.Name));
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private async Task<bool> ProcessEntriesAsync(

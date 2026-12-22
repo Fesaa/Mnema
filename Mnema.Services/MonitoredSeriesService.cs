@@ -64,12 +64,14 @@ public class MonitoredSeriesService(
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+        await ValidateReleaseProfile(dto, cancellationToken);
 
         series.Title = dto.Title;
         series.BaseDir = dto.BaseDir;
         series.Provider = dto.Provider;
         series.ContentFormat = dto.ContentFormat;
         series.Format = dto.Format;
+        series.ReleaseProfileId = dto.ReleaseProfileId;
         series.SearchTitles = [.. dto.ValidTitles.Select(t => new SearchTitle { Title = t })];
         series.TitleOverride = dto.TitleOverride;
         series.HardcoverId = dto.HardcoverId;
@@ -93,6 +95,7 @@ public class MonitoredSeriesService(
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
+        await ValidateReleaseProfile(dto, cancellationToken);
 
         var series = NewSeries(dto);
 
@@ -105,6 +108,12 @@ public class MonitoredSeriesService(
         return series.Id;
     }
 
+    private async Task ValidateReleaseProfile(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
+    {
+        if (dto.ReleaseProfileId is { } id && !await unitOfWork.ReleaseProfileRepository.Exists(id, cancellationToken))
+            throw new BadRequestException("The release profile does not exist");
+    }
+
     private static MonitoredSeries NewSeries(CreateOrUpdateMonitoredSeriesDto dto)
     {
         return new MonitoredSeries
@@ -114,6 +123,7 @@ public class MonitoredSeriesService(
             Provider = dto.Provider,
             ContentFormat = dto.ContentFormat,
             Format = dto.Format,
+            ReleaseProfileId = dto.ReleaseProfileId,
             HardcoverId = dto.HardcoverId,
             MangaBakaId = dto.MangaBakaId,
             MangaBakaCollectionId = dto.MangaBakaCollectionId,

@@ -43,4 +43,6 @@ public class FeedRelease
     /// Is this release part of a group. I.e. several releases share one <see cref="ContentId"/>
     /// </summary>
     public bool IsGroupedRelease { get; set; }
+
+    public int Seeders { get; set; }
 }

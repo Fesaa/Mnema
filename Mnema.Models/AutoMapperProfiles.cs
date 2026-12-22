@@ -30,11 +30,25 @@ public class AutoMapperProfiles : Profile
                 => opt.MapFrom(src => src.MonitoredSeries == null ? null : src.MonitoredSeries.Title))
             .ForMember(dest => dest.Files, opt
                 => opt.MapFrom(src => src.Files.OrderBy(f => f.SourcePath)));
+        CreateMap<ReleaseProfile, ReleaseProfileDto>();
         CreateMap<Integration, IntegrationDto>();
         CreateMap<MonitoredSeries, MonitoredSeriesSlimDto>();
         CreateMap<MonitoredChapter, MonitoredChapterSlimDto>()
             .ForMember(dest => dest.VolumeMarker, opt => opt.MapFrom(src => src.Volume))
-            .ForMember(dest => dest.ChapterMarker, opt => opt.MapFrom(src => src.Chapter));
+            .ForMember(dest => dest.ChapterMarker, opt => opt.MapFrom(src => src.Chapter))
+            .ForMember(dest => dest.CurrentFile, opt => opt.MapFrom(src =>
+                src.AcquiredFile == null
+                || src.AcquiredFile.State != AcquiredFileState.Imported
+                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                    ? null
+                    : new CurrentFile
+                    {
+                        FileName = src.AcquiredFile.FileName,
+                        ReleaseTitle = src.AcquiredFile.AcquiredRelease.Title,
+                        FileSize = src.AcquiredFile.FileSize,
+                        VolumeMarker = src.AcquiredFile.VolumeMarker,
+                        ChapterMarker = src.AcquiredFile.ChapterMarker,
+                    }));
         CreateMap<MonitoredSeries, MonitoredSeriesDto>()
             .ForMember(dest => dest.Chapters, opt
                 => opt.MapFrom(src

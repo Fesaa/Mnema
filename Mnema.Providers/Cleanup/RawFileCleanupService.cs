@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Abstractions;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,7 +46,8 @@ internal class RawFileCleanupService(
     IUnitOfWork unitOfWork,
     IEnumerable<IFormatHandler> formatHandlers,
     IMetadataResolver metadataResolver,
-    IMessageService messageService
+    IMessageService messageService,
+    IUpgradeService upgradeService
 ) : ICleanupService
 {
     private readonly Dictionary<Format, IFormatHandler> _handlers = formatHandlers.ToDictionary(h => h.SupportedFormat);
@@ -135,8 +140,31 @@ internal class RawFileCleanupService(
         logger.LogDebug("[{Title}/{Id}] Going to use {Cores} / {TotalCores} to cleanup {FileCount} files",
             context.Title, context.Content.Id, usingCount, amountOfProcessors, validFiles.Count);
 
-        await Parallel.ForEachAsync(validFiles, parallelOptions,
-            async (f, _) => await ProcessSingleFileAsync(context, f));
+        var failures = new ConcurrentQueue<Exception>();
+
+        await Parallel.ForEachAsync(validFiles, parallelOptions, async (f, _) =>
+        {
+            try
+            {
+                await ProcessSingleFileAsync(context, f);
+            }
+            catch (Exception ex)
+            {
+                // The other files can still be imported
+                logger.LogError(ex, "[{Title}/{Id}] Failed to import {FileName}", context.Title, context.Content.Id, f.SourceFile);
+                failures.Enqueue(ex);
+            }
+        });
+
+        if (failures.Count == 1)
+        {
+            ExceptionDispatchInfo.Throw(failures.First());
+        }
+
+        if (!failures.IsEmpty)
+        {
+            throw new AggregateException(failures);
+        }
     }
 
     private async Task<List<FileToProcess>> GetFilesToProcessAsync(CleanupContext context)
@@ -236,6 +264,15 @@ internal class RawFileCleanupService(
         var chapterFileName = namingService.GetChapterFileName(context.Preferences, context.Title, chapter, context.ContentFormat);
         var destPath = fileSystem.Path.Join(context.DestinationDirectory, PathHelper.SanitizeSegment(chapterFileName) + context.Format.FileExt());
 
+        var replacedPath = file.DownloadFile?.ReplacesPath is { } path ? configuration.FullPath(path) : null;
+        if (!await MayReplaceAsync(context, file, replacedPath, destPath))
+        {
+            logger.LogDebug("[{Title}/{Id}] Skipping file {FileName}, the one in the library is better or not from a torrent",
+                context.Title, context.Content.Id, fileName);
+            await MarkFileProcessedAsync(context, file, markers, null);
+            return;
+        }
+
         var comicInfo = metadataService.CreateComicInfo(
             context.Preferences,
             context.Request,
@@ -246,7 +283,7 @@ internal class RawFileCleanupService(
 
         var coverUrl = chapter.CoverUrl.OrNonEmpty(context.Series?.CoverUrl);
 
-        await HandleFormatAsync(context, sourceFile, destPath, coverUrl, comicInfo);
+        await HandleFormatAsync(context, sourceFile, destPath, replacedPath, coverUrl, comicInfo);
 
         logger.LogDebug("Finished processing file {FileName} -> {DestPath} for cleanup in {Elapsed}",
             sourceFile, destPath, sw.Elapsed.ToReadableString());
@@ -304,6 +341,7 @@ internal class RawFileCleanupService(
         CleanupContext context,
         string sourceFile,
         string destPath,
+        string? replacedPath,
         string? coverUrl,
         ComicInfo? comicInfo)
     {
@@ -313,16 +351,91 @@ internal class RawFileCleanupService(
             return;
         }
 
+        var tempPath = TempPath(destPath);
+        var replaces = fileSystem.File.Exists(destPath) || (replacedPath != null && fileSystem.File.Exists(replacedPath));
+
         var handlerContext = new FormatHandlerContext(
             sourceFile,
-            destPath,
+            tempPath,
             coverUrl,
             comicInfo,
             context.Preferences,
             context.Request
         );
 
-        await handler.HandleAsync(handlerContext);
+        try
+        {
+            await handler.HandleAsync(handlerContext);
+
+            if (replaces && !await handler.IsReadable(tempPath))
+                throw new MnemaException($"{fileSystem.Path.GetFileName(sourceFile)} is empty or damaged, keeping the current file");
+
+            fileSystem.File.Move(tempPath, destPath, overwrite: true);
+        }
+        catch
+        {
+            if (fileSystem.File.Exists(tempPath))
+                fileSystem.File.Delete(tempPath);
+
+            throw;
+        }
+
+        // The name changed. Some file systems ignore casing, where this would delete the new file
+        if (replacedPath != null && !IsSamePath(replacedPath, destPath) && fileSystem.File.Exists(replacedPath))
+        {
+            try
+            {
+                fileSystem.File.Delete(replacedPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Imported {DestPath}, but {ReplacedPath} could not be removed", destPath, replacedPath);
+            }
+        }
+    }
+
+    private static bool IsSamePath(string first, string second)
+        => string.Equals(first.Normalize(), second.Normalize(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// In the same directory, so moving it is instant. The name is short as the destination may be at the length limit
+    /// </summary>
+    private string TempPath(string destPath)
+    {
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(destPath)))[..16];
+        return fileSystem.Path.Join(fileSystem.Path.GetDirectoryName(destPath), $".mnema-{hash}.tmp");
+    }
+
+    /// <summary>
+    /// The library may have changed while a torrent was downloading
+    /// </summary>
+    private async Task<bool> MayReplaceAsync(CleanupContext context, FileToProcess file, string? replacedPath, string destPath)
+    {
+        if (file.DownloadFile is not { PickedByHand: false } downloadFile) return true;
+        if (context.ExternalDownload?.AcquiredReleaseId is not { } releaseId) return true;
+
+        var existingPaths = new[] { replacedPath, destPath }.OfType<string>()
+            .Distinct()
+            .Where(fileSystem.File.Exists)
+            .ToList();
+
+        await _progressLock.WaitAsync();
+        try
+        {
+            foreach (var path in existingPaths)
+            {
+                if (!await upgradeService.MayReplace(releaseId, downloadFile.FullPath, configuration.UserPath(path)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        finally
+        {
+            _progressLock.Release();
+        }
     }
 
     internal static IHasPositionMarkers ResolveMarkers(DownloadFile file) =>

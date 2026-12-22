@@ -15,6 +15,8 @@ public class AcquiredRelease: IEntityDate, IDatabaseEntity
     public Guid? MonitoredSeriesId { get; set; }
     public MonitoredSeries? MonitoredSeries { get; set; }
 
+    public Guid? ReleaseProfileId { get; set; }
+
     public required Provider Provider { get; set; }
 
     /// <summary>

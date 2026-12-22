@@ -38,7 +38,7 @@ internal partial class QBitContentManager
 
             var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
             monitoredChapters = mapper.Map<List<MonitoredChapterOptionDto>>(monitoredSeries.Chapters
-                .Where(c => c.Status is MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming)
+                .Where(c => c.Status is MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming or MonitoredChapterStatus.Available)
                 .OrderBy(c => c.SortOrder)
                 .ToList());
         }
@@ -91,6 +91,7 @@ internal partial class QBitContentManager
 
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();
 
         MonitoredSeries? monitoredSeries = null;
         if (externalDownload.GetKey(RequestConstants.MonitoredSeriesId) is { } monitoredSeriesId)
@@ -104,14 +105,14 @@ internal partial class QBitContentManager
             }
         }
 
-        var planned = new List<(DownloadFile File, string Volume, string Chapter, Guid? ChapterId)>();
+        var planned = new List<(DownloadFile File, string Volume, string Chapter, Guid? ChapterId, string? ReplacesPath)>();
         foreach (var update in files)
         {
             var file = downloadFiles[update.Path];
 
             if (monitoredSeries is null)
             {
-                planned.Add((file, NormalizeMarker(update.VolumeMarker), NormalizeMarker(update.ChapterMarker), null));
+                planned.Add((file, NormalizeMarker(update.VolumeMarker), NormalizeMarker(update.ChapterMarker), null, null));
                 continue;
             }
 
@@ -121,19 +122,27 @@ internal partial class QBitContentManager
             var chapter = monitoredSeries.Chapters.FirstOrDefault(c => c.Id == chapterId)
                 ?? throw new BadRequestException($"Chapter {chapterId} is not part of the monitored series");
 
-            if (chapter.Status is not (MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming))
+            if (chapter.Status is not (MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming or MonitoredChapterStatus.Available))
             {
                 throw new BadRequestException($"Chapter {chapterId} is not available for assignment");
             }
 
-            planned.Add((file, chapter.Volume, chapter.Chapter, chapter.Id));
+            var replacesPath = chapter.Status == MonitoredChapterStatus.Available ? chapter.FilePath : null;
+            if (replacesPath != null && !parserService.CoversFileOf(monitoredSeries.Chapters, chapter, chapter))
+            {
+                throw new BadRequestException($"{replacesPath} also has other chapters, which would be lost");
+            }
+
+            planned.Add((file, chapter.Volume, chapter.Chapter, chapter.Id, replacesPath));
         }
 
-        foreach (var (file, volume, chapterMarker, chapterId) in planned)
+        foreach (var (file, volume, chapterMarker, chapterId, replacesPath) in planned)
         {
             file.VolumeMarker = volume;
             file.ChapterMarker = chapterMarker;
             file.MonitoredChapterId = chapterId;
+            file.ReplacesPath = replacesPath;
+            file.PickedByHand = true;
         }
 
         unitOfWork.ExternalDownloadRepository.Update(externalDownload);

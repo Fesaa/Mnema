@@ -1,3 +1,4 @@
+using Mnema.Models.Entities.Content;
 using System.Collections.Generic;
 using Mnema.API.Content.Parsing;
 using Mnema.Models.Enums;
@@ -204,5 +205,27 @@ public class ParserServiceTests
             VolumeMarker = volume,
             ChapterMarker = chapter,
         };
+    }
+
+    [Theory]
+    [InlineData("3", "", "3", "", true)]
+    [InlineData("3", "", "3", "10", true)]
+    [InlineData("3", "", "4", "", false)]
+    [InlineData("3", "", "", "10", false)]
+    [InlineData("3", "10", "3", "", false)]
+    [InlineData("3", "10", "3", "11", false)]
+    [InlineData("", "10", "3", "10", true)]
+    [InlineData("3", "10", "4", "10", false)]
+    [InlineData("", "1-5", "", "3", true)]
+    [InlineData("", "1-5", "", "2-4", true)]
+    [InlineData("", "1-5", "", "4-6", false)]
+    [InlineData("", "3", "", "1-5", false)]
+    [InlineData("", "", "", "", true)]
+    [InlineData("", "", "3", "", false)]
+    public void Covers(string volume, string chapter, string otherVolume, string otherChapter, bool covers)
+    {
+        MonitoredChapter Item(string v, string c) => new() { Volume = v, Chapter = c };
+
+        Assert.Equal(covers, new ParserService().Covers(Item(volume, chapter), Item(otherVolume, otherChapter)));
     }
 }

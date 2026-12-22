@@ -36,6 +36,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<ContentRelease> ContentReleases { get; set; }
     public DbSet<AcquiredRelease> AcquiredReleases { get; set; }
     public DbSet<AcquiredFile> AcquiredFiles { get; set; }
+    public DbSet<ReleaseProfile> ReleaseProfiles { get; set; }
     public DbSet<Integration> Integrations { get; set; }
     public DbSet<MonitoredSeries> MonitoredSeries { get; set; }
     public DbSet<MonitoredChapter> MonitoredChapters { get; set; }
@@ -131,6 +132,18 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .HasOne(r => r.MonitoredSeries)
             .WithMany()
             .HasForeignKey(r => r.MonitoredSeriesId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AcquiredRelease>()
+            .HasOne<ReleaseProfile>()
+            .WithMany()
+            .HasForeignKey(r => r.ReleaseProfileId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<MonitoredSeries>()
+            .HasOne<ReleaseProfile>()
+            .WithMany()
+            .HasForeignKey(s => s.ReleaseProfileId)
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.Entity<AcquiredRelease>()

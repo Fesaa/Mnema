@@ -24,12 +24,13 @@ internal class ReleaseDownloader(
 {
 
     public async Task<bool> Start(FeedRelease release, MonitoredSeriesSlimDto series, bool alreadyStarted,
-        List<AcquiredFile>? files, CancellationToken cancellationToken)
+        List<AcquiredFile>? files, Guid? releaseProfileId, List<string>? upgradePaths, CancellationToken cancellationToken)
     {
         var downloadId = release.ContentId.OrNonEmpty(release.ReleaseId);
         var acquiredRelease = new AcquiredRelease
         {
             MonitoredSeriesId = series.Id,
+            ReleaseProfileId = releaseProfileId,
             Provider = release.Provider,
             ReleaseId = release.ReleaseId,
             ExternalId = downloadId,
@@ -70,6 +71,7 @@ internal class ReleaseDownloader(
                 StartImmediately = true,
                 AcquiredReleaseId = acquiredRelease.Id,
                 SourcePaths = files?.Select(f => f.SourcePath).ToList(),
+                UpgradePaths = upgradePaths ?? [],
             });
             releaseMetrics.RecordDownload(release.Provider, ReleaseMetrics.DownloadStarted);
 

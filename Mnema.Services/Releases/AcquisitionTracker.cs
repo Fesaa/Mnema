@@ -5,13 +5,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Releases;
 using Mnema.API.Data;
+using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 
 namespace Mnema.Services.Releases;
 
-internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceScopeFactory scopeFactory) : IAcquisitionTracker
+internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceScopeFactory scopeFactory, IReleaseNameParser nameParser) : IAcquisitionTracker
 {
     public async Task Started(AcquiredRelease release, IReadOnlyList<TrackedFile> files)
     {
@@ -33,7 +36,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
 
     public Task FilesFound(AcquisitionTarget target, IReadOnlyList<TrackedFile> files)
     {
-        return Update(target, (_, releases) =>
+        return Update(target, async (unitOfWork, releases) =>
         {
             var release = Owner(target, releases);
 
@@ -41,8 +44,33 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
             release.FailureReason = null;
             SyncFiles(release, files);
 
-            return Task.CompletedTask;
+            if (release.Provider == Provider.Nyaa)
+                await ScoreFiles(unitOfWork, release);
         });
+    }
+
+    /// <summary>
+    /// Files picked by hand have no score yet
+    /// </summary>
+    private async Task ScoreFiles(IUnitOfWork unitOfWork, AcquiredRelease release)
+    {
+        var files = release.Files.Where(f => f is { State: AcquiredFileState.Pending, ScoreAtGrab: null }).ToList();
+        if (files.Count == 0) return;
+
+        try
+        {
+            var evaluator = new ReleaseEvaluator(await unitOfWork.ReleaseProfileRepository.GetForSeries(release.MonitoredSeriesId));
+
+            foreach (var file in files)
+            {
+                var evaluation = evaluator.Evaluate(new ReleaseSubject(nameParser, file.FileName, release.Title, file.FileSize));
+                file.ScoreAtGrab = evaluation.Verdict == ReleaseVerdict.Rejected ? null : evaluation.Score;
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to score the files of {Title}", release.Title);
+        }
     }
 
     public Task Finished(AcquisitionTarget target, IReadOnlyList<TrackedFile> files, string? error = null,
@@ -174,7 +202,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
         if (error != null) return (AcquisitionState.Failed, error);
         if (imported > 0) return (AcquisitionState.Imported, $"{failed} of {imported + failed} files could not be imported");
         if (failed > 0) return (AcquisitionState.Failed, "The files could not be imported");
-        if (files.Count > 0) return (AcquisitionState.Failed, "No file in this release matched a monitored volume");
+        if (files.Count > 0) return (AcquisitionState.Failed, "No file matched a monitored volume, or the library already has a better one");
 
         return (AcquisitionState.Failed, "Nothing was downloaded");
     }

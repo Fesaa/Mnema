@@ -16,7 +16,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222143504_SqliteAcquiredReleases";
+    public override string LastMigrationId => "20261222170908_SqliteReleaseProfiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -125,6 +125,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ImportedPath")
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("ScoreAtGrab")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("SourcePath")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -186,6 +189,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
                 b.Property<int>("State")
                     .HasColumnType("INTEGER");
 
@@ -198,6 +204,8 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExternalId");
 
                 b.HasIndex("MonitoredSeriesId");
+
+                b.HasIndex("ReleaseProfileId");
 
                 b.HasIndex("Provider", "ReleaseId");
 
@@ -523,6 +531,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RefUrl")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Summary")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -547,7 +558,42 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("ReleaseProfileId");
+
                 b.ToTable("MonitoredSeries");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ReleaseProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MinimumScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Rules")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<int>("UpgradeUntilScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("UpgradesEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("ReleaseProfiles");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>
@@ -1105,6 +1151,11 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("MonitoredSeriesId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.Navigation("MonitoredSeries");
             });
 
@@ -1134,6 +1185,14 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Navigation("AcquiredFile");
 
                 b.Navigation("Series");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredSeries", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>

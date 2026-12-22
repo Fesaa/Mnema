@@ -25,6 +25,7 @@ public class UnitOfWork(ILogger<UnitOfWork> logger, MnemaDataContext ctx, IMappe
     public INotificationRepository NotificationRepository { get; } = new NotificationRepository(ctx, mapper);
     public IConnectionRepository ConnectionRepository { get; } = new ConnectionRepository(ctx, mapper);
     public IAcquiredReleaseRepository AcquiredReleaseRepository { get; } = new AcquiredReleaseRepository(ctx, mapper);
+    public IReleaseProfileRepository ReleaseProfileRepository { get; } = new ReleaseProfileRepository(ctx, mapper);
     public IIntegrationRepository IntegrationRepository { get; } = new IntegrationRepository(ctx, mapper);
     public IMonitoredSeriesRepository MonitoredSeriesRepository { get; } = new MonitoredSeriesRepository(ctx, mapper);
     public IAuthKeyRepository AuthKeyRepository { get; } = new AuthKeyRepository(ctx, mapper);

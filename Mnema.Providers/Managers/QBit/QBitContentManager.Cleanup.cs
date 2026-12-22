@@ -76,7 +76,12 @@ internal partial class QBitContentManager
                 {
                     // The import loads its own copy, and saves the progress on there
                     var imported = await unitOfWork.ExternalDownloadRepository.GetById(externalDownload.Id, ct) ?? externalDownload;
-                    await acquisitionTracker.Finished(ToTarget(externalDownload), imported.Files.ToTrackedFiles(true), error);
+                    var replacedPaths = imported.Files
+                        .Where(f => f.ImportedPath != null)
+                        .Select(f => f.ReplacesPath)
+                        .OfType<string>()
+                        .ToList();
+                    await acquisitionTracker.Finished(ToTarget(externalDownload), imported.Files.ToTrackedFiles(true), error, replacedPaths);
 
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
                 }
@@ -106,12 +111,18 @@ internal partial class QBitContentManager
 
         await messageService.StateUpdate(externalDownload.Id.ToString(), ContentState.Cleanup);
 
-        await cleanupService.CleanupAsync(content, ct);
-
-        var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
-        if (monitoredSeriesId != null)
+        try
         {
-            BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+            await cleanupService.CleanupAsync(content, ct);
+        }
+        finally
+        {
+            // Some files may have been imported if it failed
+            var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
+            if (monitoredSeriesId != null)
+            {
+                BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+            }
         }
 
         await messageService.DeleteContent(externalDownload.Id.ToString());

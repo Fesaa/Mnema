@@ -106,7 +106,7 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
             new ApplicationConfiguration(),
             scopeFactory,
             qBitClientFactory,
-            new AcquisitionTracker(Substitute.For<ILogger<AcquisitionTracker>>(), scopeFactory));
+            new AcquisitionTracker(Substitute.For<ILogger<AcquisitionTracker>>(), scopeFactory, new Mnema.Services.Parsing.ReleaseNameParser()));
 
         return new Services(qBitClient, qBitContentManager, messageService, cleanupService, parserService, scannerService, metadataResolver, unitOfWork);
     }

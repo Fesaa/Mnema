@@ -36,6 +36,9 @@ internal class DownloadService(ILogger<DownloadService> logger, IServiceScopeFac
             return;
         }
 
+        // Picked by hand, so the profile doesn't matter
+        request.ReplaceExisting = request.GetKey(RequestConstants.MonitoredSeriesId) != null;
+
         var releaseUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
         var release = await AddManualRelease(releaseUnitOfWork, request);
 

@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Services;
+using Mnema.Services.Parsing;
 using Mnema.Services.Releases;
 using Mnema.Tests.Common;
 using NSubstitute;
@@ -92,13 +93,13 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         await Handle([
             Torrent("a", "Spice and Wolf v01 (Oak)", "Spice and Wolf Vol. 1 (Oak).cbz"),
             Torrent("b", "Spice and Wolf v01 (Ushi)", "Spice and Wolf Vol. 1 (Ushi).cbz"),
-            Torrent("c", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz"),
         ], series);
-
-        Assert.Equal(["a", "c"], _started.Select(d => d.Id));
-        Assert.Equal(["Spice and Wolf Vol. 2.cbz"], _started[1].SourcePaths!);
+        Assert.Equal("a", Assert.Single(_started).Id);
 
         // Still downloading on the next run
+        await Handle([Torrent("c", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz")], series);
+        Assert.Equal(["Spice and Wolf Vol. 2.cbz"], _started[1].SourcePaths!);
+
         await Handle([Torrent("d", "Spice and Wolf v02", "Spice and Wolf Vol. 2 (Ushi).cbz")], series);
         Assert.Equal(2, _started.Count);
     }
@@ -138,6 +139,202 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(new ReleaseHandlerResult(0, 0), await Handle([pack], [.. wolf, .. blue]));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Profile_PicksTheBestRelease_WhateverTheFeedOrder(bool reversed)
+    {
+        await CreateHandler();
+        var profile = await AddProfile(true);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+
+        List<FeedRelease> releases =
+        [
+            Torrent("jxl", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak-JXL).cbz"),
+            Torrent("none", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz"),
+            Torrent("oak", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak).cbz"),
+        ];
+        if (reversed) releases.Reverse();
+
+        Assert.Equal(new ReleaseHandlerResult(1, 0), await Handle(releases, series));
+        Assert.Equal("oak", Assert.Single(_started).Id);
+
+        var acquired = await _ctx.AcquiredReleases.Include(r => r.Files).SingleAsync();
+        Assert.Equal(profile, acquired.ReleaseProfileId);
+        Assert.Equal(30, acquired.Files.Single().ScoreAtGrab);
+    }
+
+    [Fact]
+    public async Task Profile_PicksPerFile()
+    {
+        await CreateHandler();
+        await AddProfile(true);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing), ("2", MonitoredChapterStatus.Missing));
+
+        await Handle([
+            Torrent("pack", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 1 (Oak).cbz", "Spice and Wolf Vol. 2.cbz"),
+            Torrent("single", "Spice and Wolf v02", "Spice and Wolf Vol. 2 (Oak).cbz"),
+        ], series);
+
+        Assert.Equal(["Spice and Wolf Vol. 1 (Oak).cbz"], _started.Single(d => d.Id == "pack").SourcePaths!);
+        Assert.Equal(["Spice and Wolf Vol. 2 (Oak).cbz"], _started.Single(d => d.Id == "single").SourcePaths!);
+    }
+
+    [Fact]
+    public async Task Profile_OfTheSeries_IsUsedOverTheDefault()
+    {
+        await CreateHandler();
+        await AddProfile(true);
+        var own = await AddProfile(false);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        var release = Torrent("jxl", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak-JXL).cbz");
+
+        Assert.Equal(new ReleaseHandlerResult(0, 0), await Handle([release], series));
+
+        series[0].ReleaseProfileId = own;
+        Assert.Equal(new ReleaseHandlerResult(1, 0), await Handle([release], series));
+    }
+
+    [Fact]
+    public async Task BelowMinimumScore_IsSkipped()
+    {
+        await CreateHandler();
+        await AddProfile(true, 30);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+
+        Assert.Equal(new ReleaseHandlerResult(0, 0), await Handle([Torrent("a", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz")], series));
+        Assert.Equal(new ReleaseHandlerResult(1, 0), await Handle([Torrent("b", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak).cbz")], series));
+    }
+
+    [Fact]
+    public async Task SameScore_PrefersMoreVolumes_ThenSeeders()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing), ("2", MonitoredChapterStatus.Missing));
+        var few = Torrent("few", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz");
+        var many = Torrent("many", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz");
+        var single = Torrent("single", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz");
+        (few.Seeders, many.Seeders, single.Seeders) = (1, 5, 100);
+
+        await Handle([single, few, many], series);
+
+        Assert.Equal("many", Assert.Single(_started).Id);
+    }
+
+    [Fact]
+    public async Task BestReleaseFails_NextOneIsDownloaded()
+    {
+        await CreateHandler();
+        await AddProfile(true);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        _downloadService.StartDownload(Arg.Is<DownloadRequestDto>(d => d.Id == "oak")).Returns(Task.FromException(new Exception("boom")));
+
+        var result = await Handle([
+            Torrent("oak", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak).cbz"),
+            Torrent("none", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz"),
+        ], series);
+
+        Assert.Equal(new ReleaseHandlerResult(1, 1), result);
+        Assert.Equal("none", (await _ctx.AcquiredReleases.SingleAsync()).ReleaseId);
+    }
+
+    [Theory]
+    // Oak is worth 30
+    [InlineData("Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 1 (Oak).cbz", true, 100, true)]
+    [InlineData("Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 1 (Ushi).cbz", true, 100, false)]
+    [InlineData("Spice and Wolf Vol. 1 (Oak).cbz", "Spice and Wolf Vol. 1 (Oak).cbz", true, 100, false)]
+    [InlineData("Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 1 (Oak).cbz", true, 0, false)]
+    [InlineData("Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 1 (Oak).cbz", false, 100, false)]
+    [InlineData("Spice and Wolf Vol. 1 (Oak-JXL).cbz", "Spice and Wolf Vol. 1.cbz", true, 0, true)]
+    [InlineData(null, "Spice and Wolf Vol. 1 (Oak).cbz", true, 100, false)]
+    public async Task Upgrades_OnlyBetterFiles(string? current, string offered, bool enabled, int until, bool upgraded)
+    {
+        await CreateHandler();
+        await AddProfile(true, upgradesEnabled: enabled, upgradeUntil: until);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Available));
+        SetFile(series[0].Chapters[0], "Manga/v1.cbz", current);
+
+        var result = await Handle([Torrent("a", "Spice and Wolf v01", offered)], series);
+
+        Assert.Equal(new ReleaseHandlerResult(upgraded ? 1 : 0, 0), result);
+        if (upgraded) Assert.Equal([offered], _started.Single().UpgradePaths);
+    }
+
+    [Fact]
+    public async Task Upgrade_ThatWouldLoseAnotherVolume_IsSkipped()
+    {
+        await CreateHandler();
+        await AddProfile(true, upgradesEnabled: true, upgradeUntil: 100);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Available), ("2", MonitoredChapterStatus.Available));
+        foreach (var chapter in series[0].Chapters)
+            SetFile(chapter, "Manga/v1-2.cbz", "Spice and Wolf Vol. 1.cbz");
+
+        Assert.Equal(new ReleaseHandlerResult(0, 0),
+            await Handle([Torrent("a", "Spice and Wolf v01", "Spice and Wolf Vol. 1 (Oak).cbz")], series));
+    }
+
+    [Fact]
+    public async Task MissingAndUpgrade_OnlyMarksTheUpgrade()
+    {
+        await CreateHandler();
+        await AddProfile(true, upgradesEnabled: true, upgradeUntil: 100);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Available), ("2", MonitoredChapterStatus.Missing));
+        SetFile(series[0].Chapters[0], "Manga/v1.cbz", "Spice and Wolf Vol. 1.cbz");
+
+        await Handle([Torrent("a", "Spice and Wolf v01-02", "Spice and Wolf Vol. 1 (Oak).cbz", "Spice and Wolf Vol. 2 (Oak).cbz")], series);
+
+        var request = Assert.Single(_started);
+        Assert.Equal(2, request.SourcePaths!.Count);
+        Assert.Equal(["Spice and Wolf Vol. 1 (Oak).cbz"], request.UpgradePaths);
+    }
+
+    private static void SetFile(MonitoredChapterSlimDto chapter, string path, string? originalName)
+    {
+        chapter.FilePath = path;
+        chapter.CurrentFile = originalName == null ? null : new CurrentFile
+        {
+            FileName = originalName,
+            ReleaseTitle = "Spice and Wolf",
+            VolumeMarker = chapter.VolumeMarker,
+            ChapterMarker = string.Empty,
+        };
+    }
+
+    /// <summary>
+    /// Rejects JXL and prefers Oak, only the default has rules
+    /// </summary>
+    private async Task<Guid> AddProfile(bool isDefault, int minimumScore = 0, bool upgradesEnabled = false, int upgradeUntil = 0)
+    {
+        var profile = new ReleaseProfile
+        {
+            Name = "Test",
+            IsDefault = isDefault,
+            MinimumScore = minimumScore,
+            UpgradesEnabled = upgradesEnabled,
+            UpgradeUntilScore = upgradeUntil,
+            Rules = !isDefault ? [] :
+            [
+                new ReleaseRule
+                {
+                    Name = "No JXL",
+                    Action = RuleAction.Reject,
+                    Conditions = [new RuleCondition { Field = RuleField.Name, Operator = RuleOperator.Contains, Values = ["JXL"] }],
+                },
+                new ReleaseRule
+                {
+                    Name = "Oak",
+                    Score = 30,
+                    Conditions = [new RuleCondition { Field = RuleField.Group, Operator = RuleOperator.AnyOf, Values = ["Oak"] }],
+                },
+            ],
+        };
+        _ctx.ReleaseProfiles.Add(profile);
+        await _ctx.SaveChangesAsync();
+        _ctx.ChangeTracker.Clear();
+
+        return profile.Id;
+    }
+
     private async Task CreateHandler()
     {
         var (unitOfWork, ctx, _) = await CreateDatabase();
@@ -145,10 +342,10 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         _downloadService.StartDownload(Arg.Do<DownloadRequestDto>(_started.Add)).Returns(Task.CompletedTask);
 
         var parserService = new ParserService();
-        _handler = new TorrentReleaseHandler(Substitute.For<ILogger<TorrentReleaseHandler>>(), unitOfWork, parserService,
+        _handler = new TorrentReleaseHandler(Substitute.For<ILogger<TorrentReleaseHandler>>(), unitOfWork, parserService, new ReleaseNameParser(),
             new TorrentReleaseInspector(_scannerService, parserService),
             new ReleaseDownloader(Substitute.For<ILogger<ReleaseDownloader>>(), unitOfWork, _downloadService,
-                Substitute.For<IConnectionService>(), TestMetrics.Release()));
+                Substitute.For<IConnectionService>(), TestMetrics.Release()), TestMetrics.Release());
     }
 
     private Task<ReleaseHandlerResult> Handle(List<FeedRelease> releases, List<MonitoredSeriesSlimDto> series)

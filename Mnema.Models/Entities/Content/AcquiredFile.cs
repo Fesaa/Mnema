@@ -26,6 +26,8 @@ public class AcquiredFile: IDatabaseEntity, IHasPositionMarkers
 
     public required AcquiredFileState State { get; set; }
 
+    public int? ScoreAtGrab { get; set; }
+
     /// <summary>
     /// Current path in the library, null until imported
     /// </summary>

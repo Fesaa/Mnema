@@ -6,6 +6,7 @@ import {InfoStat} from "@mnema/_models/downloads/stats";
 import {ExternalDownloadFile} from "@mnema/_models/downloads/external-download-file";
 import {MonitoredChapterOption} from "@mnema/_models/downloads/download-files";
 import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
+import {MonitoredChapterStatus} from "@mnema/_models/monitored-series/monitored-series";
 import {ContentService} from "../../../_services/content.service";
 import {ToastService} from "../../../_services/toast.service";
 import {LoadingSpinnerComponent} from "../../../shared/_component/loading-spinner/loading-spinner.component";
@@ -90,7 +91,11 @@ export class DownloadFilesModalComponent implements OnInit {
       ? `${this.transloco.translate('downloads.active.marker-editor.chapter-short')} ${chapter.chapter}`
       : '';
 
-    return [volume, chapterMarker, chapter.title].filter(Boolean).join(' - ');
+    const label = [volume, chapterMarker, chapter.title].filter(Boolean).join(' - ');
+
+    return chapter.status === MonitoredChapterStatus.Available
+      ? this.transloco.translate('downloads.active.marker-editor.replaces-file', {chapter: label})
+      : label;
   }
 
   private toEditable(file: ExternalDownloadFile, chapters: MonitoredChapterOption[]): EditableDownloadFile {
@@ -111,6 +116,8 @@ export class DownloadFilesModalComponent implements OnInit {
     const volume = file.volumeMarker ?? '';
     const chapterMarker = file.chapterMarker ?? '';
 
-    return chapters.find(c => c.volume === volume && c.chapter === chapterMarker)?.id ?? null;
+    // Replacing a file that is already there has to be chosen by hand
+    return chapters.find(c => c.status !== MonitoredChapterStatus.Available
+      && c.volume === volume && c.chapter === chapterMarker)?.id ?? null;
   }
 }

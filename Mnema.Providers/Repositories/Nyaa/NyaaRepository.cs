@@ -89,6 +89,7 @@ public class NyaaRepository(
                 DownloadUrl = item.Link,
                 Provider = Provider.Nyaa,
                 IsGroupedRelease = groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, item.Title),
+                Seeders = item.Seeders,
             })
             .ToList();
     }

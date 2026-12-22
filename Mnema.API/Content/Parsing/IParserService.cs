@@ -23,6 +23,8 @@ public interface IParserService
     bool IsLooseLeafVolume(string? volumeNumber);
     string EmptyIfLooseLeafVolume(string? volumeNumber);
     bool IsChapter(IHasPositionMarkers item);
+    bool Covers(IHasPositionMarkers file, IHasPositionMarkers other);
+    bool CoversFileOf<T>(IEnumerable<T> chapters, T chapter, IHasPositionMarkers file) where T : IHasFilePath;
     bool IsCoverImage(string filename);
     bool IsImage(string filePath);
     bool IsSupportedFile(string filePath);

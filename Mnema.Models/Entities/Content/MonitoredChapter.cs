@@ -6,7 +6,7 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Models.Entities.Content;
 
-public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasPositionMarkers
+public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasFilePath
 {
     public Guid Id { get; set; }
     public string ExternalId { get; set; }

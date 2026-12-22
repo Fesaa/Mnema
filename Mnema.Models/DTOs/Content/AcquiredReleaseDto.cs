@@ -38,6 +38,7 @@ public class AcquiredFileDto
     public required string FileName { get; set; }
     public long FileSize { get; set; }
     public AcquiredFileState State { get; set; }
+    public int? ScoreAtGrab { get; set; }
 
     /// <summary>
     /// Current path in the library, null until imported
