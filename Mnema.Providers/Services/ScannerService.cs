@@ -119,8 +119,9 @@ public class ScannerService(
             content.Volume = parserService.IsLooseLeafVolume(volume) ? string.Empty : volume;
         }
 
-        var volumeFromMetadata = !string.IsNullOrEmpty(content.ComicInfo?.Volume);
-        if (string.IsNullOrEmpty(content.Chapter) && !volumeFromMetadata)
+        var isWholeVolume = contentFormat is ContentFormat.Book or ContentFormat.LightNovel
+                            && !string.IsNullOrEmpty(content.ComicInfo?.Volume);
+        if (string.IsNullOrEmpty(content.Chapter) && !isWholeVolume)
         {
             var chapter = parserService.ParseChapter(file, contentFormat);
             content.Chapter = parserService.IsDefaultChapter(chapter) ? string.Empty : chapter;
