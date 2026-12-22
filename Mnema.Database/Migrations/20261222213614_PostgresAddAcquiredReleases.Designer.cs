@@ -6,32 +6,39 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Mnema.Database.SqliteMigrations;
+namespace Mnema.Database.Migrations;
 
-[DbContext(typeof(SqliteMnemaDataContext))]
-[Migration("20261222170908_SqliteReleaseProfiles")]
-partial class _20261222170908_SqliteReleaseProfiles
+[DbContext(typeof(MnemaDataContext))]
+[Migration("20261222213614_PostgresAddAcquiredReleases")]
+partial class _20261222213614_PostgresAddAcquiredReleases
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
+        modelBuilder
+            .HasAnnotation("ProductVersion", "11.0.1")
+            .HasAnnotation("Relational:MaxIdentifierLength", 63);
+
+        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
         modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
                 b.Property<string>("FriendlyName")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Xml")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -42,28 +49,28 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Key")
                     .IsRequired()
                     .HasMaxLength(256)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("character varying(256)");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
-                b.PrimitiveCollection<string>("Roles")
+                b.PrimitiveCollection<List<string>>("Roles")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("text[]")
+                    .HasDefaultValue(new List<string>());
 
                 b.HasKey("Id");
 
@@ -74,13 +81,13 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
-                b.PrimitiveCollection<string>("FollowedEvents")
+                b.PrimitiveCollection<int[]>("FollowedEvents")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("integer[]")
+                    .HasDefaultValue(new int[0]);
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -90,10 +97,10 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Type")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -104,38 +111,38 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<Guid>("AcquiredReleaseId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("ChapterMarker")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("FileName")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<long>("FileSize")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("bigint");
 
                 b.Property<string>("ImportedPath")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int?>("ScoreAtGrab")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("SourcePath")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("State")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("VolumeMarker")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -150,52 +157,52 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("DownloadUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("FailureReason")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime?>("ImportedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid?>("MonitoredSeriesId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<int>("Origin")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<DateTime?>("ReleaseDate")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ReleaseId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<Guid?>("ReleaseProfileId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<int>("State")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -214,44 +221,44 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("ContentId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ContentName")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("DownloadUrl")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<bool>("IsGroupedRelease")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<DateTime>("ReleaseDate")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ReleaseId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ReleaseName")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Type")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -267,17 +274,17 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<bool>("AwaitingStart")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("CoverUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Files")
                     .IsRequired()
@@ -292,15 +299,15 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<Guid?>("MonitoredSeriesId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Summary")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -313,21 +320,21 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<Guid?>("AcquiredReleaseId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Files")
                     .IsRequired()
@@ -336,10 +343,10 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("[]");
 
                 b.Property<bool>("IsErrored")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -348,14 +355,14 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("State")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -370,13 +377,13 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime?>("FailedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("IsFailed")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -386,10 +393,10 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Type")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -403,60 +410,60 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<Guid?>("AcquiredFileId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Chapter")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ComicInfo")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("CoverUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("FilePath")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("RefUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime?>("ReleaseDate")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("SeriesId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<float>("SortOrder")
-                    .HasColumnType("REAL");
+                    .HasColumnType("real");
 
                 b.Property<int>("Status")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Summary")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Volume")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -471,44 +478,44 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("ContentFormat")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("CoverUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Format")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("HardcoverId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("LastDataRefreshUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("MangaBakaCollectionId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("MangaBakaId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -518,31 +525,31 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                 b.Property<string>("NormalizedTitle")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("PublicationStatus")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("RefUrl")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<Guid?>("ReleaseProfileId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Summary")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("TitleOverride")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("UnMatchedChapters")
                     .IsRequired()
@@ -550,9 +557,9 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasColumnType("TEXT")
                     .HasDefaultValue("[]");
 
-                b.PrimitiveCollection<string>("ValidTitles")
+                b.PrimitiveCollection<List<string>>("ValidTitles")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text[]");
 
                 b.HasKey("Id");
 
@@ -565,17 +572,17 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<bool>("IsDefault")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<int>("MinimumScore")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Rules")
                     .IsRequired()
@@ -584,10 +591,10 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("[]");
 
                 b.Property<int>("UpgradeUntilScore")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<bool>("UpgradesEnabled")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.HasKey("Id");
 
@@ -598,18 +605,18 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<Guid>("MonitoredSeriesId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("NormalizedTitle")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -624,21 +631,21 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ContentId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -647,14 +654,14 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("Status")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -663,16 +670,18 @@ partial class _20261222170908_SqliteReleaseProfiles
 
         modelBuilder.Entity("Mnema.Models.Entities.ManualMigrationHistory", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
                 b.Property<string>("Name")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("RanAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.HasKey("Id");
 
@@ -683,34 +692,34 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<bool>("ChapterCoverUrl")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("ChapterPeople")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("ChapterReleaseDate")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("ChapterSummary")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("ChapterTags")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("ChapterTitle")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("Chapters")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("Enabled")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<int>("MetadataProvider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("MetadataProviderSpecific")
                     .IsRequired()
@@ -719,37 +728,37 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<int>("Priority")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<bool>("SeriesAgeRating")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesCoverUrl")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesLinks")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesLocalizedName")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesPeople")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesPublicationStatus")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesSummary")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesTags")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesTitle")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("SeriesYear")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.HasKey("Id");
 
@@ -763,29 +772,29 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("Body")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Colour")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("Read")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
                 b.Property<string>("Summary")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -798,11 +807,11 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("CustomRootDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("DefaultOptions")
                     .IsRequired()
@@ -812,17 +821,17 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                 b.Property<string>("Icon")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("SortValue")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Id");
 
@@ -833,48 +842,48 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
-                b.PrimitiveCollection<string>("BlackListedTags")
+                b.PrimitiveCollection<string[]>("BlackListedTags")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("text[]")
+                    .HasDefaultValue(new string[0]);
 
                 b.Property<string>("BookFileFormat")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
+                    .HasColumnType("text")
                     .HasDefaultValue("{Title}[ Vol. {Volume}][ - {BookTitle}]");
 
                 b.Property<string>("ChapterFileFormat")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
-                b.PrimitiveCollection<string>("ConvertToGenreList")
+                b.PrimitiveCollection<string[]>("ConvertToGenreList")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("text[]")
+                    .HasDefaultValue(new string[0]);
 
                 b.Property<int>("CoverFallbackMethod")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("ImageFormat")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("OneShotFileFormat")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<bool>("PinSubscriptionTitles")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("boolean");
 
-                b.PrimitiveCollection<string>("WhiteListedTags")
+                b.PrimitiveCollection<string[]>("WhiteListedTags")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("text[]")
+                    .HasDefaultValue(new string[0]);
 
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "AgeRatingMappings", "Mnema.Models.Entities.Preferences.AgeRatingMappings#AgeRatingMappingDto", b1 =>
                     {
@@ -887,7 +896,7 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                         b1
                             .ToJson("AgeRatingMappings")
-                            .HasColumnType("TEXT");
+                            .HasColumnType("jsonb");
                     });
 
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "LinkFilters", "Mnema.Models.Entities.Preferences.LinkFilters#LinkFilter", b1 =>
@@ -903,7 +912,7 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                         b1
                             .ToJson("LinkFilters")
-                            .HasColumnType("TEXT");
+                            .HasColumnType("jsonb");
                     });
 
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "MetadataFieldMappings", "Mnema.Models.Entities.Preferences.MetadataFieldMappings#MetadataFieldMappingDto", b1 =>
@@ -926,7 +935,7 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                         b1
                             .ToJson("MetadataFieldMappings")
-                            .HasColumnType("TEXT");
+                            .HasColumnType("jsonb");
                     });
 
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "TagMappings", "Mnema.Models.Entities.Preferences.TagMappings#TagMappingDto", b1 =>
@@ -941,7 +950,7 @@ partial class _20261222170908_SqliteReleaseProfiles
 
                         b1
                             .ToJson("TagMappings")
-                            .HasColumnType("TEXT");
+                            .HasColumnType("jsonb");
                     });
 
                 b.HasKey("Id");
@@ -952,7 +961,7 @@ partial class _20261222170908_SqliteReleaseProfiles
         modelBuilder.Entity("Mnema.Models.Entities.ProviderSettings", b =>
             {
                 b.Property<int>("Provider")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Settings")
                     .IsRequired()
@@ -969,40 +978,40 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("DirectoryName")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("ExternalId")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int?>("FailureReason")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
-                b.PrimitiveCollection<string>("Files")
+                b.PrimitiveCollection<List<string>>("Files")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT")
-                    .HasDefaultValue("[]");
+                    .HasColumnType("text[]")
+                    .HasDefaultValue(new List<string>());
 
                 b.Property<Guid>("ImportRunId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("MatchConfidence")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -1011,23 +1020,23 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<Guid?>("MonitoredSeriesId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<int>("ParsedHardcoverId")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("ParsedMangaBakaId")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<string>("ParsedSeriesName")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("QueuePosition")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<int>("Status")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -1042,19 +1051,19 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTime?>("FinishedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid?>("IntegrationId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Metadata")
                     .IsRequired()
@@ -1063,16 +1072,16 @@ partial class _20261222170908_SqliteReleaseProfiles
                     .HasDefaultValue("{}");
 
                 b.Property<string>("RootDir")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Source")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.Property<DateTime>("StartedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<int>("Status")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -1085,30 +1094,30 @@ partial class _20261222170908_SqliteReleaseProfiles
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("CreatedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<Guid>("ImportRunId")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("uuid");
 
                 b.Property<DateTime>("LastModifiedUtc")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<string>("Message")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Reference")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("StackTrace")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<int>("Type")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -1120,11 +1129,11 @@ partial class _20261222170908_SqliteReleaseProfiles
         modelBuilder.Entity("Mnema.Models.Entities.ServerSetting", b =>
             {
                 b.Property<string>("Key")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.Property<string>("Value")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("text");
 
                 b.HasKey("Key");
 

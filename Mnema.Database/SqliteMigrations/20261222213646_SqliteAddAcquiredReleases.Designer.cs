@@ -12,8 +12,8 @@ using Mnema.Database;
 namespace Mnema.Database.SqliteMigrations;
 
 [DbContext(typeof(SqliteMnemaDataContext))]
-[Migration("20261222143504_SqliteAcquiredReleases")]
-partial class _20261222143504_SqliteAcquiredReleases
+[Migration("20261222213646_SqliteAddAcquiredReleases")]
+partial class _20261222213646_SqliteAddAcquiredReleases
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -123,6 +123,9 @@ partial class _20261222143504_SqliteAcquiredReleases
                 b.Property<string>("ImportedPath")
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("ScoreAtGrab")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("SourcePath")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -184,6 +187,9 @@ partial class _20261222143504_SqliteAcquiredReleases
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
                 b.Property<int>("State")
                     .HasColumnType("INTEGER");
 
@@ -196,6 +202,8 @@ partial class _20261222143504_SqliteAcquiredReleases
                 b.HasIndex("ExternalId");
 
                 b.HasIndex("MonitoredSeriesId");
+
+                b.HasIndex("ReleaseProfileId");
 
                 b.HasIndex("Provider", "ReleaseId");
 
@@ -521,6 +529,9 @@ partial class _20261222143504_SqliteAcquiredReleases
                 b.Property<string>("RefUrl")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid?>("ReleaseProfileId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Summary")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -545,7 +556,42 @@ partial class _20261222143504_SqliteAcquiredReleases
 
                 b.HasKey("Id");
 
+                b.HasIndex("ReleaseProfileId");
+
                 b.ToTable("MonitoredSeries");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ReleaseProfile", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("MinimumScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Rules")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[]");
+
+                b.Property<int>("UpgradeUntilScore")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("UpgradesEnabled")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("ReleaseProfiles");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>
@@ -1103,6 +1149,11 @@ partial class _20261222143504_SqliteAcquiredReleases
                     .HasForeignKey("MonitoredSeriesId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.Navigation("MonitoredSeries");
             });
 
@@ -1132,6 +1183,14 @@ partial class _20261222143504_SqliteAcquiredReleases
                 b.Navigation("AcquiredFile");
 
                 b.Navigation("Series");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.MonitoredSeries", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
+                    .WithMany()
+                    .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.SearchTitle", b =>

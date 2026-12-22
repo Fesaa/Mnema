@@ -6,11 +6,17 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Mnema.Database.SqliteMigrations;
 
 /// <inheritdoc />
-public partial class _20261222143504_SqliteAcquiredReleases : Migration
+public partial class _20261222213646_SqliteAddAcquiredReleases : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<Guid>(
+            name: "ReleaseProfileId",
+            table: "MonitoredSeries",
+            type: "TEXT",
+            nullable: true);
+
         migrationBuilder.AddColumn<Guid>(
             name: "AcquiredFileId",
             table: "MonitoredChapters",
@@ -24,11 +30,29 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
             nullable: true);
 
         migrationBuilder.CreateTable(
+            name: "ReleaseProfiles",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                Name = table.Column<string>(type: "TEXT", nullable: false),
+                IsDefault = table.Column<bool>(type: "INTEGER", nullable: false),
+                MinimumScore = table.Column<int>(type: "INTEGER", nullable: false),
+                UpgradesEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
+                UpgradeUntilScore = table.Column<int>(type: "INTEGER", nullable: false),
+                Rules = table.Column<string>(type: "TEXT", nullable: false, defaultValue: "[]")
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_ReleaseProfiles", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
             name: "AcquiredReleases",
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "TEXT", nullable: false),
                 MonitoredSeriesId = table.Column<Guid>(type: "TEXT", nullable: true),
+                ReleaseProfileId = table.Column<Guid>(type: "TEXT", nullable: true),
                 Provider = table.Column<int>(type: "INTEGER", nullable: false),
                 ReleaseId = table.Column<string>(type: "TEXT", nullable: false),
                 ExternalId = table.Column<string>(type: "TEXT", nullable: false),
@@ -51,6 +75,12 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
                     principalTable: "MonitoredSeries",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.SetNull);
+                table.ForeignKey(
+                    name: "FK_AcquiredReleases_ReleaseProfiles_ReleaseProfileId",
+                    column: x => x.ReleaseProfileId,
+                    principalTable: "ReleaseProfiles",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.SetNull);
             });
 
         migrationBuilder.CreateTable(
@@ -65,6 +95,7 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
                 VolumeMarker = table.Column<string>(type: "TEXT", nullable: false),
                 ChapterMarker = table.Column<string>(type: "TEXT", nullable: false),
                 State = table.Column<int>(type: "INTEGER", nullable: false),
+                ScoreAtGrab = table.Column<int>(type: "INTEGER", nullable: true),
                 ImportedPath = table.Column<string>(type: "TEXT", nullable: true)
             },
             constraints: table =>
@@ -77,6 +108,11 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_MonitoredSeries_ReleaseProfileId",
+            table: "MonitoredSeries",
+            column: "ReleaseProfileId");
 
         migrationBuilder.CreateIndex(
             name: "IX_MonitoredChapters_AcquiredFileId",
@@ -113,6 +149,11 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
             table: "AcquiredReleases",
             columns: new[] { "Provider", "ReleaseId" });
 
+        migrationBuilder.CreateIndex(
+            name: "IX_AcquiredReleases_ReleaseProfileId",
+            table: "AcquiredReleases",
+            column: "ReleaseProfileId");
+
         migrationBuilder.AddForeignKey(
             name: "FK_ExternalDownloads_AcquiredReleases_AcquiredReleaseId",
             table: "ExternalDownloads",
@@ -128,6 +169,14 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
             principalTable: "AcquiredFiles",
             principalColumn: "Id",
             onDelete: ReferentialAction.SetNull);
+
+        migrationBuilder.AddForeignKey(
+            name: "FK_MonitoredSeries_ReleaseProfiles_ReleaseProfileId",
+            table: "MonitoredSeries",
+            column: "ReleaseProfileId",
+            principalTable: "ReleaseProfiles",
+            principalColumn: "Id",
+            onDelete: ReferentialAction.SetNull);
     }
 
     /// <inheritdoc />
@@ -141,11 +190,22 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
             name: "FK_MonitoredChapters_AcquiredFiles_AcquiredFileId",
             table: "MonitoredChapters");
 
+        migrationBuilder.DropForeignKey(
+            name: "FK_MonitoredSeries_ReleaseProfiles_ReleaseProfileId",
+            table: "MonitoredSeries");
+
         migrationBuilder.DropTable(
             name: "AcquiredFiles");
 
         migrationBuilder.DropTable(
             name: "AcquiredReleases");
+
+        migrationBuilder.DropTable(
+            name: "ReleaseProfiles");
+
+        migrationBuilder.DropIndex(
+            name: "IX_MonitoredSeries_ReleaseProfileId",
+            table: "MonitoredSeries");
 
         migrationBuilder.DropIndex(
             name: "IX_MonitoredChapters_AcquiredFileId",
@@ -154,6 +214,10 @@ public partial class _20261222143504_SqliteAcquiredReleases : Migration
         migrationBuilder.DropIndex(
             name: "IX_ExternalDownloads_AcquiredReleaseId",
             table: "ExternalDownloads");
+
+        migrationBuilder.DropColumn(
+            name: "ReleaseProfileId",
+            table: "MonitoredSeries");
 
         migrationBuilder.DropColumn(
             name: "AcquiredFileId",
