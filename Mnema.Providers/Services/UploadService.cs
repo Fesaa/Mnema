@@ -289,6 +289,34 @@ internal class UploadService(
         }
     }
 
+    public async Task RemoveInterrupted(CancellationToken cancellationToken)
+    {
+        var interrupted = (await unitOfWork.DroppedContentRepository.GetAll(cancellationToken))
+            .Where(c => !c.AwaitingStart)
+            .ToList();
+
+        foreach (var droppedContent in interrupted)
+        {
+            logger.LogWarning("Removing upload for {Title}, it was interrupted by a restart", droppedContent.Title);
+            await Remove(new DroppedContentAdaptor(droppedContent), droppedContent.Id);
+        }
+    }
+
+    private async Task Remove(DroppedContentAdaptor adaptor, Guid droppedContentId)
+    {
+        try
+        {
+            await DeleteDownloadDirectory(adaptor, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to remove the uploaded files for {Title}", adaptor.Title);
+        }
+
+        await unitOfWork.DroppedContentRepository.DeleteById(droppedContentId, CancellationToken.None);
+        await messageService.DeleteContent(adaptor.Id);
+    }
+
     public async Task Cleanup(Guid droppedContentId, CancellationToken cancellationToken)
     {
         var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, cancellationToken);
@@ -306,6 +334,13 @@ internal class UploadService(
         catch (Exception ex)
         {
             error = ex.Message;
+
+            // Keep it when shutting down, the job may be picked up again
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                connectionService.CommunicateDownloadFailure(adaptor.DownloadInfo, ex);
+            }
+
             throw;
         }
         finally
@@ -315,16 +350,17 @@ internal class UploadService(
             await acquisitionTracker.Finished(
                 new AcquisitionTarget(droppedContentId, Provider.GenericFile, droppedContentId.ToString()),
                 imported.Files.ToTrackedFiles(true), error);
+
+            // Also after a failure, otherwise it blocks new uploads for the series
+            if (error == null || !cancellationToken.IsCancellationRequested)
+            {
+                await Remove(adaptor, droppedContentId);
+            }
         }
-
-        await DeleteDownloadDirectory(adaptor, cancellationToken);
-
-        await unitOfWork.DroppedContentRepository.DeleteById(droppedContentId, cancellationToken);
 
         logger.LogInformation("Imported {FileCount} for {SeriesName} in {Time}",
             droppedContent.Files.Count, adaptor.Title, sw.Elapsed.ToReadableString());
 
-        await messageService.DeleteContent(adaptor.Id);
         connectionService.CommunicateDownloadFinished(adaptor.DownloadInfo);
 
         if (droppedContent.MonitoredSeriesId is { } monitoredSeriesId)
