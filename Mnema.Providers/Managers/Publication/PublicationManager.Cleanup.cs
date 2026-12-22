@@ -26,6 +26,7 @@ internal partial class PublicationManager
         var monitoredSeriesService = scope.ServiceProvider.GetRequiredService<IMonitoredSeriesService>();
         var cleanupService = scope.ServiceProvider.GetRequiredService<ICleanupService>();
         string? error = null;
+        var monitoredSeriesId = publication.Request.Metadata.GetKey(RequestConstants.MonitoredSeriesId);
 
         try
         {
@@ -37,13 +38,6 @@ internal partial class PublicationManager
                 }
 
                 await DeleteFiles(publication);
-            }
-
-            var monitoredSeriesId = publication.Request.Metadata.GetKey(RequestConstants.MonitoredSeriesId);
-            if (monitoredSeriesId != null)
-            {
-                BackgroundJob.Enqueue(() =>
-                    monitoredSeriesService.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
             }
         }
         catch (Exception ex)
@@ -57,6 +51,13 @@ internal partial class PublicationManager
             await TrackOutcome(publication, skipSaving, error);
             await messageService.DeleteContent(publication.Id);
             await publication.DisposeAsync();
+        }
+
+        // After the files are recorded, as the refresh links the chapters to them
+        if (error == null && monitoredSeriesId != null)
+        {
+            BackgroundJob.Enqueue(() =>
+                monitoredSeriesService.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
         }
     }
 

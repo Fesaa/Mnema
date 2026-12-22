@@ -397,13 +397,18 @@ public class MonitoredSeriesService(
 
         var result = await chapterCombineService.Combine(series, chapters, ct);
 
+        var replacedPaths = chapters.Select(c => c.FilePath).OfType<string>().Append(result.FilePath).ToList();
+
         foreach (var chapter in chapters)
         {
             chapter.FilePath = result.FilePath;
             chapter.ComicInfo = result.ComicInfo;
+            // Made from several files, so it has no origin of its own
+            chapter.AcquiredFileId = null;
         }
 
         await unitOfWork.CommitAsync(ct);
+        await unitOfWork.AcquiredReleaseRepository.MarkSuperseded(replacedPaths, [], ct);
     }
 
     public async Task<List<RenameFileDto>> GetRenamePreview(Guid id, CancellationToken ct = default)
@@ -847,6 +852,7 @@ public class MonitoredSeriesService(
         var onDiskContent = scannerService.ScanDirectory(path, mSeries.ContentFormat, mSeries.Format, ct);
 
         SyncChapters(mSeries, series.Chapters, onDiskContent);
+        await LinkAcquiredFiles(mSeries, ct);
 
         mSeries.LastDataRefreshUtc = DateTime.UtcNow;
 
@@ -869,6 +875,19 @@ public class MonitoredSeriesService(
             ContentFormat.LightNovel or ContentFormat.Book => Format.Epub,
             _ => mSeries.Format
         };
+    }
+
+    private async Task LinkAcquiredFiles(MonitoredSeries mSeries, CancellationToken ct)
+    {
+        var paths = mSeries.Chapters.Select(c => c.FilePath).OfType<string>().Distinct().ToList();
+        var fileIds = await unitOfWork.AcquiredReleaseRepository.GetImportedFileIds(paths, ct);
+
+        foreach (var chapter in mSeries.Chapters)
+        {
+            chapter.AcquiredFileId = chapter.FilePath != null && fileIds.TryGetValue(chapter.FilePath, out var fileId)
+                ? fileId
+                : null;
+        }
     }
 
     internal void SyncChapters(MonitoredSeries mSeries, IList<Chapter> upstreamChapters, List<OnDiskContent> onDiskContent)

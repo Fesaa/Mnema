@@ -83,6 +83,10 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
                 .ToList();
 
             await unitOfWork.AcquiredReleaseRepository.MarkSuperseded(replacedPaths, releases.Select(r => r.Id).ToList());
+
+            // The files have to be saved before chapters can link to them
+            await unitOfWork.CommitAsync(CancellationToken.None);
+            await unitOfWork.AcquiredReleaseRepository.LinkChapters(replacedPaths);
         });
     }
 

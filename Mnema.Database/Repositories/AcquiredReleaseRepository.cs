@@ -121,11 +121,38 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.State, AcquiredFileState.Superseded), cancellationToken);
     }
 
-    public Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default)
+    public async Task UpdateImportedPath(string currentPath, string newPath, CancellationToken cancellationToken = default)
     {
-        return ctx.AcquiredFiles
+        // Whatever was imported here before is gone
+        await MarkSuperseded([newPath], [], cancellationToken);
+
+        await ctx.AcquiredFiles
             .Where(f => f.State == AcquiredFileState.Imported && f.ImportedPath == currentPath)
             .ExecuteUpdateAsync(s => s.SetProperty(f => f.ImportedPath, newPath), cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<string, Guid>> GetImportedFileIds(List<string> paths, CancellationToken cancellationToken = default)
+    {
+        var files = await ctx.AcquiredFiles
+            .Where(f => f.State == AcquiredFileState.Imported && f.ImportedPath != null && paths.Contains(f.ImportedPath))
+            .OrderByDescending(f => f.AcquiredRelease.CreatedUtc)
+            .Select(f => new { f.Id, Path = f.ImportedPath! })
+            .ToListAsync(cancellationToken);
+
+        return files
+            .DistinctBy(f => f.Path)
+            .ToDictionary(f => f.Path, f => f.Id);
+    }
+
+    public Task LinkChapters(List<string> paths, CancellationToken cancellationToken = default)
+    {
+        return ctx.MonitoredChapters
+            .Where(c => c.FilePath != null && paths.Contains(c.FilePath))
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.AcquiredFileId, c => ctx.AcquiredFiles
+                .Where(f => f.State == AcquiredFileState.Imported && f.ImportedPath == c.FilePath)
+                .OrderByDescending(f => f.AcquiredRelease.CreatedUtc)
+                .Select(f => (Guid?)f.Id)
+                .FirstOrDefault()), cancellationToken);
     }
 
     public Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default)

@@ -120,7 +120,7 @@ public class NyaaRepository(
                     {
                         ReleaseId = $"{item.InfoHash}#{g.Series.First().ToNormalized()}",
                         ContentId = item.InfoHash,
-                        ReleaseName = g.Series.First(),
+                        ReleaseName = item.Title,
                         ContentName = lastestResult.Input,
                         ReleaseDate = item.PubDate.AsDateTime(DateTimeFormat) ?? DateTime.UtcNow,
                         DownloadUrl =  item.Link,
