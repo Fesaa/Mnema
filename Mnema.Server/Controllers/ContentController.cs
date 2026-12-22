@@ -53,7 +53,7 @@ public class ContentController(
     }
 
     [HttpGet("recently-updated")]
-    public async Task<ActionResult<IList<ContentRelease>>> GetRecentlyUpdated([FromQuery] Provider provider)
+    public async Task<ActionResult<IList<FeedRelease>>> GetRecentlyUpdated([FromQuery] Provider provider)
     {
         var repository = serviceProvider.GetKeyedService<IContentRepository>(provider);
         if (repository == null)

@@ -17,9 +17,9 @@ public class NoOpRepository: IRepository
         return Task.FromResult(PagedList<SearchResult>.Empty());
     }
 
-    public Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
-        return Task.FromResult<IList<ContentRelease>>(new List<ContentRelease>());
+        return Task.FromResult<IList<FeedRelease>>(new List<FeedRelease>());
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)

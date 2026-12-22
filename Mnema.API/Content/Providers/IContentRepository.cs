@@ -26,7 +26,7 @@ public interface IContentRepository
     /// </summary>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
+    Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
 
     /// <summary>
     ///     Get <see cref="DownloadMetadata" /> for the provider

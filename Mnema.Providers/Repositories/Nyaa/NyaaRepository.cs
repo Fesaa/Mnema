@@ -67,7 +67,7 @@ public class NyaaRepository(
         return new PagedList<SearchResult>(items, items.Count, 1, items.Count);
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var url = "/"
             .SetQueryParam("page", "rss")
@@ -82,13 +82,13 @@ public class NyaaRepository(
             return [];
         }
 
-        List<ContentRelease> releases = [];
+        List<FeedRelease> releases = [];
 
         foreach (var item in feed.Channel.Items)
         {
             if (!groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, item.Title))
             {
-                releases.Add(new ContentRelease
+                releases.Add(new FeedRelease
                 {
                     ReleaseId = item.InfoHash,
                     ReleaseName = item.Title,
@@ -116,7 +116,7 @@ public class NyaaRepository(
                     var lastestResult = g.Items.MaxBy(i => i.Chapter.MaxNumber);
                     if (lastestResult == null) return null;
 
-                    return new ContentRelease
+                    return new FeedRelease
                     {
                         ReleaseId = $"{item.InfoHash}#{g.Series.First().ToNormalized()}",
                         ContentId = item.InfoHash,

@@ -216,13 +216,13 @@ internal partial class WebtoonRepository(
             .ToList();
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var toCheckIds = await unitOfWork.MonitoredSeriesRepository
             .GetScheduledExternalIds(Provider.Webtoons, cancellationToken);
         if (toCheckIds.Count == 0) return [];
 
-        List<ContentRelease> releases = [];
+        List<FeedRelease> releases = [];
 
         foreach (var id in toCheckIds)
         {
@@ -247,7 +247,7 @@ internal partial class WebtoonRepository(
             // As we are observing rss feeds for the actual items, it is enough to append only the last one.
             // As if we haven't done downloaded this release (chapter), we will download any others as well
             var lastItem = feed.Channel.Items.First();
-            releases.Add(new ContentRelease
+            releases.Add(new FeedRelease
             {
                 ReleaseId = lastItem.Link,
                 ReleaseName = lastItem.Title,

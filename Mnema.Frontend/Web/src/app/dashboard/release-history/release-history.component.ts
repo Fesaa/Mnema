@@ -37,7 +37,6 @@ export class ReleaseHistoryComponent {
   private readonly releasesService = inject(ReleasesService);
   private readonly modalService = inject(ModalService);
 
-  protected readonly imported = signal(false);
   private readonly query = signal('');
   protected readonly queryForm = form(this.query, schemaPath => {
     debounce(schemaPath, 200);
@@ -45,13 +44,10 @@ export class ReleaseHistoryComponent {
 
   protected pageReloader = new EventEmitter<void>();
   protected readonly pageLoader = computed<PageLoader<ContentReleaseDto>>(() => {
-    const imported = this.imported();
     const query = this.query();
 
     return (pageNumber: number, pageSize: number) => {
-      return imported
-        ? this.releasesService.getImportedReleases(pageNumber, pageSize, query)
-        : this.releasesService.getGrabbedReleases(pageNumber, pageSize, query);
+      return this.releasesService.getGrabbedReleases(pageNumber, pageSize, query);
     }
   });
 
@@ -84,10 +80,6 @@ export class ReleaseHistoryComponent {
 
   protected trackBy(_: number, release: ContentReleaseDto) {
     return release.id;
-  }
-
-  protected setImported(imported: boolean) {
-    this.imported.set(imported);
   }
 
   protected async delete(release: ContentReleaseDto) {

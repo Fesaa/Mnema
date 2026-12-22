@@ -66,7 +66,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
         return new PagedList<SearchResult>(items, items.Count, 0, items.Count);
     }
 
-    public async Task<IList<ContentRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var result = await HttpClient.GetCachedStringAsync(string.Empty, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
@@ -91,7 +91,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
                 var chapterId = lastAvailableChapter.GetAttributeValue("href", string.Empty);
                 if (string.IsNullOrEmpty(chapterId)) return null;
 
-                return new ContentRelease
+                return new FeedRelease
                 {
                     Provider = Provider.TopManhuaFan,
                     ReleaseId = chapterId,
