@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
@@ -116,7 +117,8 @@ public class MonitoredSeriesSyncTests
             Substitute.For<INamingService>(),
             Substitute.For<IChapterCombineService>(),
             new FileSystem(),
-            Substitute.For<IKavitaApiClientFactory>());
+            Substitute.For<IKavitaApiClientFactory>(),
+            Substitute.For<IActivityService>());
     }
 
     private static MonitoredSeries CreateSeries()

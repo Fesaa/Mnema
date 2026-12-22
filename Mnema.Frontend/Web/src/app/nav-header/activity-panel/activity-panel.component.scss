@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  color: var(--text-primary);
+}
+
+.head {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.group {
+  padding: 0.375rem 1rem;
+  background: var(--surface-hover);
+  border-bottom: 1px solid var(--surface-border);
+  color: var(--secondary-color);
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  i {
+    width: 1rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  &.done {
+    color: var(--text-secondary);
+  }
+}
+
+.activity {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--surface-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.meta {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.number {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.375rem;
+}
+
+.segment {
+  // Not too small
+  flex: 1 1 0;
+  min-width: 0.5rem;
+  height: 4px;
+  overflow: hidden;
+  background: var(--surface-border);
+}
+
+.fill {
+  height: 100%;
+  background: var(--secondary-color);
+  transition: width 0.25s linear;
+}
+
+.unknown .fill {
+  width: 40%;
+  animation: activity-slide 1.2s ease-in-out infinite;
+}
+
+.status {
+  margin-top: 0.25rem;
+  color: var(--success-color);
+}
+
+.failed {
+  color: var(--error-color);
+}
+
+.empty {
+  padding: 1.75rem 1rem;
+  border-bottom: 1px solid var(--surface-border);
+  color: var(--text-secondary);
+  text-align: center;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  i {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--primary-color-lighter);
+    font-size: 1.5rem;
+  }
+}
+
+@keyframes activity-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unknown .fill {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
+}

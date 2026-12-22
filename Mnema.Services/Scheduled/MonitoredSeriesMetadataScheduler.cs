@@ -6,18 +6,21 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Data;
 using Mnema.API.Monitoring;
 using Mnema.API.Scheduling;
 using Mnema.Common.Extensions;
+using Mnema.Models.Enums;
 
 namespace Mnema.Services.Scheduled;
 
 internal class MonitoredSeriesMetadataScheduler(
     ILogger<MonitoredSeriesMetadataScheduler> logger,
     IServiceScopeFactory scopeFactory,
-    IRecurringJobManagerV2 recurringJobManager
+    IRecurringJobManagerV2 recurringJobManager,
+    IActivityService activityService
 ): IScheduled
 {
     private const string JobId = "monitored-series.metadata";
@@ -57,9 +60,15 @@ internal class MonitoredSeriesMetadataScheduler(
 
         var sw = Stopwatch.StartNew();
         var failures = 0;
+        var processed = 0;
+
+        await using var activity = activityService.Start(ActivityCategory.Metadata, "Refreshing series metadata");
 
         foreach (var mSeries in series)
         {
+            activity.Update($"{processed + 1} of {series.Count}: {mSeries.Title}", stageProgress: (float)processed / series.Count);
+            processed++;
+
             if (!enabledProviders.Contains(mSeries.Provider))
             {
                 logger.LogDebug("Skipping refresh for {Title} - {Provider} as provider is disabled", mSeries.Title, mSeries.Provider);
@@ -73,7 +82,7 @@ internal class MonitoredSeriesMetadataScheduler(
                 using var seriesScope = scopeFactory.CreateScope();
                 var monitoredSeriesService = seriesScope.ServiceProvider.GetRequiredService<IMonitoredSeriesService>();
 
-                await monitoredSeriesService.EnrichWithMetadata(mSeries.Id, cancellationToken: ct);
+                await monitoredSeriesService.RefreshMetadata(mSeries.Id, ct);
             }
             catch (Exception ex)
             {
@@ -91,5 +100,16 @@ internal class MonitoredSeriesMetadataScheduler(
 
         if (failures > 0)
             logger.LogWarning("Failed to refresh metadata for {Amount} series", failures);
+
+        if (failures == series.Count)
+        {
+            activity.Failed($"All {failures} series failed to refresh");
+        }
+        else
+        {
+            activity.Success(failures > 0
+                ? $"{series.Count} series checked, {failures} failed"
+                : $"{series.Count} series checked");
+        }
     }
 }

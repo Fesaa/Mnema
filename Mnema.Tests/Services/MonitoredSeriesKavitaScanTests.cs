@@ -4,6 +4,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
@@ -102,7 +103,8 @@ public class MonitoredSeriesKavitaScanTests
             new NamingService(Substitute.For<ILogger<NamingService>>(), parser),
             Substitute.For<IChapterCombineService>(),
             _fileSystem,
-            _factory);
+            _factory,
+            Substitute.For<IActivityService>());
     }
 
     [Fact]

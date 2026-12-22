@@ -51,6 +51,14 @@
     font-size: 1rem;
   }
 
+  &.no-caret::after {
+    display: none;
+  }
+
+  .running {
+    animation: nav-spin 1.6s linear infinite;
+  }
+
   &.add-toggle {
     opacity: 1;
     background-color: color-mix(in srgb, var(--text-light) 14%, transparent);
@@ -72,6 +80,24 @@
     position: absolute;
     top: 0;
     right: -0.125rem;
+  }
+
+  &.failure {
+    background-color: var(--error-color);
+    color: var(--text-light);
+    outline: 1.5px solid var(--text-light);
+  }
+}
+
+@keyframes nav-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item .running {
+    animation: none;
   }
 }
 
@@ -112,6 +138,14 @@
   border: 1px solid var(--surface-border);
   border-radius: 0.625rem;
   box-shadow: 0 0.75rem 2rem var(--shadow-medium);
+}
+
+.activity-menu {
+  width: 25rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 5rem);
+  padding: 0;
+  overflow-y: auto;
 }
 
 .dropdown-item {

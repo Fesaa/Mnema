@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Formats.Tar;
 using System.IO.Compression;
@@ -17,6 +18,7 @@ using Lucene.Net.Util;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
 using Mnema.Common.Extensions;
@@ -59,9 +61,17 @@ public class MangabakaScheduler(
     HttpClient httpClient,
     ApplicationConfiguration configuration,
     IServiceScopeFactory scopeFactory,
-    ISettingsService settingsService
+    ISettingsService settingsService,
+    IActivityService activityService
     ): IScheduled
 {
+    private const int DownloadStage = 1;
+    private const int ExtractStage = 2;
+    private const int SourceIndexStage = 3;
+    private const int SearchIndexStage = 4;
+
+    private static readonly ActivityStages DatabaseStages = ActivityStages.Weighted(45, 15, 10, 30);
+
     private const string JobId = "metadata.mangabaka";
     private const string CronExpression = "0 1 * * 0";
     private const string DatabaseUrl = "https://api.mangabaka.org/v1/database/series.sqlite.tar.gz";
@@ -105,7 +115,17 @@ public class MangabakaScheduler(
         }
         else if (!Directory.Exists(indexPath) || await settingsService.GetSettingAsync(ServerSettingKeys.LuceneVersion, cancellationToken) < IndexVersion)
         {
-            await ReIndexLucene(cancellationToken);
+            await using var activity = activityService.Start(ActivityCategory.Database, "Rebuilding Mangabaka search index");
+            try
+            {
+                await ReIndexLucene(activity, 1, cancellationToken);
+                activity.Success("Search index is up to date");
+            }
+            catch (Exception ex)
+            {
+                activity.Failed(ex.Message);
+                throw;
+            }
         }
 
         // Correct typo from the past
@@ -117,10 +137,18 @@ public class MangabakaScheduler(
 
     public async Task DownloadDatabase(CancellationToken ct)
     {
+        await using var activity = activityService.Start(ActivityCategory.Database, "Updating Mangabaka database", stages: DatabaseStages);
+
         Interlocked.Increment(ref _busy);
         try
         {
-            await DownloadDatabaseCore(ct);
+            await DownloadDatabaseCore(activity, ct);
+            activity.Success("Database is up to date");
+        }
+        catch (Exception ex)
+        {
+            activity.Failed(ex.Message);
+            throw;
         }
         finally
         {
@@ -128,7 +156,7 @@ public class MangabakaScheduler(
         }
     }
 
-    private async Task DownloadDatabaseCore(CancellationToken ct)
+    private async Task DownloadDatabaseCore(IActivity activity, CancellationToken ct)
     {
         var dbPath = Path.Join(configuration.PersistentStorage, DatabaseName);
         var tempPath = Path.Join(configuration.PersistentStorage, $"{DatabaseName}.tar.gz");
@@ -138,12 +166,18 @@ public class MangabakaScheduler(
 
         try
         {
-            var stream = await httpClient.GetStreamAsync(DatabaseUrl, ct);
+            activity.Update("Downloading", DownloadStage);
 
-            await using (var fileStream = File.Create(tempPath))
+            using (var response = await httpClient.GetAsync(DatabaseUrl, HttpCompletionOption.ResponseHeadersRead, ct))
             {
-                await stream.CopyToAsync(fileStream, ct);
+                response.EnsureSuccessStatusCode();
+
+                await using var stream = await response.Content.ReadAsStreamAsync(ct);
+                await using var fileStream = File.Create(tempPath);
+                await CopyWithProgress(stream, fileStream, response.Content.Headers.ContentLength, activity, ct);
             }
+
+            activity.Update("Extracting", ExtractStage);
 
             await using (var compressedStream = File.OpenRead(tempPath))
             await using (var gzipStream = new GZipStream(compressedStream, CompressionMode.Decompress))
@@ -168,8 +202,38 @@ public class MangabakaScheduler(
 
         logger.LogInformation("Downloaded database {DbPath} in {Elapsed}", dbPath, sw.Elapsed.ToReadableString());
 
+        activity.Update("Creating indexes", SourceIndexStage);
         await EnsureSourceIndexesAsync(ct);
-        await ReIndexLucene(ct);
+        await ReIndexLucene(activity, SearchIndexStage, ct);
+    }
+
+    private static async Task CopyWithProgress(Stream source, Stream destination, long? totalBytes, IActivity activity, CancellationToken ct)
+    {
+        var buffer = ArrayPool<byte>.Shared.Rent(81920);
+        try
+        {
+            long copied = 0;
+            var lastPercentage = 0;
+
+            int read;
+            while ((read = await source.ReadAsync(buffer, ct)) > 0)
+            {
+                await destination.WriteAsync(buffer.AsMemory(0, read), ct);
+                copied += read;
+
+                if (totalBytes is not > 0) continue;
+
+                var percentage = (int)(copied * 100 / totalBytes.Value);
+                if (percentage == lastPercentage) continue;
+
+                lastPercentage = percentage;
+                activity.Update(stageProgress: percentage / 100f);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
     }
 
     private async Task EnsureSourceIndexesAsync(CancellationToken cancellationToken)
@@ -195,12 +259,12 @@ public class MangabakaScheduler(
         logger.LogDebug("Source ID indexes ready");
     }
 
-    private async Task ReIndexLucene(CancellationToken ct)
+    private async Task ReIndexLucene(IActivity activity, int stage, CancellationToken ct)
     {
         Interlocked.Increment(ref _busy);
         try
         {
-            await ReIndexLuceneCore(ct);
+            await ReIndexLuceneCore(activity, stage, ct);
         }
         finally
         {
@@ -208,7 +272,7 @@ public class MangabakaScheduler(
         }
     }
 
-    private async Task ReIndexLuceneCore(CancellationToken ct)
+    private async Task ReIndexLuceneCore(IActivity activity, int stage, CancellationToken ct)
     {
         logger.LogDebug("Reindexing {Index}", LuceneIndexName);
         var sw = Stopwatch.StartNew();
@@ -223,6 +287,11 @@ public class MangabakaScheduler(
         using var writer = new IndexWriter(indexPath, writerConfig);
 
         writer.DeleteAll();
+
+        activity.Update("Building search index", stage);
+
+        var lastId = await ctx.Series.MaxAsync(s => (int?)s.Id, ct) ?? 0;
+        var indexed = 0;
 
         await foreach (var series in BatchedSeries(ctx, ct: ct)
                            .Where(s => s.Titles.Count > 0)
@@ -248,6 +317,9 @@ public class MangabakaScheduler(
             }
 
             writer.AddDocument(document);
+
+            if (++indexed % 1000 == 0)
+                activity.Update(stageProgress: (float)series.Id / lastId);
         }
 
         writer.Commit();

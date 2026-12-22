@@ -10,6 +10,7 @@ import {takeUntilDestroyed, toSignal} from "@angular/core/rxjs-interop";
 import {filter, map, tap} from "rxjs";
 import {ActiveDownloadsService} from "./dashboard/active-downloads/active-downloads.service";
 import {NotificationService} from "./_services/notification.service";
+import {ActivityService} from "./_services/activity.service";
 import {NavService} from "@mnema/_services/nav.service";
 import {RetoastService} from "ngx-retoast";
 import {CommandPaletteService} from './command-palette/command-palette.service';
@@ -32,6 +33,7 @@ export class AppComponent implements OnInit {
   private readonly destroyRef$ = inject(DestroyRef);
   private readonly activeDownloadService = inject(ActiveDownloadsService);
   private readonly notificationService = inject(NotificationService);
+  private readonly activityService = inject(ActivityService);
   private readonly navService = inject(NavService);
   private readonly router = inject(Router);
   private readonly commandPaletteService = inject(CommandPaletteService);
@@ -96,6 +98,7 @@ export class AppComponent implements OnInit {
     if (document.visibilityState === 'visible') {
       this.activeDownloadService.reload(true);
       this.notificationService.reload();
+      this.activityService.reload();
     }
   }
 

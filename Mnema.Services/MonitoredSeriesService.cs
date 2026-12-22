@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Hangfire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
@@ -48,7 +49,8 @@ public class MonitoredSeriesService(
     INamingService namingService,
     IChapterCombineService chapterCombineService,
     IFileSystem fileSystem,
-    IKavitaApiClientFactory kavitaApiClientFactory
+    IKavitaApiClientFactory kavitaApiClientFactory,
+    IActivityService activityService
 ): IMonitoredSeriesService
 {
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -761,6 +763,36 @@ public class MonitoredSeriesService(
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
 
+        await using var activity = activityService.Start(ActivityCategory.Metadata, "Refreshing metadata", mSeries.Title);
+
+        try
+        {
+            if (await RefreshMetadata(mSeries, firstRun, ct))
+            {
+                activity.Success(mSeries.Title);
+            }
+            else
+            {
+                activity.Failed($"No usable metadata found for {mSeries.Title}");
+            }
+        }
+        catch (Exception ex)
+        {
+            activity.Failed($"{mSeries.Title}: {ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default)
+    {
+        var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, cancellationToken);
+        if (mSeries == null) return;
+
+        await RefreshMetadata(mSeries, false, cancellationToken);
+    }
+
+    private async Task<bool> RefreshMetadata(MonitoredSeries mSeries, bool firstRun, CancellationToken ct)
+    {
         var metadata = mSeries.MetadataForDownloadRequest();
         metadata.SetKey(MetadataResolverOptions.EnrichWithCovers, true);
 
@@ -768,7 +800,7 @@ public class MonitoredSeriesService(
         if (series == null)
         {
             logger.LogWarning("Monitored series {Title} has no metadata linked. Nothing will be downloaded", mSeries.Title);
-            return;
+            return false;
         }
 
         if (firstRun)
@@ -789,7 +821,7 @@ public class MonitoredSeriesService(
         if (string.IsNullOrEmpty(title))
         {
             logger.LogWarning("Resolved series {Title} has no title. not using as metadata", mSeries.Title);
-            return;
+            return false;
         }
 
         if (!string.IsNullOrEmpty(series.CoverUrl))
@@ -814,6 +846,8 @@ public class MonitoredSeriesService(
         await unitOfWork.CommitAsync(ct);
 
         await messageService.MetadataRefreshed(mSeries.Id);
+
+        return true;
     }
 
     private static void ApplyUpstreamContentFormat(MonitoredSeries mSeries, ContentFormat? upstreamContentFormat)

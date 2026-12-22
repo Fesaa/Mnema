@@ -70,7 +70,24 @@
       "settings-label": "Settings",
       "palette-placeholder-label": "Search or jump to...",
       "notifications-unread-alt": "Notifications, {{count}} unread",
-      "manage-pages-label": "Manage pages"
+      "manage-pages-label": "Manage pages",
+      "activity-alt": "Activity, {{count}} running",
+      "activity-failed-alt": "An activity failed"
+    },
+    "activity": {
+      "title": "Activity",
+      "running": "{{count}} running",
+      "idle": "Idle",
+      "stage": "Stage {{current}} of {{total}}",
+      "empty": "Nothing running right now",
+      "finished": "Recently finished",
+      "failed-alt": "Failed",
+      "succeeded-alt": "Finished",
+      "categories": {
+        "metadata": "Metadata",
+        "releases": "Release watcher",
+        "database": "Database"
+      }
     },
     "command-palette": {
       "title-alt": "Command palette",
@@ -469,16 +486,13 @@
       "active-label": "Active",
       "history-label": "History",
       "history": {
-        "source-alt": "Release source",
-        "content": "RSS grabbed",
-        "imported": "Imported (QBIT)",
         "search-placeholder": "Search...",
         "today-label": "Today",
         "yesterday-label": "Yesterday",
         "delete-label": "Delete",
         "confirm-delete": "Are you sure you want to remove {{id}}?",
         "no-data": "No releases yet",
-        "no-data-description": "Releases show up here once they are grabbed from RSS or imported from qBittorrent"
+        "no-data-description": "Releases show up here once they are grabbed from RSS"
       }
     },
     "active": {

@@ -10,6 +10,8 @@ import {PageService} from "../_services/page.service";
 import {CommandPaletteService} from "../command-palette/command-palette.service";
 import {Breakpoint} from "@mnema/_models/common/breakpoint";
 import {Button} from "@mnema/_models/common/button-group";
+import {ActivityService} from "../_services/activity.service";
+import {ActivityPanelComponent} from "./activity-panel/activity-panel.component";
 
 @Component({
   selector: 'app-nav-header',
@@ -23,6 +25,7 @@ import {Button} from "@mnema/_models/common/button-group";
     NgbDropdown,
     NgbDropdownToggle,
     NgbDropdownMenu,
+    ActivityPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -32,6 +35,7 @@ export class NavHeaderComponent {
   private readonly utilityService = inject(UtilityService);
   private readonly pageService = inject(PageService);
   private readonly offcanvas = inject(NgbOffcanvas);
+  private readonly activityService = inject(ActivityService);
   protected readonly commandPaletteService = inject(CommandPaletteService);
   protected readonly buttonGroupService = inject(ButtonGroupService);
 
@@ -46,6 +50,8 @@ export class NavHeaderComponent {
     .flatMap(group => group.buttons)
     .filter(button => this.placementOf(button) === 'bar'));
   protected readonly notificationsLink = this.buttonGroupService.notificationsLink;
+  protected readonly runningActivities = computed(() => this.activityService.running().length);
+  protected readonly hasUnseenFailure = this.activityService.hasUnseenFailure;
   protected readonly searchButtons = computed(() => this.buttonGroupService.searchGroup().buttons
     .filter(button => this.placementOf(button) === 'menu'));
   protected readonly addButtons = computed(() => this.buttonGroupService.addGroup().buttons

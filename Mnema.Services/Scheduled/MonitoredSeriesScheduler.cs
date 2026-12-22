@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Activities;
 using Mnema.API.Connections;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
@@ -27,7 +28,7 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Services.Scheduled;
 
-internal sealed record ProcessResult(List<ContentRelease> Releases, int StartedDownloads, int FailedDownloads);
+internal sealed record ProcessResult(List<AcquiredRelease> Releases, int StartedDownloads, int FailedDownloads);
 
 internal class MonitoredSeriesScheduler(
     ILogger<MonitoredSeriesScheduler> logger,
@@ -35,9 +36,15 @@ internal class MonitoredSeriesScheduler(
     IRecurringJobManagerV2 recurringJobManager,
     IWebHostEnvironment environment,
     IUnitOfWork unitOfWork,
-    ReleaseMetrics releaseMetrics
+    ReleaseMetrics releaseMetrics,
+    IActivityService activityService
 ) : IScheduled
 {
+    private const int SearchStage = 1;
+    private const int ProcessStage = 2;
+
+    private static readonly ActivityStages WatcherStages = ActivityStages.Weighted(80, 20);
+
     private const string WatcherJobId = "monitored-releases.rss";
     private const string WatcherDescription = "monitored releases watcher";
     private const string CronExpression = "*/15 * * * *";
@@ -81,6 +88,22 @@ internal class MonitoredSeriesScheduler(
         if (entities.Count == 0)
             return;
 
+        await using var activity = activityService.Start(ActivityCategory.Releases, "Checking for new releases", stages: WatcherStages);
+
+        try
+        {
+            await RunWatcher(scope, unitOfWork, searchService, entities, activity, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            activity.Failed(ex.Message);
+            throw;
+        }
+    }
+
+    private async Task RunWatcher(IServiceScope scope, IUnitOfWork unitOfWork, ISearchService searchService,
+        List<MonitoredSeriesSlimDto> entities, IActivity activity, CancellationToken cancellationToken)
+    {
         var sw = Stopwatch.StartNew();
 
         var providers = await GetProviders(entities, cancellationToken);
@@ -88,21 +111,28 @@ internal class MonitoredSeriesScheduler(
         logger.LogDebug("Searching for recent updated for {ProviderCount} providers across {MonitoredSeries} monitored series",
             providers.Count, entities.Count);
 
-        var releases = await searchService.SearchReleases(providers, cancellationToken);
+        List<FeedRelease> releases = [];
+        for (var i = 0; i < providers.Count; i++)
+        {
+            activity.Update($"Searching {providers[i]}", SearchStage, (float)i / providers.Count);
+            releases.AddRange(await searchService.SearchReleases([providers[i]], cancellationToken));
+        }
+
         if (releases.Count == 0)
         {
             logger.LogDebug("No releases found across {Providers} providers", providers.Count);
+            activity.Success("No releases found");
             return;
         }
 
         var newReleases = await FilterProcessedReleases(unitOfWork, releases, cancellationToken);
         RecordFoundReleases(releases, newReleases);
 
-        var result = await ProcessMonitoredReleases(scope, newReleases, entities, cancellationToken);
-        unitOfWork.ContentReleaseRepository.AddRange(result.Releases);
+        var result = await ProcessMonitoredReleases(scope, newReleases, entities, cancellationToken, activity);
 
         try
         {
+            await unitOfWork.AcquiredReleaseRepository.AddRangeAsync(result.Releases, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
@@ -118,6 +148,9 @@ internal class MonitoredSeriesScheduler(
             result.FailedDownloads,
             sw.Elapsed.ToReadableString()
         );
+
+        var summary = $"{newReleases.Count} new releases, {result.StartedDownloads} matched";
+        activity.Success(result.FailedDownloads > 0 ? $"{summary}, {result.FailedDownloads} failed to start" : summary);
     }
 
     protected async Task<List<Provider>> GetProviders(List<MonitoredSeriesSlimDto> entities, CancellationToken cancellationToken)
@@ -133,7 +166,7 @@ internal class MonitoredSeriesScheduler(
         return providers.Where(enabledProviders.Contains).ToList();
     }
 
-    private void RecordFoundReleases(List<ContentRelease> releases, List<ContentRelease> newReleases)
+    private void RecordFoundReleases(List<FeedRelease> releases, List<FeedRelease> newReleases)
     {
         foreach (var group in newReleases.GroupBy(r => r.Provider))
         {
@@ -146,26 +179,27 @@ internal class MonitoredSeriesScheduler(
         }
     }
 
-    private static async Task<List<ContentRelease>> FilterProcessedReleases(IUnitOfWork unitOfWork,
-        List<ContentRelease> releases, CancellationToken cancellationToken)
+    private static async Task<List<FeedRelease>> FilterProcessedReleases(IUnitOfWork unitOfWork,
+        List<FeedRelease> releases, CancellationToken cancellationToken)
     {
         var releaseIds = releases.Select(r => r.ReleaseId).ToList();
 
-        var newIds = await unitOfWork.ContentReleaseRepository
+        var newIds = await unitOfWork.AcquiredReleaseRepository
             .FilterReleases(releaseIds, cancellationToken);
 
         return releases.Where(r => newIds.Contains(r.ReleaseId)).ToList();
     }
 
     public async Task<ProcessResult> ProcessMonitoredReleases(
-        IServiceScope scope, List<ContentRelease> releases,
-        List<MonitoredSeriesSlimDto> monitoredReleases, CancellationToken cancellationToken
+        IServiceScope scope, List<FeedRelease> releases,
+        List<MonitoredSeriesSlimDto> monitoredReleases, CancellationToken cancellationToken,
+        IActivity? activity = null
     )
     {
         var downloadService = scope.ServiceProvider.GetRequiredService<IDownloadService>();
         var connectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
 
-        HashSet<string> actedOnIds = [];
+        Dictionary<string, Guid> actedOnIds = [];
         HashSet<string> startedContent = [];
 
         var processedDownloads = 0;
@@ -177,8 +211,11 @@ internal class MonitoredSeriesScheduler(
 
         var remainingSeries = new List<MonitoredSeriesSlimDto>(monitoredReleases);
 
-        foreach (var release in releases)
+        for (var i = 0; i < releases.Count; i++)
         {
+            var release = releases[i];
+            activity?.Update($"Processing release {i + 1} of {releases.Count}", ProcessStage, (float)i / releases.Count);
+
             var match = await FindMatch(scope, remainingSeries, release, normalizedTitlesById, cancellationToken);
             if (match == null) continue;
 
@@ -222,7 +259,7 @@ internal class MonitoredSeriesScheduler(
                 }
 
                 remainingSeries.Remove(match);
-                actedOnIds.Add(release.ReleaseId);
+                actedOnIds[release.ReleaseId] = match.Id;
 
                 processedDownloads++;
             }
@@ -240,14 +277,30 @@ internal class MonitoredSeriesScheduler(
         // This will include all releases, while only one per content is used.
         // This is correct as we don't want to start a new download for these. They'll have been downloaded already
         return new ProcessResult(
-            releases.Where(r => actedOnIds.Contains(r.ReleaseId)).ToList(),
+            releases
+                .Where(r => actedOnIds.ContainsKey(r.ReleaseId))
+                .Select(r => ToAcquiredRelease(r, actedOnIds[r.ReleaseId]))
+                .ToList(),
             processedDownloads,
             failedDownloads
         );
     }
 
+    private static AcquiredRelease ToAcquiredRelease(FeedRelease release, Guid monitoredSeriesId) => new()
+    {
+        MonitoredSeriesId = monitoredSeriesId,
+        Provider = release.Provider,
+        ReleaseId = release.ReleaseId,
+        ExternalId = release.ContentId.OrNonEmpty(release.ReleaseId),
+        Title = release.ReleaseName.OrNonEmpty(release.ContentName),
+        DownloadUrl = release.DownloadUrl,
+        ReleaseDate = release.ReleaseDate == default ? null : release.ReleaseDate,
+        Origin = AcquisitionOrigin.Feed,
+        State = AcquisitionState.Pending,
+    };
+
     public static async Task<MonitoredSeriesSlimDto?> FindMatch(
-        IServiceScope scope, List<MonitoredSeriesSlimDto> monitoredReleases, ContentRelease release,
+        IServiceScope scope, List<MonitoredSeriesSlimDto> monitoredReleases, FeedRelease release,
         IReadOnlyDictionary<Guid, List<string>> normalizedTitlesById, CancellationToken ct)
     {
         var parserService = scope.ServiceProvider.GetRequiredService<IParserService>();
