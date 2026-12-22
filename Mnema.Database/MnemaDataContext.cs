@@ -32,7 +32,10 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
     public DbSet<ServerSetting> ServerSettings { get; set; }
     public DbSet<Connection> Connections { get; set; }
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
+    [Obsolete("Use AcquiredReleases")]
     public DbSet<ContentRelease> ContentReleases { get; set; }
+    public DbSet<AcquiredRelease> AcquiredReleases { get; set; }
+    public DbSet<AcquiredFile> AcquiredFiles { get; set; }
     public DbSet<Integration> Integrations { get; set; }
     public DbSet<MonitoredSeries> MonitoredSeries { get; set; }
     public DbSet<MonitoredChapter> MonitoredChapters { get; set; }
@@ -123,6 +126,30 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.Entity<MonitoredSeries>()
             .Navigation(ms => ms.SearchTitles)
             .AutoInclude();
+
+        builder.Entity<AcquiredRelease>()
+            .HasOne(r => r.MonitoredSeries)
+            .WithMany()
+            .HasForeignKey(r => r.MonitoredSeriesId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<AcquiredRelease>()
+            .HasMany(r => r.Files)
+            .WithOne(f => f.AcquiredRelease)
+            .HasForeignKey(f => f.AcquiredReleaseId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<MonitoredChapter>()
+            .HasOne(c => c.AcquiredFile)
+            .WithMany()
+            .HasForeignKey(c => c.AcquiredFileId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.Entity<ExternalDownload>()
+            .HasOne(d => d.AcquiredRelease)
+            .WithMany()
+            .HasForeignKey(d => d.AcquiredReleaseId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     private static void OnEntityTracked(object? sender, EntityTrackedEventArgs e)

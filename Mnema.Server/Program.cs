@@ -93,6 +93,7 @@ public class Program
             await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
             await new MigrateImportScansRole().RunAsync(services, context, logger);
             await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
+            await new MigrateContentReleasesToAcquiredReleases().RunAsync(services, context, logger);
         }
         catch (Exception ex)
         {

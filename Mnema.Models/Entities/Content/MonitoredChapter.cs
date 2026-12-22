@@ -28,6 +28,9 @@ public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasPositionMarkers
 
     public string? FilePath { get; set; }
 
+    public Guid? AcquiredFileId { get; set; }
+    public AcquiredFile? AcquiredFile { get; set; }
+
     [JsonColumn]
     public ComicInfo? ComicInfo { get; set; }
 

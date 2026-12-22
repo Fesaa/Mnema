@@ -28,6 +28,10 @@ public class ExternalDownload: IEntityDate, IDatabaseEntity
     [JsonColumn]
     public required MetadataBag Metadata { get; set; }
     public bool IsErrored { get; set; }
+
+    public Guid? AcquiredReleaseId { get; set; }
+    public AcquiredRelease? AcquiredRelease { get; set; }
+
     public DateTime CreatedUtc { get; set; }
     public DateTime LastModifiedUtc { get; set; }
 
