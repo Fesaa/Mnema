@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Mnema.API.Content.Parsing;
+using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
 
 namespace Mnema.Services.Parsing;
@@ -26,7 +27,7 @@ public class ReleaseNameParser: IReleaseNameParser
         $@"^(?:{ImageFormats}|[\d\s.\-–]+|completed?|partial|ongoing|mtl|colou?red|audiobook|raws?|english(?: translation)?|f\d*|fixed)$",
         MatchOptions, RegexTimeout);
 
-    private static readonly char[] Separators = [',', '+', '/'];
+    private static readonly char[] Separators = [',', '+', '/', '&'];
     private static readonly char[] Digits = [.. "0123456789"];
 
     public ReleaseAttributes Parse(string name)

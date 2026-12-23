@@ -25,6 +25,8 @@ public class ReleaseNameParserTests
     [InlineData("I Got My Wish and Reincarnated as the Villainess (Last Boss)! 093 (2026) (Digital) (oan).cbz", "oan", ReleaseSource.Digital)]
     [InlineData("Some Series v01 JXL.cbz", "", ReleaseSource.Unknown)]
     [InlineData("Dandadan 256", "", ReleaseSource.Unknown)]
+    [InlineData("Predator Witches v01 [Audiobook] [Seven Seas Siren] [Stick & Oak] ", "Stick|Oak", ReleaseSource.Unknown)]
+    [InlineData("Sora & Haena! v01 (2026) (Digital) (nao)", "nao", ReleaseSource.Digital)]
     public void Parse(string name, string groups, ReleaseSource source)
     {
         var result = _parser.Parse(name);
