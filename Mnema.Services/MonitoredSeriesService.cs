@@ -944,7 +944,16 @@ public class MonitoredSeriesService(
         foreach (var upstreamChapter in upstreamChapters)
         {
             var existingChapter = existingChapters.FirstOrDefault(c => c.ExternalId == upstreamChapter.Id);
-            mSeries.Chapters.Add(SyncChapter(existingChapter, upstreamChapter, onDiskContent, matchedFiles));
+            var matchingFile = parserService.FindMatch(onDiskContent, upstreamChapter);
+
+            // The only volume may not have a volume in its file name
+            if (matchingFile == null && upstreamChapters.Count == 1 && onDiskContent.Count == 1
+                && parserService.FindMatch(upstreamChapters, onDiskContent[0]) != null)
+            {
+                matchingFile = onDiskContent[0];
+            }
+
+            mSeries.Chapters.Add(SyncChapter(existingChapter, upstreamChapter, matchingFile, matchedFiles));
         }
 
         var unMatchedFiles = onDiskContent.Where(file => !matchedFiles.Contains(file)).Select(file => new RawFile
@@ -963,9 +972,8 @@ public class MonitoredSeriesService(
     }
 
     private MonitoredChapter SyncChapter(MonitoredChapter? existingChapter, Chapter upstreamChapter,
-        List<OnDiskContent> onDiskContent, HashSet<OnDiskContent> matchedFiles)
+        OnDiskContent? matchingFile, HashSet<OnDiskContent> matchedFiles)
     {
-        var matchingFile = parserService.FindMatch(onDiskContent, upstreamChapter);
         if (matchingFile != null)
         {
             matchedFiles.Add(matchingFile);
