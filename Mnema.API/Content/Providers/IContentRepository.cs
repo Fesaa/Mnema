@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common;
+using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
@@ -27,6 +28,9 @@ public interface IContentRepository
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
+
+    Task<IList<FeedRelease>> SearchReleases(string title, CancellationToken cancellationToken)
+        => throw new BadRequestException("This provider cannot be searched for releases");
 
     /// <summary>
     ///     Get <see cref="DownloadMetadata" /> for the provider

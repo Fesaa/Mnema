@@ -8,7 +8,7 @@ namespace Mnema.API.Content.Releases;
 
 public interface IReleaseHandler
 {
-    Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series, Action<int>? onRelease, CancellationToken cancellationToken);
+    Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series, bool automaticSearch, Action<int>? onRelease, CancellationToken cancellationToken);
 }
 
 public sealed record ReleaseHandlerResult(int Started, int Failed);

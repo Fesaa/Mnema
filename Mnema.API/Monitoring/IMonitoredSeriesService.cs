@@ -53,4 +53,9 @@ public interface IMonitoredSeriesService
     /// </summary>
     Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default);
     Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default);
+
+    /// <summary>
+    /// Queues a search for everything the series is missing
+    /// </summary>
+    Task SearchForMissing(Guid seriesId, CancellationToken ct = default);
 }

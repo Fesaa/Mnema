@@ -87,6 +87,10 @@ export class MonitoredSeriesService {
     return this.httpClient.post(`${this.baseUrl}/${id}/refresh-metadata`, {});
   }
 
+  autoSearch(id: string) {
+    return this.httpClient.post(`${this.baseUrl}/${id}/auto-search`, {});
+  }
+
   setChapterStatus(id: string, chapterId: string, status: MonitoredChapterStatus) {
     return this.httpClient.post(`${this.baseUrl}/${id}/${chapterId}/set-status?status=${status}`, {});
   }

@@ -31,6 +31,7 @@ using Mnema.Models.Enums;
 using Mnema.Models.External;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using Mnema.Services.Scheduled;
 
 namespace Mnema.Services;
 
@@ -103,7 +104,7 @@ public class MonitoredSeriesService(
         await unitOfWork.CommitAsync(cancellationToken);
 
         // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
-        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, dto.SearchForMissing || !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
 
         return series.Id;
     }
@@ -144,6 +145,7 @@ public class MonitoredSeriesService(
         var titles = await repository.GetMonitoredTitles(dtos.SelectMany(d => d.ValidTitles).Select(t => t.ToNormalized()).Distinct(), cancellationToken);
 
         var created = new List<(MonitoredSeries? Series, CreateMonitoredSeriesFailure? Failure)>(dtos.Count);
+        var searchForMissing = new HashSet<MonitoredSeries>();
         foreach (var dto in dtos)
         {
             var normalized = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
@@ -177,13 +179,16 @@ public class MonitoredSeriesService(
             var series = NewSeries(dto);
             repository.Add(series);
             created.Add((series, null));
+
+            if (dto.SearchForMissing)
+                searchForMissing.Add(series);
         }
 
         await unitOfWork.CommitAsync(cancellationToken);
 
         foreach (var series in created.Select(c => c.Series).OfType<MonitoredSeries>())
         {
-            var startDownload = !string.IsNullOrEmpty(series.ExternalId);
+            var startDownload = searchForMissing.Contains(series) || !string.IsNullOrEmpty(series.ExternalId);
             BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, startDownload, CancellationToken.None));
         }
 
@@ -212,9 +217,18 @@ public class MonitoredSeriesService(
         await EnrichWithMetadata(id, true, ct);
         await connectionService.CommunicateSeriesMonitored(id, ct);
 
-        if (startDownload)
+        if (!startDownload) return;
+
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: ct);
+        if (series == null) return;
+
+        if (!string.IsNullOrEmpty(series.ExternalId))
         {
             await StartDownload(id, true, ct);
+        }
+        else if (CanSearchForMissing(series.Provider, series.ExternalId))
+        {
+            await SearchForMissing(id, ct);
         }
     }
 
@@ -690,6 +704,22 @@ public class MonitoredSeriesService(
             Metadata = metadata,
             StartImmediately = true,
         });
+    }
+
+    public async Task SearchForMissing(Guid seriesId, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
+        if (series == null) throw new NotFoundException();
+
+        if (!CanSearchForMissing(series.Provider, series.ExternalId))
+            throw new BadRequestException("Only series that download from Nyaa, without an external id, can be searched for");
+
+        BackgroundJob.Enqueue<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, CancellationToken.None));
+    }
+
+    private static bool CanSearchForMissing(Provider provider, string? externalId)
+    {
+        return provider == Provider.Nyaa && string.IsNullOrEmpty(externalId);
     }
 
     public FormDefinition GetForm()

@@ -290,6 +290,51 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(["Spice and Wolf Vol. 1 (Oak).cbz"], request.UpgradePaths);
     }
 
+    [Theory]
+    [InlineData(MonitoredChapterStatus.Missing, 1)]
+    [InlineData(MonitoredChapterStatus.Upcoming, 1)]
+    [InlineData(MonitoredChapterStatus.Available, 0)]
+    [InlineData(MonitoredChapterStatus.NotMonitored, 0)]
+    public async Task AutomaticSearch_SkipsUpgradesAndUnknownVolumes(MonitoredChapterStatus status, int started)
+    {
+        await CreateHandler();
+        await AddProfile(true, upgradesEnabled: true, upgradeUntil: 100);
+        var series = await AddSeries("Spice and Wolf", ("1", status), ("2", MonitoredChapterStatus.Available));
+        SetFile(series[0].Chapters[1], "Manga/v2.cbz", "Spice and Wolf Vol. 2.cbz");
+        var pack = Torrent("a", "Spice and Wolf v01-03", "Spice and Wolf Vol. 1 (Oak).cbz", "Spice and Wolf Vol. 2 (Oak).cbz", "Spice and Wolf Vol. 3 (Oak).cbz");
+
+        Assert.Equal(new ReleaseHandlerResult(started, 0), await Handle([pack], series, true));
+        Assert.All(_started, d => Assert.Equal(["Spice and Wolf Vol. 1 (Oak).cbz"], d.SourcePaths!));
+    }
+
+    [Fact]
+    public async Task AutomaticSearch_ChapterDoesNotCompleteAVolume()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        series[0].Metadata.SetKey(RequestConstants.AllowChapterDownloads, true);
+        series[0].Chapters[0].ChapterMarker = string.Empty;
+
+        Assert.Equal(new ReleaseHandlerResult(0, 0), await Handle([Torrent("a", "Spice and Wolf", "Spice and Wolf Vol. 1 Ch. 5.cbz")], series, true));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StandaloneWithoutVolume_IsDownloadedOnce(bool automaticSearch)
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+
+        await Handle([
+            Torrent("a", "Spice and Wolf [Yen Press] [Stick]", "Spice and Wolf [Yen Press] [Stick].cbz", "Spice and Wolf.cbz"),
+            Torrent("b", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz"),
+        ], series, automaticSearch);
+
+        Assert.Single(Assert.Single(_started).SourcePaths!);
+        Assert.Equal(automaticSearch ? AcquisitionOrigin.Search : AcquisitionOrigin.Feed, (await _ctx.AcquiredReleases.SingleAsync()).Origin);
+    }
+
     private static void SetFile(MonitoredChapterSlimDto chapter, string path, string? originalName)
     {
         chapter.FilePath = path;
@@ -350,8 +395,8 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
                 Substitute.For<IConnectionService>(), TestMetrics.Release()), TestMetrics.Release());
     }
 
-    private Task<ReleaseHandlerResult> Handle(List<FeedRelease> releases, List<MonitoredSeriesSlimDto> series)
-        => _handler.Handle(releases, series, null, CancellationToken.None);
+    private Task<ReleaseHandlerResult> Handle(List<FeedRelease> releases, List<MonitoredSeriesSlimDto> series, bool automaticSearch = false)
+        => _handler.Handle(releases, series, automaticSearch, null, CancellationToken.None);
 
     private FeedRelease Torrent(string hash, string title, params string[] files)
     {

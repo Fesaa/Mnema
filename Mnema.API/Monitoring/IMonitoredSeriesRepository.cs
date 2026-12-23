@@ -13,6 +13,7 @@ namespace Mnema.API.Monitoring;
 public interface IMonitoredSeriesRepository: INavigationalEntityRepository<MonitoredSeries, MonitoredSeriesDto, MonitoredSeriesIncludes>
 {
     Task<List<MonitoredSeriesSlimDto>> GetAllSlimUntrackedAsync(CancellationToken cancellationToken = default);
+    Task<MonitoredSeriesSlimDto?> GetSlimById(Guid id, CancellationToken cancellationToken = default);
     Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination, CancellationToken cancellationToken);
     Task<List<MonitoredSeriesLookupDto>> LookupMonitoredSeries(string query, int limit, CancellationToken cancellationToken);
     Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
@@ -13,6 +14,7 @@ using Mnema.API.Search;
 using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Extensions;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
@@ -97,6 +99,34 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         await unitOfWork.CommitAsync(cancellationToken);
 
         return releases;
+    }
+
+    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, CancellationToken cancellationToken)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+
+        var repository = scope.ServiceProvider.GetKeyedService<IContentRepository>(series.Provider);
+        if (repository == null)
+            throw new BadRequestException($"Cannot search for releases on {series.Provider}");
+
+        var titles = series.SearchTitles
+            .Select(t => t.Title)
+            .Prepend(series.TitleOverride.OrNonEmpty(series.Title))
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        List<FeedRelease> releases = [];
+
+        foreach (var title in titles)
+        {
+            releases.AddRange(await MnemaMetrics.TimeAsync(
+                () => repository.SearchReleases(title, cancellationToken),
+                (ex, elapsed) => searchMetrics.RecordSearch(series.Provider, ex, elapsed)));
+
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        }
+
+        return releases.DistinctBy(r => r.ReleaseId).ToList();
     }
 
     public async Task EnableProvider(Provider provider, CancellationToken cancellationToken)

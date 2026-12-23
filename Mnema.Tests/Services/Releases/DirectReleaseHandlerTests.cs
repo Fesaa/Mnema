@@ -101,7 +101,7 @@ public class DirectReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Dat
         var downloader = new ReleaseDownloader(Substitute.For<ILogger<ReleaseDownloader>>(), unitOfWork,
             _downloadService, _connectionService, TestMetrics.Release());
 
-        return await new DirectReleaseHandler(downloader).Handle(releases, series, null, CancellationToken.None);
+        return await new DirectReleaseHandler(downloader).Handle(releases, series, false, null, CancellationToken.None);
     }
 
     private static MonitoredSeriesSlimDto CreateMonitoredSeries(string externalId) => new()

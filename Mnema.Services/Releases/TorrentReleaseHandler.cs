@@ -30,7 +30,7 @@ internal class TorrentReleaseHandler(
 {
     private sealed record PreparedProfile(Guid? Id, ReleaseEvaluator Evaluator);
 
-    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile)
+    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile, bool AutomaticSearch)
     {
         public HashSet<(string Volume, string Chapter)> Claimed { get; } = [];
     }
@@ -46,7 +46,7 @@ internal class TorrentReleaseHandler(
     }
 
     public async Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series,
-        Action<int>? onRelease, CancellationToken cancellationToken)
+        bool automaticSearch, Action<int>? onRelease, CancellationToken cancellationToken)
     {
         var profiles = await unitOfWork.ReleaseProfileRepository.GetAll(cancellationToken);
         var defaultProfile = Prepare(profiles.Find(p => p.IsDefault));
@@ -55,8 +55,9 @@ internal class TorrentReleaseHandler(
         // An external id links to exact content on the provider, which a torrent feed doesn't have
         var candidates = series
             .Where(s => string.IsNullOrEmpty(s.ExternalId))
-            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), s.SearchTitles.Select(t => t.NormalizedTitle).ToHashSet(),
-                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile))
+            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), TitlesOf(s, automaticSearch),
+                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile,
+                automaticSearch))
             .ToList();
 
         await ClaimPendingFiles(candidates, cancellationToken);
@@ -71,7 +72,7 @@ internal class TorrentReleaseHandler(
 
             try
             {
-                foreach (var (torrent, matches) in await OpenMatching(release, candidates, cancellationToken))
+                foreach (var (torrent, matches) in await OpenMatching(release, candidates, automaticSearch, cancellationToken))
                 {
                     if (FindOption(torrent, matches) is { } option)
                         options.Add(option);
@@ -89,6 +90,17 @@ internal class TorrentReleaseHandler(
         return new ReleaseHandlerResult(started, failed + failedDownloads);
     }
 
+    private static HashSet<string> TitlesOf(MonitoredSeriesSlimDto series, bool automaticSearch)
+    {
+        var titles = series.SearchTitles.Select(t => t.NormalizedTitle);
+
+        // These are searched for as well
+        if (automaticSearch)
+            titles = titles.Append(series.Title.ToNormalized()).Append(series.TitleOverride.ToNormalized());
+
+        return titles.Where(t => !string.IsNullOrEmpty(t)).ToHashSet();
+    }
+
     private static PreparedProfile Prepare(ReleaseProfile? profile) => new(profile?.Id, new ReleaseEvaluator(profile));
 
     private async Task ClaimPendingFiles(List<Candidate> candidates, CancellationToken cancellationToken)
@@ -104,7 +116,7 @@ internal class TorrentReleaseHandler(
     }
 
     private async Task<List<(TorrentRelease, List<Candidate>)>> OpenMatching(FeedRelease release, List<Candidate> candidates,
-        CancellationToken cancellationToken)
+        bool automaticSearch, CancellationToken cancellationToken)
     {
         if (!release.IsGroupedRelease)
         {
@@ -116,7 +128,7 @@ internal class TorrentReleaseHandler(
 
         var torrents = await inspector.OpenGrouped(release, cancellationToken);
         var newIds = await unitOfWork.AcquiredReleaseRepository
-            .FilterReleases(torrents.Select(t => t.Release.ReleaseId).ToList(), cancellationToken);
+            .FilterReleases(torrents.Select(t => t.Release.ReleaseId).ToList(), automaticSearch, cancellationToken);
 
         return torrents
             .Where(t => newIds.Contains(t.Release.ReleaseId))
@@ -240,7 +252,8 @@ internal class TorrentReleaseHandler(
 
             var candidate = option.Candidate;
             if (!await releaseDownloader.Start(option.Release, candidate.Series, false, acquiredFiles, candidate.Profile.Id,
-                    files.Where(f => f.IsUpgrade).Select(f => f.File.FilePath).ToList(), cancellationToken))
+                    files.Where(f => f.IsUpgrade).Select(f => f.File.FilePath).ToList(),
+                    candidate.AutomaticSearch ? AcquisitionOrigin.Search : AcquisitionOrigin.Feed, cancellationToken))
             {
                 failed++;
                 continue;
@@ -296,7 +309,11 @@ internal class TorrentReleaseHandler(
     private IEnumerable<ScoredFile> WithoutDuplicates(List<ScoredFile> files)
     {
         return files
-            .GroupBy(f => (parserService.EmptyIfLooseLeafVolume(f.Parsed.VolumeMarker), parserService.EmptyIfDefaultChapter(f.Parsed.ChapterMarker)))
+            .GroupBy(f =>
+            {
+                var markers = (parserService.EmptyIfLooseLeafVolume(f.Parsed.VolumeMarker), parserService.EmptyIfDefaultChapter(f.Parsed.ChapterMarker));
+                return markers is ("", "") ? f.Claim : markers;
+            })
             .SelectMany(g => g.Key is ("", "") ? g : g.OrderByDescending(f => f.Score).Take(1));
     }
 
@@ -309,6 +326,7 @@ internal class TorrentReleaseHandler(
         if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return false;
 
         var chapter = parserService.FindMatch(series.Chapters, parsed);
+        if (candidate.AutomaticSearch && !IsMissing(chapter, parsed)) return false;
         if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return false;
         if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return false;
 
@@ -318,6 +336,14 @@ internal class TorrentReleaseHandler(
             && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return false;
 
         return !candidate.Claimed.Contains(ToClaim(candidate, parsed));
+    }
+
+    private bool IsMissing(MonitoredChapterSlimDto? chapter, ParseResult parsed)
+    {
+        if (chapter is not { Status: MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming }) return false;
+
+        // A single chapter can match the volume it's part of, but doesn't complete it
+        return !parserService.IsChapter(parsed) || parserService.Covers(parsed, chapter);
     }
 
     private bool CanUpgrade(Candidate candidate, MonitoredChapterSlimDto chapter, ParseResult parsed)

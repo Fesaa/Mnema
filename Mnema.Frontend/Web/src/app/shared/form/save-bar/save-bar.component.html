@@ -21,6 +21,8 @@
       }
     </span>
 
+    <ng-content />
+
     @if (validationConfiguration().enabled) {
       <button type="button" class="btn"
               [class.btn-outline-neutral]="!configurationValidationResponse()"

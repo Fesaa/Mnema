@@ -58,14 +58,19 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
         return id != null && await ctx.AcquiredReleases.AnyAsync(r => r.Id == id, cancellationToken);
     }
 
-    public async Task<HashSet<string>> FilterReleases(List<string> releaseIds, CancellationToken cancellationToken = default)
+    public async Task<HashSet<string>> FilterReleases(List<string> releaseIds, bool allowImported, CancellationToken cancellationToken = default)
     {
-        var idsOnDatabase = await ctx.AcquiredReleases
+        var known = await ctx.AcquiredReleases
             .Where(r => releaseIds.Contains(r.ReleaseId))
-            .Select(r => r.ReleaseId)
+            .Select(r => new { r.ReleaseId, r.State, r.CreatedUtc })
             .ToListAsync(cancellationToken);
 
-        return releaseIds.Except(idsOnDatabase).ToHashSet();
+        var blocked = known
+            .GroupBy(r => r.ReleaseId)
+            .Where(g => !allowImported || g.MaxBy(r => r.CreatedUtc)!.State != AcquisitionState.Imported)
+            .Select(g => g.Key);
+
+        return releaseIds.Except(blocked).ToHashSet();
     }
 
     public async Task AddRangeAsync(ICollection<AcquiredRelease> releases, CancellationToken cancellationToken = default)

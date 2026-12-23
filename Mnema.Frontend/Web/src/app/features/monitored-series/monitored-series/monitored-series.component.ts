@@ -532,6 +532,12 @@ export class MonitoredSeriesComponent implements OnInit {
     ).subscribe();
   }
 
+  autoSearch() {
+    this.monitoredSeriesService.autoSearch(this.series().id).pipe(
+      tap(() => this.toastR.infoLoco('series.detail.auto-search-started', {name: this.series().title}))
+    ).subscribe();
+  }
+
   search() {
     this.monitoredSeriesService.search(this.series().id).pipe(
       switchMap(results => {

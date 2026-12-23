@@ -24,7 +24,7 @@ internal class ReleaseDownloader(
 {
 
     public async Task<bool> Start(FeedRelease release, MonitoredSeriesSlimDto series, bool alreadyStarted,
-        List<AcquiredFile>? files, Guid? releaseProfileId, List<string>? upgradePaths, CancellationToken cancellationToken)
+        List<AcquiredFile>? files, Guid? releaseProfileId, List<string>? upgradePaths, AcquisitionOrigin origin, CancellationToken cancellationToken)
     {
         var downloadId = release.ContentId.OrNonEmpty(release.ReleaseId);
         var acquiredRelease = new AcquiredRelease
@@ -37,7 +37,7 @@ internal class ReleaseDownloader(
             Title = release.ReleaseName.OrNonEmpty(release.ContentName),
             DownloadUrl = release.DownloadUrl,
             ReleaseDate = release.ReleaseDate == default ? null : release.ReleaseDate,
-            Origin = AcquisitionOrigin.Feed,
+            Origin = origin,
             State = AcquisitionState.Pending,
             Files = files ?? [],
         };

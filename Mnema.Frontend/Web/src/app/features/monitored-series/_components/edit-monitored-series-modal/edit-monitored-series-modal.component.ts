@@ -1,16 +1,18 @@
-import {ChangeDetectionStrategy, Component, inject, model, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
 import {ToastService} from "@mnema/_services/toast.service";
 import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {MonitoredSeriesService} from "@mnema/features/monitored-series/monitored-series.service";
-import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
+import {NgbActiveModal, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
 import {FormDefinition} from "@mnema/_models/generic-form/form";
-import {catchError, EMPTY, forkJoin, tap} from "rxjs";
+import {asapScheduler, catchError, EMPTY, forkJoin, observeOn, tap} from "rxjs";
+import {toSignal} from "@angular/core/rxjs-interop";
 import {Router} from "@angular/router";
 import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {Provider} from "@mnema/_models/downloads/page";
 
 @Component({
   selector: 'app-edit-monitored-series-modal',
@@ -19,6 +21,7 @@ import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series"
     TranslocoDirective,
     GenericFormComponent,
     SaveBarComponent,
+    NgbTooltip,
   ],
   templateUrl: './edit-monitored-series-modal.component.html',
   styleUrl: './edit-monitored-series-modal.component.scss',
@@ -46,6 +49,14 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
 
   seriesForm = new FormGroup({});
 
+  searchForMissing = signal(false);
+  // The generic form builds its controls inside a computed, which cannot write signals
+  private readonly formValue = toSignal<Partial<MonitoredSeries>>(this.seriesForm.valueChanges.pipe(observeOn(asapScheduler)));
+  protected readonly canSearch = computed(() => {
+    const {id, provider, externalId} = {...this.series(), ...this.formValue()};
+    return id === '' && provider === Provider.NYAA && !externalId;
+  });
+
   ngOnInit(): void {
     forkJoin([
       this.monitoredSeriesService.getForm(),
@@ -66,6 +77,7 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
     const seriesValue = {
       ...this.series(),
       ...this.genericFormFactoryService.adjustForGenericMetadata(this.seriesForm.value),
+      searchForMissing: this.canSearch() && this.searchForMissing(),
     };
 
     if (!seriesValue.metadata)

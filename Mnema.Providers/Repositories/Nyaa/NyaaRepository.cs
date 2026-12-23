@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
@@ -19,7 +20,7 @@ using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Repositories.Nyaa;
 
-public class NyaaRepository(
+public partial class NyaaRepository(
     IHttpClientFactory httpClientFactory, IGroupedReleaseDetector groupedReleaseDetector
     ): IContentRepository
 {
@@ -65,12 +66,44 @@ public class NyaaRepository(
         return new PagedList<SearchResult>(items, items.Count, 1, items.Count);
     }
 
-    public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    public Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
+    {
+        return GetReleases(string.Empty, cancellationToken);
+    }
+
+    public async Task<IList<FeedRelease>> SearchReleases(string title, CancellationToken cancellationToken)
+    {
+        var query = ToSearchQuery(title);
+        if (string.IsNullOrEmpty(query)) return [];
+
+        var releases = await GetReleases(query, cancellationToken);
+
+        return [.. releases.Where(r => r.Seeders > 0)];
+    }
+
+    /// <summary>
+    /// Removes everything Nyaa uses as an operator, I.e. a word starting with - is excluded from the results
+    /// </summary>
+    internal static string ToSearchQuery(string title)
+    {
+        return WhitespaceRegex().Replace(SearchOperatorRegex().Replace(title, " "), " ").Trim();
+    }
+
+    [GeneratedRegex(@"[""|()]|(?<![^\s""|()])-+")]
+    private static partial Regex SearchOperatorRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
+
+    private async Task<IList<FeedRelease>> GetReleases(string query, CancellationToken cancellationToken)
     {
         var url = "/"
             .SetQueryParam("page", "rss")
             .SetQueryParam("c", "3_1")
             .SetQueryParam("f", "0");
+
+        if (!string.IsNullOrEmpty(query))
+            url = url.SetQueryParam("q", query);
 
         var stream = await HttpClient.GetStreamAsync(url, cancellationToken);
 
