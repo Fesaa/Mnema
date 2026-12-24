@@ -233,6 +233,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         return Ctx.MonitoredChapters
             .Where(c => c.Status == MonitoredChapterStatus.Upcoming
                         || (c.Status == MonitoredChapterStatus.Missing && c.ReleaseDate >= startOfWeek))
+            .Where(c => string.IsNullOrEmpty(c.Series.ExternalId))
             .Include(c => c.Series)
             .ToListAsync(cancellationToken);
     }
