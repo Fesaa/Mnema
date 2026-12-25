@@ -578,10 +578,21 @@ public partial class QBitContentManagerTest
             .Returns([]);
         services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
             .Returns([new TorrentInfo { Hash = SpiceAndWolfHash }]);
+        // Skipped when the torrent was added
+        services.QBitClient.GetTorrentContentsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns([
+                new TorrentContent { Index = 0, Name = "Spice And Wolf Vol. 1.cbz", Priority = TorrentContentPriority.Skip },
+            ]);
 
         await services.QBitContentManager.DownloadTorrent(CreateStartImmediatelyRequest(), CancellationToken.None);
 
         await services.QBitClient.DidNotReceiveWithAnyArgs().AddTorrentsAsync(null!, default);
+        await services.QBitClient.Received()
+            .SetFilePriorityAsync(
+                SpiceAndWolfHash,
+                Arg.Is<IEnumerable<int>>(x => x.SequenceEqual(new[] { 0 })),
+                TorrentContentPriority.Minimal,
+                Arg.Any<CancellationToken>());
         await services.QBitClient.Received()
             .ResumeTorrentsAsync(
                 Arg.Is<IEnumerable<string>>(x => x.Contains(SpiceAndWolfHash)),

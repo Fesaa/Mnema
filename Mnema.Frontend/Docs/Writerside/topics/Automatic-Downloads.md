@@ -22,6 +22,20 @@ For Nyaa, it checks the title of the torrent against the `Valid Titles`, and its
 
 All others start a download if the series matches, and the chapter is not ignored.
 
+## Automatic search
+
+The check above only sees new releases. To get older ones, press **Auto search** on the [series' page](Monitored-Series.md#series-page),
+or turn on **Search for missing releases** when adding a series. You can follow the progress in the activity menu.
+
+Mnema searches Nyaa for the title (or its override, if set) and every one of the `Valid Titles`, and downloads the best release for each missing volume according to the
+[release profile](Release-Profiles.md). Files you already have are not upgraded, and releases without seeders are skipped.
+
+The series needs to be linked to metadata, otherwise Mnema does not know what is missing.
+
+<note>
+    Only available for series that download from Nyaa, and have no external id
+</note>
+
 ## History
 
 The **History** tab on the downloads page lists everything Mnema downloaded, including downloads you started yourself and uploads.
@@ -39,6 +53,8 @@ Open a release to see its original files, what they were saved as, and what happ
 
 A release in the history is not downloaded automatically again, even if it failed. Delete it from the history to let Mnema consider it again, if it is still present
 in the next check. Files in your library are kept.
+
+An automatic search may use a release that was imported before again, I.e. to get another volume from a pack.
 
 <note>
     Deleting an imported torrent also makes Mnema forget where its files came from, so they can no longer be <a href="Release-Profiles.md" anchor="upgrades">upgraded</a>.

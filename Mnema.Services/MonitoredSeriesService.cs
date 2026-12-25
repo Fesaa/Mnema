@@ -18,6 +18,7 @@ using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
+using Mnema.API.Scheduling;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
@@ -31,6 +32,7 @@ using Mnema.Models.Enums;
 using Mnema.Models.External;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using Mnema.Services.Scheduled;
 
 namespace Mnema.Services;
 
@@ -103,7 +105,7 @@ public class MonitoredSeriesService(
         await unitOfWork.CommitAsync(cancellationToken);
 
         // One job instead of Enqueue + ContinueJobWith: creating continuations blocked the request for ~1s each
-        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, !string.IsNullOrEmpty(series.ExternalId), CancellationToken.None));
+        BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, dto.SearchForMissing, CancellationToken.None));
 
         return series.Id;
     }
@@ -143,7 +145,7 @@ public class MonitoredSeriesService(
         var externalIds = await repository.GetMonitoredExternalIds(dtos.Select(d => d.ExternalId).Where(id => !string.IsNullOrEmpty(id)).Distinct(), cancellationToken);
         var titles = await repository.GetMonitoredTitles(dtos.SelectMany(d => d.ValidTitles).Select(t => t.ToNormalized()).Distinct(), cancellationToken);
 
-        var created = new List<(MonitoredSeries? Series, CreateMonitoredSeriesFailure? Failure)>(dtos.Count);
+        var created = new List<(MonitoredSeries? Series, bool SearchForMissing, CreateMonitoredSeriesFailure? Failure)>(dtos.Count);
         foreach (var dto in dtos)
         {
             var normalized = dto.ValidTitles.Select(t => t.ToNormalized()).ToList();
@@ -154,13 +156,13 @@ public class MonitoredSeriesService(
 
             if (duplicate)
             {
-                created.Add((null, CreateMonitoredSeriesFailure.Duplicate));
+                created.Add((null, false, CreateMonitoredSeriesFailure.Duplicate));
                 continue;
             }
 
             if (!HasValidMetadata(dto))
             {
-                created.Add((null, CreateMonitoredSeriesFailure.InvalidMetadata));
+                created.Add((null, false, CreateMonitoredSeriesFailure.InvalidMetadata));
                 continue;
             }
 
@@ -176,15 +178,16 @@ public class MonitoredSeriesService(
 
             var series = NewSeries(dto);
             repository.Add(series);
-            created.Add((series, null));
+            created.Add((series, dto.SearchForMissing, null));
         }
 
         await unitOfWork.CommitAsync(cancellationToken);
 
-        foreach (var series in created.Select(c => c.Series).OfType<MonitoredSeries>())
+        foreach (var (series, searchForMissing, _) in created)
         {
-            var startDownload = !string.IsNullOrEmpty(series.ExternalId);
-            BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, startDownload, CancellationToken.None));
+            if (series == null) continue;
+
+            BackgroundJob.Enqueue(() => SetupNewSeries(series.Id, searchForMissing, CancellationToken.None));
         }
 
         return [.. created.Select(c => c.Series is { } series
@@ -207,14 +210,21 @@ public class MonitoredSeriesService(
     }
 
     [AutomaticRetry(Attempts = 1)]
-    public async Task SetupNewSeries(Guid id, bool startDownload, CancellationToken ct = default)
+    public async Task SetupNewSeries(Guid id, bool searchForMissing, CancellationToken ct = default)
     {
         await EnrichWithMetadata(id, true, ct);
         await connectionService.CommunicateSeriesMonitored(id, ct);
 
-        if (startDownload)
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: ct);
+        if (series == null) return;
+
+        if (!string.IsNullOrEmpty(series.ExternalId))
         {
             await StartDownload(id, true, ct);
+        }
+        else if (searchForMissing && CanSearchForMissing(series.Provider, series.ExternalId))
+        {
+            await SearchForMissing(id, ct);
         }
     }
 
@@ -692,6 +702,28 @@ public class MonitoredSeriesService(
         });
     }
 
+    public async Task SearchForMissing(Guid seriesId, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
+        if (series == null) throw new NotFoundException();
+
+        if (!CanSearchForMissing(series.Provider, series.ExternalId))
+            throw new BadRequestException("Only series that download from Nyaa, without an external id, can be searched for");
+
+        if (JobStorage.Current.IsQueuedOrRunning<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, CancellationToken.None)))
+        {
+            logger.LogDebug("Already searching for {Title}, not starting another search", series.Title);
+            return;
+        }
+
+        BackgroundJob.Enqueue<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, CancellationToken.None));
+    }
+
+    private static bool CanSearchForMissing(Provider provider, string? externalId)
+    {
+        return provider == Provider.Nyaa && string.IsNullOrEmpty(externalId);
+    }
+
     public FormDefinition GetForm()
     {
         return new FormDefinition
@@ -908,6 +940,13 @@ public class MonitoredSeriesService(
         var upstreamIds = upstreamChapters.Select(c => c.Id).ToHashSet();
         var removedChapters = existingChapters.Where(c => !upstreamIds.Contains(c.ExternalId));
         unitOfWork.MonitoredSeriesRepository.RemoveRange(removedChapters);
+
+        // The only volume may not have a volume in its file name
+        if (upstreamChapters.Count == 1 && onDiskContent.Count == 1
+            && parserService.FindMatch(upstreamChapters, onDiskContent[0]) is { } onlyVolume)
+        {
+            onDiskContent[0].Volume = onlyVolume.VolumeMarker;
+        }
 
         var matchedFiles = new HashSet<OnDiskContent>();
 

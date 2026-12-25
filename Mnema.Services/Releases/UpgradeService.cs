@@ -28,7 +28,7 @@ internal class UpgradeService(
     {
         var release = await unitOfWork.AcquiredReleaseRepository.GetWithFiles(acquiredReleaseId, cancellationToken);
         // Picked by hand, or removed from the history
-        if (release is not { Origin: AcquisitionOrigin.Feed }) return true;
+        if (release is not { Origin: AcquisitionOrigin.Feed or AcquisitionOrigin.Search }) return true;
 
         var file = release.Files.Find(f => f.SourcePath == sourcePath);
         var current = await unitOfWork.AcquiredReleaseRepository.GetCurrentFile(libraryPath, cancellationToken);

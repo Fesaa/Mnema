@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Activities;
@@ -11,12 +13,17 @@ using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
+using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
+using Mnema.Common;
+using Mnema.Common.Exceptions;
+using Mnema.Integrations.Kavita;
+using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services;
-using Mnema.Integrations.Kavita;
 using NSubstitute;
 
 namespace Mnema.Tests.Services;
@@ -100,16 +107,107 @@ public class MonitoredSeriesSyncTests
         Assert.Empty(series.UnMatchedChapters);
     }
 
-    private static MonitoredSeriesService CreateService()
+    [Theory]
+    [InlineData(1, MonitoredChapterStatus.Available)]
+    [InlineData(2, MonitoredChapterStatus.Missing)]
+    public void SyncChapters_FileWithoutVolume_OnlyMatchesTheOnlyVolume(int volumes, MonitoredChapterStatus expected)
+    {
+        var series = new MonitoredSeries { Title = "Series", BaseDir = string.Empty, Chapters = [], UnMatchedChapters = [] };
+        var upstream = Enumerable.Range(1, volumes)
+            .Select(i => new Chapter { Id = $"{i}", Title = string.Empty, VolumeMarker = $"{i}", ChapterMarker = string.Empty })
+            .ToList();
+
+        CreateService().SyncChapters(series, upstream,
+            [new OnDiskContent { Path = "/base/Series/Series.epub", FileName = "Series.epub", Volume = string.Empty, Chapter = string.Empty }]);
+
+        Assert.All(series.Chapters, c => Assert.Equal(expected, c.Status));
+    }
+
+    [Fact]
+    public void SyncChapters_OnlyFileWithoutVolume_IsLinkedToTheOnlyVolume()
+    {
+        var series = new MonitoredSeries { Title = "Series", BaseDir = string.Empty, Chapters = [], UnMatchedChapters = [] };
+
+        CreateService().SyncChapters(series,
+            [new Chapter { Id = "1", Title = string.Empty, VolumeMarker = "1", ChapterMarker = string.Empty }],
+            [new OnDiskContent { Path = "/base/Series/Series.epub", FileName = "Series.epub", Volume = string.Empty, Chapter = string.Empty }]);
+
+        var chapter = Assert.Single(series.Chapters);
+        Assert.Equal(MonitoredChapterStatus.Available, chapter.Status);
+        Assert.Equal("/Series/Series.epub", chapter.FilePath);
+        Assert.Empty(series.UnMatchedChapters);
+    }
+
+    [Fact]
+    public void SyncChapters_OnlyFileWithOtherVolume_StaysUnmatched()
+    {
+        var series = new MonitoredSeries { Title = "Series", BaseDir = string.Empty, Chapters = [], UnMatchedChapters = [] };
+
+        CreateService().SyncChapters(series,
+            [new Chapter { Id = "1", Title = string.Empty, VolumeMarker = "1", ChapterMarker = string.Empty }],
+            [new OnDiskContent { Path = "/base/Series/Series Vol. 2.epub", FileName = "Series Vol. 2.epub", Volume = "2", Chapter = string.Empty }]);
+
+        Assert.Equal(MonitoredChapterStatus.Missing, Assert.Single(series.Chapters).Status);
+        Assert.Equal("2", Assert.Single(series.UnMatchedChapters).Volume);
+    }
+
+    [Theory]
+    [InlineData(Provider.Mangadex, "")]
+    [InlineData(Provider.Nyaa, "123")]
+    public async Task SearchForMissing_SeriesThatCannotBeSearched_Throws(Provider provider, string externalId)
+    {
+        var series = CreateSeries();
+        series.Provider = provider;
+        series.ExternalId = externalId;
+
+        await Assert.ThrowsAsync<BadRequestException>(() => CreateService(UnitOfWorkWith(series)).SearchForMissing(series.Id));
+    }
+
+    [Fact]
+    public async Task SetupNewSeries_ProviderCannotBeSearched_SkipsTheSearch()
+    {
+        var series = CreateSeries();
+        series.Provider = Provider.Mangadex;
+        series.ExternalId = string.Empty;
+        series.Metadata = new MetadataBag();
+
+        // Throws when it tries to search
+        await CreateService(UnitOfWorkWith(series)).SetupNewSeries(series.Id, true);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetupNewSeries_WithExternalId_AlwaysStartsTheDownload(bool searchForMissing)
+    {
+        var series = CreateSeries();
+        series.Provider = Provider.Mangadex;
+        series.ExternalId = "123";
+        series.Metadata = new MetadataBag();
+        var downloadService = Substitute.For<IDownloadService>();
+
+        await CreateService(UnitOfWorkWith(series), downloadService).SetupNewSeries(series.Id, searchForMissing);
+
+        await downloadService.Received(1).StartDownload(Arg.Is<DownloadRequestDto>(r => r.Id == "123"));
+    }
+
+    private static IUnitOfWork UnitOfWorkWith(MonitoredSeries series)
+    {
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.MonitoredSeriesRepository.GetById(series.Id, Arg.Any<MonitoredSeriesIncludes>(), Arg.Any<CancellationToken>()).Returns(series);
+        return unitOfWork;
+    }
+
+    private static MonitoredSeriesService CreateService(IUnitOfWork? unitOfWork = null, IDownloadService? downloadService = null)
     {
         return new MonitoredSeriesService(
             Substitute.For<ILogger<MonitoredSeriesService>>(),
             Substitute.For<IScannerService>(),
             new ParserService(),
-            Substitute.For<IDownloadService>(),
+            downloadService ?? Substitute.For<IDownloadService>(),
             Substitute.For<IMetadataResolver>(),
             new ApplicationConfiguration { BaseDir = "/base" },
-            Substitute.For<IUnitOfWork>(),
+            unitOfWork ?? Substitute.For<IUnitOfWork>(),
             Substitute.For<IServiceProvider>(),
             Substitute.For<IMessageService>(),
             Substitute.For<IConnectionService>(),

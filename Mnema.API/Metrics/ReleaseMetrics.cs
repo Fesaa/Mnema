@@ -35,10 +35,10 @@ public sealed class ReleaseMetrics
             advice: new InstrumentAdvice<double> { HistogramBucketBoundaries = MnemaMetrics.RequestBuckets });
 
         _found = meter.CreateCounter<long>("mnema.releases.found", unit: "{release}",
-            description: "Releases returned by the monitored series watcher, by provider and whether they were new");
+            description: "Releases found by the monitored series watcher and automatic searches, by provider and whether they were new");
 
         _downloads = meter.CreateCounter<long>("mnema.releases.downloads", unit: "{download}",
-            description: "Downloads the monitored series watcher tried to start, by provider and outcome");
+            description: "Downloads the monitored series watcher and automatic searches tried to start, by provider and outcome");
 
         _fileDecisions = meter.CreateCounter<long>("mnema.releases.file_decisions", unit: "{file}",
             description: "Files judged by a release profile, by provider and decision. Counted again every run they're still in the feed");

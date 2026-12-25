@@ -70,7 +70,7 @@ import {
   SetReleaseModalComponent
 } from "@mnema/features/monitored-series/_components/set-release-modal/set-release-modal.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
-import {Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {canSearchForMissing, Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 import {Provider} from "@mnema/_models/downloads/page";
 import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
@@ -112,6 +112,7 @@ export class MonitoredSeriesComponent implements OnInit {
 
   protected readonly Format = Format;
   protected readonly Provider = Provider;
+  protected readonly canSearchForMissing = canSearchForMissing;
   protected readonly PublicationStatus = PublicationStatus;
 
   protected publicationStatusColour(status: PublicationStatus): 'primary' | 'secondary' | 'error' | 'warning' {
@@ -529,6 +530,12 @@ export class MonitoredSeriesComponent implements OnInit {
     this.modalService.onClose$(modal).pipe(
       switchMap(() => this.monitoredSeriesService.get(this.series().id)),
       tap(series => this.series.set(series)),
+    ).subscribe();
+  }
+
+  autoSearch() {
+    this.monitoredSeriesService.autoSearch(this.series().id).pipe(
+      tap(() => this.toastR.infoLoco('series.detail.auto-search-started', {name: this.series().title}))
     ).subscribe();
   }
 

@@ -32,6 +32,8 @@ namespace Mnema.Tests.Services.Scheduled;
 
 public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : DatabaseTests(testOutputHelper)
 {
+    private readonly IActivityService _activityService = Substitute.For<IActivityService>();
+
     #region RunWatcher
 
     [Fact]
@@ -174,6 +176,81 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
     #endregion
 
+    #region DownloadMissing
+
+    [Theory]
+    [InlineData(MonitoredChapterStatus.Missing, "new|imported")]
+    [InlineData(MonitoredChapterStatus.Available, "")]
+    public async Task DownloadMissing_OnlyHandlesReleasesThatCanBeUsed(MonitoredChapterStatus status, string expected)
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
+
+        var series = CreateMonitoredSeriesEntity();
+        series.Chapters = [new MonitoredChapter { ExternalId = "1", Title = string.Empty, Summary = string.Empty, Volume = "1", Chapter = string.Empty, Status = status }];
+        ctx.MonitoredSeries.Add(series);
+        ctx.ProviderSettings.Add(new ProviderSettings { Provider = Provider.Nyaa });
+        foreach (var state in new[] { AcquisitionState.Imported, AcquisitionState.Pending, AcquisitionState.Failed, AcquisitionState.Cancelled })
+        {
+            var id = state.ToString().ToLowerInvariant();
+            ctx.AcquiredReleases.Add(new AcquiredRelease
+            {
+                Provider = Provider.Nyaa, ReleaseId = id, ExternalId = id, Title = id, Origin = AcquisitionOrigin.Feed, State = state,
+            });
+        }
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var searchService = Substitute.For<ISearchService>();
+        searchService.SearchReleasesForSeries(Arg.Any<MonitoredSeriesSlimDto>(), Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>())
+            .Returns(new[] { "new", "imported", "pending", "failed", "cancelled" }.Select(id => CreateRelease(id, null)).ToList());
+
+        List<string> handled = [];
+        var handler = Substitute.For<IReleaseHandler>();
+        handler.Handle(Arg.Do<IReadOnlyList<FeedRelease>>(r => handled.AddRange(r.Select(x => x.ReleaseId))),
+                Arg.Any<IReadOnlyList<MonitoredSeriesSlimDto>>(), AcquisitionOrigin.Search, Arg.Any<Action<int>?>(), Arg.Any<CancellationToken>())
+            .Returns(new ReleaseHandlerResult(1, 0));
+
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
+        ((IKeyedServiceProvider)scope.ServiceProvider).GetRequiredKeyedService(typeof(IReleaseHandler), Arg.Any<object?>()).Returns(handler);
+        scopeFactory.CreateScope().Returns(scope);
+
+        await scheduler.DownloadMissing(series.Id, CancellationToken.None);
+
+        Assert.Equal(expected, string.Join('|', handled));
+    }
+
+    [Theory]
+    [InlineData(true, "Nyaa is disabled")]
+    [InlineData(false, "No volumes or chapters are known")]
+    public async Task DownloadMissing_CannotSearch_FailsTheActivity(bool disabled, string reason)
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
+
+        var series = CreateMonitoredSeriesEntity();
+        var settings = new ProviderSettings { Provider = Provider.Nyaa };
+        settings.Settings.SetKey(ProviderSettings.Disable, disabled);
+        ctx.MonitoredSeries.Add(series);
+        ctx.ProviderSettings.Add(settings);
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var activity = Substitute.For<IActivity>();
+        _activityService.Start(ActivityCategory.Search, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<ActivityStages?>()).Returns(activity);
+
+        var searchService = Substitute.For<ISearchService>();
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
+        scopeFactory.CreateScope().Returns(scope);
+
+        await scheduler.DownloadMissing(series.Id, CancellationToken.None);
+
+        activity.Received(1).Failed(Arg.Is<string>(m => m.Contains(reason)));
+        await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default, default);
+    }
+
+    #endregion
+
     #region Helpers
 
     private static MonitoredSeries CreateMonitoredSeriesEntity(string externalId = "", Provider provider = Provider.Nyaa) => new()
@@ -211,7 +288,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
             Substitute.For<IWebHostEnvironment>(),
             unitOfWork,
             TestMetrics.Release(),
-            Substitute.For<IActivityService>());
+            _activityService);
     }
 
     private static IServiceScope CreateScope(

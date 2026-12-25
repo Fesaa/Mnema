@@ -194,6 +194,14 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    [HttpPost("{id:guid}/auto-search")]
+    public async Task<IActionResult> AutoSearch(Guid id)
+    {
+        await monitoredSeriesService.SearchForMissing(id, HttpContext.RequestAborted);
+
+        return Ok();
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {

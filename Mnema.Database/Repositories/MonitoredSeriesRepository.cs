@@ -28,6 +28,15 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ToListAsync(cancellationToken);
     }
 
+    public Task<MonitoredSeriesSlimDto?> GetSlimById(Guid id, CancellationToken cancellationToken = default)
+    {
+        return Ctx.MonitoredSeries
+            .AsNoTracking()
+            .Where(s => s.Id == id)
+            .ProjectTo<MonitoredSeriesSlimDto>(Mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(
         MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination,
         CancellationToken cancellationToken)
@@ -224,6 +233,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         return Ctx.MonitoredChapters
             .Where(c => c.Status == MonitoredChapterStatus.Upcoming
                         || (c.Status == MonitoredChapterStatus.Missing && c.ReleaseDate >= startOfWeek))
+            .Where(c => string.IsNullOrEmpty(c.Series.ExternalId))
             .Include(c => c.Series)
             .ToListAsync(cancellationToken);
     }

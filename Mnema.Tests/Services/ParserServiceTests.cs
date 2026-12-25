@@ -39,9 +39,26 @@ public class ParserServiceTests
     }
 
     [Fact]
-    public void FindMatch_NoMarkers_DoesNotMatchSingleNumberedChapter()
+    public void FindMatch_NoMarkers_MatchesTheOnlyVolume()
     {
-        Assert.Null(_parserService.FindMatch([CreateChapter("1", "")], CreateChapter("", "")));
+        var book = CreateChapter("1", "");
+
+        Assert.Same(book, _parserService.FindMatch([book], CreateChapter("", "")));
+    }
+
+    [Theory]
+    [InlineData("2", "")]
+    [InlineData("1", "1")]
+    [InlineData("", "1")]
+    public void FindMatch_NoMarkers_DoesNotMatchOtherSingleEntries(string volume, string chapter)
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter(volume, chapter)], CreateChapter("", "")));
+    }
+
+    [Fact]
+    public void FindMatch_NoMarkers_DoesNotMatchTheFirstOfSeveralVolumes()
+    {
+        Assert.Null(_parserService.FindMatch([CreateChapter("1", ""), CreateChapter("2", "")], CreateChapter("", "")));
     }
 
     [Fact]

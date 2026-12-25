@@ -12,7 +12,7 @@ namespace Mnema.Services.Releases;
 internal class DirectReleaseHandler(ReleaseDownloader releaseDownloader) : IReleaseHandler
 {
     public async Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series,
-        Action<int>? onRelease, CancellationToken cancellationToken)
+        AcquisitionOrigin origin, Action<int>? onRelease, CancellationToken cancellationToken)
     {
         var remainingSeries = series.Where(s => !string.IsNullOrEmpty(s.ExternalId)).ToList();
         HashSet<string> startedContent = [];
@@ -31,7 +31,7 @@ internal class DirectReleaseHandler(ReleaseDownloader releaseDownloader) : IRele
             var chapter = match.Chapters.FirstOrDefault(c => c.ExternalId == release.ReleaseId);
             if (chapter?.Status == MonitoredChapterStatus.NotMonitored) continue;
 
-            if (await releaseDownloader.Start(release, match, startedContent.Contains(match.ExternalId), null, null, null, cancellationToken))
+            if (await releaseDownloader.Start(release, match, startedContent.Contains(match.ExternalId), null, null, null, origin, cancellationToken))
             {
                 startedContent.Add(match.ExternalId);
                 remainingSeries.Remove(match);

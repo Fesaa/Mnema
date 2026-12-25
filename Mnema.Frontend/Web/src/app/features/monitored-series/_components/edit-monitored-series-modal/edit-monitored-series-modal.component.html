@@ -67,7 +67,18 @@
       [saveLabel]="series().id === '' ? t('create') : undefined"
       (save)="save()"
       (discard)="close()"
-    />
+    >
+      @if (canSearch()) {
+        <div class="form-check form-switch search-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="search-for-missing"
+                 [checked]="searchForMissing()" [disabled]="saving()"
+                 (change)="searchForMissing.set($any($event.target).checked)">
+          <label class="form-check-label" for="search-for-missing">{{t('search-for-missing-title')}}</label>
+          <i class="fa fa-circle-info text-muted ms-1" [ngbTooltip]="t('search-for-missing-tooltip')" container="body"
+             tabindex="0" [attr.aria-label]="t('search-for-missing-tooltip')"></i>
+        </div>
+      }
+    </app-save-bar>
 
   </div>
 

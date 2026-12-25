@@ -1,9 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
-using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 
 namespace Mnema.API.Search;
@@ -14,4 +14,6 @@ public interface ISearchService
         CancellationToken cancellationToken);
 
     Task<List<FeedRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken);
+
+    Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, Action<string, float>? onTitle, CancellationToken cancellationToken);
 }

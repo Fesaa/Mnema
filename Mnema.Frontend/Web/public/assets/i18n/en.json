@@ -89,6 +89,7 @@
       "categories": {
         "metadata": "Metadata",
         "releases": "Release watcher",
+        "search": "Automatic search",
         "database": "Database"
       }
     },
@@ -867,6 +868,8 @@
       "title_override-tooltip": "{{series.provider-metadata.title_override-tooltip}}",
       "external_id-title": "External ID",
       "external_id-tooltip": "Used to identify this series UpStream",
+      "search-for-missing-title": "Search for missing releases",
+      "search-for-missing-tooltip": "Starts a search once the series is added, and downloads everything that is available",
       "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
       "directory_overwrite-title": "Directory name",
@@ -966,6 +969,10 @@
         "title": "Started download for {{name}}",
         "summary": ""
       },
+      "auto-search-started": {
+        "title": "Searching for {{name}}",
+        "summary": "Follow the progress in the activity menu"
+      },
       "no-results": {
         "title": "No results found",
         "summary": ""
@@ -1033,6 +1040,8 @@
       },
       "never-updated": "Metadata never refreshed",
       "search": "Search",
+      "auto-search": "Auto search",
+      "auto-search-tooltip": "Search for everything that is missing, and download the best releases",
       "download": "Download",
       "refresh-metadata": "Refresh metadata",
       "update-file-metadata": "Update file metadata",
