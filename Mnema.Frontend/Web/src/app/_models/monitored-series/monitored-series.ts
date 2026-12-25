@@ -27,6 +27,10 @@ export type MonitoredSeries = {
   metadata: MetadataBag;
 }
 
+export function canSearchForMissing(series: Pick<MonitoredSeries, 'provider' | 'externalId'>) {
+  return series.provider === Provider.NYAA && !series.externalId;
+}
+
 export type MonitoredSeriesLookup = {
   id: string;
   title: string;

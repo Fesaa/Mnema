@@ -202,13 +202,13 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         ctx.ChangeTracker.Clear();
 
         var searchService = Substitute.For<ISearchService>();
-        searchService.SearchReleasesForSeries(Arg.Any<MonitoredSeriesSlimDto>(), Arg.Any<CancellationToken>())
+        searchService.SearchReleasesForSeries(Arg.Any<MonitoredSeriesSlimDto>(), Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>())
             .Returns(new[] { "new", "imported", "pending", "failed", "cancelled" }.Select(id => CreateRelease(id, null)).ToList());
 
         List<string> handled = [];
         var handler = Substitute.For<IReleaseHandler>();
         handler.Handle(Arg.Do<IReadOnlyList<FeedRelease>>(r => handled.AddRange(r.Select(x => x.ReleaseId))),
-                Arg.Any<IReadOnlyList<MonitoredSeriesSlimDto>>(), true, Arg.Any<Action<int>?>(), Arg.Any<CancellationToken>())
+                Arg.Any<IReadOnlyList<MonitoredSeriesSlimDto>>(), AcquisitionOrigin.Search, Arg.Any<Action<int>?>(), Arg.Any<CancellationToken>())
             .Returns(new ReleaseHandlerResult(1, 0));
 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
@@ -246,7 +246,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         await scheduler.DownloadMissing(series.Id, CancellationToken.None);
 
         activity.Received(1).Failed(Arg.Is<string>(m => m.Contains(reason)));
-        await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default);
+        await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default, default);
     }
 
     #endregion

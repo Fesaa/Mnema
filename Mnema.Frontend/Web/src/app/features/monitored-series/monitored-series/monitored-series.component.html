@@ -49,7 +49,7 @@
                     <button type="button" class="btn btn-sm btn-primary" (click)="search()">
                       <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
                     </button>
-                    @if (s.provider === Provider.NYAA) {
+                    @if (canSearchForMissing(s)) {
                       <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
                         <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
                       </button>

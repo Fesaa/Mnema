@@ -55,7 +55,7 @@ public interface IMonitoredSeriesService
     Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default);
 
     /// <summary>
-    /// Queues a search for everything the series is missing
+    /// Queues a search for everything the series is missing, unless there already is one
     /// </summary>
     Task SearchForMissing(Guid seriesId, CancellationToken ct = default);
 }

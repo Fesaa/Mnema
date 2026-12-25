@@ -27,7 +27,7 @@ All others start a download if the series matches, and the chapter is not ignore
 The check above only sees new releases. To get older ones, press **Auto search** on the [series' page](Monitored-Series.md#series-page),
 or turn on **Search for missing releases** when adding a series. You can follow the progress in the activity menu.
 
-Mnema searches Nyaa for the title and every one of the `Valid Titles`, and downloads the best release for each missing volume according to the
+Mnema searches Nyaa for the title (or its override, if set) and every one of the `Valid Titles`, and downloads the best release for each missing volume according to the
 [release profile](Release-Profiles.md). Files you already have are not upgraded, and releases without seeders are skipped.
 
 The series needs to be linked to metadata, otherwise Mnema does not know what is missing.

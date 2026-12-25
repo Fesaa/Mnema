@@ -11,8 +11,7 @@ import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {asapScheduler, catchError, EMPTY, forkJoin, observeOn, tap} from "rxjs";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {Router} from "@angular/router";
-import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
-import {Provider} from "@mnema/_models/downloads/page";
+import {canSearchForMissing, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-edit-monitored-series-modal',
@@ -53,8 +52,8 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
   // The generic form builds its controls inside a computed, which cannot write signals
   private readonly formValue = toSignal<Partial<MonitoredSeries>>(this.seriesForm.valueChanges.pipe(observeOn(asapScheduler)));
   protected readonly canSearch = computed(() => {
-    const {id, provider, externalId} = {...this.series(), ...this.formValue()};
-    return id === '' && provider === Provider.NYAA && !externalId;
+    const series = {...this.series(), ...this.formValue()};
+    return series.id === '' && canSearchForMissing(series);
   });
 
   ngOnInit(): void {

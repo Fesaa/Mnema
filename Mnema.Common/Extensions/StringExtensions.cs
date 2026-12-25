@@ -143,11 +143,6 @@ public static class StringExtensions
             return s.Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         }
 
-        public List<string> SplitNonEmpty(char separator)
-        {
-            return s.Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        }
-
         public void EnsureValidUserFilePath()
         {
             if (PathHelper.ContainsTraversal(s))

@@ -84,7 +84,7 @@ public partial class NyaaRepository(
     /// <summary>
     /// Removes everything Nyaa uses as an operator, I.e. a word starting with - is excluded from the results
     /// </summary>
-    internal static string ToSearchQuery(string title)
+    private static string ToSearchQuery(string title)
     {
         return WhitespaceRegex().Replace(SearchOperatorRegex().Replace(title, " "), " ").Trim();
     }

@@ -101,7 +101,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         return releases;
     }
 
-    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, CancellationToken cancellationToken)
+    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, Action<string, float>? onTitle, CancellationToken cancellationToken)
     {
         using var scope = serviceScopeFactory.CreateScope();
 
@@ -113,12 +113,16 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
             .Select(t => t.Title)
             .Prepend(series.TitleOverride.OrNonEmpty(series.Title))
             .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         List<FeedRelease> releases = [];
 
-        foreach (var title in titles)
+        for (var i = 0; i < titles.Count; i++)
         {
+            var title = titles[i];
+            onTitle?.Invoke(title, (float)i / titles.Count);
+
             releases.AddRange(await MnemaMetrics.TimeAsync(
                 () => repository.SearchReleases(title, cancellationToken),
                 (ex, elapsed) => searchMetrics.RecordSearch(series.Provider, ex, elapsed)));

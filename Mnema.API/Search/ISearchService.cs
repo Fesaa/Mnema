@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,5 +15,5 @@ public interface ISearchService
 
     Task<List<FeedRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken);
 
-    Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, CancellationToken cancellationToken);
+    Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, Action<string, float>? onTitle, CancellationToken cancellationToken);
 }

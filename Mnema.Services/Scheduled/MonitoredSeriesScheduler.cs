@@ -102,19 +102,25 @@ internal class MonitoredSeriesScheduler(
     [AutomaticRetry(Attempts = 0)]
     public async Task DownloadMissing(Guid seriesId, CancellationToken cancellationToken)
     {
-        using var _ = await ReleaseLock.LockAsync(cancellationToken);
-        using var scope = scopeFactory.CreateScope();
-
-        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-        var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
-
-        var series = await unitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken)
+        var title = (await unitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken))?.Title
             ?? throw new NotFoundException();
 
-        await using var activity = activityService.Start(ActivityCategory.Search, "Searching for missing releases", series.Title, WatcherStages);
+        await using var activity = activityService.Start(ActivityCategory.Search, "Searching for missing releases",
+            $"{title}: Waiting for other searches to finish", WatcherStages);
 
         try
         {
+            using var _ = await ReleaseLock.LockAsync(cancellationToken);
+            using var scope = scopeFactory.CreateScope();
+
+            var sw = Stopwatch.StartNew();
+
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
+
+            var series = await unitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken)
+                ?? throw new NotFoundException();
+
             if ((await GetProviders([series], cancellationToken)).Count == 0)
             {
                 activity.Failed($"{series.Title}: {series.Provider} is disabled");
@@ -133,16 +139,30 @@ internal class MonitoredSeriesScheduler(
                 return;
             }
 
-            var releases = await searchService.SearchReleasesForSeries(series, cancellationToken);
+            var releases = await searchService.SearchReleasesForSeries(series,
+                (searchTitle, progress) => activity.Update($"{series.Title}: Searching for {searchTitle}", SearchStage, progress),
+                cancellationToken);
             var usable = await FilterProcessedReleases(unitOfWork, releases, true, cancellationToken);
-            var result = await HandleReleases(usable, [series], true, activity, cancellationToken);
+            RecordFoundReleases(releases, usable);
+
+            var result = await HandleReleases(usable, [series], AcquisitionOrigin.Search, activity, cancellationToken);
+
+            logger.LogInformation(
+                "Found {TotalReleases} releases for {Title}, {UsableReleases} can be used. Started {StartedDownloads} downloads, {FailedDownloads} downloads failed. Ran for {Elapsed}",
+                releases.Count,
+                series.Title,
+                usable.Count,
+                result.Started,
+                result.Failed,
+                sw.Elapsed.ToReadableString()
+            );
 
             var summary = $"{series.Title}: {releases.Count} releases found, {result.Started} downloads started";
             activity.Success(result.Failed > 0 ? $"{summary}, {result.Failed} failed" : summary);
         }
         catch (Exception ex)
         {
-            activity.Failed($"{series.Title}: {ex.Message}");
+            activity.Failed($"{title}: {ex.Message}");
             throw;
         }
     }
@@ -174,7 +194,7 @@ internal class MonitoredSeriesScheduler(
         var newReleases = await FilterProcessedReleases(unitOfWork, releases, false, cancellationToken);
         RecordFoundReleases(releases, newReleases);
 
-        var result = await HandleReleases(newReleases, entities, false, activity, cancellationToken);
+        var result = await HandleReleases(newReleases, entities, AcquisitionOrigin.Feed, activity, cancellationToken);
 
         logger.LogInformation(
             "Found {TotalReleases} releases, {NewReleases} have not been processed. Started {StartedDownloads} downloads, {FailedDownloads} downloads failed. Ran for {Elapsed}",
@@ -228,7 +248,7 @@ internal class MonitoredSeriesScheduler(
     }
 
     private async Task<ReleaseHandlerResult> HandleReleases(List<FeedRelease> releases, List<MonitoredSeriesSlimDto> monitoredSeries,
-        bool automaticSearch, IActivity activity, CancellationToken cancellationToken)
+        AcquisitionOrigin origin, IActivity activity, CancellationToken cancellationToken)
     {
         var started = 0;
         var failed = 0;
@@ -247,7 +267,7 @@ internal class MonitoredSeriesScheduler(
                 var result = await handler.Handle(
                     providerReleases,
                     monitoredSeries.Where(m => m.Provider == group.Key).ToList(),
-                    automaticSearch,
+                    origin,
                     i => activity.Update($"Processing release {offset + i + 1} of {releases.Count}", ProcessStage, (float)(offset + i) / releases.Count),
                     cancellationToken);
 
