@@ -63,7 +63,7 @@ public static class StringExtensions
 
             if (s.Length < n || n < 3) return s;
 
-            return s[(n - 3)..] + "...";
+            return s[..(n - 3)] + "...";
         }
 
         public string I()
