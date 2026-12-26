@@ -44,8 +44,7 @@
 // When a switch sits beside other fields in a grid row, drop it by a label's height so it
 // lines up with the neighbouring inputs rather than their labels.
 @media (min-width: 768px) {
-  .col-md-6 > .switch-field,
-  .col > .switch-field {
+  .beside-field {
     margin-top: 1.875rem;
   }
 }

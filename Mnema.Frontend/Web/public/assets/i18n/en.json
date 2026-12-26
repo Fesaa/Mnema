@@ -1779,11 +1779,7 @@
       },
       "Madokami": {
         "name-title": "Name",
-        "name-tooltip": "Optional custom name",
-        "basicAuthUsername-title": "Username",
-        "basicAuthUsername-tooltip": "Required",
-        "basicAuthPassword-title": "Password",
-        "basicAuthPassword-tooltip": "Required"
+        "name-tooltip": "Optional custom name"
       },
       "Kavita": {
         "name-title": "Name",
@@ -2065,7 +2061,11 @@
       "block_automatic_downloads-title": "Block Automatic Downloads",
       "block_automatic_downloads-tooltip": "Always require manual confirmation for downloads for this provider",
       "blockedGroups-title": "Blocked groups",
-      "blockedGroups-tooltip": "Groups to filter out during recently updated check"
+      "blockedGroups-tooltip": "Groups to filter out during recently updated check",
+      "basicAuthUsername-title": "Username",
+      "basicAuthUsername-tooltip": "Required",
+      "basicAuthPassword-title": "Password",
+      "basicAuthPassword-tooltip": "Required"
     },
     "edit-page-defaults": {
       "title": "Edit Page Defaults: {{page}}",

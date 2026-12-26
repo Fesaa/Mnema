@@ -74,6 +74,43 @@ export class GenericFormComponent<T> {
     return groups;
   });
 
+  /** Switches sharing a row with another kind of field, only these have a label to line up with */
+  protected switchesBesideField = computed(() => {
+    const isSwitch = (control: FormControlDefinition) => control.fieldType === FormType.Switch;
+
+    return new Set(this.groupedControls()
+      .flatMap(group => this.toRows(group.controls))
+      .filter(row => !row.every(isSwitch))
+      .flatMap(row => row.filter(isSwitch)));
+  });
+
+  private toRows(controls: FormControlDefinition[]) {
+    if (this.inline()) return [controls];
+
+    const rows: FormControlDefinition[][] = [];
+    let open: FormControlDefinition[] | null = null;
+
+    for (const control of controls) {
+      if (!this.isHalfWidth(control)) {
+        rows.push([control]);
+        open = null;
+      } else if (open) {
+        open.push(control);
+        open = null;
+      } else {
+        open = [control];
+        rows.push(open);
+      }
+    }
+
+    return rows;
+  }
+
+  protected isHalfWidth(control: FormControlDefinition) {
+    return this.double() && !control.forceSingle
+      && control.fieldType !== FormType.Array && control.fieldType !== FormType.TextArea;
+  }
+
   protected formGroupBuilder = computed(() =>
     this.nullable() ? this.nullableFormGroupBuilder : this.nonNullableFormGroupBuilder);
 
