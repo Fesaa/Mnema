@@ -21,16 +21,22 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
         var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, ct);
         var formDefinition = await GetSettingsForm(provider, ct);
 
-        var newSettings = new MetadataBag();
         foreach (var key in formDefinition.Controls.Select(c => c.Key))
         {
-            newSettings.Add(key, settings.GetStrings(key).ToList());
+            if (settings.TryGetValue(key, out var value))
+            {
+                providerSettings.Settings[key] = value;
+            }
         }
 
-        providerSettings.Settings = newSettings;
         unitOfWork.ProviderSettingsRepository.Update(providerSettings);
-
         await unitOfWork.CommitAsync(ct);
+
+        var configurationProvider = serviceProvider.GetKeyedService<IConfigurationProvider>(provider);
+        if (configurationProvider is not null)
+        {
+            await configurationProvider.ReloadConfiguration(ct);
+        }
     }
 
     public async Task<FormDefinition> GetSettingsForm(Provider provider, CancellationToken ct)
