@@ -47,10 +47,6 @@ save them. So qBittorrent must see your download directory at the same path as M
     on the integrations page at any time.
 </warning>
 
-### Madokami
-
-Madokami requires an account. Set the username and password of it in the Madokami integration, or nothing will be downloaded from it.
-
 ## Connections
 
 To make Mnema integrate more nicely with others it has connections. Allowing you to delegate notifications to discord,

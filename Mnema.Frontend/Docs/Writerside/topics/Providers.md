@@ -47,18 +47,13 @@ one by one. And then processed once they're all downloaded.
 It is important you select the correct (content) format for all features to work. It is recommended to assign a metadata id.
 
 <warning>
-    You must provide your Madokami credentials in the Madokami [integration](Connections.md#madokami)
+    Madokami requires an account. Set your username and password in the [provider settings](#provider-settings) of Madokami, or nothing will be downloaded from it
 </warning>
 
 ### TopManhuaFan
 
 Works, but rate limits tend to mess up large downloads. Might be removed in the future. I do not use it 
 
-### How to add to support for a new provider
+## Adding a provider
 
-1) Update the Provider enums, and the provider-pipe
-2) In `Mnema.Provider` create a new directory with the name of your website and
-    - Create a class implementing `IRepository`. You can extend `AbstractRepository` if you're communicating with an api for QOL methods. Look at others for examples.
-    - Implement all methods (`FeedRelease`s are **required** to have `ReleaseId` set, and need `ContentId` to match a monitored series by its external id)
-    - Update `ServiceProviderExtensions` in the same project. Look at the others for what's needed
-3) Everything will now magically work and update
+Want to add support for a new provider? See [how to add a provider](Contributing.md#adding-a-provider), and [its settings](Contributing.md#adding-provider-settings).

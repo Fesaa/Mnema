@@ -1,3 +1,7 @@
+# Contributing
+
+Want to add a provider, or settings for one? See the [contribution page](Mnema.Frontend/Docs/Writerside/topics/Contributing.md).
+
 # Setting up development
 
 ## Tools required
