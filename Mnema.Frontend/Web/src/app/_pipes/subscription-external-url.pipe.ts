@@ -7,7 +7,7 @@ import {Provider} from "@mnema/_models/downloads/page";
 })
 export class SubscriptionExternalUrlPipe implements PipeTransform {
 
-  transform(contentId: string, provider: Provider): string {
+  transform(contentId: string, provider: Provider): string | null {
     switch (provider) {
       case Provider.Mangadex:
         return "https://mangadex.org/title/" + contentId;
@@ -27,8 +27,16 @@ export class SubscriptionExternalUrlPipe implements PipeTransform {
         return "https://nyaa.si/?f=0&c=0_0&q=" + contentId;
       case Provider.AthreaScans:
         return "https://athreascans.com/manga/" + contentId;
+      case Provider.MadoKami:
+        return "https://manga.madokami.al/" + contentId.replace(/^\/+/, '');
+      case Provider.TopManhuaFan:
+        return "https://www.topmanhua.fan/" + contentId.replace(/^\/+/, '');
+      case Provider.Manhwaus:
+        return "https://manhwaus.net/" + contentId.replace(/^\/+/, '');
+      case Provider.TappyToon:
+        return "https://www.tappytoon.com/en/book/" + contentId;
       default:
-        throw new Error(`Unsupported provider: ${provider}`);
+        return null;
     }
   }
 

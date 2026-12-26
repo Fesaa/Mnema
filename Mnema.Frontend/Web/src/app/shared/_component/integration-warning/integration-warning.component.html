@@ -2,11 +2,20 @@
   <div #warning class="alert alert-warning alert-dismissible d-flex align-items-start gap-2" role="alert" *transloco="let t; prefix: 'shared.integration-warning'">
     <i class="fa fa-triangle-exclamation mt-1" aria-hidden="true"></i>
     <div>
-      <strong>{{ t('title-' + transLocoKeySuffix(), { integration: integrationType() | integrationType } ) }}</strong>
-      <div>
-        {{ t('description.' + (integrationType() | integrationType) + '-' + transLocoKeySuffix()) }}
-        <a routerLink="/settings/integrations" class="alert-link">{{ t(transLocoKeySuffix()) }}</a>
-      </div>
+      @let providerValue = provider();
+      @if (providerValue !== null) {
+        <strong>{{ t('title-configured', { integration: providerValue | providerName } ) }}</strong>
+        <div>
+          {{ t('description.provider-configured') }}
+          <a routerLink="/settings/providers" class="alert-link">{{ t('provider-configured') }}</a>
+        </div>
+      } @else {
+        <strong>{{ t('title-' + transLocoKeySuffix(), { integration: integrationType() | integrationType } ) }}</strong>
+        <div>
+          {{ t('description.' + (integrationType() | integrationType) + '-' + transLocoKeySuffix()) }}
+          <a routerLink="/settings/integrations" class="alert-link">{{ t(transLocoKeySuffix()) }}</a>
+        </div>
+      }
     </div>
     @if (warningSource() === WarningSource.Configured) {
       <button type="button" class="btn-close" [attr.aria-label]="t('dismiss')"

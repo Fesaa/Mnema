@@ -9,6 +9,7 @@ using Mnema.API.Content.Providers;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Search;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
@@ -25,8 +26,15 @@ public class ContentController(
     IUrlParserService urlParserService,
     IDownloadService downloadService,
     IServiceProvider serviceProvider,
-    IMetadataService metadataService) : BaseApiController
+    IMetadataService metadataService,
+    IProviderSettingsService providerSettingsService) : BaseApiController
 {
+    [HttpGet("is-configured")]
+    public async Task<ActionResult<bool>> IsConfigured([FromQuery] Provider provider)
+    {
+        return Ok(await providerSettingsService.IsConfigured(provider, HttpContext.RequestAborted));
+    }
+
     [HttpPost("search")]
     public async Task<PagedList<SearchResult>> Search(SearchRequest searchRequest, [FromQuery] PaginationParams? pagination)
     {

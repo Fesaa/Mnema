@@ -6,7 +6,8 @@ export type FormDefinition = {
 }
 export type FormControlDefinition = {
   key: string;
-  translationPrefix: string;
+  /** Defaults to the key of the form */
+  translationPrefix?: string;
   field: string;
   validators: { [key: string]: string[] };
   advanced: boolean;

@@ -31,6 +31,11 @@ public abstract record FormFieldDefinition
     /// </summary>
     public virtual string Field { get; init; } = "metadata";
 
+    /// <summary>
+    /// Where the translations for <see cref="Key"/> are. Defaults to the key of the form
+    /// </summary>
+    public string? TranslationPrefix { get; init; }
+
     public GenericBag<object> Validators { get; init; } = new();
 
     public bool Advanced { get; init; }

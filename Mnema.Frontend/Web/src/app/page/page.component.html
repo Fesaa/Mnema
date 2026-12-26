@@ -3,7 +3,7 @@
 
     <div class="mx-2">
       <app-integration-warning [enabled]="page.provider === Provider.Nyaa" />
-      <app-integration-warning [enabled]="page.provider === Provider.MadoKami" [integrationType]="IntegrationType.Madokami" />
+      <app-integration-warning [enabled]="page.provider === Provider.MadoKami" [provider]="Provider.MadoKami" />
     </div>
 
     <div [class.hidden]="!showForm()" class="mx-2">

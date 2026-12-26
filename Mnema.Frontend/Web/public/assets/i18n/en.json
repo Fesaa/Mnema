@@ -119,9 +119,11 @@
       "description": {
         "qBit Torrent-configured": "Torrent downloads need a qBittorrent client, cannot download until it is.",
         "qBit Torrent-locked": "qBit has been locked due to errors.",
-        "Kavita-configured": "Kavita has not been configured, custom features cannot be used."
+        "Kavita-configured": "Kavita has not been configured, custom features cannot be used.",
+        "provider-configured": "This provider requires a login, nothing can be downloaded until it's set."
       },
       "configured": "Configure it in the integration settings.",
+      "provider-configured": "Configure it in the provider settings.",
       "locked": "Unlock it in the integration settings.",
       "dismiss": "Dismiss"
     }
@@ -2063,14 +2065,27 @@
       "disabled-tooltip": "Stop this provider from being used for monitored series (Skip search)",
       "block_automatic_downloads-title": "Block Automatic Downloads",
       "block_automatic_downloads-tooltip": "Always require manual confirmation for downloads for this provider",
-      "blockedGroups-title": "Blocked groups",
-      "blockedGroups-tooltip": "Groups to filter out during recently updated check",
-      "basicAuthUsername-title": "Username",
-      "basicAuthUsername-tooltip": "Required",
-      "basicAuthPassword-title": "Password",
-      "basicAuthPassword-tooltip": "Required",
-      "sessionCookie-title": "Session Cookie",
-      "sessionCookie-tooltip": "Copy the __TST__ cookie when visiting https://www.tappytoon.com"
+      "Mangadex": {
+        "blockedGroups-title": "Blocked groups",
+        "blockedGroups-tooltip": "Groups to filter out during recently updated check"
+      },
+      "MadoKami": {
+        "basicAuthUsername-title": "Username",
+        "basicAuthUsername-tooltip": "Required",
+        "basicAuthPassword-title": "Password",
+        "basicAuthPassword-tooltip": "Required"
+      },
+      "TappyToon": {
+        "sessionCookie-title": "Session Cookie",
+        "sessionCookie-tooltip": "Copy the __TST__ cookie when visiting https://www.tappytoon.com",
+        "tl-lang-title": "Language",
+        "tl-lang-tooltip": "Which language to search and download on",
+        "tl-lang": {
+          "en": "English",
+          "fr": "French",
+          "de": "German"
+        }
+      }
     },
     "edit-page-defaults": {
       "title": "Edit Page Defaults: {{page}}",

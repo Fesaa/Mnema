@@ -183,7 +183,7 @@ export class GenericFormComponent<T> {
     return control.options?.find(option => option.value === value);
   }
 
-  getFormOptionsTranslation(control: FormControlDefinition, option: FormControlOption) {
+  getFormOptionsTranslation(control: FormControlDefinition, option: FormControlOption, translationPrefix: string) {
     if (option.literal) {
       return option.key;
     }
@@ -192,7 +192,7 @@ export class GenericFormComponent<T> {
       return translate(`${option.translationPrefix}.${option.key}`);
     }
 
-    return translate(`${this.formDefinition().key}.${control.key}.${option.key}`);
+    return translate(`${translationPrefix}.${control.key}.${option.key}`);
   }
 
   protected patchTypeAheadControlValue($event: FormControlOption[] | FormControlOption, formControl: FormControl) {

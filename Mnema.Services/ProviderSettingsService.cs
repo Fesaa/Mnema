@@ -16,6 +16,8 @@ namespace Mnema.Services;
 
 public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IServiceProvider serviceProvider, IUnitOfWork unitOfWork): IProviderSettingsService
 {
+    private const string FormKey = "settings.provider-settings-form";
+
     public async Task UpdateSettings(Provider provider, MetadataBag settings, CancellationToken ct)
     {
         var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, ct);
@@ -39,6 +41,16 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
         }
     }
 
+    public async Task<bool> IsConfigured(Provider provider, CancellationToken ct)
+    {
+        var form = await GetSettingsForm(provider, ct);
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, ct);
+
+        return form.Controls
+            .Where(c => c.Validators.ContainsKey("required"))
+            .All(c => providerSettings.Settings.GetStrings(c.Key).Any(v => !string.IsNullOrWhiteSpace(v)));
+    }
+
     public async Task<FormDefinition> GetSettingsForm(Provider provider, CancellationToken ct)
     {
         var configurationProvider = serviceProvider.GetKeyedService<IConfigurationProvider>(provider);
@@ -46,7 +58,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
 
         return new FormDefinition
         {
-            Key = "settings.provider-settings-form",
+            Key = FormKey,
             Controls = [
                 new SwitchFieldDefinition
                 {
@@ -56,7 +68,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
                 {
                     Key = ProviderSettings.BlockAutomaticDownloads.Key,
                 },
-                ..extraFormControls
+                ..extraFormControls.Select(c => c with { TranslationPrefix = c.TranslationPrefix ?? $"{FormKey}.{provider}" })
             ]
         };
     }
