@@ -25,7 +25,7 @@ namespace Mnema.Providers.Managers.QBit;
 internal partial class QBitContentManager
 {
 
-    private readonly ConcurrentDictionary<string, bool> _cleanupTorrents = [];
+    internal readonly ConcurrentDictionary<string, bool> CleanupTorrents = [];
 
     [AutomaticRetry(Attempts = 0)]
     [Queue(HangfireQueue.TorrentCleanup)]
@@ -42,6 +42,8 @@ internal partial class QBitContentManager
             var unitOfWork = scope.GetRequiredService<IUnitOfWork>();
             var connectionService = scope.GetRequiredService<IConnectionService>();
 
+            var torrentFiles = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
+
             foreach (var externalDownload in externalDownloads)
             {
                 if (externalDownload.IsErrored)
@@ -54,6 +56,12 @@ internal partial class QBitContentManager
                 if (externalDownload.State == ContentState.Waiting)
                 {
                     logger.LogDebug("[{Title}/{Id}] Skipping cleanup as the download is still waiting", externalDownload.Title, externalDownload.ExternalId);
+                    continue;
+                }
+
+                if (!HasFinishedFiles(externalDownload, torrentFiles))
+                {
+                    logger.LogDebug("[{Title}/{Id}] Skipping cleanup as not every file has finished downloading", externalDownload.Title, externalDownload.ExternalId);
                     continue;
                 }
 
@@ -97,8 +105,22 @@ internal partial class QBitContentManager
         }
         finally
         {
-            _cleanupTorrents.TryRemove(hash, out _);
+            CleanupTorrents.TryRemove(hash, out _);
         }
+    }
+
+    internal static bool HasFinishedFiles(ExternalDownload externalDownload, IReadOnlyList<TorrentContent> torrentFiles)
+    {
+        var wanted = externalDownload.Files
+            .Where(f => f is { Selected: true, Processed: false })
+            .Select(f => f.FullPath)
+            .ToHashSet();
+
+        if (wanted.Count == 0) return true;
+        if (torrentFiles.Count == 0) return false;
+
+        // Files that were deselected in qBittorrent itself will never finish
+        return !torrentFiles.Any(f => wanted.Contains(f.Name) && f.Priority != TorrentContentPriority.Skip && f.Progress < 1);
     }
 
     internal async Task CleanupExternalDownload(TorrentInfo torrent, ExternalDownload externalDownload, CancellationToken ct)

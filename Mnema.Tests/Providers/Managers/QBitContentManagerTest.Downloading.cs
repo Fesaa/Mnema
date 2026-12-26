@@ -563,6 +563,67 @@ public partial class QBitContentManagerTest
                 Arg.Any<CancellationToken>());
     }
 
+    private static void SetupSubsetDownload(Services services, params TorrentInfo[] existing)
+    {
+        services.ScannerService.ParseTorrentFile(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new ParsedTorrentInfo("2 GB", [
+                new TorrentFile("Spice And Wolf Vol. 1.cbz", "Spice And Wolf Vol. 1.cbz", 1024),
+                new TorrentFile("Spice And Wolf Vol. 2.cbz", "Spice And Wolf Vol. 2.cbz", 1024),
+            ]));
+        services.ScannerService
+            .ScanDirectory(Arg.Any<string>(), Arg.Any<ContentFormat>(), Arg.Any<Format>(), Arg.Any<CancellationToken>())
+            .Returns([new OnDiskContent { Volume = "1", Chapter = string.Empty }]);
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns(existing);
+    }
+
+    [Fact]
+    public async Task DownloadTorrent_TorrentAppearsLater_WaitsAndStarts()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+        SetupSubsetDownload(services);
+
+        IReadOnlyList<TorrentContent> unknown = [];
+        IReadOnlyList<TorrentContent> files =
+        [
+            new TorrentContent { Index = 0, Name = "Spice And Wolf Vol. 1.cbz", Priority = TorrentContentPriority.Minimal },
+            new TorrentContent { Index = 1, Name = "Spice And Wolf Vol. 2.cbz", Priority = TorrentContentPriority.Minimal },
+        ];
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns(unknown, unknown, unknown, unknown, unknown, files);
+
+        await services.QBitContentManager.DownloadTorrent(CreateStartImmediatelyRequest(), CancellationToken.None);
+
+        await services.QBitClient.Received(1)
+            .SetFilePriorityAsync(
+                SpiceAndWolfHash,
+                Arg.Is<IEnumerable<int>>(x => x.SequenceEqual(new[] { 0 })),
+                TorrentContentPriority.Skip,
+                Arg.Any<CancellationToken>());
+        await services.QBitClient.ReceivedWithAnyArgs(1).ResumeTorrentsAsync(null!, default);
+        await services.QBitClient.DidNotReceiveWithAnyArgs().DeleteTorrentsAsync(null!, default, default);
+        Assert.Equal(ContentState.Downloading, (await ctx.ExternalDownloads.SingleAsync()).State);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DownloadTorrent_TorrentNeverAppears_OnlyRemovesTorrentsItAdded(bool alreadyAdded)
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+        SetupSubsetDownload(services, alreadyAdded ? [new TorrentInfo { Hash = SpiceAndWolfHash }] : []);
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>()).Returns([]);
+
+        await services.QBitContentManager.DownloadTorrent(CreateStartImmediatelyRequest(), CancellationToken.None);
+
+        await services.QBitClient.DidNotReceiveWithAnyArgs().ResumeTorrentsAsync(null!, default);
+        await services.QBitClient.Received(alreadyAdded ? 0 : 1)
+            .DeleteTorrentsAsync(Arg.Is<IEnumerable<string>>(x => x.SequenceEqual(new[] { SpiceAndWolfHash })), false, Arg.Any<CancellationToken>());
+        Assert.Equal(0, await ctx.ExternalDownloads.CountAsync());
+    }
+
     [Fact]
     public async Task DownloadTorrent_StartImmediately_ExistingTorrent_Resumes()
     {
@@ -752,6 +813,8 @@ public partial class QBitContentManagerTest
 
         services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
             .Returns([new TorrentInfo { Hash = SpiceAndWolfHash, State = TorrentState.Uploading, Progress = 1.0 }]);
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns([new TorrentContent { Index = 0, Name = "Spice and Wolf v01.cbz", Priority = TorrentContentPriority.Minimal, Progress = 1 }]);
 
         await services.QBitContentManager.CleanupTorrent(SpiceAndWolfHash, CancellationToken.None);
 
@@ -785,6 +848,77 @@ public partial class QBitContentManagerTest
         Assert.Equal(ContentState.Waiting, remaining.State);
 
         await services.CleanupService.DidNotReceiveWithAnyArgs().CleanupAsync(null!, default);
+    }
+
+    [Fact]
+    public async Task CleanupTorrent_GroupedDownload_KeepsRowThatIsStillDownloading()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork);
+
+        var finished = CreateExternalDownload(ContentState.Downloading);
+        var downloading = CreateExternalDownload(ContentState.Downloading);
+        downloading.Files.ForEach(f => f.Selected = !f.Selected);
+        unitOfWork.ExternalDownloadRepository.Add(finished);
+        unitOfWork.ExternalDownloadRepository.Add(downloading);
+        await unitOfWork.CommitAsync();
+
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([new TorrentInfo { Hash = SpiceAndWolfHash, State = TorrentState.StalledUpload, Progress = 1.0 }]);
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns([
+                new TorrentContent { Index = 0, Name = "Spice and Wolf v01.cbz", Priority = TorrentContentPriority.Minimal, Progress = 1 },
+                new TorrentContent { Index = 1, Name = "Spice and Wolf v02.cbz", Priority = TorrentContentPriority.Minimal, Progress = 0.2 },
+            ]);
+
+        await services.QBitContentManager.CleanupTorrent(SpiceAndWolfHash, CancellationToken.None);
+
+        var remaining = await ctx.ExternalDownloads.SingleAsync();
+        Assert.Equal(downloading.Id, remaining.Id);
+        Assert.Equal(ContentState.Downloading, remaining.State);
+        await services.CleanupService.ReceivedWithAnyArgs(1).CleanupAsync(null!, default);
+    }
+
+    [Theory]
+    [InlineData(0.99, TorrentContentPriority.Minimal, false)]
+    [InlineData(1, TorrentContentPriority.Minimal, true)]
+    [InlineData(0.2, TorrentContentPriority.Skip, true)]
+    public void HasFinishedFiles_ChecksTheSelectedFiles(double progress, TorrentContentPriority priority, bool expected)
+    {
+        var download = CreateExternalDownload(ContentState.Downloading);
+
+        Assert.Equal(expected, QBitContentManager.HasFinishedFiles(download, [
+            new TorrentContent { Index = 0, Name = "Spice and Wolf v01.cbz", Priority = priority, Progress = progress },
+            // Not selected for this download
+            new TorrentContent { Index = 1, Name = "Spice and Wolf v02.cbz", Priority = TorrentContentPriority.Minimal, Progress = 0 },
+        ]));
+    }
+
+    [Fact]
+    public void HasFinishedFiles_WithoutTorrentFiles_IsNotFinished()
+    {
+        Assert.False(QBitContentManager.HasFinishedFiles(CreateExternalDownload(ContentState.Downloading), []));
+    }
+
+    [Theory]
+    [InlineData(0.2, false)]
+    [InlineData(1, true)]
+    public async Task TorrentWatcher_SeedingTorrent_OnlyQueuesCleanupForFinishedFiles(double progress, bool queued)
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork);
+
+        unitOfWork.ExternalDownloadRepository.Add(CreateExternalDownload(ContentState.Downloading));
+        await unitOfWork.CommitAsync();
+
+        services.QBitClient.GetTorrentsAsync(Arg.Any<TorrentListQuery?>(), Arg.Any<CancellationToken>())
+            .Returns([new TorrentInfo { Hash = SpiceAndWolfHash, State = TorrentState.StalledUpload, Progress = 0.9 }]);
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns([new TorrentContent { Index = 0, Name = "Spice and Wolf v01.cbz", Priority = TorrentContentPriority.Minimal, Progress = progress }]);
+
+        await services.QBitContentManager.TorrentWatcher(CancellationToken.None);
+
+        Assert.Equal(queued, services.QBitContentManager.CleanupTorrents.ContainsKey(SpiceAndWolfHash));
     }
 
     #endregion

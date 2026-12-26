@@ -31,6 +31,12 @@ namespace Mnema.Providers.Managers.QBit;
 
 internal partial class QBitContentManager
 {
+    /// <summary>
+    /// Max amount of retries, to allow qBit to load the .torrent
+    /// </summary>
+    private const int NewTorrentAttempts = 30;
+
+    internal TimeSpan TorrentPollInterval { get; init; } = TimeSpan.FromSeconds(2);
 
     [Queue(HangfireQueue.TorrentDownload)]
     [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
@@ -108,10 +114,11 @@ internal partial class QBitContentManager
         var addUnpaused = request.StartImmediately && !needsFileFiltering;
 
         ExternalDownload? externalDownload = null;
+        var newDownload = false;
 
         try
         {
-            var newDownload = await EnsureTorrentAddedAsync(request, paused: !addUnpaused, ct);
+            newDownload = await EnsureTorrentAddedAsync(request, paused: !addUnpaused, ct);
             var startedByAdd = newDownload && addUnpaused;
 
             externalDownload = await SaveExternalDownloadRecord(services.UnitOfWork, request, title, seriesFiles, toDownload, ct);
@@ -152,12 +159,41 @@ internal partial class QBitContentManager
         {
             logger.LogError(ex, "[{Title}/{Id}] Failed to start download. Aborting", title, request.Id);
 
-            if (externalDownload == null) throw;
+            if (externalDownload == null)
+            {
+                if (newDownload)
+                {
+                    await RemoveFailedTorrent(services.UnitOfWork, request.Id);
+                }
+                throw;
+            }
 
             services.ConnectionService.CommunicateDownloadFailure(BuildDownloadInfo(request, series, externalDownload), ex);
 
             await services.UnitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
             await acquisitionTracker.Failed(ToTarget(externalDownload), ex.Message);
+
+            if (newDownload)
+            {
+                await RemoveFailedTorrent(services.UnitOfWork, request.Id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Remove fully failed torrents, so they don't start downloading everything
+    /// </summary>
+    private async Task RemoveFailedTorrent(IUnitOfWork unitOfWork, string hash)
+    {
+        try
+        {
+            if (await unitOfWork.ExternalDownloadRepository.ExistsByExternalId(hash, CancellationToken.None)) return;
+
+            await (await GetClient()).DeleteTorrentsAsync([hash], false);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[{Id}] Failed to remove the torrent after it could not be started", hash);
         }
     }
 
@@ -367,7 +403,7 @@ internal partial class QBitContentManager
     internal async Task ApplyTorrentFileFiltersAsync(string requestId, List<ParsedTorrentFile> seriesFiles, List<ParsedTorrentFile> toDownload, bool newDownload, CancellationToken ct, bool required = true)
     {
         // Give qbit time to parse .torrent metadata
-        await Task.Delay(TimeSpan.FromSeconds(2), ct);
+        await Task.Delay(TorrentPollInterval, ct);
 
         var pathsToDownload = toDownload.Select(c => c.File.FilePath).ToList();
 
@@ -381,7 +417,7 @@ internal partial class QBitContentManager
                 .Except(allSeriesPaths)
                 .Concat(pathsToDownload)
                 .ToList();
-        }, ct);
+        }, ct, NewTorrentAttempts);
 
         if (!applied && required)
         {

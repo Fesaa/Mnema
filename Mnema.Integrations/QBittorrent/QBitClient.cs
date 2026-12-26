@@ -143,7 +143,17 @@ internal sealed class QBitClient : IQBitClient
     {
         return ExecuteAsync(async () =>
         {
-            var body = await SendAsync(HttpMethod.Get, $"api/v2/torrents/files?hash={Uri.EscapeDataString(hash)}", null, token);
+            string body;
+            try
+            {
+                body = await SendAsync(HttpMethod.Get, $"api/v2/torrents/files?hash={Uri.EscapeDataString(hash)}", null, token);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                // Torrents are added in the background, qBittorrent doesn't know the hash until it has the .torrent file
+                return [];
+            }
+
             var contents = JsonSerializer.Deserialize<List<TorrentContent>>(body) ?? [];
 
             IReadOnlyList<TorrentContent> result = contents;

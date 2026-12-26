@@ -71,6 +71,16 @@ public class QBitClientTests
     }
 
     [Fact]
+    public async Task GetTorrentContents_UnknownTorrent_ReturnsNoFiles()
+    {
+        using var client = new QBitClient(new HttpClient(new StubHandler(HttpStatusCode.NotFound)), "http://qbit.example", "key",
+            () => Task.CompletedTask);
+
+        Assert.Empty(await client.GetTorrentContentsAsync("hash"));
+        Assert.False(client.IsLocked);
+    }
+
+    [Fact]
     public async Task WithoutLockCallback_NeverLocks()
     {
         using var client = new QBitClient(new HttpClient(new StubHandler(HttpStatusCode.Unauthorized)), "http://qbit.example", "key");

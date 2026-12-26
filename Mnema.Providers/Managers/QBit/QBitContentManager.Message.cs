@@ -83,16 +83,17 @@ internal partial class QBitContentManager
         return null;
     }
 
-    private async Task<bool> FilterContent(string hash, Func<List<string>, List<string>> idsFunc, CancellationToken ct = default)
+    private async Task<bool> FilterContent(string hash, Func<List<string>, List<string>> idsFunc, CancellationToken ct = default, int attempts = 3)
     {
         var files = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
-        if (files == null || files.Count == 0)
+
+        for (var attempt = 1; attempt < attempts && files.Count == 0; attempt++)
         {
-            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            await Task.Delay(TorrentPollInterval, ct);
             files = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
         }
 
-        if (files == null || files.Count == 0)
+        if (files.Count == 0)
         {
             logger.LogWarning("[{Hash}] qBittorrent returned no files, cannot update priorities", hash);
             return false;
