@@ -86,7 +86,7 @@ internal partial class Publication
         State = Request.StartImmediately ? ContentState.Ready : ContentState.Waiting;
         await _messageService.UpdateContent(DownloadInfo);
 
-        _logger.LogDebug("[{Title}/{Id}] Loading metadata, {ToDownload}/{Total} chapters in {Elapsed}",
+        _logger.LogTrace("[{Title}/{Id}] Loading metadata, {ToDownload}/{Total} chapters in {Elapsed}",
             Title, Id, QueuedChapters.Count, Series!.Chapters.Count, sw.Elapsed.ToReadableString());
     }
 

@@ -92,7 +92,7 @@ internal partial class PublicationManager
         var directory = p.StagingRoot;
         if (!_fileSystem.Directory.Exists(directory))
         {
-            _logger.LogDebug("Directory to cleanup does not exist: {Directory}", directory);
+            _logger.LogTrace("Directory to cleanup does not exist: {Directory}", directory);
             return Task.CompletedTask;
         }
 

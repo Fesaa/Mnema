@@ -89,7 +89,7 @@ internal class TorrentReleaseHandler(
             }
         }
 
-        logger.LogDebug("{Matched} of {Total} releases match a series on title, {Options} have files to download",
+        logger.Log(MatchLogLevel(origin), "{Matched} of {Total} releases match a series on title, {Options} have files to download",
             matched, releases.Count, options.Count);
 
         var (started, failedDownloads) = await DownloadBest(options, cancellationToken);
@@ -200,10 +200,14 @@ internal class TorrentReleaseHandler(
         return null;
     }
 
+    private static LogLevel MatchLogLevel(AcquisitionOrigin origin)
+        => origin is AcquisitionOrigin.Manual or AcquisitionOrigin.Search ? LogLevel.Debug : LogLevel.Trace;
+
     private void LogFiles(TorrentRelease torrent, Candidate candidate,
         List<(TorrentFile File, ParseResult Parsed, string? SkipReason)> files, int wanted, int accepted)
     {
-        if (!logger.IsEnabled(LogLevel.Debug)) return;
+        var logLevel = MatchLogLevel(candidate.Origin);
+        if (!logger.IsEnabled(logLevel)) return;
 
         var skipped = files
             .Where(f => f.SkipReason != null)
@@ -211,7 +215,7 @@ internal class TorrentReleaseHandler(
             .Select(g => $"{g.Key}: {g.Count()}")
             .ToList();
 
-        logger.LogDebug(
+        logger.Log(logLevel,
             "{ReleaseName} matches {Title}: {TotalFiles} files found, {FormatFiles} are {Format}, {WantedFiles} wanted, {AcceptedFiles} accepted by the release profile. Skipped: {Skipped}",
             torrent.Release.ReleaseName, candidate.Series.Title, torrent.Files.Count, files.Count, candidate.Series.Format,
             wanted, accepted, skipped.Count == 0 ? "None" : string.Join(", ", skipped));

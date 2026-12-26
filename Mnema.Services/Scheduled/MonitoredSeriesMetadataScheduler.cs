@@ -75,7 +75,7 @@ internal class MonitoredSeriesMetadataScheduler(
                 continue;
             }
 
-            logger.LogDebug("Refreshing metadata for {Title} - {Provider}", mSeries.Title, mSeries.Provider);
+            logger.LogTrace("Refreshing metadata for {Title} - {Provider}", mSeries.Title, mSeries.Provider);
 
             try
             {
