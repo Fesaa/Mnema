@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -26,6 +27,7 @@ using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.User;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -45,9 +47,10 @@ public sealed class PublicationDownloadingTests : IDisposable
 
     private readonly string _root = Directory.CreateTempSubdirectory("mnema-tests-").FullName;
     private readonly IPublicationManager _manager = Substitute.For<IPublicationManager>();
-    private readonly IRepository _repository = Substitute.For<IRepository>();
     private readonly IScannerService _scanner = Substitute.For<IScannerService>();
+    private readonly IConnectionService _connections = Substitute.For<IConnectionService>();
     private readonly List<string> _requested = [];
+    private readonly List<string> _attempted = [];
 
     private string LibraryDir => Path.Join(_root, "library", "Manga", "Contract Sisters");
 
@@ -73,6 +76,64 @@ public sealed class PublicationDownloadingTests : IDisposable
         await pub.DownloadContentAsync(new CancellationTokenSource());
 
         Assert.NotNull(pub.FailureReason);
+        await _manager.Received(1).StopDownload(Arg.Is<StopRequestDto>(r => r.DeleteFiles));
+    }
+
+    [Fact]
+    public async Task BrokenChapterDoesNotAffectTheOthers()
+    {
+        var pub = CreateSut(_ => false, 3, id => id == "chapter1");
+
+        await pub.DownloadContentAsync(new CancellationTokenSource());
+        await pub.Cleanup();
+
+        Assert.Equal(["chapter", "chapter1", "chapter2", "chapter1"], _attempted);
+        await _manager.Received(1).StopDownload(Arg.Is<StopRequestDto>(r => !r.DeleteFiles));
+        Assert.Equal(2, Directory.GetFiles(LibraryDir).Length);
+        Assert.Equal("chapter1", Assert.Single(pub.TrackedFiles, f => f.State == AcquiredFileState.Failed).ReleaseId);
+
+        _connections.Received(1).CommunicateDownloadFinished(Arg.Is<DownloadInfo>(i =>
+            i.Problems!.Downloaded == 2 && i.Problems.Total == 3
+            && i.Problems.Chapters.Single().ChapterId == "chapter1" && i.Problems.Chapters.Single().Error == "404 (Not Found)"));
+        _connections.DidNotReceiveWithAnyArgs().CommunicateDownloadFailure(default!, default!);
+    }
+
+    [Fact]
+    public async Task ChapterWithBrokenImageLeavesNothingBehind()
+    {
+        // Both attempts at the only image of the first chapter, twice
+        var requests = 0;
+        var pub = CreateSut(_ => ++requests is 1 or 2 or 4 or 5, 2);
+
+        await pub.DownloadContentAsync(new CancellationTokenSource());
+
+        Assert.Single(Directory.GetDirectories(pub.StagingRoot));
+        await _manager.Received(1).StopDownload(Arg.Is<StopRequestDto>(r => !r.DeleteFiles));
+    }
+
+    [Fact]
+    public async Task ChapterThatWorksOnTheRetryIsNotAProblem()
+    {
+        var pub = CreateSut(_ => false, 2, id => id == "chapter" && _attempted.Count == 1);
+
+        await pub.DownloadContentAsync(new CancellationTokenSource());
+        await pub.Cleanup();
+
+        Assert.Equal(2, Directory.GetFiles(LibraryDir).Length);
+        _connections.Received(1).CommunicateDownloadFinished(Arg.Is<DownloadInfo>(i => i.Problems == null));
+    }
+
+    [Fact]
+    public async Task StopsAfterTooManyFailuresInARow()
+    {
+        var pub = CreateSut(_ => false, 8, _ => true);
+
+        await pub.DownloadContentAsync(new CancellationTokenSource());
+
+        // The retry starts with the ones that were skipped
+        Assert.Equal(["chapter", "chapter1", "chapter2", "chapter3", "chapter4",
+            "chapter5", "chapter6", "chapter7", "chapter", "chapter1"], _attempted);
+        Assert.Equal("404 (Not Found)", pub.FailureReason);
         await _manager.Received(1).StopDownload(Arg.Is<StopRequestDto>(r => r.DeleteFiles));
     }
 
@@ -201,15 +262,22 @@ public sealed class PublicationDownloadingTests : IDisposable
         LinkFilters = [],
     };
 
-    private Publication CreateSut(Func<string, bool> timesOut)
+    private Publication CreateSut(Func<string, bool> timesOut, int chapters = 1, Func<string, bool>? isBroken = null)
     {
         const Provider provider = Provider.Mangadex;
 
         var settings = Substitute.For<ISettingsService>();
         settings.GetSettingsAsync(Arg.Any<CancellationToken>()).ReturnsForAnyArgs(new ServerSettingsDto { MaxConcurrentImages = 1 });
 
-        _repository.ChapterUrls(default!, default!, default)
-            .ReturnsForAnyArgs(new List<DownloadUrl> { new(PrimaryUrl, FallbackUrl) });
+        var repository = Substitute.For<IRepository>();
+        repository.ChapterUrls(default!, default!, default)
+            .ReturnsForAnyArgs(call =>
+            {
+                var id = call.Arg<Chapter>().Id;
+                _attempted.Add(id);
+                if (isBroken?.Invoke(id) == true) throw new HttpRequestException("404 (Not Found)");
+                return new List<DownloadUrl> { new(PrimaryUrl, FallbackUrl) };
+            });
 
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
         httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new StubHandler(url =>
@@ -222,11 +290,11 @@ public sealed class PublicationDownloadingTests : IDisposable
         col.AddSingleton(new ApplicationConfiguration { BaseDir = Path.Join(_root, "library") });
         col.AddSingleton(TestMetrics.Download());
         col.AddSingleton(Substitute.For<ILogger<Publication>>());
-        col.AddSingleton(Substitute.For<IConnectionService>());
+        col.AddSingleton(_connections);
         col.AddSingleton<IFileSystem>(new FileSystem());
         col.AddSingleton(Substitute.For<IMessageService>());
         col.AddKeyedSingleton<IContentManager>(provider, _manager);
-        col.AddKeyedSingleton(provider, _repository);
+        col.AddKeyedSingleton(provider, repository);
         col.AddSingleton(httpClientFactory);
         col.AddSingleton(settings);
         col.AddSingleton(Substitute.For<IUnitOfWork>());
@@ -257,9 +325,13 @@ public sealed class PublicationDownloadingTests : IDisposable
                 Tags = [],
                 People = [],
                 Links = [],
-                Chapters = [new Chapter { Id = "chapter", Title = "", VolumeMarker = "1", ChapterMarker = "5" }],
+                Chapters = Enumerable.Range(0, chapters).Select(i => new Chapter
+                {
+                    Id = i == 0 ? "chapter" : $"chapter{i}", Title = "", VolumeMarker = "1", ChapterMarker = $"{5 + i}",
+                }).ToList(),
             },
             Preferences = CreatePreferences(),
+            ChapterRetryDelay = TimeSpan.Zero,
         };
         _manager.GetPublicationById("series").Returns(pub);
         MakeReady(pub);
@@ -271,7 +343,7 @@ public sealed class PublicationDownloadingTests : IDisposable
     private static void MakeReady(Publication pub)
     {
         typeof(Publication).GetProperty(nameof(Publication.State))!.SetValue(pub, ContentState.Ready);
-        pub.QueuedChapters.Add("chapter");
+        foreach (var chapter in pub.Series!.Chapters) pub.QueuedChapters.Add(chapter.Id);
     }
 
     private sealed class StubHandler(Func<string, bool> timesOut) : HttpMessageHandler

@@ -111,6 +111,11 @@ internal partial class Publication(
     internal ConcurrentBag<TrackedFile> TrackedFiles { get; } = [];
 
     /// <summary>
+    ///     The chapters that failed and why, for the notification once the download finished
+    /// </summary>
+    private readonly List<ChapterProblem> _problems = [];
+
+    /// <summary>
     ///     Why the download was stopped, null if it finished or was cancelled
     /// </summary>
     internal string? FailureReason { get; set; }
@@ -151,7 +156,7 @@ internal partial class Publication(
                 if (!_fileSystem.Directory.Exists(src))
                 {
                     _logger.LogWarning("[{Title}/{Id}] Source directory {Dir} does not exist, skipping", Title, Id, src);
-                    TrackChapter(path, null);
+                    TrackChapter(path, null, "The downloaded files are missing");
                     continue;
                 }
 
@@ -168,7 +173,7 @@ internal partial class Publication(
             }
             catch (Exception ex)
             {
-                TrackChapter(path, null);
+                TrackChapter(path, null, ex.Message);
                 _logger.LogError(ex, "[{Title}/{Id}] An exception occured finishing up a chapter at {Path}", Title, Id, path);
 
                 if (_fileSystem.File.Exists(tempPath))
@@ -204,14 +209,27 @@ internal partial class Publication(
         _logger.LogDebug("[{Title}/{Id}] Cleanup finished in {Elapsed}, removed {Deleted} old files, added {New} new files",
             Title, Id, sw.Elapsed.ToReadableString(), ToRemovePaths.Count, DownloadedPaths.Count);
 
-        _connectionService.CommunicateDownloadFinished(DownloadInfo);
+        _connectionService.CommunicateDownloadFinished(DownloadInfo with { Problems = Problems() });
     }
 
-    private void TrackChapter(string path, string? importedPath)
+    private DownloadProblems? Problems()
+    {
+        if (_problems.Count == 0) return null;
+
+        var imported = TrackedFiles.Count(f => f.State == AcquiredFileState.Imported);
+        return new DownloadProblems(imported, TrackedFiles.Count, _problems);
+    }
+
+    private void TrackChapter(string path, string? importedPath, string? error = null)
     {
         if (TrackedFiles.Any(f => f.SourcePath == path)) return;
 
         var chapter = _downloadedChapters.GetValueOrDefault(path);
+
+        if (error != null)
+        {
+            _problems.Add(new ChapterProblem(chapter?.Id ?? string.Empty, _fileSystem.Path.GetFileName(path), error));
+        }
 
         TrackedFiles.Add(new TrackedFile
         {

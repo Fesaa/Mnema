@@ -69,9 +69,9 @@ internal class DiscordConnectionService(
     public override async Task CommunicateDownloadFinished(Connection connection, DownloadInfo info)
     {
         var embed = new EmbedBuilder()
-            .WithTitle("Download Complete")
-            .WithDescription($"**{info.Name}**\n\n{info.Description}".Limit(MaxDescriptionLength))
-            .WithColor(Color.Green)
+            .WithTitle(info.Problems == null ? "Download Complete" : "Download finished with problems")
+            .WithDescription($"**{info.Name}**\n\n{info.Problems?.ToMessage() ?? info.Description}".Limit(MaxDescriptionLength))
+            .WithColor(info.Problems == null ? Color.Green : Color.Orange)
             .WithTimestamp(DateTime.UtcNow)
             .WithFields(BuildDefaultEmbedFields(info))
             .WithFooter(new EmbedFooterBuilder().WithText($"ID: {info.Id}"));

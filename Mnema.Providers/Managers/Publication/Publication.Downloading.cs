@@ -37,10 +37,17 @@ internal sealed record DownloadContext
 {
     public ChannelReader<DownloadWork> Reader { get; set; }
     public Chapter Chapter { get; init; }
+    public CancellationTokenSource TokenSource { get; init; }
 }
+
+internal sealed record FailedChapter(Chapter Chapter, Exception Error);
 
 internal partial class Publication
 {
+    private const int MaxFailedInARow = 5;
+
+    internal TimeSpan ChapterRetryDelay { get; init; } = TimeSpan.FromSeconds(30);
+
     private readonly IHttpClientFactory _httpClientFactory =
         scope.ServiceProvider.GetRequiredService<IHttpClientFactory>();
     private readonly IIoHandler _ioHandler = scope.ServiceProvider.GetRequiredKeyedService<IIoHandler>(provider);
@@ -139,7 +146,7 @@ internal partial class Publication
 
         if (_tokenSource.IsCancellationRequested) return;
 
-        _logger.LogInformation("[{Title}/{Id}] Downloaded all chapters in {Elapsed}", Title, Id, sw.Elapsed.ToReadableString());
+        _logger.LogInformation("[{Title}/{Id}] Downloaded {Count} of {Total} chapters in {Elapsed}", Title, Id, DownloadedPaths.Count, QueuedChapters.Count, sw.Elapsed.ToReadableString());
         _downloadMetrics.RecordDownload(provider, MnemaMetrics.Success, Stopwatch.GetElapsedTime(_downloadStarted));
 
         State = ContentState.Cleanup;
@@ -150,7 +157,40 @@ internal partial class Publication
 
     private async Task ProcessDownloads()
     {
-        foreach (var chapterId in QueuedChapters)
+        var failed = await DownloadChapters(QueuedChapters);
+
+        if (failed.Count > 0 && !_tokenSource.IsCancellationRequested)
+        {
+            _logger.LogInformation("[{Title}/{Id}] {Count} chapters failed, trying them again in {Delay}",
+                Title, Id, failed.Count, ChapterRetryDelay.ToReadableString());
+
+            await Task.Delay(ChapterRetryDelay, _tokenSource.Token);
+            failed = await DownloadChapters(failed.Select(f => f.Chapter.Id));
+        }
+
+        if (failed.Count == 0 || _tokenSource.IsCancellationRequested) return;
+
+        if (DownloadedPaths.Count == 0)
+        {
+            await Cancel(failed[^1].Error);
+            return;
+        }
+
+        foreach (var (chapter, error) in failed)
+        {
+            var userPath = ChapterUserPath(chapter);
+            _downloadedChapters[userPath] = chapter;
+            TrackChapter(userPath, null, error.Message);
+        }
+    }
+
+    private async Task<List<FailedChapter>> DownloadChapters(IEnumerable<string> chapterIds)
+    {
+        List<FailedChapter> failed = [];
+        var failedInARow = 0;
+        var skipped = 0;
+
+        foreach (var chapterId in chapterIds)
         {
             if (_tokenSource.Token.IsCancellationRequested) break;
 
@@ -161,8 +201,58 @@ internal partial class Publication
                 continue;
             }
 
-            await DownloadChapter(chapter);
+            if (failedInARow >= MaxFailedInARow)
+            {
+                failed.Insert(skipped++, new FailedChapter(chapter, new MnemaException("Skipped, too many chapters failed in a row")));
+                continue;
+            }
+
+            try
+            {
+                await DownloadChapter(chapter);
+                failedInARow = 0;
+            }
+            catch (Exception ex) when (!_tokenSource.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, "[{Title}/{Id}] Failed to download {Chapter}", Title, Id, chapter);
+
+                DiscardChapter(chapter);
+                failed.Add(new FailedChapter(chapter, ex is OperationCanceledException ? new TimeoutException("The request timed out", ex) : ex));
+                failedInARow++;
+            }
+
             await _messageService.UpdateContent(DownloadInfo);
+        }
+
+        return failed;
+    }
+
+    private void DiscardChapter(Chapter chapter)
+    {
+        _speedTracker!.ClearIntermediate();
+
+        var userPath = ChapterUserPath(chapter);
+        DownloadedPaths.Remove(userPath);
+        _downloadedChapters.Remove(userPath);
+
+        // Failed before anything was written
+        if (!_stagingPaths.Remove(userPath, out var chapterPath)) return;
+
+        try
+        {
+            if (_fileSystem.Directory.Exists(chapterPath))
+                _fileSystem.Directory.Delete(chapterPath, true);
+
+            // Direct downloads are a file next to the directory
+            foreach (var file in _fileSystem.Directory.GetFiles(StagingRoot)
+                         .Where(f => _fileSystem.Path.GetFileNameWithoutExtension(f) == _fileSystem.Path.GetFileName(chapterPath)))
+            {
+                _fileSystem.File.Delete(file);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "[{Title}/{Id}] Failed to remove partial chapter {Path}", Title, Id, chapterPath);
         }
     }
 
@@ -182,10 +272,7 @@ internal partial class Publication
         var urls = await _repository.ChapterUrls(Request.Metadata, chapter, _tokenSource.Token);
 
         if (urls.Count == 0)
-        {
-            _logger.LogWarning("[{Title}/{Id}] Chapter has no urls to download. Unexpected? Report this!", Title, Id);
-            return;
-        }
+            throw new MnemaException("Chapter has no urls to download. Unexpected? Report this!");
 
         var chapterPath = ChapterPath(chapter);
         _fileSystem.Directory.CreateDirectory(chapterPath);
@@ -213,12 +300,14 @@ internal partial class Publication
         _speedTracker!.SetIntermediate(urls.Count);
 
         var urlChannel = BuildUrlChannel(urls, chapter);
+        using var chapterTokenSource = CancellationTokenSource.CreateLinkedTokenSource(_tokenSource.Token);
 
         await Task.WhenAll(Enumerable.Range(0, _settings.MaxConcurrentImages)
             .Select(_ => DownloadWorker(new DownloadContext
             {
                 Reader = urlChannel.Reader,
                 Chapter = chapter,
+                TokenSource = chapterTokenSource,
             })));
 
         _logger.LogTrace("[{Title}/{Id}] Finished downloading chapter {Chapter} in {Elapsed}", Title, Id, chapter.ChapterMarker, sw.Elapsed.ToReadableString());
@@ -240,7 +329,7 @@ internal partial class Publication
         {
             var failedTasks = await ProcessDownloadsAsync(ctx, false);
 
-            if (failedTasks.Count == 0 || _tokenSource.Token.IsCancellationRequested) return;
+            if (failedTasks.Count == 0 || ctx.TokenSource.IsCancellationRequested) return;
 
             _logger.LogDebug("[{Title}/{Id}] Some tasks failed to complete, retrying. Count: {Count}", Title, Id,
                 failedTasks.Count);
@@ -252,10 +341,13 @@ internal partial class Publication
             ctx.Reader = retryChannel.Reader;
             await ProcessDownloadsAsync(ctx, true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException || !_tokenSource.IsCancellationRequested)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ctx.TokenSource.IsCancellationRequested)
         {
-            if (!_tokenSource.IsCancellationRequested)
-                await Cancel(ex);
+            if (_tokenSource.IsCancellationRequested) return;
+
+            // No use in downloading the other images
+            await ctx.TokenSource.CancelAsync();
+            throw;
         }
     }
 
@@ -264,11 +356,11 @@ internal partial class Publication
         var failedTasks = new List<DownloadWork>();
         var client = _httpClientFactory.CreateClient(provider.ToString());
 
-        await foreach (var task in ctx.Reader.ReadAllAsync(_tokenSource.Token))
+        await foreach (var task in ctx.Reader.ReadAllAsync(ctx.TokenSource.Token))
         {
-            if (_tokenSource.Token.IsCancellationRequested) return failedTasks;
+            if (ctx.TokenSource.Token.IsCancellationRequested) return failedTasks;
 
-            using var lease = await _limiter!.AcquireAsync(cancellationToken: _tokenSource.Token);
+            using var lease = await _limiter!.AcquireAsync(cancellationToken: ctx.TokenSource.Token);
             if (!lease.IsAcquired)
             {
                 _logger.LogWarning("[{Title}/{Id}] Failed to acquire rate limiter lease for {Url}", Title, Id, task.Url);
@@ -283,7 +375,7 @@ internal partial class Publication
 
             try
             {
-                await using var stream = await client.GetStreamAsync(url, _tokenSource.Token);
+                await using var stream = await client.GetStreamAsync(url, ctx.TokenSource.Token);
                 var work = new IoWork(
                     Preferences,
                     stream,
@@ -292,18 +384,18 @@ internal partial class Publication
                     task.Idx,
                     task.Url.Format);
 
-                await _ioHandler.HandleIoWork(Title, Id, work, _tokenSource);
+                await _ioHandler.HandleIoWork(Title, Id, work, ctx.TokenSource);
 
                 _speedTracker!.IncrementIntermediate();
                 _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageSuccess);
             }
-            catch (OperationCanceledException) when (_tokenSource.IsCancellationRequested)
+            catch (OperationCanceledException) when (ctx.TokenSource.IsCancellationRequested)
             {
                 throw;
             }
             catch (Exception ex)
             {
-                if (_tokenSource.IsCancellationRequested) return failedTasks;
+                if (ctx.TokenSource.IsCancellationRequested) return failedTasks;
 
                 if (isRetry)
                 {

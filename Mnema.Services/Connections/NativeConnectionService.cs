@@ -46,6 +46,17 @@ internal class NativeConnectionService(
 
     public override Task CommunicateDownloadFinished(Connection connection, DownloadInfo info)
     {
+        if (info.Problems != null)
+        {
+            return SendNotification(new Notification
+            {
+                Title = "Download finished with problems",
+                Summary = $"Some chapters of {info.Name} could not be downloaded.",
+                Body = info.Problems.ToMessage().Limit(MaxBodyLength),
+                Colour = NotificationColour.Warning,
+            });
+        }
+
         return SendNotification(new Notification
         {
             Title = "Download Finished",
