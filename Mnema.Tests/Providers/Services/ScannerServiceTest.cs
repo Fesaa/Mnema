@@ -103,7 +103,7 @@ public class ScannerServiceTest: IDisposable
             new FileSystem(),
             new ParserService(),
             new ApplicationConfiguration { BaseDir = _baseDir },
-            new HttpClient(),
+            Substitute.For<IHttpClientFactory>(),
             Substitute.For<IDistributedCache>(),
             metadataService
         );

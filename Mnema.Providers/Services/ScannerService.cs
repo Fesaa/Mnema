@@ -41,7 +41,7 @@ public class ScannerService(
     IFileSystem fileSystem,
     IParserService parserService,
     ApplicationConfiguration configuration,
-    HttpClient httpClient,
+    IHttpClientFactory httpClientFactory,
     IDistributedCache cache,
     IMetadataService metadataService
     ) : IScannerService
@@ -139,6 +139,7 @@ public class ScannerService(
         if (cached != null)
             return cached;
 
+        var httpClient = httpClientFactory.CreateClient(nameof(Provider.Nyaa));
         var stream = await httpClient.GetStreamAsync(remoteUrl, cancellationToken);
 
         var torrent = await BencodeParser.ParseAsync<Torrent>(stream, StreamPipeReaderOptions, cancellationToken);

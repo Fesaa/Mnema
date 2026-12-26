@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using Mnema.API.Content.Downloads;
@@ -9,6 +10,7 @@ using Mnema.API.Metadata;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Common.Http;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -65,7 +67,21 @@ public static class ServiceProviderExtensions
             services.AddKeyedScoped<IContentRepository>(Provider.Nyaa,
                 (s, _) => s.GetRequiredService<NyaaRepository>());
 
-            services.AddHttpClient(nameof(Provider.Nyaa), ConfigureDefaultClient("https://nyaa.si"));
+            services.AddKeyedSingleton<RateLimiter>(Provider.Nyaa, (_, _) =>
+                new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 5,
+                    TokensPerPeriod = 1,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                    AutoReplenishment = true,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 500,
+                }));
+
+            // Used for searches, and the torrent files
+            services.AddHttpClient(nameof(Provider.Nyaa), ConfigureDefaultClient("https://nyaa.si"))
+                .AddHttpMessageHandler(sp => new RateLimitingHandler(
+                    sp.GetRequiredKeyedService<RateLimiter>(Provider.Nyaa)));
 
             #endregion
 
