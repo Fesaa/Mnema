@@ -23,6 +23,7 @@ using Mnema.Providers.Repositories.AthreaScans;
 using Mnema.Providers.Repositories.Madokami;
 using Mnema.Providers.Repositories.Manhwaus;
 using Mnema.Providers.Repositories.Nyaa;
+using Mnema.Providers.Repositories.TappyToon;
 using Mnema.Providers.Services;
 using Mnema.Providers.Webtoon;
 using QBitContentManager = Mnema.Providers.Managers.QBit.QBitContentManager;
@@ -184,6 +185,22 @@ public static class ServiceProviderExtensions
             services.AddRepository<ManhwausRepository>(Provider.Manhwaus);
             services.AddKeyedScoped<IIoHandler, ImageIoWorker>(Provider.Manhwaus);
             services.AddHttpClient(nameof(Provider.Manhwaus), ConfigureDefaultClient("https://manhwaus.net"));
+
+            #endregion
+
+            #region TappyToon
+
+            services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.TappyToon);
+            services.AddRepository<TappyToonRepository>(Provider.TappyToon);
+            services.AddKeyedScoped<IIoHandler, ImageIoWorker>(Provider.TappyToon);
+            services.AddKeyedScoped<IConfigurationProvider, TappyToonRepository>(Provider.TappyToon);
+
+            services.AddSingleton<TappyToonSession>();
+            services.AddTransient<TappyToonAuthHandler>();
+            services.AddHttpClient(nameof(Provider.TappyToon), ConfigureDefaultClient($"https://{TappyToonAuthHandler.ApiHost}/"))
+                .AddHttpMessageHandler<TappyToonAuthHandler>();
+            services.AddHttpClient(TappyToonSession.HttpClientName, ConfigureDefaultClient("https://www.tappytoon.com/"))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
             #endregion
 

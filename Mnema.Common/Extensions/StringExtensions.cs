@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mnema.Common.Exceptions;
@@ -147,6 +148,11 @@ public static class StringExtensions
         {
             if (PathHelper.ContainsTraversal(s))
                 throw new MnemaException("File paths must not contain ..");
+        }
+
+        public string ToBase64()
+        {
+            return Convert.ToBase64String(Encoding.UTF8.GetBytes(s));
         }
     }
 

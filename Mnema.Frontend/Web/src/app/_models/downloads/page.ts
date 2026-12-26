@@ -26,7 +26,8 @@ export enum Provider {
   AthreaScans = 9,
   GenericFile = 10,
   TopManhuaFan = 11,
-  Manwhaus = 12
+  Manwhaus = 12,
+  TappyToon = 13,
 }
 
 export const InUseProviders: Provider[] = [
@@ -38,4 +39,5 @@ export const InUseProviders: Provider[] = [
   Provider.AthreaScans,
   Provider.TopManhuaFan,
   Provider.Manwhaus,
+  Provider.TappyToon,
 ]

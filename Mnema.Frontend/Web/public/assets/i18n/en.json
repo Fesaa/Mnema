@@ -305,6 +305,7 @@
       "Comix": "Comix",
       "TopManhuaFan": "Top Manhua Fan",
       "Manhwaus": "Manwha US",
+      "TappyToon": "TappyToon",
       "GenericFile": "Generic File"
     },
     "content-format-pipe": {
@@ -436,6 +437,7 @@
         "zh": "Chinese",
         "zh-hk": "Traditional Chinese",
         "es": "Spanish",
+        "de": "German",
         "fr": "French",
         "ja": "Japanese"
       },
@@ -660,6 +662,7 @@
         "zh": "Chinese",
         "zh-hk": "Traditional Chinese",
         "es": "Spanish",
+        "de": "German",
         "fr": "French",
         "ja": "Japanese"
       },
@@ -2065,7 +2068,9 @@
       "basicAuthUsername-title": "Username",
       "basicAuthUsername-tooltip": "Required",
       "basicAuthPassword-title": "Password",
-      "basicAuthPassword-tooltip": "Required"
+      "basicAuthPassword-tooltip": "Required",
+      "sessionCookie-title": "Session Cookie",
+      "sessionCookie-tooltip": "Copy the __TST__ cookie when visiting https://www.tappytoon.com"
     },
     "edit-page-defaults": {
       "title": "Edit Page Defaults: {{page}}",

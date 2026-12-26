@@ -35,6 +35,8 @@ export class ProviderNamePipe implements PipeTransform {
         return "TopManhuaFan"
       case Provider.Manwhaus:
         return "Manwha us"
+      case Provider.TappyToon:
+        return "TappyToon"
       default:
         return "Unknown";
     }
