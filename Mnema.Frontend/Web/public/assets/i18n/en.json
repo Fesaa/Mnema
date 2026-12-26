@@ -979,6 +979,13 @@
       "show-not-monitored": "Show ignored",
       "show-locked": "Show locked",
       "price": "{{amount}} points",
+      "buy": "Buy",
+      "buy-label": "Buy {{title}}",
+      "confirm-buy": "Buy {{title}} for {{amount}} points? It's downloaded right after.",
+      "bought": {
+        "title": "Bought {{title}}",
+        "summary": "The download starts soon."
+      },
       "unmatched-chapters": "UnMatched Chapters",
       "no-chapters": "No chapters found",
       "no-unmatched-chapters": "No unmatched chapters found",

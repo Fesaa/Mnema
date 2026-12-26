@@ -235,6 +235,15 @@ public class MonitoredSeriesController(
         return Ok();
     }
 
+    [Authorize(Roles.ManageSettings)]
+    [HttpPost("{id:guid}/{chapterId:guid}/buy")]
+    public async Task<IActionResult> BuyChapter(Guid id, Guid chapterId, [FromQuery] int price)
+    {
+        await monitoredSeriesService.BuyChapter(id, chapterId, price, HttpContext.RequestAborted);
+
+        return Ok();
+    }
+
     /// <summary>
     /// Without a profile, the series uses the default one
     /// </summary>

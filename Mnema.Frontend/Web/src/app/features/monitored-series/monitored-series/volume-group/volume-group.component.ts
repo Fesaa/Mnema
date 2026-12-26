@@ -28,12 +28,14 @@ export class VolumeGroupComponent {
   readonly failedCoverIds = input<ReadonlySet<string>>(new Set<string>());
   readonly coverUpdateInProgress = input(false);
   readonly combineInProgress = input(false);
+  readonly buyInProgress = input(false);
 
   readonly updateCover = output<void>();
   readonly combine = output<void>();
   readonly updateChapterCover = output<MonitoredChapter>();
   readonly editChapterFile = output<MonitoredChapter>();
   readonly setChapterStatus = output<MonitoredChapter>();
+  readonly buyChapter = output<MonitoredChapter>();
   readonly coverError = output<string>();
 
   protected readonly Format = Format;

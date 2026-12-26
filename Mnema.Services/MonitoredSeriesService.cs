@@ -53,7 +53,8 @@ public class MonitoredSeriesService(
     IChapterCombineService chapterCombineService,
     IFileSystem fileSystem,
     IKavitaApiClientFactory kavitaApiClientFactory,
-    IActivityService activityService
+    IActivityService activityService,
+    IBackgroundJobClient backgroundJobClient
 ): IMonitoredSeriesService
 {
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -701,6 +702,57 @@ public class MonitoredSeriesService(
             Metadata = metadata,
             StartImmediately = true,
         });
+    }
+
+    public async Task BuyChapter(Guid seriesId, Guid chapterId, int price, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
+        if (series == null) throw new NotFoundException();
+
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(seriesId, chapterId, ct);
+        if (chapter == null) throw new NotFoundException();
+
+        if (chapter.Status != MonitoredChapterStatus.Locked)
+            throw new BadRequestException("This chapter doesn't have to be bought");
+
+        if (serviceProvider.GetKeyedService<IRepository>(series.Provider) is not IChapterStore store)
+            throw new BadRequestException($"Buying chapters is not supported for {series.Provider}");
+
+        var purchase = await store.BuyChapter(
+            new ScheduledSeries(series.Id, series.Title, series.ExternalId, series.CoverUrl, series.Metadata),
+            chapter.ExternalId, price, ct);
+
+        if (purchase.State == ChapterPurchaseState.NotBought)
+        {
+            // Shows the new price if it changed
+            backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(seriesId, CancellationToken.None));
+            throw new BadRequestException(purchase.FailureReason);
+        }
+
+        backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.DownloadBoughtChapter(seriesId, chapterId, CancellationToken.None));
+
+        chapter.Status = MonitoredChapterStatus.Missing;
+        chapter.Price = null;
+        await unitOfWork.CommitAsync(CancellationToken.None);
+    }
+
+    public async Task DownloadBoughtChapter(Guid seriesId, Guid chapterId, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(seriesId, chapterId, ct);
+        if (series == null || chapter == null) return;
+
+        if (chapter.Status is MonitoredChapterStatus.Available or MonitoredChapterStatus.NotMonitored) return;
+
+        if (await downloadService.HasContent(series.Provider, series.ExternalId))
+        {
+            logger.LogDebug("{Title} is already being downloaded, waiting to download {Chapter}", series.Title, chapter.Title);
+            backgroundJobClient.Schedule<IMonitoredSeriesService>(
+                s => s.DownloadBoughtChapter(seriesId, chapterId, CancellationToken.None), TimeSpan.FromMinutes(1));
+            return;
+        }
+
+        await StartDownload(seriesId, false, ct);
     }
 
     public async Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default)

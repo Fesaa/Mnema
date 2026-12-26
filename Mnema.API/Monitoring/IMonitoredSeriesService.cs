@@ -56,6 +56,16 @@ public interface IMonitoredSeriesService
     Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default);
 
     /// <summary>
+    /// Buys a locked chapter for the given price, and downloads it
+    /// </summary>
+    Task BuyChapter(Guid seriesId, Guid chapterId, int price, CancellationToken ct = default);
+
+    /// <summary>
+    /// Waits for the current download of the series, as that may not include the chapter
+    /// </summary>
+    Task DownloadBoughtChapter(Guid seriesId, Guid chapterId, CancellationToken ct = default);
+
+    /// <summary>
     /// Queues a search for everything the series is missing, unless there already is one
     /// </summary>
     Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default);

@@ -102,6 +102,8 @@
           (updateCover)="updateChapterCover.emit($event)"
           (editFile)="editChapterFile.emit($event)"
           (setStatus)="setChapterStatus.emit($event)"
+          [buyInProgress]="buyInProgress()"
+          (buy)="buyChapter.emit($event)"
           (coverError)="coverError.emit($event)" />
       }
     </div>

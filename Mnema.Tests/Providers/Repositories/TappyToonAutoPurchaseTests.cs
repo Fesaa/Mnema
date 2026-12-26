@@ -1,8 +1,3 @@
-using Hangfire;
-using Hangfire.Common;
-using Mnema.API.Monitoring;
-using Mnema.Common;
-using Mnema.Models.Publication;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +10,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
+using Hangfire;
+using Hangfire.Common;
 using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
@@ -24,11 +21,15 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mnema.API.Connections;
 using Mnema.API.Data;
+using Mnema.API.Monitoring;
+using Mnema.Common;
+using Mnema.Common.Exceptions;
 using Mnema.Database;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.Publication;
 using Mnema.Providers.Repositories.TappyToon;
 using NSubstitute;
 using Xunit.Abstractions;
@@ -261,6 +262,63 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal([false, true, true], chapters.Select(c => c.IsLocked));
         Assert.Equal([null, 300, 300], chapters.Select(c => c.Price));
         Assert.Equal("proxy/tappytoon/covers/episode/2/thumbnail.jpg", chapters[1].CoverUrl);
+    }
+
+    [Fact]
+    public async Task BuyChapter_IgnoresTheLimits_AndOnlyBuysThatChapter()
+    {
+        await Setup(maxPrice: "1", maxPurchases: 0);
+        _tappyToon.AddChapters(1, 45, unlocked: 1);
+        await SeriesInfo(includeLocked: true);
+
+        var purchase = await Buy("42", 300);
+
+        Assert.Equal(ChapterPurchaseState.Bought, purchase.State);
+        Assert.Equal([42], _tappyToon.UnlockedIds);
+        Assert.Equal(300, _tappyToon.Unlocks.Single().GetProperty("amount").GetInt32());
+
+        var saved = Assert.Single(_context.ChapterPurchases.AsNoTracking());
+        Assert.Equal(("42", 300, ChapterPurchaseState.Bought), (saved.ChapterId, saved.Price, saved.State));
+
+        // What the download sees
+        Assert.Equal(["1", "42"], (await SeriesInfo(includeLocked: false)).Chapters.Select(c => c.Id));
+    }
+
+    [Fact]
+    public async Task BuyChapter_SendsTheConfirmedPrice()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1);
+        _tappyToon.UnlockResponse = (HttpStatusCode.BadRequest, """{"code":9200}""");
+
+        var purchase = await Buy("1", 250);
+
+        Assert.Equal(250, _tappyToon.Unlocks.Single().GetProperty("amount").GetInt32());
+        Assert.Equal((ChapterPurchaseState.NotBought, "The price has changed"), (purchase.State, purchase.FailureReason));
+        Assert.Equal(ChapterPurchaseState.NotBought, Assert.Single(_context.ChapterPurchases.AsNoTracking()).State);
+    }
+
+    [Fact]
+    public async Task BuyChapter_UnlockedOrUnavailable_SpendsNothing()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1, unlocked: 1);
+        _tappyToon.AddChapters(2, 1, accessible: false);
+
+        Assert.Equal(ChapterPurchaseState.AlreadyUnlocked, (await Buy("1", 300)).State);
+        await Assert.ThrowsAsync<BadRequestException>(() => Buy("2", 300));
+        await Assert.ThrowsAsync<BadRequestException>(() => Buy("3", 300));
+
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Empty(_context.ChapterPurchases);
+    }
+
+    private Task<ChapterPurchase> Buy(string chapterId, int price)
+    {
+        var series = _context.MonitoredSeries.AsNoTracking().Single();
+
+        return _repository.BuyChapter(new ScheduledSeries(series.Id, series.Title, series.ExternalId, series.CoverUrl, series.Metadata),
+            chapterId, price, CancellationToken.None);
     }
 
     private Task<Series> SeriesInfo(bool includeLocked)

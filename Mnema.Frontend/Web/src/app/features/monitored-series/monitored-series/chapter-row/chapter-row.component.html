@@ -68,6 +68,13 @@
   }
 
   <div class="chapter-actions d-flex align-items-center gap-3 flex-shrink-0">
+    @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
+      <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="buyInProgress()"
+              [attr.aria-label]="t('buy-label', {title: chapter().title})" (click)="buy.emit(chapter())">
+        {{ t('buy') }}
+      </button>
+    }
+
     @if (chapter().refUrl) {
       <a [href]="chapter().refUrl" target="_blank" rel="noreferrer nofollow noopener" class="icon-action"
          [ngbTooltip]="t('source-label')" [attr.aria-label]="t('source-label')">

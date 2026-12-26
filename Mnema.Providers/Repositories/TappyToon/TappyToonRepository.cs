@@ -18,6 +18,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 
@@ -30,7 +31,7 @@ public class TappyToonRepository(
     IHttpClientFactory httpClientFactory,
     IDistributedCache cache,
     IBackgroundJobClient backgroundJobClient,
-    IUnitOfWork unitOfWork): IRepository, IConfigurationProvider
+    IUnitOfWork unitOfWork): IRepository, IChapterStore, IConfigurationProvider
 {
     private const int ChapterPageSize = 40;
     private const string ChapterCacheVersion = "v2:";
@@ -152,6 +153,22 @@ public class TappyToonRepository(
         {
             logger.LogError(ex, "Failed to buy new chapters for TappyToon series {SeriesId}", series.ExternalId);
         }
+    }
+
+    public async Task<ChapterPurchase> BuyChapter(ScheduledSeries series, string chapterId, int price, CancellationToken cancellationToken)
+    {
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
+        var locale = providerSettings.GetKey(RequestConstants.LanguageKey);
+
+        var chapters = await LoadAllChapters(series.ExternalId, locale, cancellationToken);
+        var chapter = chapters.FirstOrDefault(c => c.Id.ToString() == chapterId);
+        if (chapter is not { IsAccessible: true })
+            throw new BadRequestException("This chapter isn't available on TappyToon");
+
+        var purchase = await purchaser.PurchaseChapter(series, chapter, price, locale, cancellationToken);
+        await ClearCachedChapters(series.ExternalId, locale, chapters);
+
+        return purchase;
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)

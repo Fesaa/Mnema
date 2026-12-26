@@ -98,7 +98,39 @@ public sealed class TappyToonPurchaser(
         }
 
         Communicate(series, locked);
+        await SaveOutcome(unitOfWork, series);
 
+        return new PurchaseResult(attempted, purchases.Any(p => p.State == ChapterPurchaseState.NotBought));
+    }
+
+    /// <summary>
+    /// Buys a chapter the user asked for, the limits only apply to automatic purchases
+    /// </summary>
+    public async Task<ChapterPurchase> PurchaseChapter(ScheduledSeries series, TappyToonChapter chapter, int price, string locale,
+        CancellationToken cancellationToken)
+    {
+        if (!chapter.IsLocked) return ToPurchase(series, chapter, locale, ChapterPurchaseState.AlreadyUnlocked);
+
+        using var scope = scopeFactory.CreateScope();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+        var purchase = ToPurchase(series, chapter, locale, ChapterPurchaseState.Pending);
+        purchase.Price = price;
+
+        unitOfWork.ChapterPurchaseRepository.AddRange([purchase]);
+        await unitOfWork.CommitAsync(cancellationToken);
+
+        (purchase.State, purchase.FailureReason) = await Purchase(chapter, price, locale);
+        logger.LogInformation("Purchase of {Chapter} of {Title} for {Price} points: {State} {Reason}",
+            chapter.Title, series.Title, price, purchase.State, purchase.FailureReason);
+
+        await SaveOutcome(unitOfWork, series);
+
+        return purchase;
+    }
+
+    private async Task SaveOutcome(IUnitOfWork unitOfWork, ScheduledSeries series)
+    {
         try
         {
             await unitOfWork.CommitAsync(CancellationToken.None);
@@ -108,8 +140,6 @@ public sealed class TappyToonPurchaser(
             // The points are spent, continue so the chapters are downloaded
             logger.LogError(ex, "Failed to save the purchases of {Title}", series.Title);
         }
-
-        return new PurchaseResult(attempted, purchases.Any(p => p.State == ChapterPurchaseState.NotBought));
     }
 
     private static void MoveBaseline(IUnitOfWork unitOfWork, ChapterPurchase? baseline, ChapterPurchase latest)

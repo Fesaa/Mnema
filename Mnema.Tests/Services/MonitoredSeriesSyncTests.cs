@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Hangfire;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Activities;
@@ -271,7 +272,8 @@ public class MonitoredSeriesSyncTests
             Substitute.For<IChapterCombineService>(),
             new FileSystem(),
             Substitute.For<IKavitaApiClientFactory>(),
-            Substitute.For<IActivityService>());
+            Substitute.For<IActivityService>(),
+            Substitute.For<IBackgroundJobClient>());
     }
 
     private static MonitoredSeries CreateSeries()

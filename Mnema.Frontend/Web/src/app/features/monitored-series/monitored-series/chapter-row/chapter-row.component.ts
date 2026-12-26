@@ -26,11 +26,13 @@ export class ChapterRowComponent {
   readonly selectable = input(false);
   readonly selected = input(false);
   readonly coverUpdateInProgress = input(false);
+  readonly buyInProgress = input(false);
 
   readonly selectedChange = output<MonitoredChapter>();
   readonly updateCover = output<MonitoredChapter>();
   readonly editFile = output<MonitoredChapter>();
   readonly setStatus = output<MonitoredChapter>();
+  readonly buy = output<MonitoredChapter>();
   readonly coverError = output<string>();
 
   protected readonly Format = Format;

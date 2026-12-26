@@ -254,6 +254,8 @@
                   (updateCover)="updateCover($event)"
                   (editFile)="editChapterFile($event)"
                   (setStatus)="setChapterStatus($event.id)"
+                  [buyInProgress]="buyInProgress()"
+                  (buy)="buyChapter($event)"
                   (coverError)="onCoverError($event)" />
               }
             </div>
@@ -277,6 +279,8 @@
                   (updateChapterCover)="updateCover($event)"
                   (editChapterFile)="editChapterFile($event)"
                   (setChapterStatus)="setChapterStatus($event.id)"
+                  [buyInProgress]="buyInProgress()"
+                  (buyChapter)="buyChapter($event)"
                   (coverError)="onCoverError($event)" />
               }
             </div>
