@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 
 namespace Mnema.Models.DTOs;
+
+public sealed record AutoSearchPreset(string Name, List<string> Titles);
 
 public class ServerSettingsDto
 {
@@ -14,6 +17,7 @@ public class ServerSettingsDto
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }
     public int ImageConversionQuality { get; set; }
+    public List<AutoSearchPreset> SearchPresets { get; set; } = [];
 }
 
 public class UpdateServerSettingsDto
@@ -24,4 +28,5 @@ public class UpdateServerSettingsDto
     public int AutoDisableProviderAfter { get; set; }
     public bool ImageConversionLossless { get; set; }
     public int ImageConversionQuality { get; set; }
+    public List<AutoSearchPreset> SearchPresets { get; set; } = [];
 }

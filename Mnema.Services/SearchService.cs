@@ -101,7 +101,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         return releases;
     }
 
-    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, Action<string, float>? onTitle, CancellationToken cancellationToken)
+    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default)
     {
         using var scope = serviceScopeFactory.CreateScope();
 
@@ -109,9 +109,16 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         if (repository == null)
             throw new BadRequestException($"Cannot search for releases on {series.Provider}");
 
-        var titles = series.SearchTitles
-            .Select(t => t.Title)
-            .Prepend(series.TitleOverride.OrNonEmpty(series.Title))
+        var searchTitles = metadata?.GetKey(RequestConstants.SearchTitles).ToList() ?? [];
+        if (searchTitles.Count == 0)
+        {
+            searchTitles = series.SearchTitles
+                .Select(t => t.Title)
+                .Prepend(series.TitleOverride.OrNonEmpty(series.Title))
+                .ToList();
+        }
+
+        var titles = searchTitles
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();

@@ -202,7 +202,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         ctx.ChangeTracker.Clear();
 
         var searchService = Substitute.For<ISearchService>();
-        searchService.SearchReleasesForSeries(Arg.Any<MonitoredSeriesSlimDto>(), Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>())
+        searchService.SearchReleasesForSeries(Arg.Any<MonitoredSeriesSlimDto>(), Arg.Any<MetadataBag?>(), Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>())
             .Returns(new[] { "new", "imported", "pending", "failed", "cancelled" }.Select(id => CreateRelease(id, null)).ToList());
 
         List<string> handled = [];
@@ -215,7 +215,7 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         ((IKeyedServiceProvider)scope.ServiceProvider).GetRequiredKeyedService(typeof(IReleaseHandler), Arg.Any<object?>()).Returns(handler);
         scopeFactory.CreateScope().Returns(scope);
 
-        await scheduler.DownloadMissing(series.Id, CancellationToken.None);
+        await scheduler.DownloadMissing(series.Id, [], CancellationToken.None);
 
         Assert.Equal(expected, string.Join('|', handled));
     }
@@ -243,10 +243,38 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
         scopeFactory.CreateScope().Returns(scope);
 
-        await scheduler.DownloadMissing(series.Id, CancellationToken.None);
+        await scheduler.DownloadMissing(series.Id, [], CancellationToken.None);
 
         activity.Received(1).Failed(Arg.Is<string>(m => m.Contains(reason)));
-        await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default, default);
+        await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default, default, default);
+    }
+
+    [Fact]
+    public async Task DownloadMissing_PassesMetadataToTheSearch()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
+
+        var series = CreateMonitoredSeriesEntity();
+        series.Chapters = [new MonitoredChapter { ExternalId = "1", Title = string.Empty, Summary = string.Empty, Volume = "1", Chapter = string.Empty, Status = MonitoredChapterStatus.Missing }];
+        ctx.MonitoredSeries.Add(series);
+        ctx.ProviderSettings.Add(new ProviderSettings { Provider = Provider.Nyaa });
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.SearchTitles, ["First pack", "Second pack"]);
+
+        var searchService = Substitute.For<ISearchService>();
+        searchService.SearchReleasesForSeries(default!).ReturnsForAnyArgs(new List<FeedRelease>());
+
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
+        scopeFactory.CreateScope().Returns(scope);
+
+        await scheduler.DownloadMissing(series.Id, metadata, CancellationToken.None);
+
+        await searchService.Received(1).SearchReleasesForSeries(Arg.Is<MonitoredSeriesSlimDto>(s => s.Id == series.Id), metadata,
+            Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>());
     }
 
     #endregion

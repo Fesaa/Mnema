@@ -346,7 +346,26 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         .WithMax(100)
                         .Build(),
                     GroupKey = serverSettingsGeneralGroupKey,
-                }
+                },
+                new ArrayFieldDefinition
+                {
+                    Field = nameof(UpdateServerSettingsDto.SearchPresets).ToCamelCase(),
+                    GroupKey = "search",
+                    Inline = true,
+                    Controls =
+                    [
+                        new TextFieldDefinition
+                        {
+                            Field = nameof(AutoSearchPreset.Name).ToCamelCase(),
+                            Validators = FormValidatorsBuilder.Required,
+                        },
+                        new CommaSeparatedValuesFieldDefinition
+                        {
+                            Field = nameof(AutoSearchPreset.Titles).ToCamelCase(),
+                            Validators = FormValidatorsBuilder.Required,
+                        },
+                    ],
+                },
             ]
         });
     }

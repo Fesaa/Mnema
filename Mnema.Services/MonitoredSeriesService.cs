@@ -19,6 +19,7 @@ using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
 using Mnema.API.Scheduling;
+using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Common.Helpers;
@@ -224,7 +225,7 @@ public class MonitoredSeriesService(
         }
         else if (searchForMissing && CanSearchForMissing(series.Provider, series.ExternalId))
         {
-            await SearchForMissing(id, ct);
+            await SearchForMissing(id, ct: ct);
         }
     }
 
@@ -702,7 +703,7 @@ public class MonitoredSeriesService(
         });
     }
 
-    public async Task SearchForMissing(Guid seriesId, CancellationToken ct = default)
+    public async Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default)
     {
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
         if (series == null) throw new NotFoundException();
@@ -710,13 +711,16 @@ public class MonitoredSeriesService(
         if (!CanSearchForMissing(series.Provider, series.ExternalId))
             throw new BadRequestException("Only series that download from Nyaa, without an external id, can be searched for");
 
-        if (JobStorage.Current.IsQueuedOrRunning<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, CancellationToken.None)))
+        // Jobs are compared by their arguments, no options must always look the same
+        metadata ??= [];
+
+        if (JobStorage.Current.IsQueuedOrRunning<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, metadata, CancellationToken.None)))
         {
             logger.LogDebug("Already searching for {Title}, not starting another search", series.Title);
             return;
         }
 
-        BackgroundJob.Enqueue<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, CancellationToken.None));
+        BackgroundJob.Enqueue<MonitoredSeriesScheduler>(s => s.DownloadMissing(seriesId, metadata, CancellationToken.None));
     }
 
     private static bool CanSearchForMissing(Provider provider, string? externalId)

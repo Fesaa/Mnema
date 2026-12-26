@@ -50,9 +50,15 @@
                       <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
                     </button>
                     @if (canSearchForMissing(s)) {
-                      <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
-                        <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
-                      </button>
+                      <div class="btn-group auto-search" role="group" [attr.aria-label]="t('auto-search')">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
+                          <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearchWithTitles()"
+                                [title]="t('auto-search-titles-tooltip')" [attr.aria-label]="t('auto-search-titles-tooltip')">
+                          <i class="fa fa-sliders" aria-hidden="true"></i>
+                        </button>
+                      </div>
                     }
                   } @else {
                     <button type="button" class="btn btn-sm btn-primary" (click)="download()">

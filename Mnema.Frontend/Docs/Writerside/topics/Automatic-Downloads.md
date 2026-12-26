@@ -30,6 +30,9 @@ or turn on **Search for missing releases** when adding a series. You can follow 
 Mnema searches Nyaa for the title (or its override, if set) and every one of the `Valid Titles`, and downloads the best release for each missing volume according to the
 [release profile](Release-Profiles.md). Files you already have are not upgraded, and releases without seeders are skipped.
 
+Use the smaller button next to **Auto search** to search with other titles instead. This helps to find grouped downloads, which are not named after the series.
+Titles you use often can be saved as `Search presets` in the [server settings](Settings.md).
+
 The series needs to be linked to metadata, otherwise Mnema does not know what is missing.
 
 <note>

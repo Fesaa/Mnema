@@ -195,9 +195,9 @@ public class MonitoredSeriesController(
     }
 
     [HttpPost("{id:guid}/auto-search")]
-    public async Task<IActionResult> AutoSearch(Guid id)
+    public async Task<IActionResult> AutoSearch(Guid id, [FromBody] MetadataBag metadata)
     {
-        await monitoredSeriesService.SearchForMissing(id, HttpContext.RequestAborted);
+        await monitoredSeriesService.SearchForMissing(id, metadata, HttpContext.RequestAborted);
 
         return Ok();
     }

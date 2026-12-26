@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Content.Parsing;
@@ -126,7 +127,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             AutoDisableProviderAfter = bag.GetKey(ServerSettingKeys.AutoDisableProviderAfter),
             ImageConversionLossless = bag.GetKey(ServerSettingKeys.ImageConversionLossless),
             ImageConversionQuality = bag.GetKey(ServerSettingKeys.ImageConversionQuality),
-
+            SearchPresets = JsonSerializer.Deserialize<List<AutoSearchPreset>>(bag.GetKey(ServerSettingKeys.AutoSearchPresets)) ?? [],
         };
     }
 
@@ -140,8 +141,21 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
         bag.SetKey(ServerSettingKeys.Host, dto.Host);
         bag.SetKey(ServerSettingKeys.DownloadDir, dto.DownloadDir);
+        bag.SetKey(ServerSettingKeys.AutoSearchPresets, JsonSerializer.Serialize(NormalizePresets(dto.SearchPresets)));
 
         await SaveBagAsync(bag, ct);
+    }
+
+    private static List<AutoSearchPreset> NormalizePresets(List<AutoSearchPreset> presets)
+    {
+        return presets
+            .Select(preset => new AutoSearchPreset(preset.Name.Trim(), preset.Titles
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .Select(t => t.Trim())
+                .Distinct()
+                .ToList()))
+            .Where(preset => preset.Titles.Count > 0)
+            .ToList();
     }
 
     private async Task<MetadataBag> GetBagAsync(CancellationToken ct)

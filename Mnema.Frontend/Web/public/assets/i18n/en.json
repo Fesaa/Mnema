@@ -1047,6 +1047,7 @@
       "search": "Search",
       "auto-search": "Auto search",
       "auto-search-tooltip": "Search for everything that is missing, and download the best releases",
+      "auto-search-titles-tooltip": "Auto search with other titles",
       "download": "Download",
       "refresh-metadata": "Refresh metadata",
       "update-file-metadata": "Update file metadata",
@@ -1061,6 +1062,16 @@
       "link-hardcover": "Link Hardcover",
       "link-mangabaka": "Link MangaBaka",
       "delete": "Stop monitoring"
+    },
+    "auto-search-modal": {
+      "title": "Auto search — {{name}}",
+      "close": "Close",
+      "presets-label": "Presets",
+      "no-presets": "No presets yet, add them in the server settings.",
+      "titles-label": "Titles",
+      "titles-required": "Add at least one title",
+      "cancel": "Cancel",
+      "search": "Search"
     },
     "set-release-modal": {
       "title": "Set release — {{name}}",
@@ -1653,7 +1664,8 @@
     "server": {
       "title": "Server",
       "groups": {
-        "general": "General"
+        "general": "General",
+        "search": "Search"
       },
       "root-dir": "Root directory",
       "base-url": "Base Url",
@@ -1676,6 +1688,14 @@
       "imageConversionLossless-tooltip": "Should images be converted lossless. Default: false",
       "imageConversionQuality-title": "Image Conversion Quality",
       "imageConversionQuality-tooltip": "At which quality are images converted. Default: 80",
+      "searchPresets-title": "Search presets",
+      "searchPresets-tooltip": "Saved search terms, to pick from when starting an auto search with other titles",
+      "searchPresets": {
+        "name-title": "Name",
+        "name-tooltip": "Shown on the button of the preset",
+        "titles-title": "Titles",
+        "titles-tooltip": "Every title is searched for"
+      },
       "save": "Save",
       "toasts": {
         "save": {

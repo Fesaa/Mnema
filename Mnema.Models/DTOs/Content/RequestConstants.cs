@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mnema.Common;
 using Mnema.Models.Enums;
 
@@ -31,4 +32,5 @@ public static class RequestConstants
     public static readonly IMetadataKey<bool> AllowChapterDownloads = MetadataKeys.Bool("allow_chapter_downloads");
     public static readonly IMetadataKey<Guid?> DroppedContentId = MetadataKeys.OptionalGuid("dropped_content_id");
     public static readonly IMetadataKey<bool> DisableScheduledDownloading = MetadataKeys.Bool("disable_shedulded_downloading");
+    public static readonly IMetadataKey<IEnumerable<string>> SearchTitles = MetadataKeys.CleanStrings("search_titles");
 }

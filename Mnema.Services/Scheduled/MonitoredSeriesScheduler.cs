@@ -17,6 +17,7 @@ using Mnema.API.Monitoring;
 using Mnema.API.Scheduling;
 using Mnema.API.Search;
 using Mnema.Common.Exceptions;
+using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
@@ -100,7 +101,7 @@ internal class MonitoredSeriesScheduler(
     }
 
     [AutomaticRetry(Attempts = 0)]
-    public async Task DownloadMissing(Guid seriesId, CancellationToken cancellationToken)
+    public async Task DownloadMissing(Guid seriesId, MetadataBag metadata, CancellationToken cancellationToken)
     {
         var title = (await unitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken))?.Title
             ?? throw new NotFoundException();
@@ -115,10 +116,10 @@ internal class MonitoredSeriesScheduler(
 
             var sw = Stopwatch.StartNew();
 
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var scopedUnitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             var searchService = scope.ServiceProvider.GetRequiredService<ISearchService>();
 
-            var series = await unitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken)
+            var series = await scopedUnitOfWork.MonitoredSeriesRepository.GetSlimById(seriesId, cancellationToken)
                 ?? throw new NotFoundException();
 
             if ((await GetProviders([series], cancellationToken)).Count == 0)
@@ -139,10 +140,10 @@ internal class MonitoredSeriesScheduler(
                 return;
             }
 
-            var releases = await searchService.SearchReleasesForSeries(series,
+            var releases = await searchService.SearchReleasesForSeries(series, metadata,
                 (searchTitle, progress) => activity.Update($"{series.Title}: Searching for {searchTitle}", SearchStage, progress),
                 cancellationToken);
-            var usable = await FilterProcessedReleases(unitOfWork, releases, true, cancellationToken);
+            var usable = await FilterProcessedReleases(scopedUnitOfWork, releases, true, cancellationToken);
             RecordFoundReleases(releases, usable);
 
             var result = await HandleReleases(usable, [series], AcquisitionOrigin.Search, activity, cancellationToken);

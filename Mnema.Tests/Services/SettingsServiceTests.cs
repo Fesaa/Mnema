@@ -74,7 +74,8 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
             ImageConversionLossless = true,
             ImageConversionQuality = 90,
             Host = "localhost",
-            DownloadDir = "config/downloads"
+            DownloadDir = "config/downloads",
+            SearchPresets = [new AutoSearchPreset(" Packs ", ["First pack", " Second pack "]), new AutoSearchPreset("Other", ["Third, pack", ""]), new AutoSearchPreset("Empty", [" "])]
         });
 
         var dto = await service.GetSettingsAsync();
@@ -83,6 +84,24 @@ public class SettingsServiceTests(ITestOutputHelper testOutputHelper) : Database
         Assert.Equal(7, dto.AutoDisableProviderAfter);
         Assert.True(dto.ImageConversionLossless);
         Assert.Equal(90, dto.ImageConversionQuality);
+        Assert.Equal(["Packs", "Other"], dto.SearchPresets.Select(p => p.Name));
+        Assert.Equal(["First pack", "Second pack"], dto.SearchPresets[0].Titles);
+        Assert.Equal(["Third, pack"], dto.SearchPresets[1].Titles);
+    }
+
+    [Fact]
+    public async Task SearchPresets_DefaultToEmpty_AndCanBeCleared()
+    {
+        var (unitOfWork, _, _) = await CreateDatabase();
+        var service = CreateService(unitOfWork);
+
+        Assert.Empty((await service.GetSettingsAsync()).SearchPresets);
+
+        await service.SaveSettingsAsync(new UpdateServerSettingsDto { Host = "", DownloadDir = "", SearchPresets = [new AutoSearchPreset("Packs", ["First pack"])] });
+        Assert.Single((await service.GetSettingsAsync()).SearchPresets);
+
+        await service.SaveSettingsAsync(new UpdateServerSettingsDto { Host = "", DownloadDir = "", SearchPresets = [] });
+        Assert.Empty((await service.GetSettingsAsync()).SearchPresets);
     }
 
     [Fact]

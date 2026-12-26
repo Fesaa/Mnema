@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
 import {Observable, of, tap} from "rxjs";
 import {environment} from "@env/environment";
-import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {FormDefinition, GenericBag} from "@mnema/_models/generic-form/form";
 import {Provider} from "@mnema/_models/downloads/page";
 import {PagedList} from "@mnema/_models/common/paged-list";
 import {Series} from "@mnema/_models/monitored-series/series";
@@ -12,6 +12,8 @@ import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
 import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
 import {MetadataKind, MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {MonitoredSeries, MonitoredSeriesLookup, MonitoredChapter, Cover, MonitoredChapterStatus, FileInfoDto, FileMetadata, RenameFile, RenameFilesResult, UpdateFilesMetadataResult, MonitoredSeriesSearchQuery} from "@mnema/_models/monitored-series/monitored-series";
+
+export const SEARCH_TITLES_KEY = 'search_titles';
 
 @Injectable({
   providedIn: 'root'
@@ -87,8 +89,8 @@ export class MonitoredSeriesService {
     return this.httpClient.post(`${this.baseUrl}/${id}/refresh-metadata`, {});
   }
 
-  autoSearch(id: string) {
-    return this.httpClient.post(`${this.baseUrl}/${id}/auto-search`, {});
+  autoSearch(id: string, metadata: GenericBag = {}) {
+    return this.httpClient.post(`${this.baseUrl}/${id}/auto-search`, metadata);
   }
 
   setChapterStatus(id: string, chapterId: string, status: MonitoredChapterStatus) {
