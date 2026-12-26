@@ -64,6 +64,7 @@ internal class TorrentReleaseHandler(
 
         List<Option> options = [];
         var failed = 0;
+        var matched = 0;
 
         for (var i = 0; i < releases.Count; i++)
         {
@@ -72,7 +73,10 @@ internal class TorrentReleaseHandler(
 
             try
             {
-                foreach (var (torrent, matches) in await OpenMatching(release, candidates, origin, cancellationToken))
+                var opened = await OpenMatching(release, candidates, origin, cancellationToken);
+                if (opened.Exists(o => o.Item2.Count > 0)) matched++;
+
+                foreach (var (torrent, matches) in opened)
                 {
                     if (FindOption(torrent, matches) is { } option)
                         options.Add(option);
@@ -84,6 +88,9 @@ internal class TorrentReleaseHandler(
                 failed++;
             }
         }
+
+        logger.LogDebug("{Matched} of {Total} releases match a series on title, {Options} have files to download",
+            matched, releases.Count, options.Count);
 
         var (started, failedDownloads) = await DownloadBest(options, cancellationToken);
 
@@ -174,17 +181,45 @@ internal class TorrentReleaseHandler(
 
             var filesOfFormat = files.Where(f => parserService.ParseFormat(f.Item1.FileName) == candidate.Series.Format).ToList();
 
-            var accepted = filesOfFormat
-                .Where(f => IsWanted(candidate, f.Item2, filesOfFormat.Count))
-                .Select(f => Score(torrent.Release, candidate, f.Item1, f.Item2))
+            var checkedFiles = filesOfFormat
+                .Select(f => (File: f.Item1, Parsed: f.Item2, SkipReason: GetSkipReason(candidate, f.Item2, filesOfFormat.Count)))
+                .ToList();
+            var wanted = checkedFiles.Where(f => f.SkipReason == null).ToList();
+
+            var accepted = wanted
+                .Select(f => Score(torrent.Release, candidate, f.File, f.Parsed))
                 .WhereNotNull()
                 .ToList();
+
+            LogFiles(torrent, candidate, checkedFiles, wanted.Count, accepted.Count);
 
             if (accepted.Count > 0)
                 return new Option(torrent.Release, candidate, accepted);
         }
 
         return null;
+    }
+
+    private void LogFiles(TorrentRelease torrent, Candidate candidate,
+        List<(TorrentFile File, ParseResult Parsed, string? SkipReason)> files, int wanted, int accepted)
+    {
+        if (!logger.IsEnabled(LogLevel.Debug)) return;
+
+        var skipped = files
+            .Where(f => f.SkipReason != null)
+            .GroupBy(f => f.SkipReason)
+            .Select(g => $"{g.Key}: {g.Count()}")
+            .ToList();
+
+        logger.LogDebug(
+            "{ReleaseName} matches {Title}: {TotalFiles} files found, {FormatFiles} are {Format}, {WantedFiles} wanted, {AcceptedFiles} accepted by the release profile. Skipped: {Skipped}",
+            torrent.Release.ReleaseName, candidate.Series.Title, torrent.Files.Count, files.Count, candidate.Series.Format,
+            wanted, accepted, skipped.Count == 0 ? "None" : string.Join(", ", skipped));
+
+        foreach (var (file, _, reason) in files.Where(f => f.SkipReason != null))
+        {
+            logger.LogTrace("Not downloading {FileName}: {Reason}", file.FileName, reason);
+        }
     }
 
     private ScoredFile? Score(FeedRelease release, Candidate candidate, TorrentFile file, ParseResult parsed)
@@ -315,33 +350,36 @@ internal class TorrentReleaseHandler(
             .SelectMany(g => g.Key is ("", "") ? g : g.OrderByDescending(f => f.Score).Take(1));
     }
 
-    private bool IsWanted(Candidate candidate, ParseResult parsed, int fileCount)
+    /// <summary>
+    /// Why the file should not be downloaded, null if it is wanted
+    /// </summary>
+    private string? GetSkipReason(Candidate candidate, ParseResult parsed, int fileCount)
     {
         var series = candidate.Series;
 
-        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return false;
+        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return "Chapter downloads are not allowed";
 
         var chapter = parserService.FindMatch(series.Chapters, parsed);
 
         // Without markers, it can only be the volume if there is nothing else in the torrent
-        if (chapter != null && fileCount > 1 && HasNoMarkers(parsed)) return false;
+        if (chapter != null && fileCount > 1 && HasNoMarkers(parsed)) return "No volume or chapter in the file name";
 
         if (series.Chapters.Count == 0)
         {
             // Nothing to compare with but the files on disk, these are never upgraded
-            if (parserService.FindMatch(series.UnMatchedChapters, parsed) != null) return false;
+            if (parserService.FindMatch(series.UnMatchedChapters, parsed) != null) return "Already on disk";
         }
-        else if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return false;
+        else if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return "Not missing";
 
-        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return false;
-        if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return false;
+        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return "Not monitored";
+        if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return "Cannot be upgraded";
 
         // Unmatched volumes are kept, the download is added paused so the metadata can be corrected
         if (chapter == null && series.Chapters.Count > 0
             && string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker))
-            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return false;
+            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return "Does not match a known volume or chapter";
 
-        return !candidate.Claimed.Contains(ToClaim(candidate, parsed));
+        return candidate.Claimed.Contains(ToClaim(candidate, parsed)) ? "Already downloading" : null;
     }
 
     private bool HasNoMarkers(ParseResult parsed)
