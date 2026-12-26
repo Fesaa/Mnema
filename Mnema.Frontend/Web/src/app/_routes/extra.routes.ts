@@ -3,6 +3,7 @@ import {NotificationsComponent} from "../notifications/notifications.component";
 import {ActiveDownloadsComponent} from "../dashboard/active-downloads/active-downloads.component";
 import {DownloadsComponent} from "@mnema/dashboard/downloads/downloads.component";
 import {ReleaseHistoryComponent} from "@mnema/dashboard/release-history/release-history.component";
+import {ChapterPurchasesComponent} from "@mnema/dashboard/chapter-purchases/chapter-purchases.component";
 import {
   MonitoredSeriesManagerComponent
 } from "@mnema/features/monitored-series/manager/monitored-series-manager.component";
@@ -37,6 +38,7 @@ export const routes: Routes = [
     children: [
       {path: '', component: ActiveDownloadsComponent},
       {path: 'history', component: ReleaseHistoryComponent},
+      {path: 'purchases', component: ChapterPurchasesComponent},
     ]
   },
   {

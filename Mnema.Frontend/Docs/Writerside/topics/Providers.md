@@ -64,6 +64,8 @@ the first check with it enabled are bought, never the ones you're already behind
 The provider settings have a maximum price per chapter, and a maximum amount of purchases at once (per series, 1 by default). If more new chapters
 become available at once, none of them are bought. Each new chapter is only tried once. If it isn't bought for any reason, you have to buy it yourself. Mnema downloads it afterwards.
 
+Everything that was bought, or wasn't and why, is listed under the **Purchases** tab of your downloads.
+
 <note>
     Follow the <b>Chapters bought</b> and <b>New chapters to buy</b> events on your <a href="Connections.md#connections">connections</a> to be notified
 </note>

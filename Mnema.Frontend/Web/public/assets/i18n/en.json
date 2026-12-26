@@ -498,6 +498,7 @@
       "tabs-alt": "Downloads views",
       "active-label": "Active",
       "history-label": "History",
+      "purchases-label": "Purchases",
       "history": {
         "filter-alt": "Filter by status",
         "search-placeholder": "Search release or series",
@@ -535,6 +536,29 @@
         "no-data": "No releases yet",
         "no-data-description": "Releases show up here once they are grabbed from RSS",
         "no-match": "No releases match this filter"
+      },
+      "purchases": {
+        "filter-alt": "Filter by status",
+        "search-placeholder": "Search chapter or series",
+        "state": {
+          "all": "All",
+          "Bought": "Bought",
+          "NotBought": "Not bought",
+          "AlreadyUnlocked": "Already unlocked",
+          "Pending": "Pending"
+        },
+        "columns": {
+          "chapter": "Chapter",
+          "price": "Price",
+          "status": "Status",
+          "date": "Date"
+        },
+        "points": "{{amount}} points",
+        "pending-description": "If this doesn't change, check your account to see if it was bought",
+        "open-provider": "Open on {{provider}}",
+        "no-data": "No purchases yet",
+        "no-data-description": "Turn on Buy new chapters on a monitored series to buy new chapters automatically",
+        "no-match": "No purchases match this filter"
       }
     },
     "active": {

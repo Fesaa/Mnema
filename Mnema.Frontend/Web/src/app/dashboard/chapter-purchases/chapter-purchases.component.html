@@ -1,0 +1,80 @@
+<div *transloco="let t; prefix: 'downloads.page.purchases'">
+  <div class="d-flex flex-wrap align-items-center gap-3 my-4">
+    <div class="d-flex flex-wrap gap-2" role="group" [attr.aria-label]="t('filter-alt')">
+      @for (filter of filters(); track filter.key) {
+        <button type="button" class="state-filter" [class.active]="state() === filter.state"
+                [attr.aria-pressed]="state() === filter.state" (click)="state.set(filter.state)">
+          {{ t('state.' + filter.key) }} {{ filter.count }}
+        </button>
+      }
+    </div>
+
+    <input type="search" [formField]="queryForm" class="form-control search-input" [placeholder]="t('search-placeholder')"
+           [attr.aria-label]="t('search-placeholder')">
+  </div>
+
+  <app-paginator
+    [pageLoader]="pageLoader()"
+    [successKey]="null"
+    [noResultsKey]="null"
+    [dimOnLoading]="true"
+  >
+    <ng-template #items let-items>
+      <div class="purchase-list mb-4">
+        <table class="purchase-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('columns.chapter') }}</th>
+              <th scope="col" class="purchase-price">{{ t('columns.price') }}</th>
+              <th scope="col" class="purchase-state">{{ t('columns.status') }}</th>
+              <th scope="col" class="purchase-date">{{ t('columns.date') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (purchase of items; track purchase.id) {
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ purchase.title }}</div>
+                  <div class="purchase-meta">
+                    <span class="pill">{{ purchase.provider | providerName }}</span>
+                    <a [routerLink]="['/monitored-series-detail', purchase.monitoredSeriesId]">{{ purchase.seriesTitle }}</a>
+                  </div>
+                </td>
+                <td class="purchase-price">
+                  {{ purchase.price === null ? '–' : t('points', {amount: (purchase.price | number)}) }}
+                </td>
+                <td class="purchase-state">
+                  <span [class]="'pill ' + statePill(purchase.state)">{{ t('state.' + ChapterPurchaseState[purchase.state]) }}</span>
+                  @if (purchase.state === ChapterPurchaseState.Pending) {
+                    <div class="purchase-reason">{{ t('pending-description') }}</div>
+                  } @else if (purchase.failureReason) {
+                    <div class="purchase-reason">{{ purchase.failureReason }}</div>
+                  }
+                  @if (purchase.state === ChapterPurchaseState.NotBought) {
+                    @if (purchase.externalId | subscriptionExternalUrl: purchase.provider; as url) {
+                      <a class="purchase-link" [href]="url" target="_blank" rel="noopener noreferrer">
+                        {{ t('open-provider', {provider: (purchase.provider | providerName)}) }}
+                      </a>
+                    }
+                  }
+                </td>
+                <td class="purchase-date">{{ purchase.createdUtc | utcToLocalTime }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </ng-template>
+
+    <ng-template #empty>
+      <div class="py-5 text-center text-muted">
+        @if (filtered()) {
+          <h5 class="mb-0">{{ t('no-match') }}</h5>
+        } @else {
+          <h5 class="mb-1">{{ t('no-data') }}</h5>
+          <p class="mb-0">{{ t('no-data-description') }}</p>
+        }
+      </div>
+    </ng-template>
+  </app-paginator>
+</div>

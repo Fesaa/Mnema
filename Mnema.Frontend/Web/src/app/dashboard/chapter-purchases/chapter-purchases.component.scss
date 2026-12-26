@@ -1,0 +1,138 @@
+.search-input {
+  flex: 1 1 18rem;
+  max-width: 22.5rem;
+  margin-left: auto;
+}
+
+.state-filter {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &.active {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: var(--text-light);
+  }
+}
+
+.purchase-list {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.purchase-table {
+  width: 100%;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: 0.875rem 1.125rem;
+    border-bottom: 1px solid var(--surface-border);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .purchase-price {
+    width: 8rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .purchase-state {
+    width: 38%;
+  }
+
+  .purchase-date {
+    width: 11rem;
+  }
+
+  td.purchase-date {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+}
+
+.purchase-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.purchase-reason {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.purchase-link {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 48rem) {
+  .search-input {
+    max-width: none;
+  }
+
+  // Each purchase becomes a block, there is no room for the columns
+  .purchase-table {
+    &,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem 1rem;
+      padding: 0.875rem 1.125rem;
+      border-bottom: 1px solid var(--surface-border);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    td,
+    td.purchase-price,
+    td.purchase-state,
+    td.purchase-date {
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+
+    td.purchase-state,
+    td.purchase-date {
+      grid-column: 1 / -1;
+    }
+  }
+}
