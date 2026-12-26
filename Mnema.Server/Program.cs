@@ -98,6 +98,7 @@ public class Program
             await new MigrateImportScansRole().RunAsync(services, context, logger);
             await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
             await new MigrateContentReleasesToAcquiredReleases().RunAsync(services, context, logger);
+            await new MigrateMadokamiToProviderSettings().RunAsync(services, context, logger);
 
             await services.GetRequiredService<IAcquisitionTracker>().FailInterrupted(DateTime.UtcNow);
 

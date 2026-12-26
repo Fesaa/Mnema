@@ -154,7 +154,7 @@ public static class ServiceProviderExtensions
             services.AddHttpClient(nameof(Provider.MadoKami), ConfigureDefaultClient("https://manga.madokami.al/"))
                 .AddHttpMessageHandler<MadokamiBasicAuthHandler>();
 
-            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(IntegrationType.Madokami);
+            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(Provider.MadoKami);
 
             #endregion
 
