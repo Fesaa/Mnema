@@ -33,6 +33,7 @@
           [pageLoader]="pageLoaderValue"
           [successKey]="'search.page.toasts.search-success'"
           [noResultsKey]="'search.page.toasts.no-results'"
+          [dimOnLoading]="true"
           (noResults)="showForm.set(true)"
         >
           <ng-template #items let-results>
