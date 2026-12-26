@@ -101,6 +101,11 @@ internal partial class Publication(
     internal IList<string> ToRemovePaths { get; set; } = [];
 
     /// <summary>
+    ///     The paths from <see cref="ToRemovePaths" /> that were removed during cleanup
+    /// </summary>
+    internal List<string> RemovedPaths { get; } = [];
+
+    /// <summary>
     ///     The path on disk each <see cref="Chapter.Id" /> replaces
     /// </summary>
     private readonly Dictionary<string, string> _replacedPaths = new();
@@ -189,6 +194,7 @@ internal partial class Publication(
             try
             {
                 _fileSystem.File.Delete(path);
+                RemovedPaths.Add(path);
             }
             catch (IOException ex)
             {
@@ -207,7 +213,7 @@ internal partial class Publication(
         }
 
         _logger.LogDebug("[{Title}/{Id}] Cleanup finished in {Elapsed}, removed {Deleted} old files, added {New} new files",
-            Title, Id, sw.Elapsed.ToReadableString(), ToRemovePaths.Count, DownloadedPaths.Count);
+            Title, Id, sw.Elapsed.ToReadableString(), RemovedPaths.Count, DownloadedPaths.Count);
 
         NotifyFinished();
     }

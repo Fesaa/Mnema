@@ -54,7 +54,11 @@ export class ProviderSettingsComponent {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: () => this.pageReloader.emit(),
-      error: () => toggle.checked = item.isEnabled,
+      error: () => {
+        toggle.checked = item.isEnabled;
+        // May have been saved before it failed
+        this.pageReloader.emit();
+      },
     });
   }
 

@@ -35,7 +35,8 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
         await unitOfWork.CommitAsync(ct);
 
         var configurationProvider = serviceProvider.GetKeyedService<IConfigurationProvider>(provider);
-        if (configurationProvider is not null)
+        // Reloading may need a working login, which a disabled provider doesn't have to have
+        if (configurationProvider is not null && providerSettings.IsEnabled)
         {
             await configurationProvider.ReloadConfiguration(ct);
         }

@@ -198,6 +198,7 @@ public sealed class PublicationDownloadingTests : IDisposable
         await pub.Cleanup();
 
         Assert.Equal(!replacementSucceeds, File.Exists(oldFile));
+        Assert.Equal(replacementSucceeds ? [oldFile] : [], pub.RemovedPaths);
         // No leftovers from zipping
         Assert.Single(Directory.GetFiles(LibraryDir));
     }

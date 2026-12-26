@@ -78,7 +78,7 @@ internal partial class PublicationManager
         if (skipSaving)
             return _acquisitionTracker.Cancelled(target, "Cancelled before the download finished");
 
-        var removedPaths = p.TrackedFiles.IsEmpty ? [] : p.ToRemovePaths.Select(_configuration.UserPath).ToList();
+        var removedPaths = p.RemovedPaths.Select(_configuration.UserPath).ToList();
 
         return _acquisitionTracker.Finished(target, p.TrackedFiles.ToList(), error, removedPaths);
     }

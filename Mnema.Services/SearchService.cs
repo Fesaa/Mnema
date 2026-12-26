@@ -59,7 +59,8 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
                 continue;
             }
 
-            var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
+            // Loaded after the check, a provider can save its own settings during it. I.e. renewed cookies
+            ProviderSettings providerSettings;
 
             try
             {
@@ -68,12 +69,15 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
                     (ex, elapsed) => releaseMetrics.RecordFetch(provider, ex, elapsed));
 
                 releases.AddRange(recentlyUpdated);
+
+                providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
                 providerSettings.Settings.SetKey(ProviderSettings.ConsecutiveFailures, 0);
             }
             catch (Exception ex)
             {
                 var errorMessage = $"Failed to search for recently updated for {provider.ToString()}: {ex.Message}";
 
+                providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
                 var consecutiveFailures = providerSettings.Settings.Increment(ProviderSettings.ConsecutiveFailures, 1);
 
                 logger.LogError("{ErrorMessage} - {ConsecutiveFailures} consecutive failures", errorMessage, consecutiveFailures);
