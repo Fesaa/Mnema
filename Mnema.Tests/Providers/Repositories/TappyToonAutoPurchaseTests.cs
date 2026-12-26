@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web;
+using JetBrains.Annotations;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Mnema.API.Connections;
+using Mnema.API.Data;
+using Mnema.Database;
+using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities;
+using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
+using Mnema.Providers.Repositories.TappyToon;
+using NSubstitute;
+using Xunit.Abstractions;
+
+namespace Mnema.Tests.Providers.Repositories;
+
+[TestSubject(typeof(TappyToonPurchaser))]
+public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : DatabaseTests(testOutputHelper)
+{
+    private const int ComicId = 1669;
+
+    private readonly FakeTappyToon _tappyToon = new();
+    private readonly List<ChapterPurchaseInfo> _bought = [];
+    private readonly List<ChapterPurchaseInfo> _notBought = [];
+    private SqliteMnemaDataContext _context = null!;
+    private TappyToonRepository _repository = null!;
+
+    [Fact]
+    public async Task FirstCheck_DoesNotBuyTheBacklog()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 5, unlocked: 2);
+
+        var releases = await Check();
+        await Check();
+
+        Assert.Equal("2", releases.Single().ReleaseId);
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Empty(_notBought);
+    }
+
+    [Fact]
+    public async Task NewChapter_IsBoughtAndReleased()
+    {
+        await Setup();
+        // More than a page, every page has to be cleared from the cache
+        _tappyToon.AddChapters(1, 45, unlocked: 45);
+        await Check();
+
+        _tappyToon.AddChapters(46, 1);
+        ExpireCache();
+        var releases = await Check();
+
+        Assert.Equal("46", releases.Single().ReleaseId);
+
+        var unlock = _tappyToon.Unlocks.Single();
+        Assert.Equal(ComicId, unlock.GetProperty("comicId").GetInt32());
+        Assert.Equal(46, unlock.GetProperty("chapterIds").EnumerateArray().Single().GetInt32());
+        Assert.Equal("point", unlock.GetProperty("currency").GetString());
+        Assert.Equal(300, unlock.GetProperty("amount").GetInt32());
+        Assert.Equal("unlock_single", unlock.GetProperty("unlockOption").GetString());
+
+        Assert.Equal("Episode 46 (300 points)", _bought.Single().ToMessage());
+        Assert.Empty(_notBought);
+
+        // What the download sees
+        var series = await _repository.SeriesInfo(new DownloadRequestDto
+        {
+            Provider = Provider.TappyToon, Id = ComicId.ToString(), BaseDir = string.Empty, TempTitle = string.Empty, Metadata = [],
+        }, CancellationToken.None);
+        Assert.Equal("46", series.Chapters[^1].Id);
+
+        var purchase = Assert.Single(SavedPurchases());
+        Assert.Equal(Provider.TappyToon, purchase.Provider);
+        Assert.Equal("46", purchase.ChapterId);
+        Assert.Equal(300, purchase.Price);
+        Assert.Equal(ChapterPurchaseState.Bought, purchase.State);
+    }
+
+    [Fact]
+    public async Task SwitchedOff_DoesNothing_AndForgetsProgress()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        await SetAutoPurchase(false);
+        _tappyToon.AddChapters(2, 1);
+        ExpireCache();
+        await Check();
+
+        // Released while it was off
+        await SetAutoPurchase(true);
+        await Check();
+
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Empty(_notBought);
+    }
+
+    [Fact]
+    public async Task LinkedToAnotherSeries_StartsOver()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        var series = _context.MonitoredSeries.Single();
+        series.ExternalId = "1665";
+        await _context.SaveChangesAsync();
+
+        _tappyToon.AddChapters(2, 5);
+        await Check();
+
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Empty(_notBought);
+        Assert.Empty(SavedPurchases());
+    }
+
+    [Fact]
+    public async Task OverMaximumPurchases_BuysNothing_AndNotifiesOnce()
+    {
+        await Setup(maxPurchases: 2);
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 3);
+        ExpireCache();
+        await Check();
+        ExpireCache();
+        await Check();
+
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Equal(["Episode 2", "Episode 3", "Episode 4"], _notBought.Single().Chapters.Select(c => c.Title));
+
+        // Those that weren't bought don't count for the next check
+        _tappyToon.AddChapters(5, 1);
+        ExpireCache();
+        await Check();
+
+        Assert.Equal([5], _tappyToon.UnlockedIds);
+    }
+
+    [Fact]
+    public async Task UpToMaximumPurchases_BuysAll()
+    {
+        await Setup(maxPurchases: 2);
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 2);
+        ExpireCache();
+        await Check();
+
+        Assert.Equal([2, 3], _tappyToon.UnlockedIds);
+        Assert.Equal(2, _bought.Single().Chapters.Count);
+        Assert.Empty(_notBought);
+    }
+
+    [Fact]
+    public async Task MaximumPurchases_DefaultsToOne()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 2);
+        ExpireCache();
+        await Check();
+
+        Assert.Empty(_tappyToon.Unlocks);
+        Assert.Equal(2, _notBought.Single().Chapters.Count);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("300", true)]
+    [InlineData("299", false)]
+    [InlineData("1.000", false)]
+    [InlineData("300 points", false)]
+    public async Task MaximumPrice_IsRespected(string maxPrice, bool bought)
+    {
+        await Setup(maxPrice);
+        _tappyToon.AddChapters(1, 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 1);
+        ExpireCache();
+        await Check();
+
+        Assert.Equal(bought ? 1 : 0, _tappyToon.Unlocks.Count);
+        Assert.Equal(bought ? 0 : 1, _notBought.Count);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, """{"code":9911}""", "Not enough points")]
+    [InlineData(HttpStatusCode.BadRequest, """{"code":9200}""", "The price has changed")]
+    [InlineData(HttpStatusCode.BadGateway, "<html>", "TappyToon refused the purchase (502)")]
+    [InlineData(HttpStatusCode.OK, """{"chapterIds":[]}""", "TappyToon did not confirm the purchase, check your account")]
+    [InlineData(HttpStatusCode.OK, "<html>", "Something went wrong during the purchase, check your account")]
+    public async Task FailedPurchase_NotifiesOnce_AndIsNotRetried(HttpStatusCode status, string body, string reason)
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1, unlocked: 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 1);
+        _tappyToon.UnlockResponse = (status, body);
+        ExpireCache();
+        var releases = await Check();
+        ExpireCache();
+        await Check();
+
+        Assert.Equal("1", releases.Single().ReleaseId);
+        Assert.Single(_tappyToon.Unlocks);
+        Assert.Equal($"Episode 2 (300 points): {reason}", _notBought.Single().ToMessage());
+        Assert.Empty(_bought);
+
+        var purchase = Assert.Single(SavedPurchases());
+        Assert.Equal(ChapterPurchaseState.NotBought, purchase.State);
+        Assert.Equal(reason, purchase.FailureReason);
+    }
+
+    [Fact]
+    public async Task AlreadyUnlocked_IsReleasedWithoutNotification()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1, unlocked: 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 1);
+        _tappyToon.UnlockResponse = (HttpStatusCode.BadRequest, """{"code":9201}""");
+        ExpireCache();
+        var releases = await Check();
+
+        Assert.Equal("2", releases.Single().ReleaseId);
+        Assert.Empty(_bought);
+        Assert.Empty(_notBought);
+    }
+
+    [Fact]
+    public async Task AnnouncedChapter_IsBoughtOnceReleased()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1);
+        _tappyToon.AddChapters(2, 1, accessible: false);
+        await Check();
+        ExpireCache();
+        await Check();
+        Assert.Empty(_tappyToon.Unlocks);
+
+        _tappyToon.Chapters[1].IsAccessible = true;
+        ExpireCache();
+        await Check();
+
+        Assert.Equal([2], _tappyToon.UnlockedIds);
+    }
+
+    private IDistributedCache _cache = null!;
+    private readonly HashSet<string> _cacheKeys = [];
+
+    private void ExpireCache()
+    {
+        foreach (var key in _cacheKeys) _cache.Remove(key);
+    }
+
+    private List<ChapterPurchase> SavedPurchases()
+    {
+        var purchases = _context.ChapterPurchases.AsNoTracking().ToList();
+        Assert.Single(purchases, p => p.State == ChapterPurchaseState.Baseline);
+
+        return purchases.Where(p => p.State != ChapterPurchaseState.Baseline).ToList();
+    }
+
+    private Task<IList<FeedRelease>> Check()
+    {
+        _context.ChangeTracker.Clear();
+        return _repository.GetRecentlyUpdated(CancellationToken.None);
+    }
+
+    private async Task SetAutoPurchase(bool enabled)
+    {
+        _context.ChangeTracker.Clear();
+        var series = _context.MonitoredSeries.Single();
+        series.Metadata.SetKey(TappyToonPurchaser.AutoPurchase, enabled);
+        _context.MonitoredSeries.Update(series);
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task Setup(string maxPrice = "", int? maxPurchases = null)
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+        _context = context;
+
+        var settings = new ProviderSettings { Provider = Provider.TappyToon };
+        settings.Settings.SetKey(TappyToonPurchaser.MaxPrice, maxPrice);
+        if (maxPurchases != null) settings.Settings.SetKey(TappyToonPurchaser.MaxPurchases, maxPurchases.Value);
+        context.ProviderSettings.Add(settings);
+
+        var series = new MonitoredSeries
+        {
+            Id = Guid.NewGuid(),
+            Title = "As Dream Lovers",
+            Summary = string.Empty,
+            BaseDir = "/base",
+            Provider = Provider.TappyToon,
+            ExternalId = ComicId.ToString(),
+            HardcoverId = string.Empty,
+            MangaBakaId = string.Empty,
+            TitleOverride = string.Empty,
+            Metadata = [],
+        };
+        series.Metadata.SetKey(TappyToonPurchaser.AutoPurchase, true);
+        context.MonitoredSeries.Add(series);
+        await context.SaveChangesAsync();
+
+        var connectionService = Substitute.For<IConnectionService>();
+        connectionService.CommunicateChaptersPurchased(Arg.Do<ChapterPurchaseInfo>(_bought.Add));
+        connectionService.CommunicateChaptersNotPurchased(Arg.Do<ChapterPurchaseInfo>(_notBought.Add));
+
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_tappyToon, false)
+        {
+            BaseAddress = new Uri("https://api-global.tappytoon.com/"),
+        });
+
+        var scopeFactory = new ServiceCollection()
+            .AddSingleton<IUnitOfWork>(unitOfWork)
+            .BuildServiceProvider()
+            .GetRequiredService<IServiceScopeFactory>();
+
+        var memoryCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        _cache = Substitute.For<IDistributedCache>();
+        _cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(c => memoryCache.GetAsync(c.Arg<string>()));
+        _cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>())
+            .Returns(c =>
+            {
+                _cacheKeys.Add(c.Arg<string>());
+                return memoryCache.SetAsync(c.Arg<string>(), c.Arg<byte[]>(), c.Arg<DistributedCacheEntryOptions>());
+            });
+        _cache.RemoveAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(c => memoryCache.RemoveAsync(c.Arg<string>()));
+        _cache.When(c => c.Remove(Arg.Any<string>())).Do(c => memoryCache.Remove(c.Arg<string>()));
+
+        _repository = new TappyToonRepository(Substitute.For<ILogger<TappyToonRepository>>(),
+            new TappyToonSession(Substitute.For<ILogger<TappyToonSession>>(), scopeFactory, factory),
+            new TappyToonPurchaser(Substitute.For<ILogger<TappyToonPurchaser>>(), scopeFactory, factory, connectionService),
+            factory, _cache, unitOfWork);
+    }
+
+    private sealed class FakeTappyToon : HttpMessageHandler
+    {
+        public List<TappyToonChapter> Chapters { get; } = [];
+        public List<JsonElement> Unlocks { get; } = [];
+        public (HttpStatusCode Status, string Body)? UnlockResponse { get; set; }
+
+        public IEnumerable<int> UnlockedIds => Unlocks.SelectMany(u => u.GetProperty("chapterIds").EnumerateArray()).Select(e => e.GetInt32());
+
+        public void AddChapters(int firstId, int amount, int unlocked = 0, bool accessible = true)
+        {
+            Chapters.AddRange(Enumerable.Range(firstId, amount).Select(id => new TappyToonChapter
+            {
+                Id = id,
+                ComicId = ComicId,
+                Order = id - 1,
+                Title = $"Episode {id}",
+                IsUserUnlocked = id <= unlocked,
+                IsAccessible = accessible,
+                Prices = [new TappyToonPrice { Currency = "point", Amount = 300 }],
+            }));
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+
+            if (request.Method == HttpMethod.Post)
+            {
+                Assert.Equal("/unlocks", path);
+                var unlock = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
+                Unlocks.Add(unlock);
+
+                if (UnlockResponse is { } response)
+                    return new HttpResponseMessage(response.Status) { Content = new StringContent(response.Body) };
+
+                var ids = unlock.GetProperty("chapterIds").EnumerateArray().Select(e => e.GetInt32()).ToList();
+                foreach (var chapter in Chapters.Where(c => ids.Contains(c.Id))) chapter.IsUserUnlocked = true;
+
+                return Json(new { chapterIds = ids });
+            }
+
+            if (!path.EndsWith("/chapters"))
+                return Json(new { id = ComicId, title = "As Dream Lovers", slug = "slug", longDescription = "", coverImageUrl = "", authors = Array.Empty<object>(), genres = Array.Empty<object>(), majorLabels = Array.Empty<string>() });
+
+            var cursor = HttpUtility.ParseQueryString(request.RequestUri.Query)["cursor"];
+            var after = cursor == null
+                ? -1
+                : int.Parse(Regex.Match(Encoding.UTF8.GetString(Convert.FromBase64String(cursor)), @"sortKey=(\d+)").Groups[1].Value);
+
+            return Json(Chapters.Where(c => c.Order > after).Take(40));
+        }
+
+        private static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(value),
+        };
+    }
+}

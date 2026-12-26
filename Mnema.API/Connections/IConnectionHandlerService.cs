@@ -25,6 +25,8 @@ public interface IConnectionHandlerService
     Task CommunicateIntegrationEvent(Connection connection, Integration client);
     Task CommunicateException(Connection connection, string message, Exception ex);
     Task CommunicateProviderEnabledSwitch(Connection connection, Provider provider);
+    Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info);
+    Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info);
 
     /// <summary>
     ///     Returns the form for configuration this specific external service

@@ -20,6 +20,7 @@ public interface IUnitOfWork
     INotificationRepository NotificationRepository { get; }
     IConnectionRepository ConnectionRepository { get; }
     IAcquiredReleaseRepository AcquiredReleaseRepository { get; }
+    IChapterPurchaseRepository ChapterPurchaseRepository { get; }
     IReleaseProfileRepository ReleaseProfileRepository { get; }
     IIntegrationRepository IntegrationRepository { get; }
     IMonitoredSeriesRepository MonitoredSeriesRepository { get; }

@@ -54,10 +54,44 @@ public record TappyToonComic
 public record TappyToonChapter
 {
     public int Id { get; set; }
+    public int ComicId { get; set; }
     public int Order { get; set; }
     public string Title { get; set; }
     public bool IsUserUnlocked { get; set; }
     public bool IsFree { get; set; }
+    public bool IsAccessible { get; set; }
+    public List<TappyToonPrice>? Prices { get; set; }
+}
+
+public record TappyToonPrice
+{
+    public string Currency { get; set; }
+    public int Amount { get; set; }
+}
+
+public record TappyToonUnlockRequest
+{
+    public required int ComicId { get; init; }
+    public required List<int> ChapterIds { get; init; }
+    public required string Currency { get; init; }
+    /// <summary>
+    /// The price we expect to pay, refused if it's different
+    /// </summary>
+    public required int Amount { get; init; }
+    public int BonusPoint { get; init; }
+    public string UnlockerBenefit { get; init; } = "discount";
+    public string UnlockOption { get; init; } = "unlock_single";
+    public bool SkipAgeRatingRestriction { get; init; } = true;
+}
+
+public record TappyToonUnlockResponse
+{
+    public List<int>? ChapterIds { get; set; }
+}
+
+public record TappyToonError
+{
+    public int? Code { get; set; }
 }
 
 public record TappyToonContents

@@ -24,10 +24,14 @@ namespace Mnema.Providers.Repositories.TappyToon;
 public class TappyToonRepository(
     ILogger<TappyToonRepository> logger,
     TappyToonSession tappyToonSession,
+    TappyToonPurchaser purchaser,
     IHttpClientFactory httpClientFactory,
     IDistributedCache cache,
     IUnitOfWork unitOfWork): IRepository, IConfigurationProvider
 {
+    private const int ChapterPageSize = 40;
+    private const string ChapterCacheVersion = "v2:";
+
     private HttpClient HttpClient => httpClientFactory.CreateClient(nameof(Provider.TappyToon));
 
     public async Task<PagedList<SearchResult>> Search(SearchRequest request, PaginationParams pagination, CancellationToken cancellationToken)
@@ -68,26 +72,32 @@ public class TappyToonRepository(
     public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
         var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
-        var seriesIds = await unitOfWork.MonitoredSeriesRepository
-            .GetScheduledExternalIds(Provider.TappyToon, cancellationToken);
+        var locale = providerSettings.GetKey(RequestConstants.LanguageKey);
+
+        var scheduledSeries = await unitOfWork.MonitoredSeriesRepository
+            .GetScheduledSeries(Provider.TappyToon, cancellationToken);
+
+        await ForgetDisabledPurchases(scheduledSeries, cancellationToken);
 
         List<FeedRelease> releases = [];
 
-        foreach (var seriesId in seriesIds.Where(id => !string.IsNullOrEmpty(id)))
+        foreach (var series in scheduledSeries.Where(s => !string.IsNullOrEmpty(s.ExternalId)))
         {
-            List<Chapter> chapters;
+            List<TappyToonChapter> chapters;
             try
             {
-                chapters = await LoadChapters(seriesId, providerSettings.GetKey(RequestConstants.LanguageKey), 0, cancellationToken);
+                chapters = await LoadAllChapters(series.ExternalId, locale, cancellationToken);
             }
             // Only failed requests, an expired login has to fail the entire check
             catch (MnemaException ex) when (ex.InnerException is HttpRequestException)
             {
-                logger.LogWarning(ex, "Failed to load chapters for TappyToon series {SeriesId}", seriesId);
+                logger.LogWarning(ex, "Failed to load chapters for TappyToon series {SeriesId}", series.ExternalId);
                 continue;
             }
 
-            var lastUnlocked = chapters.MaxBy(chapter => chapter.SortOrder);
+            await PurchaseNewChapters(series, chapters, locale, cancellationToken);
+
+            var lastUnlocked = ToReadableChapters(chapters).MaxBy(chapter => chapter.SortOrder);
             if (lastUnlocked == null) continue;
 
             releases.Add(new FeedRelease
@@ -95,13 +105,46 @@ public class TappyToonRepository(
                 Provider = Provider.TappyToon,
                 ReleaseId = lastUnlocked.Id,
                 ReleaseName = lastUnlocked.Title,
-                ContentId = seriesId,
+                ContentId = series.ExternalId,
             });
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
         }
 
         return releases;
+    }
+
+    private async Task ForgetDisabledPurchases(List<ScheduledSeries> scheduledSeries, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var seriesIds = scheduledSeries
+                .Where(s => s.Metadata.GetKey(TappyToonPurchaser.AutoPurchase))
+                .Select(s => s.Id)
+                .ToList();
+
+            await unitOfWork.ChapterPurchaseRepository.DeleteOtherBaselines(Provider.TappyToon, seriesIds, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Failed to clean up the purchases of TappyToon series");
+        }
+    }
+
+    private async Task PurchaseNewChapters(ScheduledSeries series, List<TappyToonChapter> chapters, string locale, CancellationToken cancellationToken)
+    {
+        if (!series.Metadata.GetKey(TappyToonPurchaser.AutoPurchase)) return;
+
+        try
+        {
+            // The download starts right after this, and would still see the chapters as locked
+            if (await purchaser.PurchaseNewChapters(series, chapters, locale, cancellationToken))
+                await ClearCachedChapters(series.ExternalId, locale, chapters);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Failed to buy new chapters for TappyToon series {SeriesId}", series.ExternalId);
+        }
     }
 
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
@@ -116,6 +159,10 @@ public class TappyToonRepository(
             {
                 Key = RequestConstants.TitleOverride.Key,
                 Advanced = true,
+            },
+            new SwitchFieldDefinition
+            {
+                Key = TappyToonPurchaser.AutoPurchase.Key,
             },
         ]);
     }
@@ -148,7 +195,7 @@ public class TappyToonRepository(
                 .ToList(),
             People = [.. comic.Authors.Select(a => Person.Create(a.Name, PersonRole.Writer))],
             Links = [$"https://www.tappytoon.com/en/book/{comic.Slug}"],
-            Chapters = await LoadChapters(comic.Id.ToString(), locale, 0, cancellationToken),
+            Chapters = ToReadableChapters(await LoadAllChapters(comic.Id.ToString(), locale, cancellationToken)),
         };
     }
 
@@ -167,24 +214,58 @@ public class TappyToonRepository(
         return result.Unwrap();
     }
 
-    private async Task<List<Chapter>> LoadChapters(string seriesId, string locale, int offSet, CancellationToken cancellationToken)
+    private async Task<List<TappyToonChapter>> LoadAllChapters(string seriesId, string locale, CancellationToken cancellationToken)
     {
-        const int limit = 40;
+        List<TappyToonChapter> chapters = [];
+        var cursor = 0;
 
-        var url = $"comics/{seriesId}/chapters"
-            .SetQueryParam("limit", limit)
-            .SetQueryParam("locale", locale);
-        if (offSet > 0)
+        while (true)
         {
-            url = url.SetQueryParam("cursor", $"sortKey={offSet},direction=ASC,skipAgeRatingRestriction=true".ToBase64());
+            var result = await HttpClient.GetCachedAsync<List<TappyToonChapter>>(ChaptersUrl(seriesId, locale, cursor), cache,
+                cancellationToken: cancellationToken, cacheKeyVersion: ChapterCacheVersion);
+            if (result.IsErr)
+                throw new MnemaException($"Failed to get chapters: {result.Error?.Message}", result.Error);
+
+            var page = result.Unwrap();
+            chapters.AddRange(page);
+
+            if (page.Count != ChapterPageSize)
+            {
+                return chapters;
+            }
+
+            cursor = page[^1].Order;
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
         }
+    }
 
-        var result = await HttpClient.GetCachedAsync<List<TappyToonChapter>>(url, cache, cancellationToken: cancellationToken);
-        if (result.IsErr)
-            throw new MnemaException($"Failed to get chapters: {result.Error?.Message}", result.Error);
+    private async Task ClearCachedChapters(string seriesId, string locale, List<TappyToonChapter> chapters)
+    {
+        var cursors = chapters.Chunk(ChapterPageSize)
+            .Where(page => page.Length == ChapterPageSize)
+            .Select(page => page[^1].Order)
+            .Prepend(0);
 
-        var page = result.Unwrap();
-        var chapters = page
+        foreach (var cursor in cursors)
+        {
+            await cache.RemoveAsync(ChapterCacheVersion + HttpClient.BaseAddress + ChaptersUrl(seriesId, locale, cursor), CancellationToken.None);
+        }
+    }
+
+    private static string ChaptersUrl(string seriesId, string locale, int cursor)
+    {
+        var url = $"comics/{seriesId}/chapters"
+            .SetQueryParam("limit", ChapterPageSize)
+            .SetQueryParam("locale", locale);
+
+        return cursor > 0
+            ? url.SetQueryParam("cursor", $"sortKey={cursor},direction=ASC,skipAgeRatingRestriction=true".ToBase64())
+            : url;
+    }
+
+    private static List<Chapter> ToReadableChapters(List<TappyToonChapter> chapters)
+    {
+        return chapters
             .Where(tappyToonChapter => tappyToonChapter.IsUserUnlocked || tappyToonChapter.IsFree)
             .Select(tappyToonChapter => new Chapter
             {
@@ -195,14 +276,6 @@ public class TappyToonRepository(
                 ChapterMarker = (tappyToonChapter.Order + 1).ToString(),
                 SortOrder = tappyToonChapter.Order + 1,
             }).ToList();
-
-        if (page.Count == limit)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
-            chapters.AddRange(await LoadChapters(seriesId, locale, page[^1].Order, cancellationToken));
-        }
-
-        return chapters;
     }
 
     public async Task<IList<DownloadUrl>> ChapterUrls(MetadataBag metadata, Chapter chapter, CancellationToken cancellationToken)
@@ -256,6 +329,21 @@ public class TappyToonRepository(
                     SelectOption<string>.FromString("fr"),
                     SelectOption<string>.FromString("de")
                 ]
+            },
+            new TextFieldDefinition
+            {
+                Key = TappyToonPurchaser.MaxPrice.Key,
+                Validators = new FormValidatorsBuilder()
+                    .WithPattern("[0-9]*")
+                    .Build(),
+            },
+            new TextFieldDefinition
+            {
+                Key = TappyToonPurchaser.MaxPurchases.Key,
+                DefaultValue = "1",
+                Validators = new FormValidatorsBuilder()
+                    .WithPattern("[0-9]*")
+                    .Build(),
             }
         });
     }

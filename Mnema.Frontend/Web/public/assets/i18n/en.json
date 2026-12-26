@@ -403,7 +403,9 @@
       "IntegrationEvents": "Integration events",
       "Exception": "Exception",
       "GenericDownloadInfo": "Generic download info",
-      "ProviderSettingEvents": "Provider Settings events"
+      "ProviderSettingEvents": "Provider Settings events",
+      "ChaptersPurchased": "Chapters bought",
+      "ChaptersNotPurchased": "New chapters to buy"
     },
     "minimum-tag-weight-pipe": {
       "Core": "Core",
@@ -477,6 +479,8 @@
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
       "allow_chapter_downloads-title": "{{series.provider-metadata.allow_chapter_downloads-title}}",
       "allow_chapter_downloads-tooltip": "{{series.provider-metadata.allow_chapter_downloads-tooltip}}",
+      "auto_purchase-title": "{{series.provider-metadata.auto_purchase-title}}",
+      "auto_purchase-tooltip": "{{series.provider-metadata.auto_purchase-tooltip}}",
       "integrity_token-title": "Integrity Token",
       "integrity_token-tooltip": "Manually copied token"
     },
@@ -703,7 +707,9 @@
       "forceIndexChapterNumbers-title": "Force index chapter numbers",
       "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
       "allow_chapter_downloads-title": "Allow chapter downloads",
-      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes"
+      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes",
+      "auto_purchase-title": "Buy new chapters",
+      "auto_purchase-tooltip": "Spends your points on chapters released after turning this on. Only for monitored series, limits are in the provider settings"
     },
     "info-modal": {
       "title": "Series Information - {{name}}",
@@ -2103,7 +2109,11 @@
           "en": "English",
           "fr": "French",
           "de": "German"
-        }
+        },
+        "autoPurchaseMaxPrice-title": "Maximum price per chapter",
+        "autoPurchaseMaxPrice-tooltip": "Chapter costing more than the configured amount will never be purchased. Leave empty for no limit",
+        "autoPurchaseMaxPurchases-title": "Maximum purchases at once",
+        "autoPurchaseMaxPurchases-tooltip": "How many chapters are allowed to be bought at once. If more become available at once, no purchases will be made"
       }
     },
     "edit-page-defaults": {

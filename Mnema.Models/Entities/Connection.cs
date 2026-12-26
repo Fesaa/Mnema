@@ -76,4 +76,14 @@ public enum ConnectionEvent
     /// Provider gets automatically enabled or disabled
     /// </summary>
     ProviderSettingEvents = 10,
+
+    /// <summary>
+    ///     Fired when new chapters of a monitored series were bought automatically
+    /// </summary>
+    ChaptersPurchased = 11,
+
+    /// <summary>
+    ///     Fired when new chapters of a monitored series should have been bought automatically, but weren't
+    /// </summary>
+    ChaptersNotPurchased = 12,
 }
