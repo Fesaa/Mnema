@@ -500,6 +500,9 @@ partial class _20261226193726_PostgresAddChapterPurchases
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("Price")
+                    .HasColumnType("integer");
+
                 b.Property<string>("RefUrl")
                     .HasColumnType("text");
 

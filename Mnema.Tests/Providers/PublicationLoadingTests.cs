@@ -106,6 +106,26 @@ public class PublicationLoadingTests
     }
 
     [Fact]
+    public void FilterAlreadyDownloadedContent_SkipsLockedChapters()
+    {
+        var (pub, scope) = CreateSut(Provider.Mangadex, CreateRequest());
+        using var _ = scope;
+
+        pub.Series!.Chapters =
+        [
+            new Chapter { Id = "1", Title = string.Empty, VolumeMarker = string.Empty, ChapterMarker = "1" },
+            new Chapter { Id = "2", Title = string.Empty, VolumeMarker = string.Empty, ChapterMarker = "2", IsLocked = true },
+        ];
+        scope.ServiceProvider.GetRequiredService<IScannerService>()
+            .ScanDirectory(Arg.Any<string>(), Arg.Any<ContentFormat>(), Arg.Any<Format>(), Arg.Any<CancellationToken>())
+            .Returns([]);
+
+        pub.FilterAlreadyDownloadedContent(CancellationToken.None);
+
+        Assert.Equal(["1"], pub.QueuedChapters);
+    }
+
+    [Fact]
     public void TestFindsVolumeFiles()
     {
         var (pub, scope) = CreateSut(Provider.Mangadex, CreateRequest());

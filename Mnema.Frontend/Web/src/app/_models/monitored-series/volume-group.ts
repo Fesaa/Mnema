@@ -9,5 +9,6 @@ export interface VolumeGroup {
   combineChapters: MonitoredChapter[];
   missingCount: number;
   upcomingCount: number;
+  lockedCount: number;
   coverChapter: MonitoredChapter | null;
 }

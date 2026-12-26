@@ -22,6 +22,8 @@ public sealed record Chapter: IHasPositionMarkers
     public string? Isbn { get; set; }
 
     public DateTime? ReleaseDate { get; set; }
+    public bool IsLocked { get; set; }
+    public int? Price { get; set; }
     public IList<Tag> Tags { get; set; } = [];
     public IList<Person> People { get; set; } = [];
 

@@ -849,7 +849,10 @@ public class MonitoredSeriesService(
         var metadata = mSeries.MetadataForDownloadRequest();
         metadata.SetKey(MetadataResolverOptions.EnrichWithCovers, true);
 
-        var series = await metadataResolver.ResolveSeriesAsync(mSeries.Provider, metadata, ct);
+        var resolveMetadata = metadata.Copy();
+        resolveMetadata.SetKey(RequestConstants.IncludeLockedChapters, true);
+
+        var series = await metadataResolver.ResolveSeriesAsync(mSeries.Provider, resolveMetadata, ct);
         if (series == null)
         {
             logger.LogWarning("Monitored series {Title} has no metadata linked. Nothing will be downloaded", mSeries.Title);
@@ -999,6 +1002,9 @@ public class MonitoredSeriesService(
         if (matchingFile != null)
             return MonitoredChapterStatus.Available;
 
+        if (upstreamChapter.IsLocked)
+            return MonitoredChapterStatus.Locked;
+
         if (upstreamChapter.ReleaseDate?.Date > DateTime.UtcNow.Date)
             return MonitoredChapterStatus.Upcoming;
 
@@ -1018,6 +1024,7 @@ public class MonitoredSeriesService(
         mChapter.CoverUrl = chapter.CoverUrl;
         mChapter.RefUrl = chapter.RefUrl;
         mChapter.ReleaseDate = chapter.ReleaseDate?.ToUniversalTime();
+        mChapter.Price = chapter.Price;
         mChapter.SortOrder = chapter.SortOrder ?? ParserService.SpecialVolumeNumber;
     }
 

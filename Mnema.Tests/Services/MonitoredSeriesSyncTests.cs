@@ -151,6 +151,60 @@ public class MonitoredSeriesSyncTests
         Assert.Equal("2", Assert.Single(series.UnMatchedChapters).Volume);
     }
 
+    [Fact]
+    public void SyncChapters_LockedChapter_IsMissingOnceBought()
+    {
+        var series = CreateSeries();
+        var service = CreateService();
+
+        service.SyncChapters(series, [LockedChapter()], []);
+        var chapter = Assert.Single(series.Chapters);
+        Assert.Equal(MonitoredChapterStatus.Locked, chapter.Status);
+        Assert.Equal(400, chapter.Price);
+
+        service.SyncChapters(series, [LockedChapter() with { IsLocked = false, Price = null }], []);
+        Assert.Same(chapter, Assert.Single(series.Chapters));
+        Assert.Equal(MonitoredChapterStatus.Missing, chapter.Status);
+        Assert.Null(chapter.Price);
+    }
+
+    [Fact]
+    public void SyncChapters_LockedChapter_KeepsAvailableAndIgnored()
+    {
+        var onDisk = CreateSeries();
+        CreateService().SyncChapters(onDisk, [LockedChapter()],
+            [new OnDiskContent { Path = "/base/Series/Series Ch. 5.cbz", FileName = "Series Ch. 5.cbz", Volume = string.Empty, Chapter = "5" }]);
+        Assert.Equal(MonitoredChapterStatus.Available, Assert.Single(onDisk.Chapters).Status);
+
+        var ignored = CreateSeries();
+        ignored.Chapters = [new MonitoredChapter { ExternalId = "5", Status = MonitoredChapterStatus.NotMonitored }];
+        CreateService().SyncChapters(ignored, [LockedChapter()], []);
+        Assert.Equal(MonitoredChapterStatus.NotMonitored, Assert.Single(ignored.Chapters).Status);
+    }
+
+    [Fact]
+    public async Task RefreshMetadata_AsksForLockedChapters_WithoutSavingThatOnTheSeries()
+    {
+        var series = CreateSeries();
+        series.Metadata = new MetadataBag();
+        var resolver = Substitute.For<IMetadataResolver>();
+        MetadataBag? used = null;
+        resolver.ResolveSeriesAsync(Arg.Any<Provider>(), Arg.Do<MetadataBag>(m => used = m), Arg.Any<CancellationToken>())
+            .Returns((Series?)null);
+
+        await CreateService(UnitOfWorkWith(series), metadataResolver: resolver).RefreshMetadata(series.Id);
+
+        Assert.NotNull(used);
+        Assert.True(used.GetKey(RequestConstants.IncludeLockedChapters));
+        Assert.Equal(series.Id, used.GetKey(RequestConstants.MonitoredSeriesId));
+        Assert.False(series.Metadata.ContainsKey(RequestConstants.IncludeLockedChapters.Key));
+    }
+
+    private static Chapter LockedChapter() => new()
+    {
+        Id = "5", Title = "Episode 5", VolumeMarker = string.Empty, ChapterMarker = "5", IsLocked = true, Price = 400,
+    };
+
     [Theory]
     [InlineData(Provider.Mangadex, "")]
     [InlineData(Provider.Nyaa, "123")]
@@ -198,14 +252,15 @@ public class MonitoredSeriesSyncTests
         return unitOfWork;
     }
 
-    private static MonitoredSeriesService CreateService(IUnitOfWork? unitOfWork = null, IDownloadService? downloadService = null)
+    private static MonitoredSeriesService CreateService(IUnitOfWork? unitOfWork = null, IDownloadService? downloadService = null,
+        IMetadataResolver? metadataResolver = null)
     {
         return new MonitoredSeriesService(
             Substitute.For<ILogger<MonitoredSeriesService>>(),
             Substitute.For<IScannerService>(),
             new ParserService(),
             downloadService ?? Substitute.For<IDownloadService>(),
-            Substitute.For<IMetadataResolver>(),
+            metadataResolver ?? Substitute.For<IMetadataResolver>(),
             new ApplicationConfiguration { BaseDir = "/base" },
             unitOfWork ?? Substitute.For<IUnitOfWork>(),
             Substitute.For<IServiceProvider>(),

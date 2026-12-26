@@ -1,3 +1,8 @@
+using Hangfire;
+using Hangfire.Common;
+using Mnema.API.Monitoring;
+using Mnema.Common;
+using Mnema.Models.Publication;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,6 +41,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
     private const int ComicId = 1669;
 
     private readonly FakeTappyToon _tappyToon = new();
+    private readonly IBackgroundJobClient _backgroundJobClient = Substitute.For<IBackgroundJobClient>();
     private readonly List<ChapterPurchaseInfo> _bought = [];
     private readonly List<ChapterPurchaseInfo> _notBought = [];
     private SqliteMnemaDataContext _context = null!;
@@ -90,6 +96,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
             Provider = Provider.TappyToon, Id = ComicId.ToString(), BaseDir = string.Empty, TempTitle = string.Empty, Metadata = [],
         }, CancellationToken.None);
         Assert.Equal("46", series.Chapters[^1].Id);
+        Assert.Empty(_backgroundJobClient.ReceivedCalls());
 
         var purchase = Assert.Single(SavedPurchases());
         Assert.Equal(Provider.TappyToon, purchase.Provider);
@@ -233,6 +240,38 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(27 * 300, notBought.TotalPrice);
         Assert.NotNull(notBought.CoverUrl);
         Assert.Null(notBought.ChapterCoverUrl);
+
+        var job = (Job)Assert.Single(_backgroundJobClient.ReceivedCalls()).GetArguments()[0]!;
+        Assert.Equal(nameof(IMonitoredSeriesService.RefreshMetadata), job.Method.Name);
+    }
+
+    [Fact]
+    public async Task SeriesInfo_OnlyIncludesLockedChapters_WhenAskedFor()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 3, unlocked: 1);
+        _tappyToon.AddChapters(4, 1, accessible: false);
+
+        var chapter = Assert.Single((await SeriesInfo(includeLocked: false)).Chapters);
+        Assert.Equal("1", chapter.Id);
+        Assert.Null(chapter.CoverUrl);
+
+        var chapters = (await SeriesInfo(includeLocked: true)).Chapters;
+        Assert.Equal(["1", "2", "3"], chapters.Select(c => c.Id));
+        Assert.Equal([false, true, true], chapters.Select(c => c.IsLocked));
+        Assert.Equal([null, 300, 300], chapters.Select(c => c.Price));
+        Assert.Equal("proxy/tappytoon/covers/episode/2/thumbnail.jpg", chapters[1].CoverUrl);
+    }
+
+    private Task<Series> SeriesInfo(bool includeLocked)
+    {
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.IncludeLockedChapters, includeLocked);
+
+        return _repository.SeriesInfo(new DownloadRequestDto
+        {
+            Provider = Provider.TappyToon, Id = ComicId.ToString(), BaseDir = string.Empty, TempTitle = string.Empty, Metadata = metadata,
+        }, CancellationToken.None);
     }
 
     [Theory]
@@ -398,7 +437,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         _repository = new TappyToonRepository(Substitute.For<ILogger<TappyToonRepository>>(),
             new TappyToonSession(Substitute.For<ILogger<TappyToonSession>>(), scopeFactory, factory),
             new TappyToonPurchaser(Substitute.For<ILogger<TappyToonPurchaser>>(), scopeFactory, factory, connectionService),
-            factory, _cache, unitOfWork);
+            factory, _cache, _backgroundJobClient, unitOfWork);
     }
 
     private sealed class FakeTappyToon : HttpMessageHandler

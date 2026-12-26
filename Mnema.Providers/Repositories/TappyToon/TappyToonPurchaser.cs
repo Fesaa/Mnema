@@ -20,6 +20,8 @@ using Mnema.Models.Enums;
 
 namespace Mnema.Providers.Repositories.TappyToon;
 
+public readonly record struct PurchaseResult(bool Attempted, bool NotBought);
+
 public sealed class TappyToonPurchaser(
     ILogger<TappyToonPurchaser> logger,
     IServiceScopeFactory scopeFactory,
@@ -31,7 +33,6 @@ public sealed class TappyToonPurchaser(
     public static readonly IMetadataKey<string> MaxPrice = MetadataKeys.String("autoPurchaseMaxPrice");
     public static readonly IMetadataKey<int> MaxPurchases = MetadataKeys.Int("autoPurchaseMaxPurchases", 1);
 
-    private const string PointCurrency = "point";
     // Error codes
     private const int NotEnoughBalance = 9911;
     private const int PriceNotEqual = 9200;
@@ -40,12 +41,12 @@ public sealed class TappyToonPurchaser(
     /// <summary>
     /// Buys the chapters released since the last check, and marks them as unlocked
     /// </summary>
-    public async Task<bool> PurchaseNewChapters(ScheduledSeries series, IReadOnlyList<TappyToonChapter> chapters, string locale,
+    public async Task<PurchaseResult> PurchaseNewChapters(ScheduledSeries series, IReadOnlyList<TappyToonChapter> chapters, string locale,
         CancellationToken cancellationToken)
     {
         var released = chapters.Where(c => c.IsAccessible).ToList();
         var latest = released.MaxBy(c => c.Order);
-        if (latest == null) return false;
+        if (latest == null) return default;
 
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -57,10 +58,10 @@ public sealed class TappyToonPurchaser(
         int? lastOrder = baseline?.Provider == Provider.TappyToon && baseline.ExternalId == series.ExternalId && baseline.Language == locale
             ? baseline.Order
             : null;
-        if (lastOrder >= latest.Order) return false;
+        if (lastOrder >= latest.Order) return default;
 
         var locked = released
-            .Where(c => c.Order > lastOrder && c is { IsUserUnlocked: false, IsFree: false })
+            .Where(c => c.Order > lastOrder && c.IsLocked)
             .OrderBy(c => c.Order)
             .Select(c => (Chapter: c, Purchase: ToPurchase(series, c, locale, ChapterPurchaseState.Pending)))
             .ToList();
@@ -71,7 +72,7 @@ public sealed class TappyToonPurchaser(
         unitOfWork.ChapterPurchaseRepository.AddRange(purchases);
         await unitOfWork.CommitAsync(cancellationToken);
 
-        if (locked.Count == 0) return false;
+        if (locked.Count == 0) return default;
 
         var maxPrice = settings.GetKey(MaxPrice).Trim();
         var maxPurchases = settings.GetKey(MaxPurchases);
@@ -108,7 +109,7 @@ public sealed class TappyToonPurchaser(
             logger.LogError(ex, "Failed to save the purchases of {Title}", series.Title);
         }
 
-        return attempted;
+        return new PurchaseResult(attempted, purchases.Any(p => p.State == ChapterPurchaseState.NotBought));
     }
 
     private static void MoveBaseline(IUnitOfWork unitOfWork, ChapterPurchase? baseline, ChapterPurchase latest)
@@ -170,7 +171,7 @@ public sealed class TappyToonPurchaser(
                 {
                     ComicId = chapter.ComicId,
                     ChapterIds = [chapter.Id],
-                    Currency = PointCurrency,
+                    Currency = TappyToonPrice.Point,
                     Amount = price,
                 },
                 HttpClientExtensions.JsonSerializerOptions,
@@ -229,7 +230,7 @@ public sealed class TappyToonPurchaser(
         CoverUrl = chapter.ProxiedThumbnailUrl(),
         Language = locale,
         Order = chapter.Order,
-        Price = chapter.Prices?.FirstOrDefault(p => p.Currency == PointCurrency)?.Amount,
+        Price = chapter.PointPrice,
         State = state,
     };
 

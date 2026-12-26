@@ -1049,6 +1049,8 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
                     VolumeMarker = "1",
                     ChapterMarker = "1",
                     RefUrl = "https://provider.example/ch1",
+                    IsLocked = true,
+                    Price = 400,
                     Tags = new List<Tag>(),
                     People = new List<Person>(),
                     TranslationGroups = new List<string>()
@@ -1067,6 +1069,8 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.Equal("upstream-ch1", chapter.Id);
         Assert.Equal("https://provider.example/ch1", chapter.RefUrl);
         Assert.Equal(MetadataProvider.Upstream, chapter.MetadataProvider);
+        Assert.True(chapter.IsLocked);
+        Assert.Equal(400, chapter.Price);
     }
 
     [Fact]

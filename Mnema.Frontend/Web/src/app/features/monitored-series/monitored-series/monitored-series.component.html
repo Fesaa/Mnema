@@ -195,16 +195,31 @@
           </ul>
 
           @if (activeChapterTab() !== 'unmatched') {
-            <div class="form-check form-switch mb-0">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                role="switch"
-                id="show-not-monitored"
-                [checked]="showNotMonitored()"
-                (change)="toggleNotMonitored($event)"
-              />
-              <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
+            <div class="d-flex flex-wrap gap-3">
+              @if (hasLocked()) {
+                <div class="form-check form-switch mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    id="show-locked"
+                    [checked]="showLocked()"
+                    (change)="showLocked.set(!showLocked())"
+                  />
+                  <label class="form-check-label" for="show-locked">{{t('show-locked')}}</label>
+                </div>
+              }
+              <div class="form-check form-switch mb-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="show-not-monitored"
+                  [checked]="showNotMonitored()"
+                  (change)="toggleNotMonitored($event)"
+                />
+                <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
+              </div>
             </div>
           }
         </div>

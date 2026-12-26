@@ -73,6 +73,7 @@ export type MonitoredChapter = {
   filePath?: string;
   releaseTitle?: string;
   releaseDate?: string;
+  price?: number;
   lastModifiedUtc: string;
 }
 
@@ -88,7 +89,8 @@ export enum MonitoredChapterStatus {
   Missing = 1,
   Upcoming = 2,
   Importing = 3,
-  Available = 4
+  Available = 4,
+  Locked = 5,
 }
 
 export const MonitoredChapterStatuses = [

@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
-import {NgClass} from '@angular/common';
+import {DecimalPipe, NgClass} from '@angular/common';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
 import {
@@ -13,7 +13,7 @@ import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from 
 @Component({
   selector: 'app-chapter-row',
   imports: [
-    CoverDirective,NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
+    CoverDirective, DecimalPipe, NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
   templateUrl: './chapter-row.component.html',
   styleUrl: './chapter-row.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +48,8 @@ export class ChapterRowComponent {
         return 'status-importing';
       case MonitoredChapterStatus.Available:
         return 'status-available';
+      case MonitoredChapterStatus.Locked:
+        return 'status-locked';
       default:
         return '';
     }

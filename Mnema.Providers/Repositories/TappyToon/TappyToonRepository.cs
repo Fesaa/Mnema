@@ -6,10 +6,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Flurl;
+using Hangfire;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Providers;
 using Mnema.API.Data;
+using Mnema.API.Monitoring;
 using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
@@ -27,6 +29,7 @@ public class TappyToonRepository(
     TappyToonPurchaser purchaser,
     IHttpClientFactory httpClientFactory,
     IDistributedCache cache,
+    IBackgroundJobClient backgroundJobClient,
     IUnitOfWork unitOfWork): IRepository, IConfigurationProvider
 {
     private const int ChapterPageSize = 40;
@@ -97,7 +100,7 @@ public class TappyToonRepository(
 
             await PurchaseNewChapters(series, chapters, locale, cancellationToken);
 
-            var lastUnlocked = ToReadableChapters(chapters).MaxBy(chapter => chapter.SortOrder);
+            var lastUnlocked = ToChapters(chapters).MaxBy(chapter => chapter.SortOrder);
             if (lastUnlocked == null) continue;
 
             releases.Add(new FeedRelease
@@ -138,8 +141,12 @@ public class TappyToonRepository(
         try
         {
             // The download starts right after this, and would still see the chapters as locked
-            if (await purchaser.PurchaseNewChapters(series, chapters, locale, cancellationToken))
+            var result = await purchaser.PurchaseNewChapters(series, chapters, locale, cancellationToken);
+            if (result.Attempted)
                 await ClearCachedChapters(series.ExternalId, locale, chapters);
+
+            if (result.NotBought)
+                backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(series.Id, CancellationToken.None));
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
@@ -195,7 +202,8 @@ public class TappyToonRepository(
                 .ToList(),
             People = [.. comic.Authors.Select(a => Person.Create(a.Name, PersonRole.Writer))],
             Links = [$"https://www.tappytoon.com/en/book/{comic.Slug}"],
-            Chapters = ToReadableChapters(await LoadAllChapters(comic.Id.ToString(), locale, cancellationToken)),
+            Chapters = ToChapters(await LoadAllChapters(comic.Id.ToString(), locale, cancellationToken),
+                request.GetKey(RequestConstants.IncludeLockedChapters)),
         };
     }
 
@@ -263,10 +271,10 @@ public class TappyToonRepository(
             : url;
     }
 
-    private static List<Chapter> ToReadableChapters(List<TappyToonChapter> chapters)
+    private static List<Chapter> ToChapters(List<TappyToonChapter> chapters, bool includeLocked = false)
     {
         return chapters
-            .Where(tappyToonChapter => tappyToonChapter.IsUserUnlocked || tappyToonChapter.IsFree)
+            .Where(tappyToonChapter => !tappyToonChapter.IsLocked || (includeLocked && tappyToonChapter.IsAccessible))
             .Select(tappyToonChapter => new Chapter
             {
                 Id = tappyToonChapter.Id.ToString(),
@@ -275,6 +283,10 @@ public class TappyToonRepository(
                 VolumeMarker = string.Empty,
                 ChapterMarker = (tappyToonChapter.Order + 1).ToString(),
                 SortOrder = tappyToonChapter.Order + 1,
+                // Downloads would use the small thumbnail as cover page
+                CoverUrl = includeLocked ? tappyToonChapter.ProxiedThumbnailUrl() : null,
+                IsLocked = tappyToonChapter.IsLocked,
+                Price = tappyToonChapter.IsLocked ? tappyToonChapter.PointPrice : null,
             }).ToList();
     }
 

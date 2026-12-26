@@ -59,6 +59,9 @@
         @if (group().upcomingCount > 0) {
           <span>{{ t('volume-upcoming-count', {count: group().upcomingCount}) }}</span>
         }
+        @if (group().lockedCount > 0) {
+          <span>{{ t('volume-locked-count', {count: group().lockedCount}) }}</span>
+        }
       </div>
     </div>
 

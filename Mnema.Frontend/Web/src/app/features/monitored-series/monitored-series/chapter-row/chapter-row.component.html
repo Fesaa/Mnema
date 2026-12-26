@@ -46,16 +46,26 @@
     }
   </div>
 
+  @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
+    <span class="chapter-price flex-shrink-0">{{ t('price', {amount: (chapter().price | number)}) }}</span>
+  }
+
   <span class="chapter-date flex-shrink-0">
     @if (chapter().releaseDate) {
       {{ chapter().releaseDate | utcToLocalTime:'shortDate' }}
     }
   </span>
 
-  <button type="button" class="status flex-shrink-0" [ngClass]="getStatusClass(chapter().status)"
-          (click)="setStatus.emit(chapter())">
-    {{ chapter().status | monitoredChapterStatus }}
-  </button>
+  @if (chapter().status === MonitoredChapterStatus.Locked) {
+    <div class="status flex-shrink-0" [ngClass]="getStatusClass(chapter().status)">
+      {{ chapter().status | monitoredChapterStatus }}
+    </div>
+  } @else {
+    <button type="button" class="status flex-shrink-0" [ngClass]="getStatusClass(chapter().status)"
+            (click)="setStatus.emit(chapter())">
+      {{ chapter().status | monitoredChapterStatus }}
+    </button>
+  }
 
   <div class="chapter-actions d-flex align-items-center gap-3 flex-shrink-0">
     @if (chapter().refUrl) {

@@ -502,6 +502,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("Price")
+                    .HasColumnType("integer");
+
                 b.Property<string>("RefUrl")
                     .HasColumnType("text");
 

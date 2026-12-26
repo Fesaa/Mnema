@@ -11,6 +11,12 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<int>(
+            name: "Price",
+            table: "MonitoredChapters",
+            type: "INTEGER",
+            nullable: true);
+
         migrationBuilder.CreateTable(
             name: "ChapterPurchases",
             columns: table => new
@@ -58,5 +64,9 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
     {
         migrationBuilder.DropTable(
             name: "ChapterPurchases");
+
+        migrationBuilder.DropColumn(
+            name: "Price",
+            table: "MonitoredChapters");
     }
 }

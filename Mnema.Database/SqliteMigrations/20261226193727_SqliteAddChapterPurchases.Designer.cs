@@ -493,6 +493,9 @@ partial class _20261226193727_SqliteAddChapterPurchases
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("Price")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("RefUrl")
                     .HasColumnType("TEXT");
 

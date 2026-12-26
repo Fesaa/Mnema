@@ -223,6 +223,11 @@ public class MonitoredSeriesController(
         var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
+        if (chapter.Status == MonitoredChapterStatus.Locked)
+        {
+            return BadRequest();
+        }
+
         chapter.Status = status;
 
         await unitOfWork.CommitAsync();

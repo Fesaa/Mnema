@@ -35,6 +35,7 @@ public class MonitoredChapterDto: IDatabaseEntity, IHasPositionMarkers
     /// Chapters without a release date are considered available
     /// </summary>
     public DateTime? ReleaseDate { get; set; }
+    public int? Price { get; set; }
 
     public DateTime CreatedUtc { get; set; }
     public DateTime LastModifiedUtc { get; set; }

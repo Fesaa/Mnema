@@ -190,13 +190,17 @@ export class MonitoredSeriesComponent implements OnInit {
   private chapterTabInitialized = false;
 
   protected showNotMonitored = signal(false);
+  protected showLocked = signal(true);
+  protected readonly hasLocked = computed(() =>
+    this.series().chapters.some(chapter => chapter.status === MonitoredChapterStatus.Locked));
 
   protected readonly visibleChapters = computed(() => {
-    const chapters = this.series().chapters;
+    const showNotMonitored = this.showNotMonitored();
+    const showLocked = this.showLocked();
 
-    return this.showNotMonitored()
-      ? chapters
-      : chapters.filter(chapter => chapter.status !== MonitoredChapterStatus.NotMonitored);
+    return this.series().chapters.filter(chapter =>
+      (showNotMonitored || chapter.status !== MonitoredChapterStatus.NotMonitored)
+      && (showLocked || chapter.status !== MonitoredChapterStatus.Locked));
   });
 
   protected readonly volumeGroups = computed<VolumeGroup[]>(() => {
@@ -477,6 +481,7 @@ export class MonitoredSeriesComponent implements OnInit {
       combineChapters: availableChapters.filter(chapter => !!chapter.chapter),
       missingCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Missing).length,
       upcomingCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Upcoming).length,
+      lockedCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Locked).length,
       coverChapter,
     };
   }

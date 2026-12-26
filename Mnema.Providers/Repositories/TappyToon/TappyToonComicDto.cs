@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Serialization;
 using Mnema.Common.Extensions;
 using Mnema.Models.Internal;
 
@@ -83,6 +85,11 @@ public record TappyToonChapter
     public string? ThumbnailUrl { get; set; }
     public List<TappyToonPrice>? Prices { get; set; }
 
+    [JsonIgnore]
+    public bool IsLocked => !IsUserUnlocked && !IsFree;
+    [JsonIgnore]
+    public int? PointPrice => Prices?.FirstOrDefault(p => p.Currency == TappyToonPrice.Point)?.Amount;
+
     public string? ProxiedThumbnailUrl()
     {
         return ThumbnailUrl?.StartsWith(SharedConstants.TappyToonEpisodeImageBase, StringComparison.Ordinal) == true
@@ -93,6 +100,8 @@ public record TappyToonChapter
 
 public record TappyToonPrice
 {
+    public const string Point = "point";
+
     public string Currency { get; set; }
     public int Amount { get; set; }
 }

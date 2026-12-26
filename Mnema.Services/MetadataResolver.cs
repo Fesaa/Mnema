@@ -389,6 +389,9 @@ public class MetadataResolver(
 
         if (isUpstream)
         {
+            into.IsLocked = from.IsLocked;
+            into.Price = from.Price;
+
             if (!string.IsNullOrEmpty(from.Id))
             {
                 into.Id = from.Id;

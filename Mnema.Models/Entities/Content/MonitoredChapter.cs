@@ -38,6 +38,7 @@ public class MonitoredChapter: IEntityDate, IDatabaseEntity, IHasFilePath
     /// Chapters without a release date are considered available
     /// </summary>
     public DateTime? ReleaseDate { get; set; }
+    public int? Price { get; set; }
 
     public DateTime CreatedUtc { get; set; }
     public DateTime LastModifiedUtc { get; set; }
@@ -87,5 +88,5 @@ public enum MonitoredChapterStatus
     /// The chapter is found on disk
     /// </summary>
     Available = 4,
-
+    Locked = 5,
 }

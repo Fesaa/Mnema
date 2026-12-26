@@ -37,6 +37,8 @@ Everything is considered a chapter, so for volume release you'll find them here 
 
 The chapters tab lists every chapter Mnema knows about, with its status. Switch it to `Ignored` to prevent it from being downloaded in the future.
 
+Chapters you have to buy first are listed as `Locked`, with their price. This is only supported for TappyToon.
+
 * A volume file, such as `Series Vol. 1.cbz`, covers every chapter in that volume.
 * A range file, such as `Chapter 1-10.cbz`, covers every chapter in the range.
 

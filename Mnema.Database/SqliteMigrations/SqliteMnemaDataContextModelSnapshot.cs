@@ -495,6 +495,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("Price")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("RefUrl")
                     .HasColumnType("TEXT");
 

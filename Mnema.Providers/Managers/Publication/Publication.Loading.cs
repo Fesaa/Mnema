@@ -125,6 +125,12 @@ internal partial class Publication
             return false;
         }
 
+        if (chapter.IsLocked)
+        {
+            _logger.LogTrace("Ignoring chapter {ChapterId} as it has to be bought first", chapter.Id);
+            return false;
+        }
+
         if (_monitoredSeries != null)
         {
             var monitoredChapter = _parserService.FindMatch(_monitoredSeries.Chapters, chapter);
