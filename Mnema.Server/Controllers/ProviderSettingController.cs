@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Mnema.API.Data;
 using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 
@@ -12,6 +13,12 @@ namespace Mnema.Server.Controllers;
 [Authorize(Roles.ManageSettings)]
 public class ProviderSettingsController(IUnitOfWork unitOfWork, IProviderSettingsService providerSettingsService): BaseApiController
 {
+
+    [HttpGet("all")]
+    public async Task<ActionResult<PagedList<ProviderSettings>>> GetAllProviderSettings(PaginationParams paginationParams)
+    {
+        return Ok(await unitOfWork.ProviderSettingsRepository.GetSettingsPaged(paginationParams, HttpContext.RequestAborted));
+    }
 
     [HttpGet]
     public async Task<ActionResult<MetadataBag>> GetProviderSettings([FromQuery] Provider provider)

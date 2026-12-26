@@ -1569,9 +1569,8 @@
       "metadata-title": "Metadata providers",
       "content-title": "Content providers",
       "content-description": "Configure the sources used to search and download series.",
-      "configure": "Configure",
-      "save": "{{common.save}}",
-      "cancel": "{{common.cancel}}"
+      "enabled-label": "Enabled",
+      "edit-label": "Edit"
     },
     "integrations": {
       "title": "Integrations"
@@ -2058,6 +2057,9 @@
       "title-new": "Add page"
     },
     "provider-settings-form": {
+      "title": "Edit provider",
+      "close": "{{common.close}}",
+      "save": "{{common.save}}",
       "disabled-title": "Disable",
       "disabled-tooltip": "Stop this provider from being used for monitored series (Skip search)",
       "block_automatic_downloads-title": "Block Automatic Downloads",

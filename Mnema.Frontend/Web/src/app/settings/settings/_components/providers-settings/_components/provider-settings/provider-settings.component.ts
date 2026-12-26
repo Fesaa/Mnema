@@ -1,25 +1,19 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  signal
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, inject} from '@angular/core';
 import {TranslocoDirective} from "@jsverse/transloco";
-import {InUseProviders, Provider} from "@mnema/_models/downloads/page";
+import {Provider} from "@mnema/_models/downloads/page";
 import {FormService} from "@mnema/_services/form.service";
-import {catchError, forkJoin, of} from "rxjs";
+import {ModalService} from "@mnema/_services/modal.service";
+import {finalize, forkJoin, switchMap} from "rxjs";
 import {
   ProviderSettingsService
 } from "@mnema/settings/settings/_components/providers-settings/_components/provider-settings/provider-settings.service";
 import {MetadataBag} from "@mnema/_models/downloads/search";
+import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
+import {ProviderSettings} from "@mnema/_models/settings/provider-settings";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
-import {FormDefinition} from "@mnema/_models/generic-form/form";
-import {FormGroup} from "@angular/forms";
-import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
-import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
+import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
-import {LoadingSpinnerComponent} from "@mnema/shared/_component/loading-spinner/loading-spinner.component";
+import {PageLoader} from "@mnema/shared/_component/paginator/paginator.component";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 
 @Component({
@@ -27,10 +21,9 @@ import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
   imports: [
     TranslocoDirective,
     ProviderNamePipe,
-    GenericFormComponent,
     ItemListComponent,
-    LoadingSpinnerComponent,
   ],
+  providers: [ProviderNamePipe],
   templateUrl: './provider-settings.component.html',
   styleUrl: './provider-settings.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,72 +32,49 @@ export class ProviderSettingsComponent {
 
   private readonly formService = inject(FormService);
   private readonly providerSettingsService = inject(ProviderSettingsService);
-  private readonly genericFormFactoryService = inject(GenericFormFactoryService);
+  private readonly modalService = inject(ModalService);
+  private readonly providerNamePipe = inject(ProviderNamePipe);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly InUseProviders = InUseProviders;
+  protected readonly pageReloader = new EventEmitter<void>();
+  protected readonly pageLoader: PageLoader<ProviderSettings> = (pageNumber, pageSize) =>
+    this.providerSettingsService.getAll(pageNumber, pageSize);
 
-  expandedProvider = signal<Provider | null>(null);
-  formDefinition = signal<FormDefinition | undefined>(undefined);
-  initialValue = signal<{metadata: MetadataBag} | undefined>(undefined);
-  formGroup = signal<FormGroup | null>(null);
-  loading = signal(false);
-
-  protected trackBy(_: number, provider: Provider) {
-    return provider + '';
+  protected trackBy(_: number, item: ProviderSettings) {
+    return item.provider + '';
   }
 
-  protected toggle(provider: Provider) {
-    if (this.expandedProvider() === provider) {
-      this.collapse();
-      return;
-    }
+  protected setEnabled(item: ProviderSettings, toggle: HTMLInputElement) {
+    const disabled = !toggle.checked;
+    toggle.disabled = true;
 
-    this.expandedProvider.set(provider);
-    this.formDefinition.set(undefined);
-    this.initialValue.set(undefined);
-    this.formGroup.set(new FormGroup({}));
-    this.loading.set(true);
+    this.providerSettingsService.get(item.provider).pipe(
+      switchMap(metadata => this.providerSettingsService.update(item.provider, {...metadata, disabled: [disabled + '']})),
+      finalize(() => toggle.disabled = false),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: () => this.pageReloader.emit(),
+      error: () => toggle.checked = item.isEnabled,
+    });
+  }
 
+  protected edit(provider: Provider) {
     forkJoin([
       this.formService.getProviderSettingsForm(provider),
       this.providerSettingsService.get(provider),
     ]).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      catchError(() => {
-        this.collapse();
-        return of(null);
+      switchMap(([form, metadata]) => {
+        const [modal, component] = this.modalService.open(GenericFormModalComponent, DefaultModalOptions);
+
+        component.title.set(this.providerNamePipe.transform(provider));
+        component.formDefinition.set(form);
+        component.initialValue.set({metadata});
+        component.translationKey.set('settings.provider-settings-form');
+
+        return this.modalService.onClose$<{metadata: MetadataBag}>(modal);
       }),
-    ).subscribe(result => {
-      if (!result) return;
-
-      const [form, settings] = result;
-      this.formDefinition.set(form);
-      this.initialValue.set({metadata: settings});
-      this.loading.set(false);
-    });
-  }
-
-  protected collapse() {
-    this.expandedProvider.set(null);
-    this.formDefinition.set(undefined);
-    this.initialValue.set(undefined);
-    this.formGroup.set(null);
-    this.loading.set(false);
-  }
-
-  protected save(provider: Provider) {
-    const group = this.formGroup();
-    const initial = this.initialValue();
-    if (!group || !initial || !group.valid) return;
-
-    const value = {
-      ...initial,
-      ...this.genericFormFactoryService.adjustForGenericMetadata(group.getRawValue()),
-    } as {metadata: MetadataBag};
-
-    this.providerSettingsService.update(provider, value.metadata).pipe(
+      switchMap(({metadata}) => this.providerSettingsService.update(provider, metadata)),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => this.collapse());
+    ).subscribe(() => this.pageReloader.emit());
   }
 }
