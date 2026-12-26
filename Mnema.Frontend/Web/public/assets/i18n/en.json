@@ -1867,7 +1867,6 @@
       "title": "Edit Metadata Provider Settings",
       "close": "{{common.close}}",
       "save": "{{common.save}}",
-      "cancel": "{{common.cancel}}",
       "header": {
         "name": "Metadata Provider",
         "edit": "Edit"
