@@ -87,7 +87,7 @@ public class MonitoredSeriesService(
 
         await unitOfWork.CommitAsync(cancellationToken);
 
-        BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+        BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
     }
 
     public async Task<Guid> CreateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -213,11 +213,11 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task SetupNewSeries(Guid id, bool searchForMissing, CancellationToken ct = default)
     {
-        await EnrichWithMetadata(id, true, ct);
-        await connectionService.CommunicateSeriesMonitored(id, ct);
-
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: ct);
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
         if (series == null) return;
+
+        await RefreshMetadata(series, true, ct);
+        await connectionService.CommunicateSeriesMonitored(id, ct);
 
         if (!string.IsNullOrEmpty(series.ExternalId))
         {
@@ -311,7 +311,7 @@ public class MonitoredSeriesService(
 
         await metadataService.WriteComicInfo(ci, path, cancellationToken);
 
-        BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+        BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
     }
 
     public async Task<UpdateFilesMetadataResultDto> UpdateAllFileMetadata(Guid id, CancellationToken ct = default)
@@ -395,7 +395,7 @@ public class MonitoredSeriesService(
         }
 
         if (updated > 0)
-            BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+            BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
 
         return new UpdateFilesMetadataResultDto
         {
@@ -810,13 +810,8 @@ public class MonitoredSeriesService(
         };
     }
 
-    public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
-    {
-        await EnrichWithMetadata(guid, false, ct);
-    }
-
     [AutomaticRetry(Attempts = 1)]
-    public async Task EnrichWithMetadata(Guid guid, bool firstRun = false, CancellationToken ct = default)
+    public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
     {
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
@@ -825,7 +820,7 @@ public class MonitoredSeriesService(
 
         try
         {
-            if (await RefreshMetadata(mSeries, firstRun, ct))
+            if (await RefreshMetadata(mSeries, false, ct))
             {
                 activity.Success(mSeries.Title);
             }

@@ -366,7 +366,7 @@ internal class UploadService(
         if (droppedContent.MonitoredSeriesId is { } monitoredSeriesId)
         {
             BackgroundJob.Enqueue<IMonitoredSeriesService>(s
-                => s.EnrichWithMetadata(monitoredSeriesId, CancellationToken.None));
+                => s.RefreshMetadata(monitoredSeriesId, CancellationToken.None));
         }
     }
 }

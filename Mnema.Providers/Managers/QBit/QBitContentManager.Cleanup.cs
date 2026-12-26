@@ -94,7 +94,7 @@ internal partial class QBitContentManager
                     var monitoredSeriesId = externalDownload.GetKey(RequestConstants.MonitoredSeriesId);
                     if (monitoredSeriesId != null)
                     {
-                        BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+                        BackgroundJob.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(monitoredSeriesId.Value, CancellationToken.None));
                     }
 
                     await unitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);

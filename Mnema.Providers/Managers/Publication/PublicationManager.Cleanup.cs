@@ -57,7 +57,7 @@ internal partial class PublicationManager
         if (error == null && monitoredSeriesId != null)
         {
             BackgroundJob.Enqueue(() =>
-                monitoredSeriesService.EnrichWithMetadata(monitoredSeriesId.Value, CancellationToken.None));
+                monitoredSeriesService.RefreshMetadata(monitoredSeriesId.Value, CancellationToken.None));
         }
     }
 
