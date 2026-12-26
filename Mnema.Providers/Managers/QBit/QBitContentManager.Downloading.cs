@@ -417,7 +417,7 @@ internal partial class QBitContentManager
                 .Except(allSeriesPaths)
                 .Concat(pathsToDownload)
                 .ToList();
-        }, ct, NewTorrentAttempts);
+        }, NewTorrentAttempts, ct);
 
         if (!applied && required)
         {

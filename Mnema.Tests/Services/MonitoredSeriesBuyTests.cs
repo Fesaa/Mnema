@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
 using Hangfire.Common;
-using Hangfire.States;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -61,7 +60,7 @@ public class MonitoredSeriesBuyTests
             Arg.Is<ScheduledSeries>(s => s.Id == _series.Id && s.ExternalId == "1529"), "5", 350, Arg.Any<CancellationToken>());
         Assert.Equal(MonitoredChapterStatus.Missing, _chapter.Status);
         Assert.Null(_chapter.Price);
-        Assert.Equal(nameof(IMonitoredSeriesService.DownloadBoughtChapter), QueuedJob().Job.Method.Name);
+        Assert.Equal(nameof(IMonitoredSeriesService.StartDownload), QueuedJob().Method.Name);
     }
 
     [Fact]
@@ -73,7 +72,20 @@ public class MonitoredSeriesBuyTests
 
         Assert.Equal("The price has changed", ex.Message);
         Assert.Equal(MonitoredChapterStatus.Locked, _chapter.Status);
-        Assert.Equal(nameof(IMonitoredSeriesService.RefreshMetadata), QueuedJob().Job.Method.Name);
+        Assert.Equal(nameof(IMonitoredSeriesService.RefreshMetadata), QueuedJob().Method.Name);
+    }
+
+    [Fact]
+    public async Task BuyChapter_UnknownOutcome_StaysLockedAndTriesTheDownload()
+    {
+        StoreReturns(ChapterPurchaseState.Pending, "Check your account");
+
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => CreateService().BuyChapter(_series.Id, _chapter.Id, 400));
+
+        Assert.Equal("Check your account", ex.Message);
+        Assert.Equal(MonitoredChapterStatus.Locked, _chapter.Status);
+        Assert.Equal([nameof(IMonitoredSeriesService.StartDownload), nameof(IMonitoredSeriesService.RefreshMetadata)],
+            _jobs.ReceivedCalls().Select(c => ((Job)c.GetArguments()[0]!).Method.Name));
     }
 
     [Theory]
@@ -90,34 +102,15 @@ public class MonitoredSeriesBuyTests
     }
 
     [Fact]
-    public async Task DownloadBoughtChapter_WaitsForTheCurrentDownload()
+    public async Task BuyChapter_AlreadyDownloading_DoesNotStartAnother()
     {
-        _chapter.Status = MonitoredChapterStatus.Missing;
-        _downloadService.HasContent(Provider.TappyToon, "1529").Returns(true, false);
-        var service = CreateService();
-
-        await service.DownloadBoughtChapter(_series.Id, _chapter.Id);
-
-        await _downloadService.DidNotReceiveWithAnyArgs().StartDownload(default!);
-        var (job, state) = QueuedJob();
-        Assert.Equal(nameof(IMonitoredSeriesService.DownloadBoughtChapter), job.Method.Name);
-        Assert.IsType<ScheduledState>(state);
-
-        await service.DownloadBoughtChapter(_series.Id, _chapter.Id);
-
-        await _downloadService.Received(1).StartDownload(Arg.Is<DownloadRequestDto>(r => r.Id == "1529" && r.StartImmediately));
-    }
-
-    [Fact]
-    public async Task DownloadBoughtChapter_AlreadyAvailable_StopsWaiting()
-    {
-        _chapter.Status = MonitoredChapterStatus.Available;
+        StoreReturns(ChapterPurchaseState.Bought);
         _downloadService.HasContent(Provider.TappyToon, "1529").Returns(true);
 
-        await CreateService().DownloadBoughtChapter(_series.Id, _chapter.Id);
+        await CreateService().BuyChapter(_series.Id, _chapter.Id, 400);
 
+        Assert.Equal(MonitoredChapterStatus.Missing, _chapter.Status);
         Assert.Empty(_jobs.ReceivedCalls());
-        await _downloadService.DidNotReceiveWithAnyArgs().StartDownload(default!);
     }
 
     private void StoreReturns(ChapterPurchaseState state, string? reason = null)
@@ -129,10 +122,9 @@ public class MonitoredSeriesBuyTests
         });
     }
 
-    private (Job Job, IState State) QueuedJob()
+    private Job QueuedJob()
     {
-        var arguments = Assert.Single(_jobs.ReceivedCalls()).GetArguments();
-        return ((Job)arguments[0]!, (IState)arguments[1]!);
+        return (Job)Assert.Single(_jobs.ReceivedCalls()).GetArguments()[0]!;
     }
 
     private MonitoredSeriesService CreateService()

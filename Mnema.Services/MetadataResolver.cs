@@ -343,6 +343,11 @@ public class MetadataResolver(
             into.CoverUrl = from.CoverUrl;
         }
 
+        if (settings.ChapterCoverUrl && string.IsNullOrEmpty(into.ThumbnailUrl))
+        {
+            into.ThumbnailUrl = from.ThumbnailUrl;
+        }
+
         if (settings.ChapterReleaseDate && into.ReleaseDate == null)
         {
             into.ReleaseDate = from.ReleaseDate;

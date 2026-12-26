@@ -44,6 +44,11 @@ A release from `GetRecentlyUpdated` must have these set:
 
 If the website has no page for recent updates, load the latest chapter for each monitored series. See `WebtoonRepository` for an example.
 
+A chapter from `SeriesInfo` has two fields for an image:
+
+- `CoverUrl`: Added to the download as cover page
+- `ThumbnailUrl`: Only shown in the UI, when there is no cover. Use this if the website only has small images
+
 ### Frontend
 
 All paths are relative to `Mnema.Frontend/Web`.
@@ -56,9 +61,18 @@ All paths are relative to `Mnema.Frontend/Web`.
 
 - Link to the website from the page of a monitored series, by adding the url of a series to `src/app/_pipes/subscription-external-url.pipe.ts` in the frontend.
 - Support **Add from URL** by matching the website in `ParseTarget` in `Mnema.Services/UrlParserService.cs`.
+- Support buying chapters, see [](#chapters-that-have-to-be-bought).
 - Add a section to [](Providers.md) if there is anything users should know.
 
 You do not need a migration. The settings for a new provider are created on startup, and it can be used for monitored series right away.
+
+### Chapters that have to be bought
+
+Leave chapters the user can't read yet out of `SeriesInfo`, otherwise Mnema tries to download them. The exception is when `RequestConstants.IncludeLockedChapters`
+is set on the request, which is only done to refresh a monitored series. Include them with `IsLocked` and `Price` set, and they're listed as `Locked`.
+
+Implement `IChapterStore` on your repository to let users buy them from the monitored series. `BuyChapter` gets the price the user agreed to, never spend more than that.
+Save a `ChapterPurchase` before you buy anything, and update its state afterwards. See `TappyToonRepository` and `TappyToonPurchaser` for an example.
 
 ## Adding provider settings
 

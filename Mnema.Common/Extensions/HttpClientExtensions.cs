@@ -52,7 +52,7 @@ public static class HttpClientExtensions
             DistributedCacheEntryOptions? cacheEntryOptions = null,
             CancellationToken cancellationToken = default)
         {
-            var cacheKey = httpClient.BaseAddress + url;
+            var cacheKey = httpClient.CacheKey(url);
 
             var cachedResponse = await cache.GetStringAsync(cacheKey, cancellationToken);
             if (!string.IsNullOrEmpty(cachedResponse)) return Result<string, HttpRequestException>.Ok(cachedResponse);
@@ -78,7 +78,7 @@ public static class HttpClientExtensions
             CancellationToken cancellationToken = default,
             string? cacheKeyVersion = null)
         {
-            var cacheKey = (cacheKeyVersion ?? string.Empty) + httpClient.BaseAddress + url;
+            var cacheKey = httpClient.CacheKey(url, cacheKeyVersion);
 
             var cachedResponse = await cache.GetAsJsonAsync<TResult>(cacheKey, cancellationToken);
             if (cachedResponse != null) return Result<TResult, HttpRequestException>.Ok(cachedResponse);
@@ -92,6 +92,23 @@ public static class HttpClientExtensions
                     cancellationToken);
 
             return result;
+        }
+
+        /// <summary>
+        ///     Removes a cached response, so the next request for the url is sent again
+        /// </summary>
+        public Task RemoveCachedAsync(
+            string url,
+            IDistributedCache cache,
+            CancellationToken cancellationToken = default,
+            string? cacheKeyVersion = null)
+        {
+            return cache.RemoveAsync(httpClient.CacheKey(url, cacheKeyVersion), cancellationToken);
+        }
+
+        private string CacheKey(string url, string? version = null)
+        {
+            return version + httpClient.BaseAddress + url;
         }
 
         public async Task<Result<string, HttpRequestException>> GetAsStringAsync(string url,

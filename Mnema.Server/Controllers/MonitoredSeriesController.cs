@@ -149,7 +149,7 @@ public class MonitoredSeriesController(
         var req = new SearchRequest
         {
             Provider = mSeries.Provider,
-            Query = mSeries.Metadata.GetKey(RequestConstants.TitleOverride) ?? mSeries.Title,
+            Query = mSeries.TitleOverride.OrNonEmpty(mSeries.Title),
             Modifiers = mSeries.MetadataForDownloadRequest()
         };
 

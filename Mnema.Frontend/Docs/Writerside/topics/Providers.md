@@ -61,13 +61,17 @@ Requires an account, set the `__TST__` cookie in the [provider settings](#provid
 Enable **Buy new chapters** on a monitored series to spend your points on new chapters automatically. Only chapters released after
 the first check with it enabled are bought, never the ones you're already behind on. It does not buy points for you.
 
-The provider settings have a maximum price per chapter, and a maximum amount of purchases at once (per series, 1 by default). If more new chapters
+The provider settings have a maximum price per chapter (0, the default, is no limit), and a maximum amount of purchases at once (per series, 1 by default). If more new chapters
 become available at once, none of them are bought. Each new chapter is only tried once. If it isn't bought for any reason, you have to buy it yourself. You can do this from the monitored series.
+
+A chapter you buy yourself is downloaded right after, unless the series is already being downloaded. If the chapter isn't part of that download, start another one once it's done.
+With **Block Automatic Downloads** enabled, you have to start the download of bought chapters yourself.
 
 Everything that was bought, or wasn't and why, is listed under the **Purchases** tab of your downloads.
 
 <note>
-    Follow the <b>Chapters bought</b> and <b>New chapters to buy</b> events on your <a href="Connections.md#connections">connections</a> to be notified
+    Follow the <b>Chapters bought</b> and <b>New chapters to buy</b> events on your <a href="Connections.md#connections">connections</a> to be notified about automatic purchases.
+    You're not notified about chapters you buy yourself
 </note>
 
 ## Adding a provider

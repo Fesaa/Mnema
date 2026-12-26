@@ -169,6 +169,19 @@ public class MonitoredSeriesSyncTests
         Assert.Null(chapter.Price);
     }
 
+    [Theory]
+    [InlineData("cover.jpg", "thumbnail.jpg", "cover.jpg")]
+    [InlineData(null, "thumbnail.jpg", "thumbnail.jpg")]
+    [InlineData(null, null, null)]
+    public void SyncChapters_ShowsTheThumbnail_WithoutACover(string? coverUrl, string? thumbnailUrl, string? expected)
+    {
+        var series = CreateSeries();
+
+        CreateService().SyncChapters(series, [LockedChapter() with { CoverUrl = coverUrl, ThumbnailUrl = thumbnailUrl }], []);
+
+        Assert.Equal(expected, Assert.Single(series.Chapters).CoverUrl);
+    }
+
     [Fact]
     public void SyncChapters_LockedChapter_KeepsAvailableAndIgnored()
     {

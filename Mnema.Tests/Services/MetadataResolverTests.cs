@@ -970,6 +970,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
                     Title = "Chapter 1",
                     VolumeMarker = "1",
                     ChapterMarker = "1",
+                    ThumbnailUrl = "https://provider.example/thumbnail.jpg",
                     Tags = new List<Tag>(),
                     People = new List<Person>(),
                     TranslationGroups = new List<string>()
@@ -994,6 +995,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         var chapter = Assert.Single(result.Chapters);
         Assert.Equal("https://hardcover.example/1.jpg", chapter.CoverUrl);
         Assert.Equal(".jpg", chapter.CoverFileFormat);
+        Assert.Equal("https://provider.example/thumbnail.jpg", chapter.ThumbnailUrl);
     }
 
     [Fact]

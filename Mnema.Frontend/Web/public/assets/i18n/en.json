@@ -733,7 +733,7 @@
       "allow_chapter_downloads-title": "Allow chapter downloads",
       "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes",
       "auto_purchase-title": "Buy new chapters",
-      "auto_purchase-tooltip": "Spends your points on chapters released after turning this on. Only for monitored series, limits are in the provider settings"
+      "auto_purchase-tooltip": "Spends your points on new chapters. Chapters released before the first check with this enabled are never bought. Only for monitored series, limits are in the provider settings"
     },
     "info-modal": {
       "title": "Series Information - {{name}}",
@@ -2145,7 +2145,7 @@
           "de": "German"
         },
         "autoPurchaseMaxPrice-title": "Maximum price per chapter",
-        "autoPurchaseMaxPrice-tooltip": "Chapter costing more than the configured amount will never be purchased. Leave empty for no limit",
+        "autoPurchaseMaxPrice-tooltip": "Chapters costing more than this are never bought automatically. 0 means no limit",
         "autoPurchaseMaxPurchases-title": "Maximum purchases at once",
         "autoPurchaseMaxPurchases-tooltip": "How many chapters are allowed to be bought at once. If more become available at once, no purchases will be made"
       }

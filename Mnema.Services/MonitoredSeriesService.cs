@@ -722,37 +722,20 @@ public class MonitoredSeriesService(
             new ScheduledSeries(series.Id, series.Title, series.ExternalId, series.CoverUrl, series.Metadata),
             chapter.ExternalId, price, ct);
 
-        if (purchase.State == ChapterPurchaseState.NotBought)
+        // Also if we don't know whether it was bought, a chapter that is still locked isn't downloaded
+        if (purchase.State != ChapterPurchaseState.NotBought && !await downloadService.HasContent(series.Provider, series.ExternalId))
+            backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.StartDownload(seriesId, false, CancellationToken.None));
+
+        if (purchase.State is ChapterPurchaseState.NotBought or ChapterPurchaseState.Pending)
         {
-            // Shows the new price if it changed
+            // Shows the new price if it changed, or that it was bought after all
             backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(seriesId, CancellationToken.None));
             throw new BadRequestException(purchase.FailureReason);
         }
 
-        backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.DownloadBoughtChapter(seriesId, chapterId, CancellationToken.None));
-
         chapter.Status = MonitoredChapterStatus.Missing;
         chapter.Price = null;
         await unitOfWork.CommitAsync(CancellationToken.None);
-    }
-
-    public async Task DownloadBoughtChapter(Guid seriesId, Guid chapterId, CancellationToken ct = default)
-    {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
-        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(seriesId, chapterId, ct);
-        if (series == null || chapter == null) return;
-
-        if (chapter.Status is MonitoredChapterStatus.Available or MonitoredChapterStatus.NotMonitored) return;
-
-        if (await downloadService.HasContent(series.Provider, series.ExternalId))
-        {
-            logger.LogDebug("{Title} is already being downloaded, waiting to download {Chapter}", series.Title, chapter.Title);
-            backgroundJobClient.Schedule<IMonitoredSeriesService>(
-                s => s.DownloadBoughtChapter(seriesId, chapterId, CancellationToken.None), TimeSpan.FromMinutes(1));
-            return;
-        }
-
-        await StartDownload(seriesId, false, ct);
     }
 
     public async Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default)
@@ -900,11 +883,9 @@ public class MonitoredSeriesService(
     {
         var metadata = mSeries.MetadataForDownloadRequest();
         metadata.SetKey(MetadataResolverOptions.EnrichWithCovers, true);
+        metadata.SetKey(RequestConstants.IncludeLockedChapters, true);
 
-        var resolveMetadata = metadata.Copy();
-        resolveMetadata.SetKey(RequestConstants.IncludeLockedChapters, true);
-
-        var series = await metadataResolver.ResolveSeriesAsync(mSeries.Provider, resolveMetadata, ct);
+        var series = await metadataResolver.ResolveSeriesAsync(mSeries.Provider, metadata, ct);
         if (series == null)
         {
             logger.LogWarning("Monitored series {Title} has no metadata linked. Nothing will be downloaded", mSeries.Title);
@@ -1074,7 +1055,7 @@ public class MonitoredSeriesService(
         mChapter.Summary = chapter.Summary;
         mChapter.Volume = parserService.EmptyIfLooseLeafVolume(chapter.VolumeMarker);
         mChapter.Chapter = parserService.EmptyIfDefaultChapter(chapter.ChapterMarker);
-        mChapter.CoverUrl = chapter.CoverUrl;
+        mChapter.CoverUrl = string.IsNullOrEmpty(chapter.CoverUrl) ? chapter.ThumbnailUrl : chapter.CoverUrl;
         mChapter.RefUrl = chapter.RefUrl;
         mChapter.ReleaseDate = chapter.ReleaseDate?.ToUniversalTime();
         mChapter.Price = chapter.Price;

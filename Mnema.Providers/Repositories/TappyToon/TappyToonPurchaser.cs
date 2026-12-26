@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -30,7 +29,10 @@ public sealed class TappyToonPurchaser(
 {
     public static readonly IMetadataKey<bool> AutoPurchase = MetadataKeys.Bool("auto_purchase");
 
-    public static readonly IMetadataKey<string> MaxPrice = MetadataKeys.String("autoPurchaseMaxPrice");
+    /// <summary>
+    /// In points, 0 is no limit
+    /// </summary>
+    public static readonly IMetadataKey<int> MaxPrice = MetadataKeys.Int("autoPurchaseMaxPrice", 0);
     public static readonly IMetadataKey<int> MaxPurchases = MetadataKeys.Int("autoPurchaseMaxPurchases", 1);
 
     // Error codes
@@ -74,7 +76,7 @@ public sealed class TappyToonPurchaser(
 
         if (locked.Count == 0) return default;
 
-        var maxPrice = settings.GetKey(MaxPrice).Trim();
+        var maxPrice = settings.GetKey(MaxPrice);
         var maxPurchases = settings.GetKey(MaxPurchases);
         var tooMany = locked.Count > maxPurchases
             ? $"{locked.Count} new chapters is more than your maximum of {maxPurchases}"
@@ -94,13 +96,13 @@ public sealed class TappyToonPurchaser(
 
             // Not cancellable, we have to know what happened to the points
             (purchase.State, purchase.FailureReason) = await Purchase(chapter, purchase.Price!.Value, locale);
-            chapter.IsUserUnlocked = purchase.State != ChapterPurchaseState.NotBought;
+            chapter.IsUserUnlocked = IsUnlocked(purchase);
         }
 
         Communicate(series, locked);
         await SaveOutcome(unitOfWork, series);
 
-        return new PurchaseResult(attempted, purchases.Any(p => p.State == ChapterPurchaseState.NotBought));
+        return new PurchaseResult(attempted, purchases.Any(p => !IsUnlocked(p)));
     }
 
     /// <summary>
@@ -161,6 +163,11 @@ public sealed class TappyToonPurchaser(
         baseline.Price = latest.Price;
     }
 
+    private static bool IsUnlocked(ChapterPurchase purchase)
+    {
+        return purchase.State is ChapterPurchaseState.Bought or ChapterPurchaseState.AlreadyUnlocked;
+    }
+
     private void Communicate(ScheduledSeries series, List<(TappyToonChapter Chapter, ChapterPurchase Purchase)> purchases)
     {
         var bought = purchases.Where(p => p.Purchase.State == ChapterPurchaseState.Bought).ToList();
@@ -171,7 +178,8 @@ public sealed class TappyToonPurchaser(
             connectionService.CommunicateChaptersPurchased(info);
         }
 
-        var notBought = purchases.Where(p => p.Purchase.State == ChapterPurchaseState.NotBought).ToList();
+        // Includes the ones with an unknown outcome, the reason says to check your account
+        var notBought = purchases.Where(p => !IsUnlocked(p.Purchase)).ToList();
         if (notBought.Count > 0)
         {
             var info = ToInfo(series, notBought);
@@ -180,15 +188,11 @@ public sealed class TappyToonPurchaser(
         }
     }
 
-    private static string? ReasonNotToBuy(int? price, string maxPrice)
+    private static string? ReasonNotToBuy(int? price, int maxPrice)
     {
         if (price == null) return "It has no price in points";
-        if (string.IsNullOrEmpty(maxPrice)) return null;
 
-        if (!int.TryParse(maxPrice, NumberStyles.None, CultureInfo.InvariantCulture, out var limit))
-            return $"The maximum price \"{maxPrice}\" is not a number";
-
-        return price > limit ? $"Costs more than your maximum of {limit} points" : null;
+        return maxPrice > 0 && price > maxPrice ? $"Costs more than your maximum of {maxPrice} points" : null;
     }
 
     private async Task<(ChapterPurchaseState State, string? FailureReason)> Purchase(TappyToonChapter chapter, int price, string locale)
@@ -215,7 +219,7 @@ public sealed class TappyToonPurchaser(
 
                 return unlocked?.ChapterIds?.Contains(chapter.Id) == true
                     ? (ChapterPurchaseState.Bought, null)
-                    : (ChapterPurchaseState.NotBought, "TappyToon did not confirm the purchase, check your account");
+                    : (ChapterPurchaseState.Pending, "TappyToon did not confirm the purchase, check your account");
             }
 
             logger.LogWarning("TappyToon refused to unlock chapter {ChapterId} with status {Status}: {Body}",
@@ -226,6 +230,7 @@ public sealed class TappyToonPurchaser(
                 AlreadyUnlocked => (ChapterPurchaseState.AlreadyUnlocked, null),
                 NotEnoughBalance => (ChapterPurchaseState.NotBought, "Not enough points"),
                 PriceNotEqual => (ChapterPurchaseState.NotBought, "The price has changed"),
+                _ when (int)response.StatusCode >= 500 => (ChapterPurchaseState.Pending, "TappyToon did not confirm the purchase, check your account"),
                 _ => (ChapterPurchaseState.NotBought, $"TappyToon refused the purchase ({(int)response.StatusCode})"),
             };
         }
@@ -233,7 +238,8 @@ public sealed class TappyToonPurchaser(
         {
             logger.LogError(ex, "Failed to unlock TappyToon chapter {ChapterId}", chapter.Id);
 
-            return (ChapterPurchaseState.NotBought, "Something went wrong during the purchase, check your account");
+            // The points may be spent
+            return (ChapterPurchaseState.Pending, "Something went wrong during the purchase, check your account");
         }
     }
 

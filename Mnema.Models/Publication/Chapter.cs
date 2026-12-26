@@ -17,6 +17,7 @@ public sealed record Chapter: IHasPositionMarkers
     public float? SortOrder { get; set; }
 
     public string? CoverUrl { get; set; }
+    public string? ThumbnailUrl { get; set; }
     public string? CoverFileFormat { get; set; }
     public string? RefUrl { get; set; }
     public string? Isbn { get; set; }

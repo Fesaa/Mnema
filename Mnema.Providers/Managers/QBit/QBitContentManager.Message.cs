@@ -59,7 +59,7 @@ internal partial class QBitContentManager
                 .Except(allSeriesPaths)
                 .Concat(selectedIds)
                 .ToList();
-        }, ct);
+        }, ct: ct);
 
         if (!applied)
         {
@@ -83,7 +83,7 @@ internal partial class QBitContentManager
         return null;
     }
 
-    private async Task<bool> FilterContent(string hash, Func<List<string>, List<string>> idsFunc, CancellationToken ct = default, int attempts = 3)
+    private async Task<bool> FilterContent(string hash, Func<List<string>, List<string>> idsFunc, int attempts = 3, CancellationToken ct = default)
     {
         var files = await (await GetClient()).GetTorrentContentsAsync(hash, ct);
 

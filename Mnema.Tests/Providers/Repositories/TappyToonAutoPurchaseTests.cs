@@ -201,12 +201,11 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
     }
 
     [Theory]
-    [InlineData("", true)]
-    [InlineData("300", true)]
-    [InlineData("299", false)]
-    [InlineData("1.000", false)]
-    [InlineData("300 points", false)]
-    public async Task MaximumPrice_IsRespected(string maxPrice, bool bought)
+    [InlineData(null, true)]
+    [InlineData(0, true)]
+    [InlineData(300, true)]
+    [InlineData(299, false)]
+    public async Task MaximumPrice_IsRespected(int? maxPrice, bool bought)
     {
         await Setup(maxPrice);
         _tappyToon.AddChapters(1, 1);
@@ -258,19 +257,20 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
 
         var chapter = Assert.Single(series.Chapters);
         Assert.Equal("1", chapter.Id);
-        Assert.Null(chapter.CoverUrl);
 
         var chapters = (await SeriesInfo(includeLocked: true)).Chapters;
         Assert.Equal(["1", "2", "3"], chapters.Select(c => c.Id));
         Assert.Equal([false, true, true], chapters.Select(c => c.IsLocked));
         Assert.Equal([null, 300, 300], chapters.Select(c => c.Price));
-        Assert.Equal("proxy/tappytoon/covers/episode/2/thumbnail.jpg", chapters[1].CoverUrl);
+        Assert.Equal("proxy/tappytoon/covers/episode/2/thumbnail.jpg", chapters[1].ThumbnailUrl);
+        // Downloads would use it as cover page
+        Assert.All([chapter, .. chapters], c => Assert.Null(c.CoverUrl));
     }
 
     [Fact]
     public async Task BuyChapter_IgnoresTheLimits_AndOnlyBuysThatChapter()
     {
-        await Setup(maxPrice: "1", maxPurchases: 0);
+        await Setup(maxPrice: 1, maxPurchases: 0);
         _tappyToon.AddChapters(1, 45, unlocked: 1);
         await SeriesInfo(includeLocked: true);
 
@@ -346,12 +346,14 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.BadRequest, """{"code":9911}""", "Not enough points")]
-    [InlineData(HttpStatusCode.BadRequest, """{"code":9200}""", "The price has changed")]
-    [InlineData(HttpStatusCode.BadGateway, "<html>", "TappyToon refused the purchase (502)")]
-    [InlineData(HttpStatusCode.OK, """{"chapterIds":[]}""", "TappyToon did not confirm the purchase, check your account")]
-    [InlineData(HttpStatusCode.OK, "<html>", "Something went wrong during the purchase, check your account")]
-    public async Task FailedPurchase_NotifiesOnce_AndIsNotRetried(HttpStatusCode status, string body, string reason)
+    [InlineData(HttpStatusCode.BadRequest, """{"code":9911}""", "Not enough points", ChapterPurchaseState.NotBought)]
+    [InlineData(HttpStatusCode.BadRequest, """{"code":9200}""", "The price has changed", ChapterPurchaseState.NotBought)]
+    [InlineData(HttpStatusCode.Forbidden, "<html>", "TappyToon refused the purchase (403)", ChapterPurchaseState.NotBought)]
+    [InlineData(HttpStatusCode.BadGateway, "<html>", "TappyToon did not confirm the purchase, check your account", ChapterPurchaseState.Pending)]
+    [InlineData(HttpStatusCode.OK, """{"chapterIds":[]}""", "TappyToon did not confirm the purchase, check your account", ChapterPurchaseState.Pending)]
+    [InlineData(HttpStatusCode.OK, "<html>", "Something went wrong during the purchase, check your account", ChapterPurchaseState.Pending)]
+    public async Task FailedPurchase_NotifiesOnce_AndIsNotRetried(HttpStatusCode status, string body, string reason,
+        ChapterPurchaseState state)
     {
         await Setup();
         _tappyToon.AddChapters(1, 1, unlocked: 1);
@@ -370,8 +372,26 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Empty(_bought);
 
         var purchase = Assert.Single(SavedPurchases());
-        Assert.Equal(ChapterPurchaseState.NotBought, purchase.State);
+        Assert.Equal(state, purchase.State);
         Assert.Equal(reason, purchase.FailureReason);
+    }
+
+    [Fact]
+    public async Task LostReply_IsReleasedByTheNextCheck_IfItWasBought()
+    {
+        await Setup();
+        _tappyToon.AddChapters(1, 1, unlocked: 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 1);
+        _tappyToon.UnlockResponse = (HttpStatusCode.GatewayTimeout, "");
+        ExpireCache();
+        Assert.Equal("1", (await Check()).Single().ReleaseId);
+
+        // The cache was cleared by the attempt
+        _tappyToon.Chapters[1].IsUserUnlocked = true;
+        Assert.Equal("2", (await Check()).Single().ReleaseId);
+        Assert.Single(_tappyToon.Unlocks);
     }
 
     [Fact]
@@ -440,13 +460,13 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         await _context.SaveChangesAsync();
     }
 
-    private async Task Setup(string maxPrice = "", int? maxPurchases = null)
+    private async Task Setup(int? maxPrice = null, int? maxPurchases = null)
     {
         var (unitOfWork, context, _) = await CreateDatabase();
         _context = context;
 
         var settings = new ProviderSettings { Provider = Provider.TappyToon };
-        settings.Settings.SetKey(TappyToonPurchaser.MaxPrice, maxPrice);
+        if (maxPrice != null) settings.Settings.SetKey(TappyToonPurchaser.MaxPrice, maxPrice.Value);
         if (maxPurchases != null) settings.Settings.SetKey(TappyToonPurchaser.MaxPurchases, maxPurchases.Value);
         context.ProviderSettings.Add(settings);
 

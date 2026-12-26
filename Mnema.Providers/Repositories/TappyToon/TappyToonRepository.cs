@@ -275,7 +275,7 @@ public class TappyToonRepository(
 
         foreach (var cursor in cursors)
         {
-            await cache.RemoveAsync(ChapterCacheVersion + HttpClient.BaseAddress + ChaptersUrl(seriesId, locale, cursor), CancellationToken.None);
+            await HttpClient.RemoveCachedAsync(ChaptersUrl(seriesId, locale, cursor), cache, CancellationToken.None, ChapterCacheVersion);
         }
     }
 
@@ -302,8 +302,7 @@ public class TappyToonRepository(
                 VolumeMarker = string.Empty,
                 ChapterMarker = (tappyToonChapter.Order + 1).ToString(),
                 SortOrder = tappyToonChapter.Order + 1,
-                // Downloads would use the small thumbnail as cover page
-                CoverUrl = includeLocked ? tappyToonChapter.ProxiedThumbnailUrl() : null,
+                ThumbnailUrl = tappyToonChapter.ProxiedThumbnailUrl(),
                 IsLocked = tappyToonChapter.IsLocked,
                 Price = tappyToonChapter.IsLocked ? tappyToonChapter.PointPrice : null,
             }).ToList();
@@ -361,19 +360,22 @@ public class TappyToonRepository(
                     SelectOption<string>.FromString("de")
                 ]
             },
-            new TextFieldDefinition
+            new IntegerFieldDefinition
             {
                 Key = TappyToonPurchaser.MaxPrice.Key,
+                DefaultValue = 0,
                 Validators = new FormValidatorsBuilder()
-                    .WithPattern("[0-9]*")
+                    .WithRequired()
+                    .WithPattern("[0-9]+")
                     .Build(),
             },
-            new TextFieldDefinition
+            new IntegerFieldDefinition
             {
                 Key = TappyToonPurchaser.MaxPurchases.Key,
-                DefaultValue = "1",
+                DefaultValue = 1,
                 Validators = new FormValidatorsBuilder()
-                    .WithPattern("[0-9]*")
+                    .WithRequired()
+                    .WithPattern("[0-9]+")
                     .Build(),
             }
         });

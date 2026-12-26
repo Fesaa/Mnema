@@ -130,4 +130,25 @@ public class SeriesDirectoryTests
         series.Metadata.SetKey(RequestConstants.DirectoryOverwrite, "other");
         Assert.Equal("other", series.DirectoryName("My Series"));
     }
+
+    [Fact]
+    public void MetadataForDownloadRequest_DoesNotChangeTheSeries()
+    {
+        var series = new MonitoredSeries
+        {
+            Id = System.Guid.NewGuid(), Title = "t", BaseDir = "book", Metadata = new MetadataBag(),
+            TitleOverride = "Override", MangaBakaId = "42", HardcoverId = "", ExternalId = "1529",
+        };
+        series.Metadata.SetKey(RequestConstants.ScanlationGroupKey, "group");
+
+        var metadata = series.MetadataForDownloadRequest();
+        metadata.SetKey(RequestConstants.FirstDownload, true);
+        metadata[RequestConstants.ScanlationGroupKey.Key].Add("another");
+
+        Assert.Equal("Override", metadata.GetKey(RequestConstants.TitleOverride));
+        Assert.Equal("1529", metadata.GetKey(RequestConstants.ExternalIdKey));
+        Assert.True(metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes));
+
+        Assert.Equal(["group"], Assert.Single(series.Metadata).Value);
+    }
 }
