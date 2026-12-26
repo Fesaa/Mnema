@@ -209,8 +209,11 @@ internal partial class Publication(
         _logger.LogDebug("[{Title}/{Id}] Cleanup finished in {Elapsed}, removed {Deleted} old files, added {New} new files",
             Title, Id, sw.Elapsed.ToReadableString(), ToRemovePaths.Count, DownloadedPaths.Count);
 
-        _connectionService.CommunicateDownloadFinished(DownloadInfo with { Problems = Problems() });
+        NotifyFinished();
     }
+
+    internal void NotifyFinished()
+        => _connectionService.CommunicateDownloadFinished(DownloadInfo with { Problems = Problems() });
 
     private DownloadProblems? Problems()
     {

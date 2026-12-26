@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -17,6 +18,7 @@ using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
 using Mnema.API.Content.Publication;
+using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Images;
@@ -32,6 +34,7 @@ using Mnema.Models.Entities.User;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using Mnema.Providers.Cleanup;
 using Mnema.Providers.Managers.Publication;
 using Mnema.Services;
 using Mnema.Tests.Common;
@@ -135,6 +138,45 @@ public sealed class PublicationDownloadingTests : IDisposable
             "chapter5", "chapter6", "chapter7", "chapter", "chapter1"], _attempted);
         Assert.Equal("404 (Not Found)", pub.FailureReason);
         await _manager.Received(1).StopDownload(Arg.Is<StopRequestDto>(r => r.DeleteFiles));
+    }
+
+    [Fact]
+    public async Task DirectDownloadsAreImported()
+    {
+        using var archive = new MemoryStream();
+        await using (var zip = new ZipArchive(archive, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using var page = await zip.CreateEntry("page.jpg").OpenAsync();
+            page.WriteByte(1);
+        }
+
+        var pub = CreateSut(_ => false, 2, id => id == "chapter1", Provider.MadoKami,
+            new FileIoWorker(Substitute.For<ILogger<FileIoWorker>>(), new FileSystem()), "https://primary.test/1.cbz", archive.ToArray());
+
+        await pub.DownloadContentAsync(new CancellationTokenSource());
+        await new PublicationCleanupService(CreateRawFileCleanupService()).CleanupAsync(pub);
+
+        Assert.Single(Directory.GetFiles(LibraryDir, "*.cbz"));
+        Assert.Single(pub.TrackedFiles, f => f.State == AcquiredFileState.Imported);
+        _connections.Received(1).CommunicateDownloadFinished(Arg.Is<DownloadInfo>(i =>
+            i.Problems!.Downloaded == 1 && i.Problems.Chapters.Single().ChapterId == "chapter1"));
+    }
+
+    private RawFileCleanupService CreateRawFileCleanupService()
+    {
+        var fileSystem = new FileSystem();
+        var parser = new ParserService();
+
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetSettingAsync(ServerSettingKeys.DownloadDir, Arg.Any<CancellationToken>()).Returns(Path.Join(_root, "downloads"));
+        var unitOfWork = Substitute.For<IUnitOfWork>();
+        unitOfWork.SettingsRepository.GetPreferencesAsync().Returns(CreatePreferences());
+
+        return new RawFileCleanupService(Substitute.For<ILogger<RawFileCleanupService>>(),
+            new NamingService(Substitute.For<ILogger<NamingService>>(), parser), parser, fileSystem,
+            Substitute.For<IMetadataService>(), new ApplicationConfiguration { BaseDir = Path.Join(_root, "library") }, settings, unitOfWork,
+            [new ArchiveFormatHandler(fileSystem, Substitute.For<IImageService>(), parser, new HttpClient())],
+            Substitute.For<IMetadataResolver>(), Substitute.For<IMessageService>(), Substitute.For<IUpgradeService>());
     }
 
     [Theory]
@@ -262,9 +304,9 @@ public sealed class PublicationDownloadingTests : IDisposable
         LinkFilters = [],
     };
 
-    private Publication CreateSut(Func<string, bool> timesOut, int chapters = 1, Func<string, bool>? isBroken = null)
+    private Publication CreateSut(Func<string, bool> timesOut, int chapters = 1, Func<string, bool>? isBroken = null,
+        Provider provider = Provider.Mangadex, IIoHandler? ioHandler = null, string url = PrimaryUrl, byte[]? body = null)
     {
-        const Provider provider = Provider.Mangadex;
 
         var settings = Substitute.For<ISettingsService>();
         settings.GetSettingsAsync(Arg.Any<CancellationToken>()).ReturnsForAnyArgs(new ServerSettingsDto { MaxConcurrentImages = 1 });
@@ -276,15 +318,15 @@ public sealed class PublicationDownloadingTests : IDisposable
                 var id = call.Arg<Chapter>().Id;
                 _attempted.Add(id);
                 if (isBroken?.Invoke(id) == true) throw new HttpRequestException("404 (Not Found)");
-                return new List<DownloadUrl> { new(PrimaryUrl, FallbackUrl) };
+                return new List<DownloadUrl> { new(url, FallbackUrl) };
             });
 
         var httpClientFactory = Substitute.For<IHttpClientFactory>();
-        httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new StubHandler(url =>
+        httpClientFactory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(new StubHandler(requested =>
         {
-            _requested.Add(url);
-            return timesOut(url);
-        })) { Timeout = TimeSpan.FromMilliseconds(200) });
+            _requested.Add(requested);
+            return timesOut(requested);
+        }, body ?? [1, 2, 3])) { Timeout = TimeSpan.FromMilliseconds(200) });
 
         var col = new ServiceCollection();
         col.AddSingleton(new ApplicationConfiguration { BaseDir = Path.Join(_root, "library") });
@@ -301,7 +343,7 @@ public sealed class PublicationDownloadingTests : IDisposable
         col.AddSingleton(_scanner);
         col.AddSingleton(Substitute.For<IMetadataService>());
         col.AddSingleton<INamingService>(new NamingService(Substitute.For<ILogger<NamingService>>(), new ParserService()));
-        col.AddKeyedSingleton(provider, Substitute.For<IIoHandler>());
+        col.AddKeyedSingleton(provider, ioHandler ?? Substitute.For<IIoHandler>());
         col.AddSingleton(Substitute.For<IMetadataResolver>());
         col.AddSingleton<IParserService>(new ParserService());
 
@@ -346,13 +388,13 @@ public sealed class PublicationDownloadingTests : IDisposable
         foreach (var chapter in pub.Series!.Chapters) pub.QueuedChapters.Add(chapter.Id);
     }
 
-    private sealed class StubHandler(Func<string, bool> timesOut) : HttpMessageHandler
+    private sealed class StubHandler(Func<string, bool> timesOut, byte[] body) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             if (timesOut(request.RequestUri!.ToString())) await Task.Delay(Timeout.Infinite, cancellationToken);
 
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
         }
     }
 
