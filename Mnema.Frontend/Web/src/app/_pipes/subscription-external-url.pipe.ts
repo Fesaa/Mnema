@@ -9,21 +9,21 @@ export class SubscriptionExternalUrlPipe implements PipeTransform {
 
   transform(contentId: string, provider: Provider): string {
     switch (provider) {
-      case Provider.MANGADEX:
+      case Provider.Mangadex:
         return "https://mangadex.org/title/" + contentId;
-      case Provider.WEBTOON:
+      case Provider.Webtoons:
         return "https://www.webtoons.com/" + contentId;
-      case Provider.DYNASTY:
+      case Provider.Dynasty:
         return "https://dynasty-scans.com/" + contentId;
-      case Provider.BATO:
+      case Provider.Bato:
         return "https://jto.to/title/" + contentId;
-      case Provider.WEEBDEX:
+      case Provider.Weebdex:
         return "https://weebdex.org/title/" + contentId;
-      case Provider.COMIX:
+      case Provider.Comix:
         return "https://comix.to/title/" + contentId;
-      case Provider.KAGANE:
+      case Provider.Kagane:
         return "https://kagane.to/series/" + contentId;
-      case Provider.NYAA:
+      case Provider.Nyaa:
         return "https://nyaa.si/?f=0&c=0_0&q=" + contentId;
       case Provider.AthreaScans:
         return "https://athreascans.com/manga/" + contentId;

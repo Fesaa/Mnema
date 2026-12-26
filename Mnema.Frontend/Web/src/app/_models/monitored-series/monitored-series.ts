@@ -28,7 +28,7 @@ export type MonitoredSeries = {
 }
 
 export function canSearchForMissing(series: Pick<MonitoredSeries, 'provider' | 'externalId'>) {
-  return series.provider === Provider.NYAA && !series.externalId;
+  return series.provider === Provider.Nyaa && !series.externalId;
 }
 
 export type MonitoredSeriesLookup = {

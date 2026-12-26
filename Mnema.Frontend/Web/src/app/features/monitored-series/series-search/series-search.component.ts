@@ -194,7 +194,7 @@ export class SeriesSearchComponent implements OnInit {
   }
 
   searchNyaa(series: MetadataSearchResult) {
-    this.contentService.search({provider: Provider.NYAA, query: series.title, modifiers: {}}).pipe(
+    this.contentService.search({provider: Provider.Nyaa, query: series.title, modifiers: {}}).pipe(
       switchMap(results => {
         if (results.totalCount === 0) {
           this.toastR.warningLoco('series.detail.no-results');
@@ -209,7 +209,7 @@ export class SeriesSearchComponent implements OnInit {
 
         return this.modalService.onClose$<SearchInfo>(modal);
       }),
-      switchMap(selection => this.pageService.metadata(Provider.NYAA).pipe(map(form => [selection, form] as const))),
+      switchMap(selection => this.pageService.metadata(Provider.Nyaa).pipe(map(form => [selection, form] as const))),
       switchMap(([selection, form]) => {
         const [modal, component] = this.modalService.open(DownloadModalComponent, {size: 'xl', centered: true});
 
@@ -251,7 +251,7 @@ export class SeriesSearchComponent implements OnInit {
       id: '',
       title: series.title,
       validTitles: validTitles,
-      provider: Provider.NYAA,
+      provider: Provider.Nyaa,
       baseDir: '',
       contentFormat: 0,
       format: 0,
