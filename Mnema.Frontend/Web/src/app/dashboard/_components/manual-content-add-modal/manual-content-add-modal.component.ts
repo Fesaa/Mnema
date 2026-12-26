@@ -42,7 +42,7 @@ export class ManualContentAddModalComponent {
     this.form = this.fb.group({
       id: this.fb.control<string>('', [Validators.required]),
       name: this.fb.control<string>(''),
-      provider: this.fb.control<Provider>(Provider.NYAA),
+      provider: this.fb.control<Provider>(Provider.Nyaa),
     });
   }
 

@@ -259,7 +259,8 @@ public partial class ParserService: IParserService
         // Without markers only a single one-shot (e.g. a standalone book) can be matched: there is nothing else it can be
         if (EmptyOrDefault(item.VolumeMarker) && EmptyOrDefault(item.ChapterMarker))
         {
-            return items.Count == 1 && EmptyOrDefault(items[0].VolumeMarker) && EmptyOrDefault(items[0].ChapterMarker)
+            return items.Count == 1 && EmptyOrDefault(items[0].ChapterMarker)
+                && (EmptyOrDefault(items[0].VolumeMarker) || (allowPartialVolumeMatch && items[0].VolumeMarker == "1"))
                 ? items[0]
                 : default;
         }

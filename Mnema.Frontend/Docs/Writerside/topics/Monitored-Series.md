@@ -15,6 +15,10 @@ From this page you can decide to trigger a download, edit its options and other 
     Metadata is refreshed every 7 days, you may trigger the job early via the hangfire dashboard. Or click on the last refresh date to refresh a specific series
 </tip>
 
+### Missing volumes
+
+For series that download from Nyaa, **Auto search** looks for everything that is missing and downloads it. See [](Automatic-Downloads.md#automatic-search).
+
 ### Release profile
 
 Series that download from Nyaa can use their own [release profile](Release-Profiles.md), pick one from the menu on the series' page. Otherwise the default profile is used.

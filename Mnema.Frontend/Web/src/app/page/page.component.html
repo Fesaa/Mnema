@@ -2,8 +2,8 @@
   <div class="" *transloco="let t;prefix:'search.page'">
 
     <div class="mx-2">
-      <app-integration-warning [enabled]="page.provider === Provider.NYAA" />
-      <app-integration-warning [enabled]="page.provider === Provider.Madokami" [integrationType]="IntegrationType.Madokami" />
+      <app-integration-warning [enabled]="page.provider === Provider.Nyaa" />
+      <app-integration-warning [enabled]="page.provider === Provider.MadoKami" [provider]="Provider.MadoKami" />
     </div>
 
     <div [class.hidden]="!showForm()" class="mx-2">
@@ -33,6 +33,7 @@
           [pageLoader]="pageLoaderValue"
           [successKey]="'search.page.toasts.search-success'"
           [noResultsKey]="'search.page.toasts.no-results'"
+          [dimOnLoading]="true"
           (noResults)="showForm.set(true)"
         >
           <ng-template #items let-results>

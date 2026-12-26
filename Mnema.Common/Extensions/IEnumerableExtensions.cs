@@ -26,5 +26,10 @@ public static class EnumerableExtensions
 
             return guard ? source.Where(predicate.Invoke) : source;
         }
+
+        public IEnumerable<T> WhereNot(Predicate<T> predicate)
+        {
+            return source.Where(s => !predicate.Invoke(s));
+        }
     }
 }

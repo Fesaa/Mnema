@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
@@ -13,6 +14,7 @@ using Mnema.API.Search;
 using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Extensions;
 using Mnema.Common.Metrics;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities;
@@ -57,7 +59,8 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
                 continue;
             }
 
-            var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
+            // Loaded after the check, a provider can save its own settings during it. I.e. renewed cookies
+            ProviderSettings providerSettings;
 
             try
             {
@@ -66,12 +69,15 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
                     (ex, elapsed) => releaseMetrics.RecordFetch(provider, ex, elapsed));
 
                 releases.AddRange(recentlyUpdated);
+
+                providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
                 providerSettings.Settings.SetKey(ProviderSettings.ConsecutiveFailures, 0);
             }
             catch (Exception ex)
             {
                 var errorMessage = $"Failed to search for recently updated for {provider.ToString()}: {ex.Message}";
 
+                providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, cancellationToken);
                 var consecutiveFailures = providerSettings.Settings.Increment(ProviderSettings.ConsecutiveFailures, 1);
 
                 logger.LogError("{ErrorMessage} - {ConsecutiveFailures} consecutive failures", errorMessage, consecutiveFailures);
@@ -97,6 +103,45 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         await unitOfWork.CommitAsync(cancellationToken);
 
         return releases;
+    }
+
+    public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+
+        var repository = scope.ServiceProvider.GetKeyedService<IContentRepository>(series.Provider);
+        if (repository == null)
+            throw new BadRequestException($"Cannot search for releases on {series.Provider}");
+
+        var searchTitles = metadata?.GetKey(RequestConstants.SearchTitles).ToList() ?? [];
+        if (searchTitles.Count == 0)
+        {
+            searchTitles = series.SearchTitles
+                .Select(t => t.Title)
+                .Prepend(series.TitleOverride.OrNonEmpty(series.Title))
+                .ToList();
+        }
+
+        var titles = searchTitles
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        List<FeedRelease> releases = [];
+
+        for (var i = 0; i < titles.Count; i++)
+        {
+            var title = titles[i];
+            onTitle?.Invoke(title, (float)i / titles.Count);
+
+            releases.AddRange(await MnemaMetrics.TimeAsync(
+                () => repository.SearchReleases(title, cancellationToken),
+                (ex, elapsed) => searchMetrics.RecordSearch(series.Provider, ex, elapsed)));
+
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        }
+
+        return releases.DistinctBy(r => r.ReleaseId).ToList();
     }
 
     public async Task EnableProvider(Provider provider, CancellationToken cancellationToken)

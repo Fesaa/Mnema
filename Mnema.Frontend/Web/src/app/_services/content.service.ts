@@ -54,6 +54,10 @@ export class ContentService {
     })
   }
 
+  isConfigured(provider: Provider) {
+    return this.httpClient.get<boolean>(this.baseUrl + `is-configured?provider=${provider}`);
+  }
+
   listContent(provider: Provider, contentId: string): Observable<ListContentData[]> {
     return this.sendMessage<void, ListContentData[]>({
       provider: provider,

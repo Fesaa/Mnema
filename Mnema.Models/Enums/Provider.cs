@@ -25,6 +25,10 @@ public enum Provider
     GenericFile = 10,
     TopManhuaFan = 11,
     Manhwaus = 12,
+    /// <summary>
+    /// Requires login AND purchases on the website!
+    /// </summary>
+    TappyToon = 13,
 }
 
 public static class ProviderExtensions

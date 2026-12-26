@@ -8,6 +8,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Mnema.API.Data;
 using Mnema.Common.Exceptions;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 
 namespace Mnema.Providers.Repositories.Madokami;
 
@@ -38,7 +39,7 @@ internal class MadokamiBasicAuthHandler(IUnitOfWork unitOfWork, IDistributedCach
     private async Task<string> GetAuthHeader(CancellationToken cancellationToken)
     {
         var settings =
-            await unitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Madokami,
+            await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.MadoKami,
                 cancellationToken);
 
         if (settings == null)
@@ -46,8 +47,8 @@ internal class MadokamiBasicAuthHandler(IUnitOfWork unitOfWork, IDistributedCach
             throw new BadRequestException("Madokami isn't configured");
         }
 
-        var username = settings.Metadata.GetKey(MadokamiRepository.BasicAuthUsername);
-        var password = settings.Metadata.GetKey(MadokamiRepository.BasicAuthPassword);
+        var username = settings.Settings.GetKey(MadokamiRepository.BasicAuthUsername);
+        var password = settings.Settings.GetKey(MadokamiRepository.BasicAuthPassword);
 
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
         {

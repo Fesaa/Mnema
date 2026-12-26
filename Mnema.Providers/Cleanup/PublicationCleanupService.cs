@@ -10,16 +10,18 @@ namespace Mnema.Providers.Cleanup;
 
 internal class PublicationCleanupService(RawFileCleanupService fileCleanupService): ICleanupService
 {
-    public Task CleanupAsync(IContent content, CancellationToken cancellationToken = default)
+    public async Task CleanupAsync(IContent content, CancellationToken cancellationToken = default)
     {
         if (content is not Publication publication)
             throw new MnemaException($"{nameof(PublicationCleanupService)} cannot cleanup {content.GetType()}");
 
         if (publication.Request.Provider.IsDirectDownload())
         {
-            return fileCleanupService.CleanupAsync(publication, cancellationToken);
+            await fileCleanupService.CleanupAsync(publication, cancellationToken);
+            publication.NotifyFinished();
+            return;
         }
 
-        return publication.Cleanup();
+        await publication.Cleanup();
     }
 }

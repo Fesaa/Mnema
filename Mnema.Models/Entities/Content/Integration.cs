@@ -21,6 +21,7 @@ public class Integration: IDatabaseEntity
 public enum IntegrationType
 {
     QBittorrent,
+    [Obsolete("Use Provider.Madokami")]
     Madokami,
     Kavita,
 }

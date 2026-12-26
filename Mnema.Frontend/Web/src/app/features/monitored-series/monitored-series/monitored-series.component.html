@@ -35,8 +35,8 @@
                         <img src="/assets/icons/mangabaka.ico" alt="MangaBaka" class="logo">
                       </a>
                     }
-                    @if (s.externalId) {
-                      <a [href]="s.externalId | subscriptionExternalUrl:s.provider" rel="noreferrer nofollow noopener" target="_blank"
+                    @if (s.externalId && (s.externalId | subscriptionExternalUrl:s.provider); as externalUrl) {
+                      <a [href]="externalUrl" rel="noreferrer nofollow noopener" target="_blank"
                          class="btn btn-sm btn-secondary text-white external-link">
                         <i class="fa fa-external-link-alt"></i>
                       </a>
@@ -49,6 +49,17 @@
                     <button type="button" class="btn btn-sm btn-primary" (click)="search()">
                       <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
                     </button>
+                    @if (canSearchForMissing(s)) {
+                      <div class="btn-group auto-search" role="group" [attr.aria-label]="t('auto-search')">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
+                          <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearchWithTitles()"
+                                [title]="t('auto-search-titles-tooltip')" [attr.aria-label]="t('auto-search-titles-tooltip')">
+                          <i class="fa fa-sliders" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                    }
                   } @else {
                     <button type="button" class="btn btn-sm btn-primary" (click)="download()">
                       <i class="fa fa-download me-1"></i>{{t('download')}}
@@ -78,7 +89,7 @@
                       <button type="button" ngbDropdownItem (click)="showResolvedSeries()">
                         <i class="fa fa-eye fa-fw me-2"></i>{{t('resolved-series')}}
                       </button>
-                      @if (s.provider === Provider.NYAA) {
+                      @if (s.provider === Provider.Nyaa) {
                         <button type="button" ngbDropdownItem (click)="pickReleaseProfile()">
                           <i class="fa fa-star me-2"></i>{{t('release-profile')}}
                         </button>

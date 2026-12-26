@@ -49,7 +49,7 @@ export class PagesSettingsComponent {
       id: "",
       customRootDir: '',
       title: '',
-      provider: Provider.MANGADEX,
+      provider: Provider.Mangadex,
       icon: '',
       sortValue: 0,
       defaultOptions: {},

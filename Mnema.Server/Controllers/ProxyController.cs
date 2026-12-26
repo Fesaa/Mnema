@@ -88,4 +88,39 @@ public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory
             throw new MnemaException("Failed to get image from dynasty", ex);
         }
     }
+
+    [HttpGet("tappytoon/covers/series/{id:int}/{fileName}")]
+    [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "fileName"])]
+    public Task<IActionResult> GetTappyToonSeriesCover(int id, string fileName)
+    {
+        return GetTappyToonCover($"{SharedConstants.TappyToonSeriesImageBase}{id}/{fileName}", fileName);
+    }
+
+    [HttpGet("tappytoon/covers/comics/{id:int}/thumbnails/{fileName}")]
+    [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "fileName"])]
+    public Task<IActionResult> GetTappyToonComicsCover(int id, string fileName)
+    {
+        return GetTappyToonCover($"{SharedConstants.TappyToonComicsImageBase}{id}/thumbnails/{fileName}", fileName);
+    }
+
+    private async Task<IActionResult> GetTappyToonCover(string url, string fileName)
+    {
+        FileTypeProvider.TryGetContentType(fileName, out var contentType);
+
+        var client = httpClientFactory.CreateClient(nameof(Provider.TappyToon));
+
+        try
+        {
+            var response = await client.GetStreamAsync(url);
+
+            return File(response, contentType ?? "image/jpeg");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to get tappytoon cover @ {Url}", url.CleanForLogging());
+
+            // TODO: Use fallback image
+            throw new MnemaException("Failed to get image from tappytoon", ex);
+        }
+    }
 }

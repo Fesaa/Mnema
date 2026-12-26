@@ -16,7 +16,6 @@ import {SearchFormComponent} from "./_components/search-form/search-form.compone
 import {fadeOut} from "../_animations/fade-out";
 import {IntegrationWarningComponent} from "@mnema/shared/_component/integration-warning/integration-warning.component";
 import {LoadingSpinnerComponent} from "../shared/_component/loading-spinner/loading-spinner.component";
-import {IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Component({
   selector: 'app-page',
@@ -86,6 +85,4 @@ export class PageComponent implements OnInit {
 
     this.searchRequest.set(req);
   }
-
-  protected readonly IntegrationType = IntegrationType;
 }

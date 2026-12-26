@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Common.Helpers;
+using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
@@ -53,4 +54,9 @@ public interface IMonitoredSeriesService
     /// </summary>
     Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default);
     Task StartDownload(Guid seriesId, bool firstDownload, CancellationToken ct = default);
+
+    /// <summary>
+    /// Queues a search for everything the series is missing, unless there already is one
+    /// </summary>
+    Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default);
 }

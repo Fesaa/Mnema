@@ -20,9 +20,10 @@ public interface IAcquiredReleaseRepository
     /// Returns the ids that are not already present in the database
     /// </summary>
     /// <param name="releaseIds"></param>
+    /// <param name="allowImported">Also return releases that were imported, only a part of them may have been downloaded</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
-    Task<HashSet<string>> FilterReleases(List<string> releaseIds, CancellationToken cancellationToken = default);
+    Task<HashSet<string>> FilterReleases(List<string> releaseIds, bool allowImported, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds the releases, unlinking those for which the monitored series has been deleted in the meantime

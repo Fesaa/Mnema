@@ -83,7 +83,8 @@ internal class RawFileCleanupService(
         var title = ResolveTitle(request, series, content, contentFormat);
         var destDir = PrepareDestinationDirectory(request, title);
 
-        var downloadDir = content.DownloadDir;
+        // The download directory of a publication is where it ends up in the library
+        var downloadDir = content is Publication publication ? publication.StagingRoot : content.DownloadDir;
         // qBittorrent reports where the files are on disk. Other content may start with a / while being relative
         var isPathOnDisk = content is ExternalDownloadContent && Path.IsPathFullyQualified(downloadDir);
         if (!isPathOnDisk && !PathHelper.IsUnder(downloadDir, configuredDownloadDir))

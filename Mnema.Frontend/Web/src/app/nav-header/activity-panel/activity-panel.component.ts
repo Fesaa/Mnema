@@ -11,6 +11,7 @@ const MAX_FINISHED_PER_CATEGORY = 5;
 const CATEGORIES = [
   {category: ActivityCategory.Metadata, key: 'metadata', icon: 'fa fa-tags'},
   {category: ActivityCategory.Releases, key: 'releases', icon: 'fa fa-rss'},
+  {category: ActivityCategory.Search, key: 'search', icon: 'fa fa-magnifying-glass'},
   {category: ActivityCategory.Database, key: 'database', icon: 'fa fa-database'},
 ];
 

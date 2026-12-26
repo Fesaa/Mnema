@@ -53,6 +53,15 @@
     }
   }
 
+  .auto-search .btn {
+    flex: 4 1 auto;
+
+    & + .btn {
+      flex-grow: 1;
+      border-left-color: rgba(255, 255, 255, 0.35);
+    }
+  }
+
   .series-actions .dropdown-menu {
     // Header text is light, keep menu readable
     color: var(--text-primary);

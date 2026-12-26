@@ -10,4 +10,9 @@ public interface IProviderSettingsService
 {
     Task UpdateSettings(Provider provider, MetadataBag settings, CancellationToken ct);
     Task<FormDefinition> GetSettingsForm(Provider provider, CancellationToken ct);
+
+    /// <summary>
+    /// If all required settings of the provider have a value
+    /// </summary>
+    Task<bool> IsConfigured(Provider provider, CancellationToken ct);
 }

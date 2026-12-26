@@ -16,21 +16,40 @@ namespace Mnema.Services;
 
 public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IServiceProvider serviceProvider, IUnitOfWork unitOfWork): IProviderSettingsService
 {
+    private const string FormKey = "settings.provider-settings-form";
+
     public async Task UpdateSettings(Provider provider, MetadataBag settings, CancellationToken ct)
     {
         var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, ct);
         var formDefinition = await GetSettingsForm(provider, ct);
 
-        var newSettings = new MetadataBag();
         foreach (var key in formDefinition.Controls.Select(c => c.Key))
         {
-            newSettings.Add(key, settings.GetStrings(key).ToList());
+            if (settings.TryGetValue(key, out var value))
+            {
+                providerSettings.Settings[key] = value;
+            }
         }
 
-        providerSettings.Settings = newSettings;
         unitOfWork.ProviderSettingsRepository.Update(providerSettings);
-
         await unitOfWork.CommitAsync(ct);
+
+        var configurationProvider = serviceProvider.GetKeyedService<IConfigurationProvider>(provider);
+        // Reloading may need a working login, which a disabled provider doesn't have to have
+        if (configurationProvider is not null && providerSettings.IsEnabled)
+        {
+            await configurationProvider.ReloadConfiguration(ct);
+        }
+    }
+
+    public async Task<bool> IsConfigured(Provider provider, CancellationToken ct)
+    {
+        var form = await GetSettingsForm(provider, ct);
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(provider, ct);
+
+        return form.Controls
+            .Where(c => c.Validators.ContainsKey("required"))
+            .All(c => providerSettings.Settings.GetStrings(c.Key).Any(v => !string.IsNullOrWhiteSpace(v)));
     }
 
     public async Task<FormDefinition> GetSettingsForm(Provider provider, CancellationToken ct)
@@ -40,8 +59,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
 
         return new FormDefinition
         {
-            Key = "settings.provider-settings-form",
-            DescriptionKey = "description",
+            Key = FormKey,
             Controls = [
                 new SwitchFieldDefinition
                 {
@@ -51,7 +69,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
                 {
                     Key = ProviderSettings.BlockAutomaticDownloads.Key,
                 },
-                ..extraFormControls
+                ..extraFormControls.Select(c => c with { TranslationPrefix = c.TranslationPrefix ?? $"{FormKey}.{provider}" })
             ]
         };
     }

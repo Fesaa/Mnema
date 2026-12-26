@@ -1,4 +1,9 @@
 
+export type AutoSearchPreset = {
+  name: string;
+  titles: string[];
+}
+
 export type Config = {
   maxConcurrentImages: number;
   subscriptionRefreshHour: number;
@@ -9,6 +14,7 @@ export type Config = {
   autoDisableProviderAfter: number;
   imageConversionLossless: boolean;
   imageConversionQuality: number;
+  searchPresets: AutoSearchPreset[];
 }
 
 export type UpdateServerSettings = {
@@ -16,4 +22,5 @@ export type UpdateServerSettings = {
   autoDisableProviderAfter: number;
   imageConversionLossless: boolean;
   imageConversionQuality: number;
+  searchPresets: AutoSearchPreset[];
 }

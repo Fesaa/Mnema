@@ -34,7 +34,8 @@ internal class ConnectionService(
     public void CommunicateDownloadFinished(DownloadInfo info)
     {
         DoForAll(ConnectionEvent.DownloadFinished, (service, connection)
-            => service.CommunicateDownloadFinished(connection, info));
+            => service.CommunicateDownloadFinished(connection, info),
+            info.Problems != null ? ConnectionEvent.DownloadFailure : null);
     }
 
     public void CommunicateDownloadFailure(DownloadInfo info, Exception ex)
@@ -160,7 +161,7 @@ internal class ConnectionService(
     }
 
     private void DoForAll(ConnectionEvent @event,
-        Func<IConnectionHandlerService, Connection, Task> consumer)
+        Func<IConnectionHandlerService, Connection, Task> consumer, ConnectionEvent? orFollowing = null)
     {
         Task.Run(async () =>
         {
@@ -174,7 +175,8 @@ internal class ConnectionService(
 
                 List<Task> tasks = [];
 
-                foreach (var connection in connections.Where(c => c.FollowedEvents.Contains(@event)))
+                foreach (var connection in connections.Where(c => c.FollowedEvents.Contains(@event)
+                             || (orFollowing != null && c.FollowedEvents.Contains(orFollowing.Value))))
                 {
                     var service =
                         scope.ServiceProvider.GetKeyedService<IConnectionHandlerService>(connection.Type);

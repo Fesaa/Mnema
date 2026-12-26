@@ -3,14 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Settings;
 using Mnema.Common;
-using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.UI;
 
 namespace Mnema.Providers.Mangadex;
 
 public class MangadexConfigurationProvider: IConfigurationProvider
 {
-    internal static readonly IMetadataKey<IEnumerable<string>> BlockedGroups = MetadataKeys.Strings(nameof(BlockedGroups));
+    internal static readonly IMetadataKey<IEnumerable<string>> BlockedGroups = MetadataKeys.Strings("blockedGroups");
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
@@ -18,7 +17,7 @@ public class MangadexConfigurationProvider: IConfigurationProvider
         {
             new CommaSeparatedValuesFieldDefinition
             {
-                Key = nameof(BlockedGroups).ToCamelCase(),
+                Key = BlockedGroups.Key,
                 ForceSingle = true,
             }
         });

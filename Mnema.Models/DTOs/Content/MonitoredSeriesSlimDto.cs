@@ -24,6 +24,7 @@ public class MonitoredSeriesSlimDto: IMonitoredSeriesMetadata
     public List<SearchTitle> SearchTitles { get; set; }
     public MetadataBag Metadata { get; set; }
     public List<MonitoredChapterSlimDto> Chapters { get; set; }
+    public List<RawFile> UnMatchedChapters { get; set; } = [];
 }
 
 public class MonitoredChapterSlimDto: IHasFilePath

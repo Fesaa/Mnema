@@ -32,4 +32,9 @@ public class CreateOrUpdateMonitoredSeriesDto
     /// <inheritdoc cref="MonitoredSeries.Metadata" />
     public MetadataBag Metadata { get; set; }
 
+    /// <summary>
+    /// Only used when creating the series
+    /// </summary>
+    public bool SearchForMissing { get; set; }
+
 }

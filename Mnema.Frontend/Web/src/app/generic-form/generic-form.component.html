@@ -16,7 +16,7 @@
               $implicit: control,
               containerClass: inline()
                 ? 'col'
-                : ((double() && !control.forceSingle && control.fieldType !== FormType.Array && control.fieldType !== FormType.TextArea) ? 'col-12 col-md-6' : 'col-12')
+                : (isHalfWidth(control) ? 'col-12 col-md-6' : 'col-12')
             }"
             />
           }
@@ -27,19 +27,20 @@
 
 </form>
 
-<ng-template #renderControl let-control let-containerClass="containerClass">
+<ng-template #renderControl let-control let-containerClass="containerClass" let-parentPrefix="parentPrefix">
+  @let translationPrefix = control.translationPrefix || parentPrefix || formDefinition().key;
   @let formControl = getFormControl(control);
   @let formControlName = getFormControlName(control);
   @let id = formDefinition().key + '-' + control.key;
 
-  <div [formGroup]="getFormGroup(control)" [class]="containerClass" *transloco="let t; prefix: formDefinition().key">
+  <div [formGroup]="getFormGroup(control)" [class]="containerClass" *transloco="let t; prefix: translationPrefix">
     @let label = control.hideText ? undefined : t(control.key + '-title');
     @let help = control.hideText ? undefined : t(control.key + '-tooltip');
 
     @switch (control.fieldType) {
       @case (FormType.Switch) {
         <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline" class="switch-field">
+                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline" [class.beside-field]="switchesBesideField().has(control)">
           <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" role="switch" [id]="id" [formControlName]="formControlName"
                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
@@ -85,7 +86,7 @@
           <select class="form-select" [id]="id" [formControlName]="formControlName"
                   [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
             @for (option of control.options; track option.key) {
-              <option [ngValue]="option.value">{{ getFormOptionsTranslation(control, option) }}</option>
+              <option [ngValue]="option.value">{{ getFormOptionsTranslation(control, option, translationPrefix) }}</option>
             }
           </select>
         </app-form-field>
@@ -98,10 +99,10 @@
             (selectedData)="patchTypeAheadControlValue($event, formControl)"
           >
             <ng-template #optionItem let-option>
-              {{ getFormOptionsTranslation(control, option) }}
+              {{ getFormOptionsTranslation(control, option, translationPrefix) }}
             </ng-template>
             <ng-template #badgeItem let-item>
-              {{ getFormOptionsTranslation(control, item) }}
+              {{ getFormOptionsTranslation(control, item, translationPrefix) }}
             </ng-template>
           </app-type-ahead>
         </app-form-field>
@@ -156,7 +157,7 @@
                   <div class="array-item d-flex align-items-start gap-2">
                     <div class="array-item-body flex-grow-1">
                       <app-generic-form
-                        [formDefinition]="{ key: formDefinition().key + '.' + control.key, descriptionKey: '', controls: control.controls}"
+                        [formDefinition]="{ key: translationPrefix + '.' + control.key, descriptionKey: '', controls: control.controls}"
                         [initialValue]="{}"
                         [supplyFormGroup]="group"
                         [inModal]="inModal()"
@@ -186,7 +187,8 @@
             <ng-container
               *ngTemplateOutlet="renderControl; context: {
                 $implicit: rowControl,
-                containerClass: getFieldRowColClass(control)
+                containerClass: getFieldRowColClass(control),
+                parentPrefix: translationPrefix
               }"
             />
           }

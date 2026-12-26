@@ -14,28 +14,30 @@ export type Page = {
 }
 
 export enum Provider {
-  NYAA = 0,
-  MANGADEX = 1,
-  WEBTOON = 2,
-  DYNASTY = 3,
-  BATO = 4,
-  WEEBDEX = 5,
-  COMIX = 6,
-  KAGANE = 7,
-  Madokami = 8,
+  Nyaa = 0,
+  Mangadex = 1,
+  Webtoons = 2,
+  Dynasty = 3,
+  Bato = 4,
+  Weebdex = 5,
+  Comix = 6,
+  Kagane = 7,
+  MadoKami = 8,
   AthreaScans = 9,
   GenericFile = 10,
   TopManhuaFan = 11,
-  Manwhaus = 12
+  Manhwaus = 12,
+  TappyToon = 13,
 }
 
 export const InUseProviders: Provider[] = [
-  Provider.NYAA,
-  Provider.MANGADEX,
-  Provider.WEBTOON,
-  Provider.DYNASTY,
-  Provider.Madokami,
+  Provider.Nyaa,
+  Provider.Mangadex,
+  Provider.Webtoons,
+  Provider.Dynasty,
+  Provider.MadoKami,
   Provider.AthreaScans,
   Provider.TopManhuaFan,
-  Provider.Manwhaus,
+  Provider.Manhwaus,
+  Provider.TappyToon,
 ]

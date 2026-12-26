@@ -8,6 +8,9 @@ import {
 } from "@mnema/settings/settings/_components/integrations-settings/_components/integration/_pipes/integration-type.pipe";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 import {IntegrationType} from "@mnema/_models/integrations/integration";
+import {Provider} from "@mnema/_models/downloads/page";
+import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
+import {ContentService} from "@mnema/_services/content.service";
 
 export enum WarningSource {
   Configured = 0,
@@ -15,7 +18,7 @@ export enum WarningSource {
 }
 
 /**
- * Warns that no qBittorrent download client is configured. Renders nothing otherwise.
+ * Warns that an integration, or a provider when {@link provider} is set, is not configured. Renders nothing otherwise.
  * Use {@link enabled} to restrict it to when the warning is actually relevant.
  */
 @Component({
@@ -24,6 +27,7 @@ export enum WarningSource {
     RouterLink,
     TranslocoDirective,
     IntegrationTypePipe,
+    ProviderNamePipe,
     DismissDirective,
   ],
   templateUrl: './integration-warning.component.html',
@@ -32,14 +36,21 @@ export enum WarningSource {
 export class IntegrationWarningComponent implements OnInit {
 
   private readonly integrationService = inject(IntegrationService);
+  private readonly contentService = inject(ContentService);
 
   readonly enabled = input(true);
   readonly integrationType = input(IntegrationType.QBitTorrent);
+  readonly provider = input<Provider | null>(null);
   readonly warningSource = input(WarningSource.Configured);
 
 
   protected readonly showWarning = signal(false);
-  protected readonly localStorageKey = computed(() => `${this.warningSource()}-${this.integrationType()}-warning-dismissed`)
+  protected readonly localStorageKey = computed(() => {
+    const provider = this.provider();
+    return provider !== null
+      ? `provider-${provider}-warning-dismissed`
+      : `${this.warningSource()}-${this.integrationType()}-warning-dismissed`;
+  });
   protected readonly transLocoKeySuffix = computed(() => {
     switch (this.warningSource()) {
       case WarningSource.Configured:
@@ -50,6 +61,12 @@ export class IntegrationWarningComponent implements OnInit {
   });
 
   ngOnInit() {
+    const provider = this.provider();
+    if (provider !== null) {
+      this.contentService.isConfigured(provider).subscribe(b => this.showWarning.set(!b));
+      return;
+    }
+
     let src$: Observable<boolean>;
     switch (this.warningSource()) {
       case WarningSource.Configured:

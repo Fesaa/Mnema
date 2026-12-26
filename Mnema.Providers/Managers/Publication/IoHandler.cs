@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.IO.Abstractions;
 using System.Threading;
@@ -11,6 +12,11 @@ namespace Mnema.Providers.Managers.Publication;
 
 internal class ImageIoWorker(ILogger<ImageIoWorker> logger, IImageService imageService) : IIoHandler
 {
+    /// <summary>
+    /// Separate TimeOut for the image. Http timeout stops once headers are in
+    /// </summary>
+    internal TimeSpan ReadTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
     public async Task HandleIoWork(string title, string id, IoWork ioWork, CancellationTokenSource tokenSource)
     {
         await using (ioWork.Stream)
@@ -32,7 +38,13 @@ internal class ImageIoWorker(ILogger<ImageIoWorker> logger, IImageService imageS
                 format = ImageFormat.Upstream;
             }
 
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(tokenSource.Token);
+            timeout.CancelAfter(ReadTimeout);
+            await using var _ = timeout.Token.Register(ioWork.Stream.Dispose);
+
             await imageService.ConvertAndSave(ioWork.Stream, format, filePath, realFileType, tokenSource.Token);
+
+            timeout.Token.ThrowIfCancellationRequested();
 
             logger.LogTrace("[{Title}/{Id}] Wrote {FilePath} / {Idx} to disk", title, id, filePath, ioWork.Idx);
         }
@@ -50,10 +62,10 @@ internal class FileIoWorker(ILogger<FileIoWorker> logger, IFileSystem fileSystem
             var realFileType = ioWork.Url.GetFileType();
             var filePath = ioWork.FilePath + realFileType;
 
-            fileSystem.Directory.Delete(ioWork.FilePath, true);
-
             await using var file = fileSystem.File.Open(filePath, FileMode.Create);
-            await ioWork.Stream.CopyToAsync(file);
+            await ioWork.Stream.CopyToAsync(file, tokenSource.Token);
+
+            fileSystem.Directory.Delete(ioWork.FilePath, true);
         }
     }
 }

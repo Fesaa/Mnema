@@ -30,7 +30,7 @@ internal class TorrentReleaseHandler(
 {
     private sealed record PreparedProfile(Guid? Id, ReleaseEvaluator Evaluator);
 
-    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile)
+    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile, AcquisitionOrigin Origin)
     {
         public HashSet<(string Volume, string Chapter)> Claimed { get; } = [];
     }
@@ -46,7 +46,7 @@ internal class TorrentReleaseHandler(
     }
 
     public async Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series,
-        Action<int>? onRelease, CancellationToken cancellationToken)
+        AcquisitionOrigin origin, Action<int>? onRelease, CancellationToken cancellationToken)
     {
         var profiles = await unitOfWork.ReleaseProfileRepository.GetAll(cancellationToken);
         var defaultProfile = Prepare(profiles.Find(p => p.IsDefault));
@@ -55,14 +55,16 @@ internal class TorrentReleaseHandler(
         // An external id links to exact content on the provider, which a torrent feed doesn't have
         var candidates = series
             .Where(s => string.IsNullOrEmpty(s.ExternalId))
-            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), s.SearchTitles.Select(t => t.NormalizedTitle).ToHashSet(),
-                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile))
+            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), TitlesOf(s, origin),
+                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile,
+                origin))
             .ToList();
 
         await ClaimPendingFiles(candidates, cancellationToken);
 
         List<Option> options = [];
         var failed = 0;
+        var matched = 0;
 
         for (var i = 0; i < releases.Count; i++)
         {
@@ -71,7 +73,10 @@ internal class TorrentReleaseHandler(
 
             try
             {
-                foreach (var (torrent, matches) in await OpenMatching(release, candidates, cancellationToken))
+                var opened = await OpenMatching(release, candidates, origin, cancellationToken);
+                if (opened.Exists(o => o.Item2.Count > 0)) matched++;
+
+                foreach (var (torrent, matches) in opened)
                 {
                     if (FindOption(torrent, matches) is { } option)
                         options.Add(option);
@@ -84,9 +89,23 @@ internal class TorrentReleaseHandler(
             }
         }
 
+        logger.LogDebug("{Matched} of {Total} releases match a series on title, {Options} have files to download",
+            matched, releases.Count, options.Count);
+
         var (started, failedDownloads) = await DownloadBest(options, cancellationToken);
 
         return new ReleaseHandlerResult(started, failed + failedDownloads);
+    }
+
+    private static HashSet<string> TitlesOf(MonitoredSeriesSlimDto series, AcquisitionOrigin origin)
+    {
+        var titles = series.SearchTitles.Select(t => t.NormalizedTitle);
+
+        // This is searched for as well
+        if (origin == AcquisitionOrigin.Search)
+            titles = titles.Append(series.TitleOverride.OrNonEmpty(series.Title).ToNormalized());
+
+        return titles.Where(t => !string.IsNullOrEmpty(t)).ToHashSet();
     }
 
     private static PreparedProfile Prepare(ReleaseProfile? profile) => new(profile?.Id, new ReleaseEvaluator(profile));
@@ -104,7 +123,7 @@ internal class TorrentReleaseHandler(
     }
 
     private async Task<List<(TorrentRelease, List<Candidate>)>> OpenMatching(FeedRelease release, List<Candidate> candidates,
-        CancellationToken cancellationToken)
+        AcquisitionOrigin origin, CancellationToken cancellationToken)
     {
         if (!release.IsGroupedRelease)
         {
@@ -116,7 +135,7 @@ internal class TorrentReleaseHandler(
 
         var torrents = await inspector.OpenGrouped(release, cancellationToken);
         var newIds = await unitOfWork.AcquiredReleaseRepository
-            .FilterReleases(torrents.Select(t => t.Release.ReleaseId).ToList(), cancellationToken);
+            .FilterReleases(torrents.Select(t => t.Release.ReleaseId).ToList(), origin == AcquisitionOrigin.Search, cancellationToken);
 
         return torrents
             .Where(t => newIds.Contains(t.Release.ReleaseId))
@@ -160,17 +179,47 @@ internal class TorrentReleaseHandler(
                 filesByFormat[candidate.Series.ContentFormat] = files;
             }
 
-            var accepted = files
-                .Where(f => IsWanted(candidate, f.Item1, f.Item2))
-                .Select(f => Score(torrent.Release, candidate, f.Item1, f.Item2))
+            var filesOfFormat = files.Where(f => parserService.ParseFormat(f.Item1.FileName) == candidate.Series.Format).ToList();
+
+            var checkedFiles = filesOfFormat
+                .Select(f => (File: f.Item1, Parsed: f.Item2, SkipReason: GetSkipReason(candidate, f.Item2, filesOfFormat.Count)))
+                .ToList();
+            var wanted = checkedFiles.Where(f => f.SkipReason == null).ToList();
+
+            var accepted = wanted
+                .Select(f => Score(torrent.Release, candidate, f.File, f.Parsed))
                 .WhereNotNull()
                 .ToList();
+
+            LogFiles(torrent, candidate, checkedFiles, wanted.Count, accepted.Count);
 
             if (accepted.Count > 0)
                 return new Option(torrent.Release, candidate, accepted);
         }
 
         return null;
+    }
+
+    private void LogFiles(TorrentRelease torrent, Candidate candidate,
+        List<(TorrentFile File, ParseResult Parsed, string? SkipReason)> files, int wanted, int accepted)
+    {
+        if (!logger.IsEnabled(LogLevel.Debug)) return;
+
+        var skipped = files
+            .Where(f => f.SkipReason != null)
+            .GroupBy(f => f.SkipReason)
+            .Select(g => $"{g.Key}: {g.Count()}")
+            .ToList();
+
+        logger.LogDebug(
+            "{ReleaseName} matches {Title}: {TotalFiles} files found, {FormatFiles} are {Format}, {WantedFiles} wanted, {AcceptedFiles} accepted by the release profile. Skipped: {Skipped}",
+            torrent.Release.ReleaseName, candidate.Series.Title, torrent.Files.Count, files.Count, candidate.Series.Format,
+            wanted, accepted, skipped.Count == 0 ? "None" : string.Join(", ", skipped));
+
+        foreach (var (file, _, reason) in files.Where(f => f.SkipReason != null))
+        {
+            logger.LogTrace("Not downloading {FileName}: {Reason}", file.FileName, reason);
+        }
     }
 
     private ScoredFile? Score(FeedRelease release, Candidate candidate, TorrentFile file, ParseResult parsed)
@@ -240,7 +289,8 @@ internal class TorrentReleaseHandler(
 
             var candidate = option.Candidate;
             if (!await releaseDownloader.Start(option.Release, candidate.Series, false, acquiredFiles, candidate.Profile.Id,
-                    files.Where(f => f.IsUpgrade).Select(f => f.File.FilePath).ToList(), cancellationToken))
+                    files.Where(f => f.IsUpgrade).Select(f => f.File.FilePath).ToList(),
+                    candidate.Origin, cancellationToken))
             {
                 failed++;
                 continue;
@@ -300,24 +350,50 @@ internal class TorrentReleaseHandler(
             .SelectMany(g => g.Key is ("", "") ? g : g.OrderByDescending(f => f.Score).Take(1));
     }
 
-    private bool IsWanted(Candidate candidate, TorrentFile file, ParseResult parsed)
+    /// <summary>
+    /// Why the file should not be downloaded, null if it is wanted
+    /// </summary>
+    private string? GetSkipReason(Candidate candidate, ParseResult parsed, int fileCount)
     {
         var series = candidate.Series;
 
-        if (parserService.ParseFormat(file.FileName) != series.Format) return false;
-
-        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return false;
+        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return "Chapter downloads are not allowed";
 
         var chapter = parserService.FindMatch(series.Chapters, parsed);
-        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return false;
-        if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return false;
+
+        // Without markers, it can only be the volume if there is nothing else in the torrent
+        if (chapter != null && fileCount > 1 && HasNoMarkers(parsed)) return "No volume or chapter in the file name";
+
+        if (series.Chapters.Count == 0)
+        {
+            // Nothing to compare with but the files on disk, these are never upgraded
+            if (parserService.FindMatch(series.UnMatchedChapters, parsed) != null) return "Already on disk";
+        }
+        else if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return "Not missing";
+
+        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return "Not monitored";
+        if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return "Cannot be upgraded";
 
         // Unmatched volumes are kept, the download is added paused so the metadata can be corrected
         if (chapter == null && series.Chapters.Count > 0
             && string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker))
-            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return false;
+            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return "Does not match a known volume or chapter";
 
-        return !candidate.Claimed.Contains(ToClaim(candidate, parsed));
+        return candidate.Claimed.Contains(ToClaim(candidate, parsed)) ? "Already downloading" : null;
+    }
+
+    private bool HasNoMarkers(ParseResult parsed)
+    {
+        return string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker))
+            && string.IsNullOrEmpty(parserService.EmptyIfDefaultChapter(parsed.ChapterMarker));
+    }
+
+    private bool IsMissing(MonitoredChapterSlimDto? chapter, ParseResult parsed)
+    {
+        if (chapter is not { Status: MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming }) return false;
+
+        // A single chapter can match the volume it's part of, but doesn't complete it
+        return !parserService.IsChapter(parsed) || parserService.Covers(parsed, chapter);
     }
 
     private bool CanUpgrade(Candidate candidate, MonitoredChapterSlimDto chapter, ParseResult parsed)

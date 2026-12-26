@@ -104,7 +104,7 @@ export class AddFromUrlResultModalComponent {
       id: '',
       title: result.seriesName,
       validTitles: [result.seriesName],
-      provider: metadataProvider === null ? result.provider! : Provider.NYAA,
+      provider: metadataProvider === null ? result.provider! : Provider.Nyaa,
       baseDir: '',
       contentFormat: ContentFormat.Manga,
       format: Format.Archive,

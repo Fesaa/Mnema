@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Mnema.Models.Enums;
 
 namespace Mnema.Models.DTOs.Content;
@@ -24,7 +25,18 @@ public sealed record DownloadInfo
     public required string DownloadDir { get; init; }
     public required Guid? MonitoredSeriesId { get; init; }
     public required IReadOnlyList<ContentAction> AllowedActions { get; init; }
+    public DownloadProblems? Problems { get; init; }
 }
+
+public sealed record DownloadProblems(int Downloaded, int Total, IReadOnlyList<ChapterProblem> Chapters)
+{
+    public string ToMessage()
+    {
+        return $"{Downloaded} of {Total} chapters downloaded. Failed:\n{string.Join('\n', Chapters.Select(c => $"- {c.Name}: {c.Error}"))}";
+    }
+}
+
+public sealed record ChapterProblem(string ChapterId, string Name, string Error);
 
 public enum SpeedType
 {

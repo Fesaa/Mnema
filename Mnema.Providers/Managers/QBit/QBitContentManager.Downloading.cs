@@ -127,7 +127,8 @@ internal partial class QBitContentManager
                     " Metadata will be reloading on cleanup.");
             }
 
-            if (needsFileFiltering)
+            // A torrent that was added before may still skip the files that are wanted now
+            if (needsFileFiltering || !newDownload)
             {
                 await ApplyTorrentFileFiltersAsync(request.Id, seriesFiles, toDownload, newDownload, ct,
                     required: !hasNoDownloadsBecauseMissingMetadata);

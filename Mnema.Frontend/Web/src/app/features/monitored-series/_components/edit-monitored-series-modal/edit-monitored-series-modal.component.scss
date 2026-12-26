@@ -1,0 +1,17 @@
+.search-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0;
+  min-height: 0;
+
+  .form-check-input {
+    margin-top: 0;
+    cursor: pointer;
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    user-select: none;
+  }
+}

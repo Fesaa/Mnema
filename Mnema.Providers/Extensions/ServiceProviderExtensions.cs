@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using Mnema.API.Content.Downloads;
@@ -9,6 +10,7 @@ using Mnema.API.Metadata;
 using Mnema.API.Scheduling;
 using Mnema.API.Settings;
 using Mnema.Common;
+using Mnema.Common.Http;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -23,6 +25,7 @@ using Mnema.Providers.Repositories.AthreaScans;
 using Mnema.Providers.Repositories.Madokami;
 using Mnema.Providers.Repositories.Manhwaus;
 using Mnema.Providers.Repositories.Nyaa;
+using Mnema.Providers.Repositories.TappyToon;
 using Mnema.Providers.Services;
 using Mnema.Providers.Webtoon;
 using QBitContentManager = Mnema.Providers.Managers.QBit.QBitContentManager;
@@ -64,7 +67,21 @@ public static class ServiceProviderExtensions
             services.AddKeyedScoped<IContentRepository>(Provider.Nyaa,
                 (s, _) => s.GetRequiredService<NyaaRepository>());
 
-            services.AddHttpClient(nameof(Provider.Nyaa), ConfigureDefaultClient("https://nyaa.si"));
+            services.AddKeyedSingleton<RateLimiter>(Provider.Nyaa, (_, _) =>
+                new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 5,
+                    TokensPerPeriod = 1,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(1),
+                    AutoReplenishment = true,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 500,
+                }));
+
+            // Used for searches, and the torrent files
+            services.AddHttpClient(nameof(Provider.Nyaa), ConfigureDefaultClient("https://nyaa.si"))
+                .AddHttpMessageHandler(sp => new RateLimitingHandler(
+                    sp.GetRequiredKeyedService<RateLimiter>(Provider.Nyaa)));
 
             #endregion
 
@@ -154,7 +171,7 @@ public static class ServiceProviderExtensions
             services.AddHttpClient(nameof(Provider.MadoKami), ConfigureDefaultClient("https://manga.madokami.al/"))
                 .AddHttpMessageHandler<MadokamiBasicAuthHandler>();
 
-            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(IntegrationType.Madokami);
+            services.AddKeyedScoped<IConfigurationProvider, MadokamiRepository>(Provider.MadoKami);
 
             #endregion
 
@@ -184,6 +201,22 @@ public static class ServiceProviderExtensions
             services.AddRepository<ManhwausRepository>(Provider.Manhwaus);
             services.AddKeyedScoped<IIoHandler, ImageIoWorker>(Provider.Manhwaus);
             services.AddHttpClient(nameof(Provider.Manhwaus), ConfigureDefaultClient("https://manhwaus.net"));
+
+            #endregion
+
+            #region TappyToon
+
+            services.AddKeyedSingleton<IContentManager, PublicationManager>(Provider.TappyToon);
+            services.AddRepository<TappyToonRepository>(Provider.TappyToon);
+            services.AddKeyedScoped<IIoHandler, ImageIoWorker>(Provider.TappyToon);
+            services.AddKeyedScoped<IConfigurationProvider, TappyToonRepository>(Provider.TappyToon);
+
+            services.AddSingleton<TappyToonSession>();
+            services.AddTransient<TappyToonAuthHandler>();
+            services.AddHttpClient(nameof(Provider.TappyToon), ConfigureDefaultClient($"https://{TappyToonAuthHandler.ApiHost}/"))
+                .AddHttpMessageHandler<TappyToonAuthHandler>();
+            services.AddHttpClient(TappyToonSession.HttpClientName, ConfigureDefaultClient("https://www.tappytoon.com/"))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false });
 
             #endregion
 

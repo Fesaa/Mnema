@@ -140,7 +140,7 @@ export class ImportCandidateRowComponent {
       hardcoverId: result.parsedHardcoverId > 0 ? result.parsedHardcoverId + '' : '',
       mangaBakaId: result.parsedMangaBakaId > 0 ? result.parsedMangaBakaId + '' : '',
       lastDataRefreshUtc: "",
-      provider: Provider.NYAA,
+      provider: Provider.Nyaa,
       summary: "",
       titleOverride: result.parsedSeriesName,
       validTitles: [result.parsedSeriesName],
