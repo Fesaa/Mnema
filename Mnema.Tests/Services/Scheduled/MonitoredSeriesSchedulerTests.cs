@@ -220,17 +220,15 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
         Assert.Equal(expected, string.Join('|', handled));
     }
 
-    [Theory]
-    [InlineData(true, "Nyaa is disabled")]
-    [InlineData(false, "No volumes or chapters are known")]
-    public async Task DownloadMissing_CannotSearch_FailsTheActivity(bool disabled, string reason)
+    [Fact]
+    public async Task DownloadMissing_DisabledProvider_FailsTheActivity()
     {
         var (unitOfWork, ctx, _) = await CreateDatabase();
         var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
 
         var series = CreateMonitoredSeriesEntity();
         var settings = new ProviderSettings { Provider = Provider.Nyaa };
-        settings.Settings.SetKey(ProviderSettings.Disable, disabled);
+        settings.Settings.SetKey(ProviderSettings.Disable, true);
         ctx.MonitoredSeries.Add(series);
         ctx.ProviderSettings.Add(settings);
         await ctx.SaveChangesAsync();
@@ -245,8 +243,34 @@ public class MonitoredSeriesSchedulerTest(ITestOutputHelper testOutputHelper) : 
 
         await scheduler.DownloadMissing(series.Id, [], CancellationToken.None);
 
-        activity.Received(1).Failed(Arg.Is<string>(m => m.Contains(reason)));
+        activity.Received(1).Failed(Arg.Is<string>(m => m.Contains("Nyaa is disabled")));
         await searchService.DidNotReceiveWithAnyArgs().SearchReleasesForSeries(default!, default, default, default);
+    }
+
+    [Fact]
+    public async Task DownloadMissing_NoKnownChapters_SearchesWithTheUnmatchedFiles()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var scheduler = CreateScheduler(unitOfWork, out var scopeFactory);
+
+        var series = CreateMonitoredSeriesEntity();
+        series.UnMatchedChapters = [new RawFile { Path = "Manga/c5.cbz", Chapter = "5" }];
+        ctx.MonitoredSeries.Add(series);
+        ctx.ProviderSettings.Add(new ProviderSettings { Provider = Provider.Nyaa });
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var searchService = Substitute.For<ISearchService>();
+        searchService.SearchReleasesForSeries(default!).ReturnsForAnyArgs(new List<FeedRelease>());
+
+        var scope = CreateScope(Substitute.For<IParserService>(), Substitute.For<IScannerService>(), unitOfWork: unitOfWork, searchService: searchService);
+        scopeFactory.CreateScope().Returns(scope);
+
+        await scheduler.DownloadMissing(series.Id, [], CancellationToken.None);
+
+        await searchService.Received(1).SearchReleasesForSeries(
+            Arg.Is<MonitoredSeriesSlimDto>(s => s.UnMatchedChapters.Count == 1 && s.UnMatchedChapters[0].ChapterMarker == "5"),
+            Arg.Any<MetadataBag?>(), Arg.Any<Action<string, float>?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

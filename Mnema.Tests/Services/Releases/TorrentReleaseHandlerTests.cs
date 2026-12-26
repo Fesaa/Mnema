@@ -307,6 +307,28 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         Assert.All(_started, d => Assert.Equal(["Spice and Wolf Vol. 1 (Oak).cbz"], d.SourcePaths!));
     }
 
+    [Theory]
+    [InlineData(AcquisitionOrigin.Feed)]
+    [InlineData(AcquisitionOrigin.Search)]
+    public async Task NoKnownChapters_DownloadsWhatIsNotOnDisk_WithoutUpgrades(AcquisitionOrigin origin)
+    {
+        await CreateHandler();
+        await AddProfile(true, upgradesEnabled: true, upgradeUntil: 100);
+        var series = await AddSeries("Spice and Wolf");
+        series[0].Metadata.SetKey(RequestConstants.AllowChapterDownloads, true);
+        series[0].UnMatchedChapters = [new RawFile { Path = "Manga/c5.cbz", Chapter = "5" }];
+
+        var result = await Handle([
+            Torrent("a", "Spice and Wolf", "Spice and Wolf Ch. 5 (Oak).cbz", "Spice and Wolf Ch. 6.cbz"),
+            Torrent("b", "Spice and Wolf", "Spice and Wolf Ch. 5 (Oak).cbz"),
+        ], series, origin);
+
+        Assert.Equal(new ReleaseHandlerResult(1, 0), result);
+        var request = Assert.Single(_started);
+        Assert.Equal(["Spice and Wolf Ch. 6.cbz"], request.SourcePaths!);
+        Assert.Empty(request.UpgradePaths);
+    }
+
     [Fact]
     public async Task AutomaticSearch_ChapterDoesNotCompleteAVolume()
     {

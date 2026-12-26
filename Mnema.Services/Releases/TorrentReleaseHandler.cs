@@ -326,7 +326,13 @@ internal class TorrentReleaseHandler(
         // Without markers, it can only be the volume if there is nothing else in the torrent
         if (chapter != null && fileCount > 1 && HasNoMarkers(parsed)) return false;
 
-        if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return false;
+        if (series.Chapters.Count == 0)
+        {
+            // Nothing to compare with but the files on disk, these are never upgraded
+            if (parserService.FindMatch(series.UnMatchedChapters, parsed) != null) return false;
+        }
+        else if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return false;
+
         if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return false;
         if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return false;
 

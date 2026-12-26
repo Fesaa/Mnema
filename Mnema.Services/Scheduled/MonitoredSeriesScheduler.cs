@@ -128,13 +128,8 @@ internal class MonitoredSeriesScheduler(
                 return;
             }
 
-            if (series.Chapters.Count == 0)
-            {
-                activity.Failed($"{series.Title}: No volumes or chapters are known, link it to metadata first");
-                return;
-            }
-
-            if (!series.Chapters.Any(c => c.Status is MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming))
+            // Without known chapters, everything that isn't on disk is missing
+            if (series.Chapters.Count > 0 && !series.Chapters.Any(c => c.Status is MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming))
             {
                 activity.Success($"{series.Title}: Nothing is missing");
                 return;

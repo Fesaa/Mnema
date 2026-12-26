@@ -33,7 +33,8 @@ Mnema searches Nyaa for the title (or its override, if set) and every one of the
 Use the smaller button next to **Auto search** to search with other titles instead. This helps to find grouped downloads, which are not named after the series.
 Titles you use often can be saved as `Search presets` in the [server settings](Settings.md).
 
-The series needs to be linked to metadata, otherwise Mnema does not know what is missing.
+If the metadata of a series has no volumes or chapters, Mnema does not know what is missing. Everything that is not on disk yet is downloaded instead.
+Turn on `Allow chapter downloads` for the series if it is released per chapter.
 
 <note>
     Only available for series that download from Nyaa, and have no external id
