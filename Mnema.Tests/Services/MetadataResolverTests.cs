@@ -1035,6 +1035,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
             Id = "upstream-series",
             Title = "Spice and Wolf (Upstream)",
             Summary = "Upstream summary",
+            BackgroundUrl = "proxy/background.jpg",
             OriginalLanguage = "ja",
             Status = PublicationStatus.Ongoing,
             Tags = new List<Tag>(),
@@ -1064,6 +1065,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.Equal("upstream-series", result.Id);
         Assert.Equal("Spice and Wolf (Hardcover)", result.Title);
         Assert.Equal("ja", result.OriginalLanguage);
+        Assert.Equal("proxy/background.jpg", result.BackgroundUrl);
 
         var chapter = Assert.Single(result.Chapters);
         Assert.Equal("upstream-ch1", chapter.Id);

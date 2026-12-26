@@ -35,6 +35,7 @@ public class TappyToonRepository(
 {
     private const int ChapterPageSize = 40;
     private const string ChapterCacheVersion = "v2:";
+    private const string ComicCacheVersion = "v2:";
 
     private HttpClient HttpClient => httpClientFactory.CreateClient(nameof(Provider.TappyToon));
 
@@ -212,6 +213,7 @@ public class TappyToonRepository(
             Summary = comic.LongDescription,
             CoverUrl = comic.CoverUrl(),
             NonProxiedCoverUrl = comic.CoverUrl(false),
+            BackgroundUrl = comic.BackgroundUrl(),
             Status = comic.IsCompleted ? PublicationStatus.Completed : PublicationStatus.Ongoing,
             HighestChapterNumber = comic.TotalChaptersCount,
             Tags = genres.Select(g => new Tag(g, true))
@@ -232,7 +234,7 @@ public class TappyToonRepository(
             .SetQueryParam("skipAgeRatingRestriction", "true")
             .SetQueryParam("locale", locale);
 
-        var result = await HttpClient.GetCachedAsync<TappyToonComic>(url, cache, cancellationToken: cancellationToken);
+        var result = await HttpClient.GetCachedAsync<TappyToonComic>(url, cache, cancellationToken: cancellationToken, cacheKeyVersion: ComicCacheVersion);
         if (result.IsErr)
             throw new MnemaException($"Failed to get series info: {result.Error?.Message}", result.Error);
 

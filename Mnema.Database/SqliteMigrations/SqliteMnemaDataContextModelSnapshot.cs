@@ -540,6 +540,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("BackgroundUrl")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("BaseDir")
                     .IsRequired()
                     .HasColumnType("TEXT");

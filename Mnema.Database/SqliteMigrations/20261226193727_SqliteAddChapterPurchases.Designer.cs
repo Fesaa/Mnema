@@ -538,6 +538,9 @@ partial class _20261226193727_SqliteAddChapterPurchases
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("BackgroundUrl")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("BaseDir")
                     .IsRequired()
                     .HasColumnType("TEXT");

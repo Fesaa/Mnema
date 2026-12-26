@@ -17,6 +17,12 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
             type: "INTEGER",
             nullable: true);
 
+        migrationBuilder.AddColumn<string>(
+            name: "BackgroundUrl",
+            table: "MonitoredSeries",
+            type: "TEXT",
+            nullable: true);
+
         migrationBuilder.CreateTable(
             name: "ChapterPurchases",
             columns: table => new
@@ -68,5 +74,9 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
         migrationBuilder.DropColumn(
             name: "Price",
             table: "MonitoredChapters");
+
+        migrationBuilder.DropColumn(
+            name: "BackgroundUrl",
+            table: "MonitoredSeries");
     }
 }

@@ -277,6 +277,8 @@ public class MetadataResolver(
         if (!isUpstream)
             return;
 
+        into.BackgroundUrl = from.BackgroundUrl;
+
         if (!string.IsNullOrEmpty(from.Id))
             into.Id = from.Id;
 

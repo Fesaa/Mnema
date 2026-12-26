@@ -937,6 +937,7 @@ public class MonitoredSeriesService(
             mSeries.CoverUrl = series.CoverUrl.StartsWith("proxy") ? $"api/{series.CoverUrl}" : series.CoverUrl;
         }
 
+        mSeries.BackgroundUrl = series.BackgroundUrl;
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
         mSeries.PublicationStatus = series.Status;

@@ -253,7 +253,10 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         _tappyToon.AddChapters(1, 3, unlocked: 1);
         _tappyToon.AddChapters(4, 1, accessible: false);
 
-        var chapter = Assert.Single((await SeriesInfo(includeLocked: false)).Chapters);
+        var series = await SeriesInfo(includeLocked: false);
+        Assert.Equal("proxy/tappytoon/covers/series/1778/wide.jpg", series.BackgroundUrl);
+
+        var chapter = Assert.Single(series.Chapters);
         Assert.Equal("1", chapter.Id);
         Assert.Null(chapter.CoverUrl);
 
@@ -541,7 +544,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
             }
 
             if (!path.EndsWith("/chapters"))
-                return Json(new { id = ComicId, title = "As Dream Lovers", slug = "slug", longDescription = "", coverImageUrl = "", authors = Array.Empty<object>(), genres = Array.Empty<object>(), majorLabels = Array.Empty<string>() });
+                return Json(new { id = ComicId, title = "As Dream Lovers", slug = "slug", longDescription = "", coverImageUrl = "", authors = Array.Empty<object>(), genres = Array.Empty<object>(), majorLabels = Array.Empty<string>(), images = new Dictionary<string, object> { ["cover/wide_wo"] = new { url = "https://image-repository-cdn.tappytoon.com/series/1778/wide.jpg" } } });
 
             var cursor = HttpUtility.ParseQueryString(request.RequestUri.Query)["cursor"];
             var after = cursor == null

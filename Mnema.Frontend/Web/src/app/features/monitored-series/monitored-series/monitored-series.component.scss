@@ -10,6 +10,33 @@
   color: var(--text-light);
   margin-bottom: 2rem;
   box-shadow: 0 4px 6px var(--shadow-medium);
+  position: relative;
+  isolation: isolate;
+
+  .series-background {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    opacity: 0.6;
+    mask-image: linear-gradient(to right, transparent, black 60%);
+
+    @media (max-width: 768px) {
+      inset: 0 0 auto;
+      width: 100%;
+      height: auto;
+      mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
+  }
+
+  .series-background ~ .container-fluid .series-summary {
+    @media (min-width: 992px) {
+      max-width: 60%;
+    }
+  }
 
   .series-cover {
     display: inline-block;

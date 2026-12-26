@@ -547,6 +547,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
 
+                b.Property<string>("BackgroundUrl")
+                    .HasColumnType("text");
+
                 b.Property<string>("BaseDir")
                     .IsRequired()
                     .HasColumnType("text");

@@ -28,6 +28,7 @@ public record TappyToonComic
     /// Portrait
     /// </summary>
     public string? PosterThumbnailUrl { get; set; }
+    public Dictionary<string, TappyToonImage>? Images { get; set; }
 
     public int TotalChaptersCount { get; set; }
     public int? UnreadChaptersCount { get; set; }
@@ -44,8 +45,19 @@ public record TappyToonComic
     public string CoverUrl(bool proxy = true)
     {
         var url = PosterThumbnailUrl.OrNonEmpty(CoverImageUrl);
-        if (!proxy) return url;
+        return proxy ? Proxied(url) : url;
+    }
 
+    /// <summary>
+    /// Landscape, without the title on it
+    /// </summary>
+    public string? BackgroundUrl()
+    {
+        return Images?.GetValueOrDefault("cover/wide_wo")?.Url is { Length: > 0 } url ? Proxied(url) : null;
+    }
+
+    private static string Proxied(string url)
+    {
         if (url.StartsWith(SharedConstants.TappyToonSeriesImageBase, StringComparison.Ordinal))
             return $"proxy/tappytoon/covers/series/{url.RemovePrefix(SharedConstants.TappyToonSeriesImageBase)}";
 
@@ -96,6 +108,11 @@ public record TappyToonChapter
             ? $"proxy/tappytoon/covers/episode/{ThumbnailUrl.RemovePrefix(SharedConstants.TappyToonEpisodeImageBase)}"
             : ThumbnailUrl;
     }
+}
+
+public record TappyToonImage
+{
+    public string Url { get; set; }
 }
 
 public record TappyToonPrice

@@ -1,6 +1,9 @@
 <div class="monitored-series-container p-2" *transloco="let t; prefix: 'series.detail'">
   @if (series(); as s) {
     <div class="series-header">
+      @if (s.backgroundUrl) {
+        <img [appCover]="s.backgroundUrl" alt="" class="series-background">
+      }
       <div class="container-fluid">
         <div class="row">
           <div class="col-12 col-md-3 col-lg-2 mb-4 mb-md-0 text-center text-md-start">

@@ -17,6 +17,7 @@ public sealed record MonitoredSeriesDto: IDatabaseEntity
     public string NormalizedTitle { get; set; }
     public string Summary { get; init; }
     public string? CoverUrl { get; init; }
+    public string? BackgroundUrl { get; init; }
     public string? RefUrl { get; init; }
 
     /// <inheritdoc cref="MonitoredSeries.Provider" />

@@ -13,6 +13,7 @@ public record Series
 
     public string? CoverUrl { get; set; }
     public string? NonProxiedCoverUrl { get; set; }
+    public string? BackgroundUrl { get; set; }
     public string? RefUrl { get; set; }
 
     public required PublicationStatus Status { get; set; }
