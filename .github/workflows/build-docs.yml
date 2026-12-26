@@ -15,7 +15,9 @@ permissions:
 
 env:
   INSTANCE: 'Writerside/m'
-  DOCKER_VERSION: 'latest'
+  # Pinned: 2026.12.0586 (latest as of 2026-12-22) links to frontend assets
+  # that return 403 on JetBrains' CDN, leaving the site without CSS and JS.
+  DOCKER_VERSION: '2.1.89-p0547'
 
 jobs:
   build:
@@ -95,6 +97,16 @@ jobs:
 
       - name: Unzip artifact
         run: unzip -O UTF-8 -qq "artifacts/${{ needs.build.outputs.artifact }}" -d dir
+
+      - name: Check frontend assets are reachable
+        run: |
+          assets=$(grep -rhoE --include='*.html' 'https://resources\.jetbrains\.com/writerside/apidoc/[^"]+/app\.(css|js)' dir | sort -u)
+          test -n "$assets"
+          for url in $assets; do
+            status=$(curl -sS --retry 3 --max-time 30 -o /dev/null -w '%{http_code}' "$url")
+            echo "$status $url"
+            test "$status" = 200
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
