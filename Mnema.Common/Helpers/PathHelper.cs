@@ -39,6 +39,14 @@ public static partial class PathHelper
     public static string Normalize(string? path) => (path ?? string.Empty).Replace('\\', '/');
 
     /// <summary>
+    /// Are two paths equal to each other
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="other"></param>
+    /// <returns></returns>
+    public static bool PathEquals(this string? path, string? other) => string.Equals(Normalize(path).Normalize(), Normalize(other).Normalize(), PlatformComparison);
+
+    /// <summary>
     /// A user path segment must never navigate (<c>..</c>), checked per segment so names like "Vol..1" stay valid
     /// </summary>
     public static bool ContainsTraversal(string? path)

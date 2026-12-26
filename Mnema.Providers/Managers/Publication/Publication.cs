@@ -62,7 +62,8 @@ internal partial class Publication(
     private readonly DownloadMetrics _downloadMetrics = scope.ServiceProvider.GetRequiredService<DownloadMetrics>();
     private long _downloadStarted;
 
-    private FixedWindowRateLimiter _limiter = null!;
+    // Only set once the download starts
+    private FixedWindowRateLimiter? _limiter;
 
     /// <summary>
     ///     List of <see cref="Chapter.Id" /> that are queued for downloading
@@ -100,6 +101,11 @@ internal partial class Publication(
     internal IList<string> ToRemovePaths { get; set; } = [];
 
     /// <summary>
+    ///     The path on disk each <see cref="Chapter.Id" /> replaces
+    /// </summary>
+    private readonly Dictionary<string, string> _replacedPaths = new();
+
+    /// <summary>
     ///     What happened to each file during cleanup
     /// </summary>
     internal ConcurrentBag<TrackedFile> TrackedFiles { get; } = [];
@@ -121,20 +127,6 @@ internal partial class Publication(
 
         var sw = Stopwatch.StartNew();
 
-        foreach (var path in ToRemovePaths)
-        {
-            _logger.LogTrace("[{Title}/{Id}] Removing old chapter on {Path}", Title, Id, path);
-
-            try
-            {
-                _fileSystem.File.Delete(path);
-            }
-            catch (IOException ex)
-            {
-                _logger.LogError(ex, "[{Title}/{Id}] Failed to delete old file {File}", Title, Id, path);
-            }
-        }
-
         var baseDir = _configuration.FullPath(DownloadDir);
         if (!_fileSystem.Directory.Exists(baseDir))
         {
@@ -142,8 +134,13 @@ internal partial class Publication(
             _fileSystem.Directory.CreateDirectory(baseDir);
         }
 
+        List<string> importedPaths = [];
+        HashSet<string> safeToRemove = [];
+
         foreach (var path in DownloadedPaths)
         {
+            var tempPath = _fileSystem.Path.Join(baseDir, $".mnema-{Guid.NewGuid():N}.tmp");
+
             _logger.LogTrace("[{Title}/{Id}] Finalizing chapter {Path}", Title, Id, path);
 
             try
@@ -158,10 +155,12 @@ internal partial class Publication(
                     continue;
                 }
 
-                if (_fileSystem.File.Exists(dest))
-                    _fileSystem.File.Delete(dest);
+                await ZipFile.CreateFromDirectoryAsync(src, tempPath, CompressionLevel.Optimal, false);
+                _fileSystem.File.Move(tempPath, dest, true);
 
-                await ZipFile.CreateFromDirectoryAsync(src, dest, CompressionLevel.Optimal, false);
+                importedPaths.Add(dest);
+                if (_downloadedChapters.TryGetValue(path, out var chapter) && _replacedPaths.TryGetValue(chapter.Id, out var replaced))
+                    safeToRemove.Add(replaced);
 
                 TrackChapter(path, dest);
 
@@ -171,6 +170,24 @@ internal partial class Publication(
             {
                 TrackChapter(path, null);
                 _logger.LogError(ex, "[{Title}/{Id}] An exception occured finishing up a chapter at {Path}", Title, Id, path);
+
+                if (_fileSystem.File.Exists(tempPath))
+                    _fileSystem.File.Delete(tempPath);
+            }
+        }
+
+        foreach (var path in ToRemovePaths.Where(safeToRemove.Contains)
+                     .Where(p => !importedPaths.Any(p.PathEquals)))
+        {
+            _logger.LogTrace("[{Title}/{Id}] Removing old chapter on {Path}", Title, Id, path);
+
+            try
+            {
+                _fileSystem.File.Delete(path);
+            }
+            catch (IOException ex)
+            {
+                _logger.LogError(ex, "[{Title}/{Id}] Failed to delete old file {File}", Title, Id, path);
             }
         }
 
@@ -320,7 +337,7 @@ internal partial class Publication(
 
     public async ValueTask DisposeAsync()
     {
-        await _limiter.DisposeAsync();
+        if (_limiter != null) await _limiter.DisposeAsync();
         await CastAndDispose(_tokenSource);
         await CastAndDispose(scope);
 

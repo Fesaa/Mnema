@@ -174,6 +174,7 @@ internal partial class Publication
                 Title, Id, chapter.ChapterMarker.I(), content.Volume.I(), chapter.VolumeMarker.I());
             ReDownloads++;
             ToRemovePaths.Add(content.Path);
+            _replacedPaths[chapter.Id] = content.Path;
         }
 
         return volumeChanged;

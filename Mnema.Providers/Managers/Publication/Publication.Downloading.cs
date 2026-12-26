@@ -63,7 +63,8 @@ internal partial class Publication
         {
             await Download();
         }
-        catch (TaskCanceledException)
+        // A request timing out is also a TaskCanceledException, but not a cancelled download
+        catch (OperationCanceledException) when (_tokenSource.IsCancellationRequested)
         {
             /* Swallow */
         }
@@ -251,7 +252,7 @@ internal partial class Publication
             ctx.Reader = retryChannel.Reader;
             await ProcessDownloadsAsync(ctx, true);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !_tokenSource.IsCancellationRequested)
         {
             if (!_tokenSource.IsCancellationRequested)
                 await Cancel(ex);
@@ -267,7 +268,7 @@ internal partial class Publication
         {
             if (_tokenSource.Token.IsCancellationRequested) return failedTasks;
 
-            using var lease = await _limiter.AcquireAsync(cancellationToken: _tokenSource.Token);
+            using var lease = await _limiter!.AcquireAsync(cancellationToken: _tokenSource.Token);
             if (!lease.IsAcquired)
             {
                 _logger.LogWarning("[{Title}/{Id}] Failed to acquire rate limiter lease for {Url}", Title, Id, task.Url);
@@ -296,7 +297,7 @@ internal partial class Publication
                 _speedTracker!.IncrementIntermediate();
                 _downloadMetrics.RecordImage(provider, DownloadMetrics.ImageSuccess);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (_tokenSource.IsCancellationRequested)
             {
                 throw;
             }
