@@ -54,6 +54,20 @@ It is important you select the correct (content) format for all features to work
 
 Works, but rate limits tend to mess up large downloads. Might be removed in the future. I do not use it 
 
+### TappyToon
+
+Requires an account, set the `__TST__` cookie in the [provider settings](#provider-settings). Only free chapters, and chapters you've unlocked are downloaded.
+
+Enable **Buy new chapters** on a monitored series to spend your points on new chapters automatically. Only chapters released after
+the first check with it enabled are bought, never the ones you're already behind on. It does not buy points for you.
+
+The provider settings have a maximum price per chapter, and a maximum amount of purchases at once (per series, 1 by default). If more new chapters
+become available at once, none of them are bought. Each new chapter is only tried once. If it isn't bought for any reason, you have to buy it yourself. Mnema downloads it afterwards.
+
+<note>
+    Follow the <b>Chapters bought</b> and <b>New chapters to buy</b> events on your <a href="Connections.md#connections">connections</a> to be notified
+</note>
+
 ## Adding a provider
 
 Want to add support for a new provider? See [how to add a provider](Contributing.md#adding-a-provider), and [its settings](Contributing.md#adding-provider-settings).
