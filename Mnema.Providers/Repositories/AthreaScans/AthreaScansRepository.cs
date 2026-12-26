@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
@@ -141,13 +142,13 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
 
         var document = result.Unwrap().ToHtmlDocument();
 
-        var chapters = document.DocumentNode.QuerySelectorAll("li > div.chbox")
+        var chapterNodes = document.DocumentNode.QuerySelectorAll("li > div.chbox").ToList();
+
+        var chapters = chapterNodes
             .Where(n => n.QuerySelector(".text-gold") == null)
             .Select(node => {
                 var chapterId = GetIdFromAnchor(node.QuerySelector("a"));
-                var chapterMarker = node.QuerySelector(".chapternum")?.InnerText?
-                    ["Chapter".Length..]
-                    .Trim();
+                var chapterMarker = GetChapterMarker(node);
                 if (string.IsNullOrEmpty(chapterId) || string.IsNullOrEmpty(chapterMarker)) return null;
 
                 return new Chapter
@@ -185,14 +186,21 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
         var artist = infoTableRows.TryGetValue("artist", out var artistName) ? Person.Create(artistName, PersonRole.Colorist) : null;
         List<Person?> people = [author, artist];
 
+        var status = ParseStatus(GetDetail(document.DocumentNode, ".asv-status"));
+
+        var highestChapter = status == PublicationStatus.Completed
+            ? chapterNodes.Max(n => ParseChapterNumber(GetChapterMarker(n)))
+            : null;
+
         return new Series
         {
             Id = request.Id,
             Title = document.DocumentNode.QuerySelector(".entry-title")?.InnerText ?? string.Empty,
             Summary = document.DocumentNode.QuerySelector(".entry-content.entry-content-single")?.InnerText ?? string.Empty,
-            LocalizedSeries = infoTableRows.TryGetValue("alternative", out var seriesName) ? seriesName : string.Empty,
+            LocalizedSeries = GetDetail(document.DocumentNode, ".asv-alternative") ?? infoTableRows.GetValueOrDefault("alternative", string.Empty),
             CoverUrl = document.DocumentNode.QuerySelector(".seriestucontl > div > img")?.GetAttributeValue("src", string.Empty),
-            Status = PublicationStatus.Unknown,
+            Status = status,
+            HighestChapterNumber = highestChapter,
             Tags = document.DocumentNode.QuerySelectorAll("div.seriestugenre > a")
                 .Select(node => new Tag(node.InnerText, true)).ToList(),
             People = people.WhereNotNull().ToList(),
@@ -217,6 +225,42 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
             .Where(url => !string.IsNullOrEmpty(url))
             .Select(s => new DownloadUrl(s, s, ".webp"))
             .ToList();
+    }
+
+    private static string? GetDetail(HtmlNode document, string selector)
+    {
+        var node = document.QuerySelector(selector);
+        if (node == null) return null;
+
+        var value = string.Concat(node.ChildNodes
+            .Where(child => child.NodeType == HtmlNodeType.Text)
+            .Select(child => child.InnerText)).Trim();
+
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
+    private static PublicationStatus ParseStatus(string? status)
+    {
+        return status?.ToLowerInvariant() switch
+        {
+            "ongoing" => PublicationStatus.Ongoing,
+            "completed" => PublicationStatus.Completed,
+            "hiatus" => PublicationStatus.Paused,
+            "dropped" or "cancelled" or "canceled" => PublicationStatus.Cancelled,
+            _ => PublicationStatus.Unknown
+        };
+    }
+
+    private static float? ParseChapterNumber(string? marker)
+    {
+        return float.TryParse(marker, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
+    }
+
+    private static string? GetChapterMarker(HtmlNode node)
+    {
+        return node.QuerySelector(".chapternum")?.InnerText?
+            ["Chapter".Length..]
+            .Trim();
     }
 
     private static string? GetIdFromAnchor(HtmlNode? node)
