@@ -77,6 +77,7 @@ import {canSearchForMissing, Cover, FileMetadata, Format, MonitoredChapter, Moni
 import {Provider} from "@mnema/_models/downloads/page";
 import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
+import {localStorageSignal} from "@mnema/shared/signals";
 
 @Component({
   selector: 'app-monitored-series',
@@ -190,8 +191,8 @@ export class MonitoredSeriesComponent implements OnInit {
   protected activeChapterTab = signal<'chapters' | 'volumes' | 'unmatched'>('chapters');
   private chapterTabInitialized = false;
 
-  protected showNotMonitored = signal(false);
-  protected showLocked = signal(true);
+  protected showNotMonitored = localStorageSignal('monitored-series-show-not-monitored-chapters', false);
+  protected showLocked = localStorageSignal('monitored-series-show-locked-chapters', true);
   protected readonly hasLocked = computed(() =>
     this.series().chapters.some(chapter => chapter.status === MonitoredChapterStatus.Locked));
 
