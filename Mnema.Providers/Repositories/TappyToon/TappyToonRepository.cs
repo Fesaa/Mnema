@@ -58,7 +58,7 @@ public class TappyToonRepository(
                 Size = null,
                 Tags = comic.Genres.Select(g => g.Name).ToList(),
                 Url = $"https://www.tappytoon.com/en/book/{comic.Slug}",
-                ImageUrl = comic.CoverImageUrl,
+                ImageUrl = comic.CoverUrl(),
             });
 
         return new PagedList<SearchResult>(paginatedComics, comics.Count, pagination.PageNumber, pagination.PageSize);
@@ -107,6 +107,11 @@ public class TappyToonRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
+            new SwitchFieldDefinition
+            {
+                Key = RequestConstants.IncludeCover.Key,
+                DefaultValue = true,
+            },
             new TextFieldDefinition
             {
                 Key = RequestConstants.TitleOverride.Key,
@@ -134,6 +139,8 @@ public class TappyToonRepository(
             Id = comic.Id.ToString(),
             Title = comic.Title,
             Summary = comic.LongDescription,
+            CoverUrl = comic.CoverUrl(),
+            NonProxiedCoverUrl = comic.CoverUrl(false),
             Status = comic.IsCompleted ? PublicationStatus.Completed : PublicationStatus.Ongoing,
             HighestChapterNumber = comic.TotalChaptersCount,
             Tags = genres.Select(g => new Tag(g, true))

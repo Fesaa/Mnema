@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using Mnema.Common.Extensions;
+using Mnema.Models.Internal;
 
 namespace Mnema.Providers.Repositories.TappyToon;
 
@@ -12,7 +15,14 @@ public record TappyToonComic
     public string Title { get; set; }
 
     public string LongDescription { get; set; }
+    /// <summary>
+    /// Landscape
+    /// </summary>
     public string CoverImageUrl { get; set; }
+    /// <summary>
+    /// Portrait
+    /// </summary>
+    public string? PosterThumbnailUrl { get; set; }
 
     public int TotalChaptersCount { get; set; }
     public int? UnreadChaptersCount { get; set; }
@@ -26,6 +36,19 @@ public record TappyToonComic
     /// </summary>
     public List<string> MajorLabels { get; set; }
 
+    public string CoverUrl(bool proxy = true)
+    {
+        var url = PosterThumbnailUrl.OrNonEmpty(CoverImageUrl);
+        if (!proxy) return url;
+
+        if (url.StartsWith(SharedConstants.TappyToonSeriesImageBase, StringComparison.Ordinal))
+            return $"proxy/tappytoon/covers/series/{url.RemovePrefix(SharedConstants.TappyToonSeriesImageBase)}";
+
+        if (url.StartsWith(SharedConstants.TappyToonComicsImageBase, StringComparison.Ordinal))
+            return $"proxy/tappytoon/covers/comics/{url.RemovePrefix(SharedConstants.TappyToonComicsImageBase)}";
+
+        return url;
+    }
 }
 
 public record TappyToonChapter
