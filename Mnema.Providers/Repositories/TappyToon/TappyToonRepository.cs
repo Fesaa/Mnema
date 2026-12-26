@@ -32,12 +32,14 @@ public class TappyToonRepository(
 
     public async Task<PagedList<SearchResult>> Search(SearchRequest request, PaginationParams pagination, CancellationToken cancellationToken)
     {
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
+
         var url = "comics"
             .SetQueryParam("keyword", request.Query)
             .SetQueryParam("excludes", "wait_until_free_next_id")
             .SetQueryParam("category", "comic")
             .SetQueryParam("searchOption", "default")
-            .SetQueryParam("locale", request.Modifiers.GetKey(RequestConstants.LanguageKey));
+            .SetQueryParam("locale", providerSettings.GetKey(RequestConstants.LanguageKey));
 
         var result = await HttpClient.GetCachedAsync<List<TappyToonComic>>(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
@@ -65,6 +67,7 @@ public class TappyToonRepository(
 
     public async Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken)
     {
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
         var seriesIds = await unitOfWork.MonitoredSeriesRepository
             .GetScheduledExternalIds(Provider.TappyToon, cancellationToken);
 
@@ -75,8 +78,7 @@ public class TappyToonRepository(
             List<Chapter> chapters;
             try
             {
-                // TODO: Move locale to provider settings
-                chapters = await LoadChapters(seriesId, "en", 0, cancellationToken);
+                chapters = await LoadChapters(seriesId, providerSettings.GetKey(RequestConstants.LanguageKey), 0, cancellationToken);
             }
             // Only failed requests, an expired login has to fail the entire check
             catch (MnemaException ex) when (ex.InnerException is HttpRequestException)
@@ -105,21 +107,6 @@ public class TappyToonRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new DropDownFieldDefinition<string>
-            {
-                Key = RequestConstants.LanguageKey.Key,
-                DefaultValue = "en",
-                Options =
-                [
-                    SelectOption<string>.FromString("en"),
-                    SelectOption<string>.FromString("fr"),
-                    SelectOption<string>.FromString("de")
-                ]
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.DownloadOneShotKey.Key,
-            },
             new TextFieldDefinition
             {
                 Key = RequestConstants.TitleOverride.Key,
@@ -135,7 +122,8 @@ public class TappyToonRepository(
 
     public async Task<Series> SeriesInfo(DownloadRequestDto request, CancellationToken cancellationToken)
     {
-        var locale = request.Metadata.GetKey(RequestConstants.LanguageKey);
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
+        var locale = providerSettings.GetKey(RequestConstants.LanguageKey);
 
         var comic = await LoadComic(request.Id, locale, cancellationToken);
 
@@ -212,7 +200,8 @@ public class TappyToonRepository(
 
     public async Task<IList<DownloadUrl>> ChapterUrls(MetadataBag metadata, Chapter chapter, CancellationToken cancellationToken)
     {
-        var locale = metadata.GetKey(RequestConstants.LanguageKey);
+        var providerSettings = await unitOfWork.ProviderSettingsRepository.GetSettingsForProvider(Provider.TappyToon, cancellationToken);
+        var locale = providerSettings.GetKey(RequestConstants.LanguageKey);
 
         var seriesId = metadata.GetKey(RequestConstants.ExternalIdKey);
         if (string.IsNullOrEmpty(seriesId))
@@ -249,6 +238,17 @@ public class TappyToonRepository(
             new TextFieldDefinition
             {
                 Key = TappyToonSession.SessionCookie.Key
+            },
+            new DropDownFieldDefinition<string>
+            {
+                Key = RequestConstants.LanguageKey.Key,
+                DefaultValue = "en",
+                Options =
+                [
+                    SelectOption<string>.FromString("en"),
+                    SelectOption<string>.FromString("fr"),
+                    SelectOption<string>.FromString("de")
+                ]
             }
         });
     }
