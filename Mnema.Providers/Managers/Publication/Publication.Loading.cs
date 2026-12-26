@@ -86,7 +86,7 @@ internal partial class Publication
         State = Request.StartImmediately ? ContentState.Ready : ContentState.Waiting;
         await _messageService.UpdateContent(DownloadInfo);
 
-        _logger.LogDebug("[{Title}/{Id}] Loading metadata, {ToDownload}/{Total} chapters in {Elapsed}",
+        _logger.LogTrace("[{Title}/{Id}] Loading metadata, {ToDownload}/{Total} chapters in {Elapsed}",
             Title, Id, QueuedChapters.Count, Series!.Chapters.Count, sw.Elapsed.ToReadableString());
     }
 
@@ -122,6 +122,12 @@ internal partial class Publication
         if (!IsUpstreamChapter(chapter))
         {
             _logger.LogTrace("Ignoring chapter {ChapterId} as it did not come from upstream", chapter.Id);
+            return false;
+        }
+
+        if (chapter.IsLocked)
+        {
+            _logger.LogTrace("Ignoring chapter {ChapterId} as it has to be bought first", chapter.Id);
             return false;
         }
 

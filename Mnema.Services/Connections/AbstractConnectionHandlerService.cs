@@ -69,5 +69,15 @@ public abstract class AbstractConnectionHandlerService: IConnectionHandlerServic
         throw new NotImplementedException();
     }
 
+    public virtual Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        throw new NotImplementedException();
+    }
+
+    public virtual Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        throw new NotImplementedException();
+    }
+
     public abstract Task<List<FormFieldDefinition>> GetConfigurationFormControls(CancellationToken cancellationToken);
 }

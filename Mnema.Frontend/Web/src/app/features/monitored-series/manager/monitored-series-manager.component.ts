@@ -169,6 +169,10 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     ).subscribe();
   }
 
+  totalChapters(series: MonitoredSeries) {
+    return series.chapters?.filter(c => c.status !== MonitoredChapterStatus.Locked).length ?? 0;
+  }
+
   ownedChapters(series: MonitoredSeries) {
     return series.chapters.filter(c => !!c.filePath).length;
   }

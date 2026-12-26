@@ -1,6 +1,9 @@
 <div class="monitored-series-container p-2" *transloco="let t; prefix: 'series.detail'">
   @if (series(); as s) {
     <div class="series-header">
+      @if (s.backgroundUrl) {
+        <img [appCover]="s.backgroundUrl" alt="" class="series-background">
+      }
       <div class="container-fluid">
         <div class="row">
           <div class="col-12 col-md-3 col-lg-2 mb-4 mb-md-0 text-center text-md-start">
@@ -195,16 +198,31 @@
           </ul>
 
           @if (activeChapterTab() !== 'unmatched') {
-            <div class="form-check form-switch mb-0">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                role="switch"
-                id="show-not-monitored"
-                [checked]="showNotMonitored()"
-                (change)="toggleNotMonitored($event)"
-              />
-              <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
+            <div class="d-flex flex-wrap gap-3">
+              @if (hasLocked()) {
+                <div class="form-check form-switch mb-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    id="show-locked"
+                    [checked]="showLocked()"
+                    (change)="showLocked.set(!showLocked())"
+                  />
+                  <label class="form-check-label" for="show-locked">{{t('show-locked')}}</label>
+                </div>
+              }
+              <div class="form-check form-switch mb-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="show-not-monitored"
+                  [checked]="showNotMonitored()"
+                  (change)="toggleNotMonitored($event)"
+                />
+                <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
+              </div>
             </div>
           }
         </div>
@@ -239,6 +257,8 @@
                   (updateCover)="updateCover($event)"
                   (editFile)="editChapterFile($event)"
                   (setStatus)="setChapterStatus($event.id)"
+                  [buyInProgress]="buyInProgress()"
+                  (buy)="buyChapter($event)"
                   (coverError)="onCoverError($event)" />
               }
             </div>
@@ -262,6 +282,8 @@
                   (updateChapterCover)="updateCover($event)"
                   (editChapterFile)="editChapterFile($event)"
                   (setChapterStatus)="setChapterStatus($event.id)"
+                  [buyInProgress]="buyInProgress()"
+                  (buyChapter)="buyChapter($event)"
                   (coverError)="onCoverError($event)" />
               }
             </div>

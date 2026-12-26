@@ -17,11 +17,14 @@ public sealed record Chapter: IHasPositionMarkers
     public float? SortOrder { get; set; }
 
     public string? CoverUrl { get; set; }
+    public string? ThumbnailUrl { get; set; }
     public string? CoverFileFormat { get; set; }
     public string? RefUrl { get; set; }
     public string? Isbn { get; set; }
 
     public DateTime? ReleaseDate { get; set; }
+    public bool IsLocked { get; set; }
+    public int? Price { get; set; }
     public IList<Tag> Tags { get; set; } = [];
     public IList<Person> People { get; set; } = [];
 

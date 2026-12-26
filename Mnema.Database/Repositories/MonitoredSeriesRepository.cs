@@ -120,7 +120,9 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
 
         return Ctx.MonitoredSeries
             .Where(s => s.LastDataRefreshUtc < cutoffDate)
-            .Where(s => !string.IsNullOrEmpty(s.HardcoverId) || !string.IsNullOrEmpty(s.MangaBakaId))
+            .Where(s => !string.IsNullOrEmpty(s.HardcoverId) || !string.IsNullOrEmpty(s.MangaBakaId)
+                        // Locked chapters, and their prices, are only updated by a refresh
+                        || (s.Provider == Provider.TappyToon && !string.IsNullOrEmpty(s.ExternalId)))
             .Select(s => new SeriesRefreshInfo(s.Id, s.Title, s.Provider))
             .ToListAsync(cancellationToken);
     }
@@ -201,16 +203,22 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<string>> GetScheduledExternalIds(Provider provider, CancellationToken cancellationToken = default)
+    public async Task<List<ScheduledSeries>> GetScheduledSeries(Provider provider, CancellationToken cancellationToken = default)
     {
         var series = await Ctx.MonitoredSeries
             .AsNoTracking()
             .Where(s => s.Provider == provider)
-            .Select(s => new { s.ExternalId, s.Metadata })
+            .Select(s => new ScheduledSeries(s.Id, s.Title, s.ExternalId, s.CoverUrl, s.Metadata))
             .ToListAsync(cancellationToken);
 
         return series
             .Where(s => !s.Metadata.GetKey(RequestConstants.DisableScheduledDownloading))
+            .ToList();
+    }
+
+    public async Task<List<string>> GetScheduledExternalIds(Provider provider, CancellationToken cancellationToken = default)
+    {
+        return (await GetScheduledSeries(provider, cancellationToken))
             .Select(s => s.ExternalId)
             .ToList();
     }

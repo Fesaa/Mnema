@@ -122,7 +122,7 @@ internal partial class QBitContentManager(
 
             await FilterContent(externalDownload.ExternalId, currentlySelected => currentlySelected
                 .Except(externalDownload.Files.Select(f => f.FullPath))
-                .ToList(), CancellationToken.None);
+                .ToList(), ct: CancellationToken.None);
         }
         else
         {

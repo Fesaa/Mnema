@@ -30,7 +30,9 @@ internal class NativeConnectionService(
         ConnectionEvent.DownloadFailure,
         ConnectionEvent.SubscriptionExhausted,
         ConnectionEvent.TooManyForAutomatedDownload,
-        ConnectionEvent.IntegrationEvents
+        ConnectionEvent.IntegrationEvents,
+        ConnectionEvent.ChaptersPurchased,
+        ConnectionEvent.ChaptersNotPurchased,
     ];
 
     public override Task CommunicateDownloadStarted(Connection connection, DownloadInfo info)
@@ -109,6 +111,28 @@ internal class NativeConnectionService(
                 : $"Client {client.Name} is reachable again and has been unlocked",
             Body = string.Empty,
             Colour = client.IsFailed ? NotificationColour.Warning : NotificationColour.Primary,
+        });
+    }
+
+    public override Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        return SendNotification(new Notification
+        {
+            Title = "Chapters bought",
+            Summary = $"Bought {info.Chapters.Count} new chapter(s) of {info.SeriesTitle}.",
+            Body = info.ToMessage().Limit(MaxBodyLength),
+            Colour = NotificationColour.Primary,
+        });
+    }
+
+    public override Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        return SendNotification(new Notification
+        {
+            Title = "New chapters to buy",
+            Summary = $"{info.Chapters.Count} new chapter(s) of {info.SeriesTitle} were not bought automatically.",
+            Body = info.ToMessage().Limit(MaxBodyLength),
+            Colour = NotificationColour.Warning,
         });
     }
 

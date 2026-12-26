@@ -149,7 +149,7 @@ public class MonitoredSeriesController(
         var req = new SearchRequest
         {
             Provider = mSeries.Provider,
-            Query = mSeries.Metadata.GetKey(RequestConstants.TitleOverride) ?? mSeries.Title,
+            Query = mSeries.TitleOverride.OrNonEmpty(mSeries.Title),
             Modifiers = mSeries.MetadataForDownloadRequest()
         };
 
@@ -223,9 +223,23 @@ public class MonitoredSeriesController(
         var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(id, chapterId, HttpContext.RequestAborted);
         if (chapter == null) return NotFound();
 
+        if (chapter.Status == MonitoredChapterStatus.Locked)
+        {
+            return BadRequest();
+        }
+
         chapter.Status = status;
 
         await unitOfWork.CommitAsync();
+
+        return Ok();
+    }
+
+    [Authorize(Roles.ManageSettings)]
+    [HttpPost("{id:guid}/{chapterId:guid}/buy")]
+    public async Task<IActionResult> BuyChapter(Guid id, Guid chapterId, [FromQuery] int price)
+    {
+        await monitoredSeriesService.BuyChapter(id, chapterId, price, HttpContext.RequestAborted);
 
         return Ok();
     }

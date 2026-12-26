@@ -17,7 +17,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222213614_PostgresAddAcquiredReleases";
+    public override string LastMigrationId => "20261226193726_PostgresAddChapterPurchases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -217,6 +217,68 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Provider", "ReleaseId");
 
                 b.ToTable("AcquiredReleases");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ChapterPurchase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ChapterId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("CoverUrl")
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("ExternalId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("FailureReason")
+                    .HasColumnType("text");
+
+                b.Property<string>("Language")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTime>("LastModifiedUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("MonitoredSeriesId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Order")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("Price")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Provider")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SeriesTitle")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("State")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MonitoredSeriesId");
+
+                b.HasIndex("Provider", "State");
+
+                b.ToTable("ChapterPurchases");
             });
 
         modelBuilder.Entity("Mnema.Models.Entities.Content.ContentRelease", b =>
@@ -440,6 +502,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("Price")
+                    .HasColumnType("integer");
+
                 b.Property<string>("RefUrl")
                     .HasColumnType("text");
 
@@ -481,6 +546,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
+
+                b.Property<string>("BackgroundUrl")
+                    .HasColumnType("text");
 
                 b.Property<string>("BaseDir")
                     .IsRequired()
@@ -1163,6 +1231,16 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasOne("Mnema.Models.Entities.Content.ReleaseProfile", null)
                     .WithMany()
                     .HasForeignKey("ReleaseProfileId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("MonitoredSeries");
+            });
+
+        modelBuilder.Entity("Mnema.Models.Entities.Content.ChapterPurchase", b =>
+            {
+                b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
+                    .WithMany()
+                    .HasForeignKey("MonitoredSeriesId")
                     .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("MonitoredSeries");

@@ -114,7 +114,7 @@ internal partial class WebtoonRepository(
                 continue;
 
             var pageUrl = baseUrl + currentPageSuffix;
-            logger.LogDebug("Fetching page {pageUrl}", currentPageSuffix);
+            logger.LogTrace("Fetching page {pageUrl}", currentPageSuffix);
 
             var result = await Client.GetCachedStringAsync(pageUrl, cache, cancellationToken: cancellationToken);
             if (result.IsErr)

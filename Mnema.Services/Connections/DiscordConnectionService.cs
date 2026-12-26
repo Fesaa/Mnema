@@ -31,6 +31,7 @@ internal class DiscordConnectionService(
     private static readonly IMetadataKey<string?> AvatarKey = MetadataKeys.OptionalString("avatar");
 
     private const int MaxDescriptionLength = 4096;
+    private const int MaxPurchasesShown = 10;
 
     public override List<ConnectionEvent> SupportedEvents { get; } =
     [
@@ -45,6 +46,8 @@ internal class DiscordConnectionService(
         ConnectionEvent.Exception,
         ConnectionEvent.GenericDownloadInfo,
         ConnectionEvent.ProviderSettingEvents,
+        ConnectionEvent.ChaptersPurchased,
+        ConnectionEvent.ChaptersNotPurchased,
     ];
 
     public override async Task CommunicateDownloadStarted(Connection connection, DownloadInfo info)
@@ -350,6 +353,41 @@ internal class DiscordConnectionService(
                 .WithUrl($"{host}/settings#server")
                 .WithStyle(ButtonStyle.Link))
             .Build());
+    }
+
+    public override Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        return SendPurchaseMessage(connection, info, "Chapters bought", Color.Green);
+    }
+
+    public override Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info)
+    {
+        return SendPurchaseMessage(connection, info, "New chapters to buy", Color.Orange);
+    }
+
+    private async Task SendPurchaseMessage(Connection connection, ChapterPurchaseInfo info, string title, Color colour)
+    {
+        var embed = new EmbedBuilder()
+            .WithTitle(title)
+            .WithDescription($"**{info.SeriesTitle}**\n\n{info.ToMessage(MaxPurchasesShown)}".Limit(MaxDescriptionLength))
+            .WithColor(colour)
+            .WithTimestamp(DateTime.UtcNow)
+            .WithUrl(info.Url)
+            .WithFields(new EmbedFieldBuilder()
+                .WithName("Provider")
+                .WithValue(info.Provider.ToString())
+                .WithIsInline(true));
+
+        if (info.TotalPrice > 0)
+            embed.AddField("Total", $"{info.TotalPrice} points", true);
+
+        if (!string.IsNullOrEmpty(info.CoverUrl))
+            embed.WithThumbnailUrl(info.CoverUrl);
+
+        if (!string.IsNullOrEmpty(info.ChapterCoverUrl))
+            embed.WithImageUrl(info.ChapterCoverUrl);
+
+        await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }
 
     public override Task<List<FormFieldDefinition>> GetConfigurationFormControls(CancellationToken cancellationToken)

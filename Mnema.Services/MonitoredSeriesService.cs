@@ -53,7 +53,8 @@ public class MonitoredSeriesService(
     IChapterCombineService chapterCombineService,
     IFileSystem fileSystem,
     IKavitaApiClientFactory kavitaApiClientFactory,
-    IActivityService activityService
+    IActivityService activityService,
+    IBackgroundJobClient backgroundJobClient
 ): IMonitoredSeriesService
 {
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -87,7 +88,7 @@ public class MonitoredSeriesService(
 
         await unitOfWork.CommitAsync(cancellationToken);
 
-        BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+        BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
     }
 
     public async Task<Guid> CreateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
@@ -213,11 +214,11 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task SetupNewSeries(Guid id, bool searchForMissing, CancellationToken ct = default)
     {
-        await EnrichWithMetadata(id, true, ct);
-        await connectionService.CommunicateSeriesMonitored(id, ct);
-
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, ct: ct);
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
         if (series == null) return;
+
+        await RefreshMetadata(series, true, ct);
+        await connectionService.CommunicateSeriesMonitored(id, ct);
 
         if (!string.IsNullOrEmpty(series.ExternalId))
         {
@@ -311,7 +312,7 @@ public class MonitoredSeriesService(
 
         await metadataService.WriteComicInfo(ci, path, cancellationToken);
 
-        BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+        BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
     }
 
     public async Task<UpdateFilesMetadataResultDto> UpdateAllFileMetadata(Guid id, CancellationToken ct = default)
@@ -395,7 +396,7 @@ public class MonitoredSeriesService(
         }
 
         if (updated > 0)
-            BackgroundJob.Enqueue(() => EnrichWithMetadata(series.Id, CancellationToken.None));
+            BackgroundJob.Enqueue(() => RefreshMetadata(series.Id, CancellationToken.None));
 
         return new UpdateFilesMetadataResultDto
         {
@@ -703,6 +704,40 @@ public class MonitoredSeriesService(
         });
     }
 
+    public async Task BuyChapter(Guid seriesId, Guid chapterId, int price, CancellationToken ct = default)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
+        if (series == null) throw new NotFoundException();
+
+        var chapter = await unitOfWork.MonitoredSeriesRepository.GetChapter(seriesId, chapterId, ct);
+        if (chapter == null) throw new NotFoundException();
+
+        if (chapter.Status != MonitoredChapterStatus.Locked)
+            throw new BadRequestException("This chapter doesn't have to be bought");
+
+        if (serviceProvider.GetKeyedService<IRepository>(series.Provider) is not IChapterStore store)
+            throw new BadRequestException($"Buying chapters is not supported for {series.Provider}");
+
+        var purchase = await store.BuyChapter(
+            new ScheduledSeries(series.Id, series.Title, series.ExternalId, series.CoverUrl, series.Metadata),
+            chapter.ExternalId, price, ct);
+
+        // Also if we don't know whether it was bought, a chapter that is still locked isn't downloaded
+        if (purchase.State != ChapterPurchaseState.NotBought && !await downloadService.HasContent(series.Provider, series.ExternalId))
+            backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.StartDownload(seriesId, false, CancellationToken.None));
+
+        if (purchase.State is ChapterPurchaseState.NotBought or ChapterPurchaseState.Pending)
+        {
+            // Shows the new price if it changed, or that it was bought after all
+            backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(seriesId, CancellationToken.None));
+            throw new BadRequestException(purchase.FailureReason);
+        }
+
+        chapter.Status = MonitoredChapterStatus.Missing;
+        chapter.Price = null;
+        await unitOfWork.CommitAsync(CancellationToken.None);
+    }
+
     public async Task SearchForMissing(Guid seriesId, MetadataBag? metadata = null, CancellationToken ct = default)
     {
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
@@ -810,13 +845,8 @@ public class MonitoredSeriesService(
         };
     }
 
-    public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
-    {
-        await EnrichWithMetadata(guid, false, ct);
-    }
-
     [AutomaticRetry(Attempts = 1)]
-    public async Task EnrichWithMetadata(Guid guid, bool firstRun = false, CancellationToken ct = default)
+    public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
     {
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
@@ -825,7 +855,7 @@ public class MonitoredSeriesService(
 
         try
         {
-            if (await RefreshMetadata(mSeries, firstRun, ct))
+            if (await RefreshMetadata(mSeries, false, ct))
             {
                 activity.Success(mSeries.Title);
             }
@@ -853,6 +883,7 @@ public class MonitoredSeriesService(
     {
         var metadata = mSeries.MetadataForDownloadRequest();
         metadata.SetKey(MetadataResolverOptions.EnrichWithCovers, true);
+        metadata.SetKey(RequestConstants.IncludeLockedChapters, true);
 
         var series = await metadataResolver.ResolveSeriesAsync(mSeries.Provider, metadata, ct);
         if (series == null)
@@ -887,6 +918,7 @@ public class MonitoredSeriesService(
             mSeries.CoverUrl = series.CoverUrl.StartsWith("proxy") ? $"api/{series.CoverUrl}" : series.CoverUrl;
         }
 
+        mSeries.BackgroundUrl = series.BackgroundUrl;
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
         mSeries.PublicationStatus = series.Status;
@@ -1004,6 +1036,9 @@ public class MonitoredSeriesService(
         if (matchingFile != null)
             return MonitoredChapterStatus.Available;
 
+        if (upstreamChapter.IsLocked)
+            return MonitoredChapterStatus.Locked;
+
         if (upstreamChapter.ReleaseDate?.Date > DateTime.UtcNow.Date)
             return MonitoredChapterStatus.Upcoming;
 
@@ -1020,9 +1055,10 @@ public class MonitoredSeriesService(
         mChapter.Summary = chapter.Summary;
         mChapter.Volume = parserService.EmptyIfLooseLeafVolume(chapter.VolumeMarker);
         mChapter.Chapter = parserService.EmptyIfDefaultChapter(chapter.ChapterMarker);
-        mChapter.CoverUrl = chapter.CoverUrl;
+        mChapter.CoverUrl = string.IsNullOrEmpty(chapter.CoverUrl) ? chapter.ThumbnailUrl : chapter.CoverUrl;
         mChapter.RefUrl = chapter.RefUrl;
         mChapter.ReleaseDate = chapter.ReleaseDate?.ToUniversalTime();
+        mChapter.Price = chapter.Price;
         mChapter.SortOrder = chapter.SortOrder ?? ParserService.SpecialVolumeNumber;
     }
 

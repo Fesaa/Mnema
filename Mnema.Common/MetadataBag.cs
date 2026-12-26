@@ -125,6 +125,15 @@ public class MetadataBag : GenericBag<string>
         SetValue(key, serialized);
     }
 
+    public MetadataBag Copy()
+    {
+        var copy = new MetadataBag();
+        foreach (var (key, value) in this)
+            copy[key] = value.ToList();
+
+        return copy;
+    }
+
     public bool HasKey<T>(IMetadataKey<T> key) => ContainsKey(key.Key);
 
     public T GetKey<T>(IMetadataKey<T> key)

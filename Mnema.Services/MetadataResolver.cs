@@ -277,6 +277,8 @@ public class MetadataResolver(
         if (!isUpstream)
             return;
 
+        into.BackgroundUrl = from.BackgroundUrl;
+
         if (!string.IsNullOrEmpty(from.Id))
             into.Id = from.Id;
 
@@ -341,6 +343,11 @@ public class MetadataResolver(
             into.CoverUrl = from.CoverUrl;
         }
 
+        if (settings.ChapterCoverUrl && string.IsNullOrEmpty(into.ThumbnailUrl))
+        {
+            into.ThumbnailUrl = from.ThumbnailUrl;
+        }
+
         if (settings.ChapterReleaseDate && into.ReleaseDate == null)
         {
             into.ReleaseDate = from.ReleaseDate;
@@ -389,6 +396,9 @@ public class MetadataResolver(
 
         if (isUpstream)
         {
+            into.IsLocked = from.IsLocked;
+            into.Price = from.Price;
+
             if (!string.IsNullOrEmpty(from.Id))
             {
                 into.Id = from.Id;

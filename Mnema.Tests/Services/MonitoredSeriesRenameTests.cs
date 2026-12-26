@@ -1,6 +1,7 @@
 using System;
 using System.IO.Abstractions;
 using System.Linq;
+using Hangfire;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Activities;
@@ -11,12 +12,12 @@ using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Notifications;
+using Mnema.Integrations.Kavita;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.User;
 using Mnema.Models.Internal;
 using Mnema.Services;
-using Mnema.Integrations.Kavita;
 using NSubstitute;
 
 namespace Mnema.Tests.Services;
@@ -198,6 +199,7 @@ public class MonitoredSeriesRenameTests
             Substitute.For<IChapterCombineService>(),
             new FileSystem(),
             Substitute.For<IKavitaApiClientFactory>(),
-            Substitute.For<IActivityService>());
+            Substitute.For<IActivityService>(),
+            Substitute.For<IBackgroundJobClient>());
     }
 }

@@ -23,6 +23,8 @@ public interface IConnectionService
     void CommunicateIntegrationEvent(Integration client);
     void CommunicateException(string message, Exception ex);
     void CommunicateProviderEnabledSwitch(Provider provider);
+    void CommunicateChaptersPurchased(ChapterPurchaseInfo info);
+    void CommunicateChaptersNotPurchased(ChapterPurchaseInfo info);
 
     Task UpdateConnection(ConnectionDto connection, CancellationToken cancellationToken);
     Task<FormDefinition> GetForm(ConnectionType type, CancellationToken cancellationToken);

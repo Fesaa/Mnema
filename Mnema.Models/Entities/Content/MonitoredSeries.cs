@@ -34,6 +34,7 @@ public class MonitoredSeries: IEntityDate, IDatabaseEntity, IMonitoredSeriesMeta
     public string NormalizedTitle { get; set; }
     public string Summary { get; set; }
     public string? CoverUrl { get; set; }
+    public string? BackgroundUrl { get; set; }
     public string? RefUrl { get; set; }
 
     /// <summary>

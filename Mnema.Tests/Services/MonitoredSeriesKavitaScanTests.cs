@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions.TestingHelpers;
 using System.Threading;
 using System.Threading.Tasks;
+using Hangfire;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Activities;
 using Mnema.API.Connections;
@@ -104,7 +105,8 @@ public class MonitoredSeriesKavitaScanTests
             Substitute.For<IChapterCombineService>(),
             _fileSystem,
             _factory,
-            Substitute.For<IActivityService>());
+            Substitute.For<IActivityService>(),
+            Substitute.For<IBackgroundJobClient>());
     }
 
     [Fact]

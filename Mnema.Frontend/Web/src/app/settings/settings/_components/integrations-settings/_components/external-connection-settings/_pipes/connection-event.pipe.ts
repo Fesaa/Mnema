@@ -32,6 +32,10 @@ export class ConnectionEventPipe implements PipeTransform {
         return translate('pipes.external-connections-event-types-pipe.Exception');
       case ConnectionEvent.ProviderSettingEvents:
         return translate('pipes.external-connections-event-types-pipe.ProviderSettingEvents');
+      case ConnectionEvent.ChaptersPurchased:
+        return translate('pipes.external-connections-event-types-pipe.ChaptersPurchased');
+      case ConnectionEvent.ChaptersNotPurchased:
+        return translate('pipes.external-connections-event-types-pipe.ChaptersNotPurchased');
       default:
         return 'Unknown';
     }

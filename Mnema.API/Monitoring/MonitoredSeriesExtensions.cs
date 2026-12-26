@@ -26,7 +26,7 @@ public static class MonitoredSeriesExtensions
         // When adding/removing/updating any keys here also update in monitored series component in the UI
         // As this calls the default download flow with a constructed metadata bag there
 
-        var bag = monitoredSeries.Metadata;
+        var bag = monitoredSeries.Metadata.Copy();
         bag.SetKey(RequestConstants.HardcoverSeriesIdKey, monitoredSeries.HardcoverId);
         bag.SetKey(RequestConstants.MangaBakaKey, monitoredSeries.MangaBakaId);
         bag.SetKey(RequestConstants.ExternalIdKey, monitoredSeries.ExternalId);

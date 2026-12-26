@@ -140,7 +140,7 @@ internal class RawFileCleanupService(
 
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = usingCount };
 
-        logger.LogDebug("[{Title}/{Id}] Going to use {Cores} / {TotalCores} to cleanup {FileCount} files",
+        logger.LogTrace("[{Title}/{Id}] Going to use {Cores} / {TotalCores} to cleanup {FileCount} files",
             context.Title, context.Content.Id, usingCount, amountOfProcessors, validFiles.Count);
 
         var failures = new ConcurrentQueue<Exception>();

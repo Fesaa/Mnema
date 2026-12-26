@@ -77,6 +77,7 @@ import {canSearchForMissing, Cover, FileMetadata, Format, MonitoredChapter, Moni
 import {Provider} from "@mnema/_models/downloads/page";
 import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
+import {localStorageSignal} from "@mnema/shared/signals";
 
 @Component({
   selector: 'app-monitored-series',
@@ -136,6 +137,7 @@ export class MonitoredSeriesComponent implements OnInit {
   protected failedCovers = signal<Set<string>>(new Set());
   protected coverUpdateInProgress = signal(false);
   protected combineInProgress = signal(false);
+  protected buyInProgress = signal(false);
   protected readonly selectedChapters = new Tracker<MonitoredChapter, string>(chapter => chapter.id);
 
   protected series = linkedSignal(() => this.data()!['series'] as MonitoredSeries);
@@ -189,14 +191,18 @@ export class MonitoredSeriesComponent implements OnInit {
   protected activeChapterTab = signal<'chapters' | 'volumes' | 'unmatched'>('chapters');
   private chapterTabInitialized = false;
 
-  protected showNotMonitored = signal(false);
+  protected showNotMonitored = localStorageSignal('monitored-series-show-not-monitored-chapters', false);
+  protected showLocked = localStorageSignal('monitored-series-show-locked-chapters', true);
+  protected readonly hasLocked = computed(() =>
+    this.series().chapters.some(chapter => chapter.status === MonitoredChapterStatus.Locked));
 
   protected readonly visibleChapters = computed(() => {
-    const chapters = this.series().chapters;
+    const showNotMonitored = this.showNotMonitored();
+    const showLocked = this.showLocked();
 
-    return this.showNotMonitored()
-      ? chapters
-      : chapters.filter(chapter => chapter.status !== MonitoredChapterStatus.NotMonitored);
+    return this.series().chapters.filter(chapter =>
+      (showNotMonitored || chapter.status !== MonitoredChapterStatus.NotMonitored)
+      && (showLocked || chapter.status !== MonitoredChapterStatus.Locked));
   });
 
   protected readonly volumeGroups = computed<VolumeGroup[]>(() => {
@@ -271,6 +277,25 @@ export class MonitoredSeriesComponent implements OnInit {
       switchMap(status => this.monitoredSeriesService.setChapterStatus(this.series().id, chapterId, status)),
       switchMap(() => this.monitoredSeriesService.get(this.series().id)),
       tap(series => this.series.set(series)),
+    ).subscribe();
+  }
+
+  protected buyChapter(chapter: MonitoredChapter) {
+    const price = chapter.price;
+    if (price == null || this.buyInProgress()) return;
+
+    this.modalService.confirm$({
+      question: this.transLoco.translate('series.detail.confirm-buy', {
+        title: chapter.title,
+        amount: price.toLocaleString(),
+      }),
+    }, true).pipe(
+      tap(() => this.buyInProgress.set(true)),
+      switchMap(() => this.monitoredSeriesService.buyChapter(this.series().id, chapter.id, price)),
+      tap(() => this.toastR.successLoco('series.detail.bought', {title: chapter.title})),
+      switchMap(() => this.monitoredSeriesService.get(this.series().id)),
+      tap(series => this.series.set(series)),
+      finalize(() => this.buyInProgress.set(false)),
     ).subscribe();
   }
 
@@ -477,6 +502,7 @@ export class MonitoredSeriesComponent implements OnInit {
       combineChapters: availableChapters.filter(chapter => !!chapter.chapter),
       missingCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Missing).length,
       upcomingCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Upcoming).length,
+      lockedCount: chapters.filter(chapter => chapter.status === MonitoredChapterStatus.Locked).length,
       coverChapter,
     };
   }

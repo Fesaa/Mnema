@@ -98,6 +98,18 @@ internal class ConnectionService(
             => service.CommunicateProviderEnabledSwitch(connection, provider));
     }
 
+    public void CommunicateChaptersPurchased(ChapterPurchaseInfo info)
+    {
+        DoForAll(ConnectionEvent.ChaptersPurchased, (service, connection)
+            => service.CommunicateChaptersPurchased(connection, info));
+    }
+
+    public void CommunicateChaptersNotPurchased(ChapterPurchaseInfo info)
+    {
+        DoForAll(ConnectionEvent.ChaptersNotPurchased, (service, connection)
+            => service.CommunicateChaptersNotPurchased(connection, info));
+    }
+
     public async Task UpdateConnection(ConnectionDto dto, CancellationToken cancellationToken)
     {
         var connection = await unitOfWork.ConnectionRepository.GetById(dto.Id, cancellationToken) ??

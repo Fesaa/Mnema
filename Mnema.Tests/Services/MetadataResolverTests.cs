@@ -970,6 +970,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
                     Title = "Chapter 1",
                     VolumeMarker = "1",
                     ChapterMarker = "1",
+                    ThumbnailUrl = "https://provider.example/thumbnail.jpg",
                     Tags = new List<Tag>(),
                     People = new List<Person>(),
                     TranslationGroups = new List<string>()
@@ -994,6 +995,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         var chapter = Assert.Single(result.Chapters);
         Assert.Equal("https://hardcover.example/1.jpg", chapter.CoverUrl);
         Assert.Equal(".jpg", chapter.CoverFileFormat);
+        Assert.Equal("https://provider.example/thumbnail.jpg", chapter.ThumbnailUrl);
     }
 
     [Fact]
@@ -1035,6 +1037,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
             Id = "upstream-series",
             Title = "Spice and Wolf (Upstream)",
             Summary = "Upstream summary",
+            BackgroundUrl = "proxy/background.jpg",
             OriginalLanguage = "ja",
             Status = PublicationStatus.Ongoing,
             Tags = new List<Tag>(),
@@ -1049,6 +1052,8 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
                     VolumeMarker = "1",
                     ChapterMarker = "1",
                     RefUrl = "https://provider.example/ch1",
+                    IsLocked = true,
+                    Price = 400,
                     Tags = new List<Tag>(),
                     People = new List<Person>(),
                     TranslationGroups = new List<string>()
@@ -1062,11 +1067,14 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.Equal("upstream-series", result.Id);
         Assert.Equal("Spice and Wolf (Hardcover)", result.Title);
         Assert.Equal("ja", result.OriginalLanguage);
+        Assert.Equal("proxy/background.jpg", result.BackgroundUrl);
 
         var chapter = Assert.Single(result.Chapters);
         Assert.Equal("upstream-ch1", chapter.Id);
         Assert.Equal("https://provider.example/ch1", chapter.RefUrl);
         Assert.Equal(MetadataProvider.Upstream, chapter.MetadataProvider);
+        Assert.True(chapter.IsLocked);
+        Assert.Equal(400, chapter.Price);
     }
 
     [Fact]

@@ -212,6 +212,7 @@ public static class ServiceProviderExtensions
             services.AddKeyedScoped<IConfigurationProvider, TappyToonRepository>(Provider.TappyToon);
 
             services.AddSingleton<TappyToonSession>();
+            services.AddScoped<TappyToonPurchaser>();
             services.AddTransient<TappyToonAuthHandler>();
             services.AddHttpClient(nameof(Provider.TappyToon), ConfigureDefaultClient($"https://{TappyToonAuthHandler.ApiHost}/"))
                 .AddHttpMessageHandler<TappyToonAuthHandler>();

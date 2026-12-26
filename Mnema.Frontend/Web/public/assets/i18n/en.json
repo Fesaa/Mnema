@@ -403,7 +403,9 @@
       "IntegrationEvents": "Integration events",
       "Exception": "Exception",
       "GenericDownloadInfo": "Generic download info",
-      "ProviderSettingEvents": "Provider Settings events"
+      "ProviderSettingEvents": "Provider Settings events",
+      "ChaptersPurchased": "Chapters bought",
+      "ChaptersNotPurchased": "New chapters to buy"
     },
     "minimum-tag-weight-pipe": {
       "Core": "Core",
@@ -477,6 +479,8 @@
       "ignore_non_matched_volumes-tooltip": "{{series.provider-metadata.ignore_non_matched_volumes-tooltip}}",
       "allow_chapter_downloads-title": "{{series.provider-metadata.allow_chapter_downloads-title}}",
       "allow_chapter_downloads-tooltip": "{{series.provider-metadata.allow_chapter_downloads-tooltip}}",
+      "auto_purchase-title": "{{series.provider-metadata.auto_purchase-title}}",
+      "auto_purchase-tooltip": "{{series.provider-metadata.auto_purchase-tooltip}}",
       "integrity_token-title": "Integrity Token",
       "integrity_token-tooltip": "Manually copied token"
     },
@@ -494,6 +498,7 @@
       "tabs-alt": "Downloads views",
       "active-label": "Active",
       "history-label": "History",
+      "purchases-label": "Purchases",
       "history": {
         "filter-alt": "Filter by status",
         "search-placeholder": "Search release or series",
@@ -531,6 +536,29 @@
         "no-data": "No releases yet",
         "no-data-description": "Releases show up here once they are grabbed from RSS",
         "no-match": "No releases match this filter"
+      },
+      "purchases": {
+        "filter-alt": "Filter by status",
+        "search-placeholder": "Search chapter or series",
+        "state": {
+          "all": "All",
+          "Bought": "Bought",
+          "NotBought": "Not bought",
+          "AlreadyUnlocked": "Already unlocked",
+          "Pending": "Pending"
+        },
+        "columns": {
+          "chapter": "Chapter",
+          "price": "Price",
+          "status": "Status",
+          "date": "Date"
+        },
+        "points": "{{amount}} points",
+        "pending-description": "If this doesn't change, check your account to see if it was bought",
+        "open-provider": "Open on {{provider}}",
+        "no-data": "No purchases yet",
+        "no-data-description": "Turn on Buy new chapters on a monitored series to buy new chapters automatically",
+        "no-match": "No purchases match this filter"
       }
     },
     "active": {
@@ -703,7 +731,9 @@
       "forceIndexChapterNumbers-title": "Force index chapter numbers",
       "forceIndexChapterNumbers-tooltip": "Forcefully use the index as the chapter number. In case webtoon is being horrible about it",
       "allow_chapter_downloads-title": "Allow chapter downloads",
-      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes"
+      "allow_chapter_downloads-tooltip": "Enable if you want to download separate chapters, and not only full volumes",
+      "auto_purchase-title": "Buy new chapters",
+      "auto_purchase-tooltip": "Spends your points on new chapters. Chapters released before the first check with this enabled are never bought. Only for monitored series, limits are in the provider settings"
     },
     "info-modal": {
       "title": "Series Information - {{name}}",
@@ -947,6 +977,15 @@
       "last-updated": "Last updated {{time}}",
       "chapters": "Chapters",
       "show-not-monitored": "Show ignored",
+      "show-locked": "Show locked",
+      "price": "{{amount}} points",
+      "buy": "Buy",
+      "buy-label": "Buy {{title}}",
+      "confirm-buy": "Buy {{title}} for {{amount}} points? It's downloaded right after.",
+      "bought": {
+        "title": "Bought {{title}}",
+        "summary": "The download starts soon."
+      },
       "unmatched-chapters": "UnMatched Chapters",
       "no-chapters": "No chapters found",
       "no-unmatched-chapters": "No unmatched chapters found",
@@ -1002,6 +1041,7 @@
       "volume-available-count": "{{count}} available",
       "volume-missing-count": "{{count}} missing",
       "volume-upcoming-count": "{{count}} upcoming",
+      "volume-locked-count": "{{count}} locked",
       "volume-update-cover": "Update cover",
       "volume-cover-alt": "Cover for Vol. {{volume}}",
       "volume-cover-disabled-archive": "Covers can only be updated for archive series",
@@ -2103,7 +2143,11 @@
           "en": "English",
           "fr": "French",
           "de": "German"
-        }
+        },
+        "autoPurchaseMaxPrice-title": "Maximum price per chapter",
+        "autoPurchaseMaxPrice-tooltip": "Chapters costing more than this are never bought automatically. 0 means no limit",
+        "autoPurchaseMaxPurchases-title": "Maximum purchases at once",
+        "autoPurchaseMaxPurchases-tooltip": "How many chapters are allowed to be bought at once. If more become available at once, no purchases will be made"
       }
     },
     "edit-page-defaults": {

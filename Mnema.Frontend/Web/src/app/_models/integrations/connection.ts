@@ -26,4 +26,6 @@ export enum ConnectionEvent {
   Exception = 8,
   GenericDownloadInfo = 9,
   ProviderSettingEvents= 10,
+  ChaptersPurchased = 11,
+  ChaptersNotPurchased = 12,
 }

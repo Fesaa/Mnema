@@ -170,7 +170,7 @@ internal class MonitoredSeriesScheduler(
 
         var providers = await GetProviders(entities, cancellationToken);
 
-        logger.LogDebug("Searching for recent updated for {ProviderCount} providers across {MonitoredSeries} monitored series",
+        logger.LogTrace("Searching for recent updated for {ProviderCount} providers across {MonitoredSeries} monitored series",
             providers.Count, entities.Count);
 
         List<FeedRelease> releases = [];
@@ -192,7 +192,9 @@ internal class MonitoredSeriesScheduler(
 
         var result = await HandleReleases(newReleases, entities, AcquisitionOrigin.Feed, activity, cancellationToken);
 
-        logger.LogInformation(
+        // Runs every 15 minutes, and most of the time there is nothing to do
+        var logLevel = result.Started > 0 || result.Failed > 0 ? LogLevel.Information : LogLevel.Debug;
+        logger.Log(logLevel,
             "Found {TotalReleases} releases, {NewReleases} have not been processed. Started {StartedDownloads} downloads, {FailedDownloads} downloads failed. Ran for {Elapsed}",
             releases.Count,
             newReleases.Count,

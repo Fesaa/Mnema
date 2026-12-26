@@ -19,6 +19,8 @@ export class MonitoredChapterStatusPipe implements PipeTransform {
         return 'Importing';
       case MonitoredChapterStatus.Available:
         return 'Available';
+      case MonitoredChapterStatus.Locked:
+        return 'Locked';
       default:
         return 'Unknown';
     }

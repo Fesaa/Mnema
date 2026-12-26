@@ -12,7 +12,8 @@ is linked to its Hardcover or Mangabaka entry it'll also display upcoming volume
 From this page you can decide to trigger a download, edit its options and other data, or preview its metadata.
 
 <tip>
-    Metadata is refreshed every 7 days, you may trigger the job early via the hangfire dashboard. Or click on the last refresh date to refresh a specific series
+    Metadata is refreshed every 7 days for series with a Hardcover or Mangabaka id, and for series from TappyToon. You may trigger the job early via the hangfire dashboard.
+    Or click on the last refresh date to refresh a specific series
 </tip>
 
 ### Missing volumes
@@ -36,6 +37,9 @@ for `/media/Books/Author Name/Custom Title` use `Books/Author Name` as base dire
 Everything is considered a chapter, so for volume release you'll find them here too. You can view and edit all chapters here
 
 The chapters tab lists every chapter Mnema knows about, with its status. Switch it to `Ignored` to prevent it from being downloaded in the future.
+
+Chapters you have to buy first are listed as `Locked`, with their price. Press **Buy** to buy and download one, this ignores the limits on automatic purchases
+and requires the `ManageSettings` role. This is only supported for TappyToon. Turn off **Show locked** to hide these chapters.
 
 * A volume file, such as `Series Vol. 1.cbz`, covers every chapter in that volume.
 * A range file, such as `Chapter 1-10.cbz`, covers every chapter in the range.

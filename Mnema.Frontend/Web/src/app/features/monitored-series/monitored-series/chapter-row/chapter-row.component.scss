@@ -63,6 +63,11 @@
   color: var(--text-secondary);
 }
 
+.chapter-price {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .chapter-date {
   width: 6rem;
   font-size: 0.8125rem;
@@ -97,6 +102,11 @@
   &.status-importing {
     background-color: color-mix(in srgb, var(--secondary-color) 16%, transparent);
     color: var(--secondary-color);
+  }
+
+  &.status-locked {
+    background-color: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    color: var(--primary-color);
   }
 
   &.status-available {
