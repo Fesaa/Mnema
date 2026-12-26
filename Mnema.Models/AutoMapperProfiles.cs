@@ -30,9 +30,7 @@ public class AutoMapperProfiles : Profile
                 => opt.MapFrom(src => src.MonitoredSeries == null ? null : src.MonitoredSeries.Title))
             .ForMember(dest => dest.Files, opt
                 => opt.MapFrom(src => src.Files.OrderBy(f => f.SourcePath)));
-        CreateMap<ChapterPurchase, ChapterPurchaseDto>()
-            .ForMember(dest => dest.SeriesTitle, opt
-                => opt.MapFrom(src => src.MonitoredSeries!.Title));
+        CreateMap<ChapterPurchase, ChapterPurchaseDto>();
         CreateMap<ReleaseProfile, ReleaseProfileDto>();
         CreateMap<Integration, IntegrationDto>();
         CreateMap<MonitoredSeries, MonitoredSeriesSlimDto>();

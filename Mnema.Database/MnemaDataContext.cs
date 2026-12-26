@@ -157,7 +157,7 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .HasOne(p => p.MonitoredSeries)
             .WithMany()
             .HasForeignKey(p => p.MonitoredSeriesId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.Entity<MonitoredChapter>()
             .HasOne(c => c.AcquiredFile)

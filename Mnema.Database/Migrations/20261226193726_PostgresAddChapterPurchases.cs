@@ -16,11 +16,13 @@ public partial class _20261226193726_PostgresAddChapterPurchases : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "uuid", nullable: false),
-                MonitoredSeriesId = table.Column<Guid>(type: "uuid", nullable: false),
+                MonitoredSeriesId = table.Column<Guid>(type: "uuid", nullable: true),
+                SeriesTitle = table.Column<string>(type: "text", nullable: false),
                 Provider = table.Column<int>(type: "integer", nullable: false),
                 ExternalId = table.Column<string>(type: "text", nullable: false),
                 ChapterId = table.Column<string>(type: "text", nullable: false),
                 Title = table.Column<string>(type: "text", nullable: false),
+                CoverUrl = table.Column<string>(type: "text", nullable: true),
                 Language = table.Column<string>(type: "text", nullable: false),
                 Order = table.Column<int>(type: "integer", nullable: false),
                 Price = table.Column<int>(type: "integer", nullable: true),
@@ -37,7 +39,7 @@ public partial class _20261226193726_PostgresAddChapterPurchases : Migration
                     column: x => x.MonitoredSeriesId,
                     principalTable: "MonitoredSeries",
                     principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
+                    onDelete: ReferentialAction.SetNull);
             });
 
         migrationBuilder.CreateIndex(

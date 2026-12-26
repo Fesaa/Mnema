@@ -76,7 +76,12 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(300, unlock.GetProperty("amount").GetInt32());
         Assert.Equal("unlock_single", unlock.GetProperty("unlockOption").GetString());
 
-        Assert.Equal("Episode 46 (300 points)", _bought.Single().ToMessage());
+        var bought = _bought.Single();
+        Assert.Equal("• Episode 46 (300 points)", bought.ToMessage());
+        // Not the proxied one, it can't be loaded from outside of Mnema
+        Assert.Equal("https://image-repository-cdn.tappytoon.com/series/1778/cover.jpg", bought.CoverUrl);
+        Assert.Equal("https://image-repository-cdn.tappytoon.com/episode/46/thumbnail.jpg", bought.ChapterCoverUrl);
+        Assert.Equal("proxy/tappytoon/covers/episode/46/thumbnail.jpg", Assert.Single(SavedPurchases()).CoverUrl);
         Assert.Empty(_notBought);
 
         // What the download sees
@@ -207,6 +212,39 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(bought ? 0 : 1, _notBought.Count);
     }
 
+    [Fact]
+    public async Task TooManyChapters_ListsTheReasonOnce()
+    {
+        await Setup(maxPurchases: 2);
+        _tappyToon.AddChapters(1, 1, unlocked: 1);
+        await Check();
+
+        _tappyToon.AddChapters(2, 27);
+        ExpireCache();
+        await Check();
+
+        var notBought = _notBought.Single();
+        Assert.Equal("""
+            27 new chapters is more than your maximum of 2
+            • Episode 2 (300 points)
+            • Episode 3 (300 points)
+            …and 25 more
+            """, notBought.ToMessage(2), ignoreLineEndingDifferences: true);
+        Assert.Equal(27 * 300, notBought.TotalPrice);
+        Assert.NotNull(notBought.CoverUrl);
+        Assert.Null(notBought.ChapterCoverUrl);
+    }
+
+    [Theory]
+    [InlineData("api/proxy/tappytoon/covers/comics/12/thumbnails/a.jpg", "https://d1ed0vta5mrb00.cloudfront.net/comics/12/thumbnails/a.jpg")]
+    [InlineData("https://example.com/a.jpg", "https://example.com/a.jpg")]
+    [InlineData("api/proxy/other/a.jpg", null)]
+    [InlineData(null, null)]
+    public void WithoutProxy_OnlyReturnsPublicUrls(string? coverUrl, string? expected)
+    {
+        Assert.Equal(expected, TappyToonComic.WithoutProxy(coverUrl));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.BadRequest, """{"code":9911}""", "Not enough points")]
     [InlineData(HttpStatusCode.BadRequest, """{"code":9200}""", "The price has changed")]
@@ -228,7 +266,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
 
         Assert.Equal("1", releases.Single().ReleaseId);
         Assert.Single(_tappyToon.Unlocks);
-        Assert.Equal($"Episode 2 (300 points): {reason}", _notBought.Single().ToMessage());
+        Assert.Equal($"{reason}\n• Episode 2 (300 points)", _notBought.Single().ToMessage());
         Assert.Empty(_bought);
 
         var purchase = Assert.Single(SavedPurchases());
@@ -318,6 +356,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
             Title = "As Dream Lovers",
             Summary = string.Empty,
             BaseDir = "/base",
+            CoverUrl = "api/proxy/tappytoon/covers/series/1778/cover.jpg",
             Provider = Provider.TappyToon,
             ExternalId = ComicId.ToString(),
             HardcoverId = string.Empty,
@@ -380,6 +419,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
                 Title = $"Episode {id}",
                 IsUserUnlocked = id <= unlocked,
                 IsAccessible = accessible,
+                ThumbnailUrl = $"https://image-repository-cdn.tappytoon.com/episode/{id}/thumbnail.jpg",
                 Prices = [new TappyToonPrice { Currency = "point", Amount = 300 }],
             }));
         }

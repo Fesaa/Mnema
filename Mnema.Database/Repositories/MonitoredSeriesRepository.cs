@@ -206,7 +206,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         var series = await Ctx.MonitoredSeries
             .AsNoTracking()
             .Where(s => s.Provider == provider)
-            .Select(s => new ScheduledSeries(s.Id, s.Title, s.ExternalId, s.Metadata))
+            .Select(s => new ScheduledSeries(s.Id, s.Title, s.ExternalId, s.CoverUrl, s.Metadata))
             .ToListAsync(cancellationToken);
 
         return series

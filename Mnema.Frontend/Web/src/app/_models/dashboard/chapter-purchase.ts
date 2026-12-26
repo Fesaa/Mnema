@@ -10,11 +10,13 @@ export enum ChapterPurchaseState {
 
 export interface ChapterPurchase {
   id: string;
-  monitoredSeriesId: string;
+  /** Null if the series has been deleted */
+  monitoredSeriesId: string | null;
   seriesTitle: string;
   provider: Provider;
   externalId: string;
   title: string;
+  coverUrl: string | null;
   price: number | null;
   state: ChapterPurchaseState;
   failureReason: string | null;

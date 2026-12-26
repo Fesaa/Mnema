@@ -222,6 +222,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<string>("CoverUrl")
+                    .HasColumnType("TEXT");
+
                 b.Property<DateTime>("CreatedUtc")
                     .HasColumnType("TEXT");
 
@@ -239,7 +242,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("MonitoredSeriesId")
+                b.Property<Guid?>("MonitoredSeriesId")
                     .HasColumnType("TEXT");
 
                 b.Property<int>("Order")
@@ -250,6 +253,10 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Provider")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("SeriesTitle")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
 
                 b.Property<int>("State")
                     .HasColumnType("INTEGER");
@@ -1219,8 +1226,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
                     .WithMany()
                     .HasForeignKey("MonitoredSeriesId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("MonitoredSeries");
             });

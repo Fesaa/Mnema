@@ -34,10 +34,23 @@
             @for (purchase of items; track purchase.id) {
               <tr>
                 <td>
-                  <div class="fw-semibold">{{ purchase.title }}</div>
-                  <div class="purchase-meta">
-                    <span class="pill">{{ purchase.provider | providerName }}</span>
-                    <a [routerLink]="['/monitored-series-detail', purchase.monitoredSeriesId]">{{ purchase.seriesTitle }}</a>
+                  <div class="purchase-chapter">
+                    @if (purchase.coverUrl) {
+                      <img [appCover]="purchase.coverUrl" alt="" class="purchase-cover" loading="lazy">
+                    } @else {
+                      <div class="purchase-cover"></div>
+                    }
+                    <div class="min-w-0">
+                      <div class="fw-semibold">{{ purchase.title }}</div>
+                      <div class="purchase-meta">
+                        <span class="pill">{{ purchase.provider | providerName }}</span>
+                        @if (purchase.monitoredSeriesId) {
+                          <a [routerLink]="['/monitored-series-detail', purchase.monitoredSeriesId]">{{ purchase.seriesTitle }}</a>
+                        } @else {
+                          <span>{{ purchase.seriesTitle }}</span>
+                        }
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td class="purchase-price">

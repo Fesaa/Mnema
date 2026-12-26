@@ -8,7 +8,10 @@ public class ChapterPurchaseDto
 {
     public Guid Id { get; set; }
 
-    public Guid MonitoredSeriesId { get; set; }
+    /// <summary>
+    /// Null if the series has been deleted
+    /// </summary>
+    public Guid? MonitoredSeriesId { get; set; }
     public required string SeriesTitle { get; set; }
 
     public Provider Provider { get; set; }
@@ -18,6 +21,7 @@ public class ChapterPurchaseDto
     public required string ExternalId { get; set; }
 
     public required string Title { get; set; }
+    public string? CoverUrl { get; set; }
     public int Order { get; set; }
     public int? Price { get; set; }
 

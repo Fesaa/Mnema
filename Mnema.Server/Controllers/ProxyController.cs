@@ -96,6 +96,13 @@ public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory
         return GetTappyToonCover($"{SharedConstants.TappyToonSeriesImageBase}{id}/{fileName}", fileName);
     }
 
+    [HttpGet("tappytoon/covers/episode/{id:int}/{fileName}")]
+    [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "fileName"])]
+    public Task<IActionResult> GetTappyToonEpisodeCover(int id, string fileName)
+    {
+        return GetTappyToonCover($"{SharedConstants.TappyToonEpisodeImageBase}{id}/{fileName}", fileName);
+    }
+
     [HttpGet("tappytoon/covers/comics/{id:int}/thumbnails/{fileName}")]
     [OutputCache(PolicyName = CacheProfiles.OneWeek, VaryByRouteValueNames = ["id", "fileName"])]
     public Task<IActionResult> GetTappyToonComicsCover(int id, string fileName)

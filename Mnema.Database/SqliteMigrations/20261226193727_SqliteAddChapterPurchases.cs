@@ -16,11 +16,13 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
             columns: table => new
             {
                 Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                MonitoredSeriesId = table.Column<Guid>(type: "TEXT", nullable: false),
+                MonitoredSeriesId = table.Column<Guid>(type: "TEXT", nullable: true),
+                SeriesTitle = table.Column<string>(type: "TEXT", nullable: false),
                 Provider = table.Column<int>(type: "INTEGER", nullable: false),
                 ExternalId = table.Column<string>(type: "TEXT", nullable: false),
                 ChapterId = table.Column<string>(type: "TEXT", nullable: false),
                 Title = table.Column<string>(type: "TEXT", nullable: false),
+                CoverUrl = table.Column<string>(type: "TEXT", nullable: true),
                 Language = table.Column<string>(type: "TEXT", nullable: false),
                 Order = table.Column<int>(type: "INTEGER", nullable: false),
                 Price = table.Column<int>(type: "INTEGER", nullable: true),
@@ -37,7 +39,7 @@ public partial class _20261226193727_SqliteAddChapterPurchases : Migration
                     column: x => x.MonitoredSeriesId,
                     principalTable: "MonitoredSeries",
                     principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
+                    onDelete: ReferentialAction.SetNull);
             });
 
         migrationBuilder.CreateIndex(

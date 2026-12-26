@@ -44,7 +44,7 @@ public class ChapterPurchaseRepository(MnemaDataContext ctx, IMapper mapper): IC
         return ctx.ChapterPurchases
             .Where(p => p.State != ChapterPurchaseState.Baseline)
             .WhereIf(!string.IsNullOrEmpty(query), p => EF.Functions.Like(p.Title.ToLower(), $"%{query}%")
-                || EF.Functions.Like(p.MonitoredSeries!.Title.ToLower(), $"%{query}%"));
+                || EF.Functions.Like(p.SeriesTitle.ToLower(), $"%{query}%"));
     }
 
     public Task<ChapterPurchase?> GetBaseline(Guid monitoredSeriesId, CancellationToken cancellationToken = default)
@@ -58,7 +58,7 @@ public class ChapterPurchaseRepository(MnemaDataContext ctx, IMapper mapper): IC
     {
         return ctx.ChapterPurchases
             .Where(p => p.Provider == provider && p.State == ChapterPurchaseState.Baseline)
-            .Where(p => !monitoredSeriesIds.Contains(p.MonitoredSeriesId))
+            .Where(p => p.MonitoredSeriesId == null || !monitoredSeriesIds.Contains(p.MonitoredSeriesId.Value))
             .ExecuteDeleteAsync(cancellationToken);
     }
 

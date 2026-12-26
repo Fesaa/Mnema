@@ -96,7 +96,7 @@ public sealed class TappyToonPurchaser(
             chapter.IsUserUnlocked = purchase.State != ChapterPurchaseState.NotBought;
         }
 
-        Communicate(series, purchases);
+        Communicate(series, locked);
 
         try
         {
@@ -120,17 +120,19 @@ public sealed class TappyToonPurchaser(
         }
 
         baseline.Provider = latest.Provider;
+        baseline.SeriesTitle = latest.SeriesTitle;
         baseline.ExternalId = latest.ExternalId;
         baseline.ChapterId = latest.ChapterId;
         baseline.Title = latest.Title;
+        baseline.CoverUrl = latest.CoverUrl;
         baseline.Language = latest.Language;
         baseline.Order = latest.Order;
         baseline.Price = latest.Price;
     }
 
-    private void Communicate(ScheduledSeries series, List<ChapterPurchase> purchases)
+    private void Communicate(ScheduledSeries series, List<(TappyToonChapter Chapter, ChapterPurchase Purchase)> purchases)
     {
-        var bought = purchases.Where(p => p.State == ChapterPurchaseState.Bought).ToList();
+        var bought = purchases.Where(p => p.Purchase.State == ChapterPurchaseState.Bought).ToList();
         if (bought.Count > 0)
         {
             var info = ToInfo(series, bought);
@@ -138,7 +140,7 @@ public sealed class TappyToonPurchaser(
             connectionService.CommunicateChaptersPurchased(info);
         }
 
-        var notBought = purchases.Where(p => p.State == ChapterPurchaseState.NotBought).ToList();
+        var notBought = purchases.Where(p => p.Purchase.State == ChapterPurchaseState.NotBought).ToList();
         if (notBought.Count > 0)
         {
             var info = ToInfo(series, notBought);
@@ -219,22 +221,26 @@ public sealed class TappyToonPurchaser(
     private static ChapterPurchase ToPurchase(ScheduledSeries series, TappyToonChapter chapter, string locale, ChapterPurchaseState state) => new()
     {
         MonitoredSeriesId = series.Id,
+        SeriesTitle = series.Title,
         Provider = Provider.TappyToon,
         ExternalId = series.ExternalId,
         ChapterId = chapter.Id.ToString(),
         Title = chapter.Title,
+        CoverUrl = chapter.ProxiedThumbnailUrl(),
         Language = locale,
         Order = chapter.Order,
         Price = chapter.Prices?.FirstOrDefault(p => p.Currency == PointCurrency)?.Amount,
         State = state,
     };
 
-    private static ChapterPurchaseInfo ToInfo(ScheduledSeries series, List<ChapterPurchase> chapters) => new()
+    private static ChapterPurchaseInfo ToInfo(ScheduledSeries series, List<(TappyToonChapter Chapter, ChapterPurchase Purchase)> purchases) => new()
     {
         MonitoredSeriesId = series.Id,
         SeriesTitle = series.Title,
         Provider = Provider.TappyToon,
         Url = $"https://www.tappytoon.com/en/book/{series.ExternalId}",
-        Chapters = chapters,
+        CoverUrl = TappyToonComic.WithoutProxy(series.CoverUrl),
+        ChapterCoverUrl = purchases.Count == 1 ? purchases[0].Chapter.ThumbnailUrl : null,
+        Chapters = purchases.Select(p => p.Purchase).ToList(),
     };
 }

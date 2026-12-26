@@ -8,6 +8,7 @@ import {catchError, EMPTY, switchMap} from "rxjs";
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {ChapterPurchasesService} from "@mnema/dashboard/chapter-purchases/chapter-purchases.service";
 import {ChapterPurchase, ChapterPurchaseState} from "@mnema/_models/dashboard/chapter-purchase";
+import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
@@ -19,6 +20,7 @@ import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
     PaginatorComponent,
     FormField,
     RouterLink,
+    CoverDirective,
     DecimalPipe,
     ProviderNamePipe,
     SubscriptionExternalUrlPipe,

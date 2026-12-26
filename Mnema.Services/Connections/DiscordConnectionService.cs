@@ -31,6 +31,7 @@ internal class DiscordConnectionService(
     private static readonly IMetadataKey<string?> AvatarKey = MetadataKeys.OptionalString("avatar");
 
     private const int MaxDescriptionLength = 4096;
+    private const int MaxPurchasesShown = 10;
 
     public override List<ConnectionEvent> SupportedEvents { get; } =
     [
@@ -368,7 +369,7 @@ internal class DiscordConnectionService(
     {
         var embed = new EmbedBuilder()
             .WithTitle(title)
-            .WithDescription($"**{info.SeriesTitle}**\n\n{info.ToMessage()}".Limit(MaxDescriptionLength))
+            .WithDescription($"**{info.SeriesTitle}**\n\n{info.ToMessage(MaxPurchasesShown)}".Limit(MaxDescriptionLength))
             .WithColor(colour)
             .WithTimestamp(DateTime.UtcNow)
             .WithUrl(info.Url)
@@ -376,6 +377,15 @@ internal class DiscordConnectionService(
                 .WithName("Provider")
                 .WithValue(info.Provider.ToString())
                 .WithIsInline(true));
+
+        if (info.TotalPrice > 0)
+            embed.AddField("Total", $"{info.TotalPrice} points", true);
+
+        if (!string.IsNullOrEmpty(info.CoverUrl))
+            embed.WithThumbnailUrl(info.CoverUrl);
+
+        if (!string.IsNullOrEmpty(info.ChapterCoverUrl))
+            embed.WithImageUrl(info.ChapterCoverUrl);
 
         await SendMessage(connection, [embed.Build()], await MonitoredSeriesComponents(info.MonitoredSeriesId));
     }

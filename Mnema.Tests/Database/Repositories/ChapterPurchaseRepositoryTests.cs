@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Mnema.Common;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -83,6 +84,32 @@ public class ChapterPurchaseRepositoryTests(ITestOutputHelper testOutputHelper) 
         Assert.Equal(1, counts[ChapterPurchaseState.NotBought]);
     }
 
+    [Fact]
+    public async Task DeletedSeries_KeepsPurchases_AndForgetsTheBaseline()
+    {
+        var (unitOfWork, context, _) = await CreateDatabase();
+
+        var series = CreateSeries("Let Loose");
+        var kept = CreateSeries("Lion's Heart");
+        context.MonitoredSeries.AddRange(series, kept);
+        context.ChapterPurchases.AddRange(
+            CreatePurchase(series, 1, ChapterPurchaseState.Baseline, Now),
+            CreatePurchase(series, 1, ChapterPurchaseState.Bought, Now),
+            CreatePurchase(kept, 5, ChapterPurchaseState.Baseline, Now));
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        await context.MonitoredSeries.Where(s => s.Id == series.Id).ExecuteDeleteAsync();
+        await unitOfWork.ChapterPurchaseRepository.DeleteOtherBaselines(Provider.TappyToon, [kept.Id]);
+
+        var purchase = Assert.Single((await unitOfWork.ChapterPurchaseRepository.GetPurchases("loose", null, PaginationParams.Default)).Items);
+        Assert.Null(purchase.MonitoredSeriesId);
+        Assert.Equal("Let Loose", purchase.SeriesTitle);
+
+        var baseline = Assert.Single(context.ChapterPurchases.Where(p => p.State == ChapterPurchaseState.Baseline));
+        Assert.Equal(kept.Id, baseline.MonitoredSeriesId);
+    }
+
     private static MonitoredSeries CreateSeries(string title) => new()
     {
         Id = Guid.NewGuid(),
@@ -100,6 +127,7 @@ public class ChapterPurchaseRepositoryTests(ITestOutputHelper testOutputHelper) 
         DateTime createdUtc, string? failureReason = null) => new()
     {
         MonitoredSeriesId = series.Id,
+        SeriesTitle = series.Title,
         Provider = series.Provider,
         ExternalId = series.ExternalId,
         ChapterId = order.ToString(),

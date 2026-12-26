@@ -229,6 +229,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<string>("CoverUrl")
+                    .HasColumnType("text");
+
                 b.Property<DateTime>("CreatedUtc")
                     .HasColumnType("timestamp with time zone");
 
@@ -246,7 +249,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<Guid>("MonitoredSeriesId")
+                b.Property<Guid?>("MonitoredSeriesId")
                     .HasColumnType("uuid");
 
                 b.Property<int>("Order")
@@ -257,6 +260,10 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("Provider")
                     .HasColumnType("integer");
+
+                b.Property<string>("SeriesTitle")
+                    .IsRequired()
+                    .HasColumnType("text");
 
                 b.Property<int>("State")
                     .HasColumnType("integer");
@@ -1228,8 +1235,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.HasOne("Mnema.Models.Entities.Content.MonitoredSeries", "MonitoredSeries")
                     .WithMany()
                     .HasForeignKey("MonitoredSeriesId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("MonitoredSeries");
             });

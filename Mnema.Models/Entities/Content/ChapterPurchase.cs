@@ -10,8 +10,15 @@ public class ChapterPurchase: IEntityDate, IDatabaseEntity
 {
     public Guid Id { get; set; }
 
-    public required Guid MonitoredSeriesId { get; set; }
+    /// <summary>
+    /// Null if the series has been deleted
+    /// </summary>
+    public required Guid? MonitoredSeriesId { get; set; }
     public MonitoredSeries? MonitoredSeries { get; set; }
+    /// <summary>
+    /// Title at the time of the purchase, so it's still known after the series has been deleted
+    /// </summary>
+    public required string SeriesTitle { get; set; }
 
     public required Provider Provider { get; set; }
 
@@ -19,6 +26,7 @@ public class ChapterPurchase: IEntityDate, IDatabaseEntity
     public required string ChapterId { get; set; }
 
     public required string Title { get; set; }
+    public string? CoverUrl { get; set; }
     public required string Language { get; set; }
 
     public required int Order { get; set; }
