@@ -41,9 +41,6 @@ public static class ServerSettingKeys
     public static readonly IMetadataKey<string> DownloadDir =
         MetadataKeys.String(nameof(DownloadDir));
 
-    /// <summary>
-    /// JSON, as only one value is stored per setting. Use <see cref="ISettingsService.GetSettingsAsync"/> to read them
-    /// </summary>
     public static readonly IMetadataKey<string> AutoSearchPresets =
         MetadataKeys.String(nameof(AutoSearchPresets), "[]");
 }

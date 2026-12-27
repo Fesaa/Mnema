@@ -5,6 +5,7 @@ import {setupCompleteGuard} from './_guards/setup-complete.guard';
 import {loggedOutGuard} from './_guards/logged-out.guard';
 import {InitialSetupComponent} from "@mnema/authentication/initial-setup/initial-setup.component";
 import {LoginComponent} from "@mnema/authentication/login/login.component";
+import {ResetPasswordComponent} from "@mnema/authentication/reset-password/reset-password.component";
 import {devOnlyGuard} from "@mnema/_guards/dev-only.guard";
 
 export const routes: Routes = [
@@ -56,6 +57,12 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [loggedOutGuard],
     component: LoginComponent,
+    data: { hideLayout: true }
+  },
+  {
+    path: 'reset',
+    canActivate: [setupGuard, loggedOutGuard],
+    component: ResetPasswordComponent,
     data: { hideLayout: true }
   },
 ];

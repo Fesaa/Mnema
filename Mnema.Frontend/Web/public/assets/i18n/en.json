@@ -8,7 +8,22 @@
       "passwordLabel": "Password",
       "errorWrongPassword": "Wrong password. Try again.",
       "unlockBtn": "Login",
+      "forgotPassword": "Forgot password?",
       "footnote": "Self-hosted with Mnema"
+    },
+    "reset-password": {
+      "title": "Reset password",
+      "keyLabel": "Reset key",
+      "passwordLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "submitBtn": "Reset password",
+      "submittingBtn": "Resetting password…",
+      "backToLogin": "Back to login",
+      "errors": {
+        "invalid_key": "That reset key isn't valid.",
+        "weak": "Password needs to be at least 8 characters.",
+        "mismatch": "Those passwords don't match."
+      }
     },
     "setup": {
       "welcome": "Heya!",

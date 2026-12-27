@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -37,6 +36,38 @@ public class AuthController(IPasswordService passwordService) : BaseApiControlle
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+        return Redirect("/");
+    }
+
+    [AllowAnonymous]
+    [HttpGet("request-reset")]
+    public async Task<IActionResult> RequestPasswordReset()
+    {
+        await passwordService.RequestResetAsync(HttpContext.RequestAborted);
+
+        return Redirect("/reset");
+    }
+
+    [AllowAnonymous]
+    [HttpPost("reset")]
+    public async Task<IActionResult> ResetPassword()
+    {
+        var ct = HttpContext.RequestAborted;
+        var form = await Request.ReadFormAsync(ct);
+
+        var result = await passwordService.ResetPasswordAsync(
+            form["resetKey"].ToString(), form["password"].ToString(), ct);
+
+        switch (result)
+        {
+            case PasswordResetResult.InvalidKey:
+                return Redirect("/reset?error=invalid_key");
+            case PasswordResetResult.WeakPassword:
+                return Redirect("/reset?error=weak");
+        }
+
+        await HttpContext.SignInWithAllRolesAsync();
 
         return Redirect("/");
     }
