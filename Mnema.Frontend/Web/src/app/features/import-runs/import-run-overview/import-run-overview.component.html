@@ -139,6 +139,7 @@
                 [selected]="selectedImportCandidateTracker.has(item)"
                 [scan]="current()"
                 [result]="$any(item)"
+                [disableImport]="bulkImporting()"
                 (changed)="refreshAfterChange()"
                 (selectedChange)="selectedImportCandidateTracker.toggle($event)"
               />

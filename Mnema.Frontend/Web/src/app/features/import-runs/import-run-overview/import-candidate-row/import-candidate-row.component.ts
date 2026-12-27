@@ -51,6 +51,7 @@ export class ImportCandidateRowComponent {
   result = model.required<ImportCandidate>();
   selected = input.required<boolean>();
   selectedChange = output<ImportCandidate>();
+  disableImport = input.required<boolean>();
 
   /**
    * Something happened that changes what the scan looks like (counts, which filter the series belongs to)
