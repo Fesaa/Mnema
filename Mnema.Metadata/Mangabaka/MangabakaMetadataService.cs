@@ -65,7 +65,7 @@ internal class MangabakaMetadataService(
             var totalHits = topDocs.TotalHits;
 
             var results = scoreDocs
-                .Skip((paginationParams.PageNumber - 1) * paginationParams.PageSize)
+                .Skip(paginationParams.PageNumber * paginationParams.PageSize)
                 .Take(paginationParams.PageSize)
                 .ToDictionary(d => int.Parse(searcher.Doc(d.Doc).Get(MangabakaFields.Id)), d => d.Score);
 
