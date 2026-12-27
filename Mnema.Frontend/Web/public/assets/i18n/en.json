@@ -31,6 +31,7 @@
         "series": "Series",
         "monitored-series": "Monitored Series",
         "notifications": "Notifications",
+        "releases": "Releases",
         "logout": "Log out"
       },
       "search": {
@@ -73,7 +74,22 @@
       "notifications-unread-alt": "Notifications, {{count}} unread",
       "manage-pages-label": "Manage pages",
       "activity-alt": "Activity, {{count}} running",
-      "activity-failed-alt": "An activity failed"
+      "activity-failed-alt": "An activity failed",
+      "update-available": "Update available"
+    },
+    "releases-modal": {
+      "title": "Releases",
+      "close": "{{common.close}}",
+      "versions-alt": "Versions",
+      "installed": "Installed",
+      "released-on": "Released on {{date}}",
+      "view-on-github": "View on GitHub",
+      "added": "Added",
+      "changed": "Changed",
+      "fixed": "Fixed",
+      "removed": "Removed",
+      "no-data": "No releases found",
+      "no-changes": "No release notes for this version"
     },
     "activity": {
       "title": "Activity",

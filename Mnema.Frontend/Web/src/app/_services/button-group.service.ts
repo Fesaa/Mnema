@@ -4,6 +4,7 @@ import {Role} from "@mnema/_models/user/user";
 import {PageService} from "./page.service";
 import {translate, TranslocoService} from "@jsverse/transloco";
 import {ModalService} from "./modal.service";
+import {VersionService} from "./version.service";
 import {filter} from "rxjs";
 import {NotificationService} from "./notification.service";
 import {toSignal} from "@angular/core/rxjs-interop";
@@ -31,6 +32,7 @@ export class ButtonGroupService {
   private readonly transloco = inject(TranslocoService);
   private readonly modalService = inject(ModalService);
   private readonly pageService = inject(PageService);
+  private readonly versionService = inject(VersionService);
   private readonly router = inject(Router);
 
   translationReloaded = toSignal(this.transloco.events$.pipe(
@@ -112,6 +114,12 @@ export class ButtonGroupService {
         this.downloadsLink(),
         this.seriesLink(),
         ...(notifications ? [notifications] : []),
+        {
+          title: translate('app.button-groups.navigation.releases'),
+          icon: 'fa fa-info-circle',
+          onClick: () => this.versionService.openReleases(),
+          tags: ['version', 'changelog', 'update', 'nightly'],
+        },
         this.logoutButton(),
       ],
     };

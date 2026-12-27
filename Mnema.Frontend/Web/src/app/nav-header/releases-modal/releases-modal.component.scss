@@ -1,0 +1,112 @@
+:host {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.modal-body.releases {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1 1 70vh;
+  padding: 0;
+  overflow: hidden;
+}
+
+.versions {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--surface-border);
+
+  .nav-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    background: none;
+    color: var(--text-primary);
+    text-align: start;
+
+    &:hover,
+    &:focus-visible {
+      background-color: var(--surface-hover);
+    }
+
+    &.active {
+      background-color: var(--primary-color);
+      color: var(--text-light);
+    }
+  }
+}
+
+.installed,
+.title {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.title {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+}
+
+.released {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.badge {
+  background-color: var(--primary-color);
+  color: var(--text-light);
+}
+
+.description {
+  line-height: 1.6;
+  overflow-wrap: break-word;
+
+  ::ng-deep {
+    img,
+    video {
+      max-width: 100%;
+      height: auto;
+      margin-bottom: 1rem;
+    }
+  }
+}
+
+@media (max-width: 48rem) {
+  .modal-body.releases {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .versions {
+    flex-direction: row !important;
+    padding: 0.5rem 0.75rem;
+    overflow: auto hidden;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--surface-border);
+
+    .nav-link {
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+  }
+
+  .title {
+    display: none;
+  }
+}
