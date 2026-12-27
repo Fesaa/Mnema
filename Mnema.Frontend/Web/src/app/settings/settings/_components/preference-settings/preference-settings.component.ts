@@ -7,6 +7,7 @@ import {finalize, tap} from 'rxjs';
 import {FormService} from "@mnema/_services/form.service";
 import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
+import {DisplayPreferencesService} from "@mnema/_services/display-preferences.service";
 import {UtilityService} from "@mnema/_services/utility.service";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
@@ -28,6 +29,7 @@ export class PreferenceSettingsComponent implements OnInit {
   private readonly preferencesService = inject(PreferencesService);
   private readonly formService = inject(FormService);
   private readonly utilityService = inject(UtilityService);
+  protected readonly displayPreferences = inject(DisplayPreferencesService);
 
   preferences = signal<Preferences | undefined>(undefined);
   preferencesFormDefinition = signal<FormDefinition | undefined>(undefined);

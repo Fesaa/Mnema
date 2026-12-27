@@ -36,6 +36,7 @@ export class ItemListComponent<T> {
   reloader = input<EventEmitter<void>>(new EventEmitter());
   pageSize = input(20);
   dragAble = input(false);
+  supportInfiniteScroll = input(false);
 
   onDrop = output<CdkDragDrop<T[]>>();
   currentItems = output<T[]>();

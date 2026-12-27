@@ -14,7 +14,7 @@ public interface IMonitoredSeriesRepository: INavigationalEntityRepository<Monit
 {
     Task<List<MonitoredSeriesSlimDto>> GetAllSlimUntrackedAsync(CancellationToken cancellationToken = default);
     Task<MonitoredSeriesSlimDto?> GetSlimById(Guid id, CancellationToken cancellationToken = default);
-    Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination, CancellationToken cancellationToken);
+    Task<PagedList<MonitoredSeriesListItemDto>> GetMonitoredSeriesDtosForUser(MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination, CancellationToken cancellationToken);
     Task<List<MonitoredSeriesLookupDto>> LookupMonitoredSeries(string query, int limit, CancellationToken cancellationToken);
     Task<bool> AnyWithoutExternalIdAsync(CancellationToken cancellationToken = default);
     Task<List<Provider>> GetProviders(CancellationToken cancellationToken = default);

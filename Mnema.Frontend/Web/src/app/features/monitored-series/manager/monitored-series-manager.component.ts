@@ -37,7 +37,7 @@ import {SettingsService} from "@mnema/_services/settings.service";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
-import {Format, Formats, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {Format, Formats, MonitoredSeriesListItem} from "@mnema/_models/monitored-series/monitored-series";
 
 type Filter = {
   filterText: string;
@@ -145,19 +145,7 @@ export class MonitoredSeriesManagerComponent implements OnInit {
     this.settingsService.isHostSetup().subscribe(s => this.hasHost.set(s));
   }
 
-  nextReleaseDate(series: MonitoredSeries) {
-    const upcomingWithReleaseDate = series.chapters
-      .filter(c => c.status === MonitoredChapterStatus.Upcoming)
-      .filter(c => c.releaseDate !== null);
-
-    if (upcomingWithReleaseDate.length > 0) {
-      return upcomingWithReleaseDate[0].releaseDate;
-    }
-
-    return null;
-  }
-
-  delete(series: MonitoredSeries) {
+  delete(series: MonitoredSeriesListItem) {
     this.modalService.confirm$({
       question: this.transLoco.translate('series.list.confirm-delete', {title: series.title})
     }, true).pipe(
@@ -167,14 +155,6 @@ export class MonitoredSeriesManagerComponent implements OnInit {
         this.pageReloader.emit();
       }),
     ).subscribe();
-  }
-
-  totalChapters(series: MonitoredSeries) {
-    return series.chapters?.filter(c => c.status !== MonitoredChapterStatus.Locked).length ?? 0;
-  }
-
-  ownedChapters(series: MonitoredSeries) {
-    return series.chapters.filter(c => !!c.filePath).length;
   }
 
   copyCalendarLink() {

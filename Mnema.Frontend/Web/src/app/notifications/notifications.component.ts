@@ -49,8 +49,11 @@ export class NotificationsComponent implements OnInit {
   }
 
   onItemsChange(items: Notification[]) {
+    const selected = this.tracker.lookup();
+
     this.visibleItems.set(items);
     this.tracker.reset();
+    this.tracker.addAll(items.filter(n => selected.has(n.id)));
   }
 
   toggleAll() {

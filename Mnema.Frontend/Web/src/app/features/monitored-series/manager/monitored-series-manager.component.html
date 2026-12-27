@@ -88,6 +88,7 @@
 
   <app-paginator
     [pageLoader]="pageLoader()"
+    [supportInfiniteScroll]="true"
     (currentItems)="hasAny.set($event.length > 0)"
     [reloader]="pageReloader"
     [pageSize]="20"
@@ -115,17 +116,14 @@
 
                     <div class="series-info">
                       <h5 class="series-title" [title]="item.title">{{ item.title }}</h5>
-                      @if (item.chapters && item.chapters.length > 0) {
+                      @if (item.totalChapters > 0) {
                         <div class="series-stats">
                           <small class="text-muted">
-                            <i class="fa fa-list me-1"></i>  @if (item.chapters?.length) {
-                            {{ownedChapters(item)}} /
-                          }
-                            {{ totalChapters(item) }}
+                            <i class="fa fa-list me-1"></i> {{ item.ownedChapters }} / {{ item.totalChapters }}
                           </small>
                         </div>
                       }
-                      @if (nextReleaseDate(item); as releaseDate) {
+                      @if (item.nextReleaseDate; as releaseDate) {
                         <span>
                       {{t('next-release-date', {date: releaseDate | utcToLocalTime:'shortDate'})}}
                     </span>
@@ -159,10 +157,10 @@
                     <i class="fa fa-fw me-1 {{item.publicationStatus | publicationStatusIcon}}"></i>{{ item.publicationStatus | publicationStatus }}
                   </div>
                   <div>
-                    @if (item.chapters?.length) {
-                      {{ownedChapters(item)}} /
+                    @if (item.totalChapters > 0) {
+                      {{ item.ownedChapters }} /
                     }
-                    {{ totalChapters(item) }}
+                    {{ item.totalChapters }}
                   </div>
                   <div class="d-flex justify-content-end gap-2">
                     <a class="btn btn-icon btn-outline-secondary" [routerLink]="'/monitored-series-detail/' + item.id" [ngbTooltip]="t('actions.open')">

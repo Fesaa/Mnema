@@ -13,16 +13,20 @@ import {
   OnInit,
   Output,
   signal,
-  TemplateRef
+  TemplateRef,
+  viewChild
 } from '@angular/core';
 import {DecimalPipe, NgTemplateOutlet} from "@angular/common";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {EMPTY_PAGE, PagedList} from "@mnema/_models/common/paged-list";
-import {catchError, EMPTY, finalize, Observable, Subscription, tap} from "rxjs";
+import {catchError, EMPTY, finalize, map, Observable, Subscription, tap} from "rxjs";
 import {ToastService} from "../../../_services/toast.service";
+import {DisplayPreferencesService} from "@mnema/_services/display-preferences.service";
 import {LoadingSpinnerComponent} from "../loading-spinner/loading-spinner.component";
 
 export type PageLoader<T> = (pageNumber: number, pageSize: number) => Observable<PagedList<T>>;
+
+const LOAD_AHEAD_PX = 600;
 
 @Component({
   selector: 'app-paginator',
@@ -43,6 +47,7 @@ export class PaginatorComponent<T> implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elementRef = inject(ElementRef);
+  private readonly displayPreferences = inject(DisplayPreferencesService);
 
   @ContentChild("items") itemsTemplate?: TemplateRef<any>;
   emptyTemplate = contentChild<TemplateRef<any>>('empty');
@@ -53,6 +58,7 @@ export class PaginatorComponent<T> implements OnInit {
   simplePagination = input(false);
   handleEmpty = input(true);
   keyboardNavigation = input(true);
+  supportInfiniteScroll = input(false);
 
   noResultsKey = input<string | null>('common.no-results');
   successKey = input<string | null>(null);
@@ -64,12 +70,21 @@ export class PaginatorComponent<T> implements OnInit {
   pagedList = signal<PagedList<T>>(EMPTY_PAGE);
   loading = signal(false);
   loadedOnce = signal(false);
+  protected loadingMore = signal(false);
+  protected loadMoreFailed = signal(false);
+  protected showBackToTop = signal(false);
+  private busy = signal(false);
+
+  protected infinite = computed(() => this.supportInfiniteScroll() && this.displayPreferences.infiniteScroll());
   totalPages = computed(() => this.pagedList().totalPages);
 
   currentPage = computed(() => this.pagedList().currentPage);
   currentPageDisplay = computed(() => this.currentPage() + 1);
 
-  showPaginationControls = computed(() => this.totalPages() > 1
+  private hasMore = computed(() => this.infinite() && this.currentPage() + 1 < this.totalPages());
+  private listEnd = viewChild<ElementRef<HTMLElement>>('listEnd');
+
+  showPaginationControls = computed(() => !this.infinite() && this.totalPages() > 1
     && !(this.loading() && (this.hideOnLoading() || (this.dimOnLoading() && !this.loadedOnce()))));
   showSpinner = computed(() => this.loading()
     && (this.hideOnLoading() || (this.dimOnLoading() && !this.loadedOnce())))
@@ -133,7 +148,34 @@ export class PaginatorComponent<T> implements OnInit {
     // Reload from start when page loader changes
     effect(() => {
       this.pageLoader();
-      this.loadPage(this.startPage());
+      this.loadPage(this.infinite() ? 0 : this.startPage());
+    });
+
+    // An observer only reports changes, a new one per load is needed when the end is still in view after it
+    effect(onCleanup => {
+      const listEnd = this.listEnd()?.nativeElement;
+      if (!listEnd || !this.hasMore() || this.busy() || this.loadMoreFailed()) return;
+
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting)) this.loadMore();
+      }, {rootMargin: `0px 0px ${LOAD_AHEAD_PX}px 0px`});
+
+      observer.observe(listEnd);
+      onCleanup(() => observer.disconnect());
+    });
+
+    // Not a host listener, those run change detection on every scroll event
+    effect(onCleanup => {
+      if (!this.infinite()) return;
+
+      const update = () => this.showBackToTop.set(window.scrollY > window.innerHeight);
+      update();
+
+      window.addEventListener('scroll', update, {passive: true});
+      onCleanup(() => {
+        window.removeEventListener('scroll', update);
+        this.showBackToTop.set(false);
+      });
     });
   }
 
@@ -143,13 +185,15 @@ export class PaginatorComponent<T> implements OnInit {
     this.destroyRef.onDestroy(() => this.active?.unsubscribe());
 
     this.reloader().pipe(
-      tap(() => this.loadPage(this.currentPage(), true)),
+      tap(() => this.infinite() ? this.reloadLoadedPages() : this.loadPage(this.currentPage(), true)),
     ).subscribe();
   }
 
   // A silent load keeps the current items on screen (no spinner), preserving scroll position
   private loadPage(pageNumber: number, silent = false) {
     this.active?.unsubscribe();
+    this.busy.set(true);
+    this.loadMoreFailed.set(false);
 
     if (!silent) {
       this.loading.set(true);
@@ -161,6 +205,7 @@ export class PaginatorComponent<T> implements OnInit {
         return EMPTY;
       }),
       finalize(() => {
+        this.busy.set(false);
         if (!silent) {
           this.loading.set(false);
         }
@@ -186,6 +231,61 @@ export class PaginatorComponent<T> implements OnInit {
       }
 
       this.pagedList.set(pagedList);
+    });
+  }
+
+  protected loadMore() {
+    if (this.busy() || !this.hasMore()) return;
+
+    this.busy.set(true);
+    this.loadingMore.set(true);
+    this.loadMoreFailed.set(false);
+
+    this.active = this.pageLoader()(this.currentPage() + 1, this.pageSize()).pipe(
+      catchError(() => {
+        this.loadMoreFailed.set(true);
+        return EMPTY;
+      }),
+      finalize(() => {
+        this.busy.set(false);
+        this.loadingMore.set(false);
+      }),
+    ).subscribe(next => {
+      const loaded = this.pagedList();
+      const ids = new Set(loaded.items.map(itemId));
+
+      this.pagedList.set({...next, items: [...loaded.items, ...next.items.filter(item => !ids.has(itemId(item)))]});
+
+      // Added or removed items move others between pages, which would skip them
+      if (next.totalCount !== loaded.totalCount) {
+        this.reloadLoadedPages();
+      }
+    });
+  }
+
+  protected backToTop() {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top: 0, behavior: reduceMotion ? 'instant' : 'smooth'});
+  }
+
+  private reloadLoadedPages() {
+    const pageSize = this.pageSize();
+    const loadedPages = this.currentPage() + 1;
+
+    this.active?.unsubscribe();
+    this.busy.set(true);
+    this.loadMoreFailed.set(false);
+
+    this.active = this.pageLoader()(0, loadedPages * pageSize).pipe(
+      map(list => {
+        const totalPages = Math.ceil(list.totalCount / pageSize);
+        return {...list, pageSize, totalPages, currentPage: Math.max(Math.min(loadedPages, totalPages) - 1, 0)};
+      }),
+      catchError(() => EMPTY),
+      finalize(() => this.busy.set(false)),
+    ).subscribe(list => {
+      this.loadedOnce.set(true);
+      this.pagedList.set(list);
     });
   }
 
@@ -243,4 +343,8 @@ export class PaginatorComponent<T> implements OnInit {
       this.loadPage(prevPage);
     }
   }
+}
+
+function itemId(item: unknown): unknown {
+  return (item as {id: unknown}).id;
 }

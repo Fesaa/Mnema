@@ -152,7 +152,11 @@
       "pages": "Page {{currentPage}} of {{totalPages}}",
       "total": "{{count}} total",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "loaded": "{{count}} of {{total}}",
+      "load-more-failed": "Couldn't load more",
+      "retry": "Retry",
+      "back-to-top": "Back to top"
     },
     "typeahead": {
       "placeholder": "Search...",
@@ -1638,6 +1642,8 @@
         "tags": "Tags",
         "mappings": "Mappings"
       },
+      "infinite-scroll-title": "Infinite scroll",
+      "infinite-scroll-description": "Replace pagination with an infinite scroller, where support. Per browser setting",
       "sync-title": "Kavita Sync",
       "sync-description": "Import or Export your preferences to Kavita Metadata Management settings",
       "export": "Export",

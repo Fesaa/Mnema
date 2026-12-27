@@ -59,7 +59,7 @@ public class MonitoredSeriesController(
     private static readonly FileExtensionContentTypeProvider FileTypeProvider = new();
 
     [HttpPost("all")]
-    public async Task<ActionResult<PagedList<MonitoredSeriesDto>>> GetAll(
+    public async Task<ActionResult<PagedList<MonitoredSeriesListItemDto>>> GetAll(
         [FromBody] MonitoredSeriesSearchQueryDto searchQueryDto,
         [FromQuery] PaginationParams? paginationParams = null)
     {

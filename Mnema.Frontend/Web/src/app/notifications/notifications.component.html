@@ -16,6 +16,7 @@
 
   <app-item-list
     [pageLoader]="pageLoader()"
+    [supportInfiniteScroll]="true"
     [trackByIdFunc]="trackBy"
     [reloader]="pageReloader"
     (currentItems)="onItemsChange($event)"

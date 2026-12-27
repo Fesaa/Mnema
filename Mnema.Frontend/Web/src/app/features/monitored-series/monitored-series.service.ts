@@ -11,7 +11,7 @@ import {NgxFileDropEntry} from "ngx-file-drop";
 import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
 import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
 import {MetadataKind, MetadataProvider} from "@mnema/_models/monitored-series/metadata";
-import {MonitoredSeries, MonitoredSeriesLookup, MonitoredChapter, Cover, MonitoredChapterStatus, FileInfoDto, FileMetadata, RenameFile, RenameFilesResult, UpdateFilesMetadataResult, MonitoredSeriesSearchQuery} from "@mnema/_models/monitored-series/monitored-series";
+import {MonitoredSeries, MonitoredSeriesListItem, MonitoredSeriesLookup, MonitoredChapter, Cover, MonitoredChapterStatus, FileInfoDto, FileMetadata, RenameFile, RenameFilesResult, UpdateFilesMetadataResult, MonitoredSeriesSearchQuery} from "@mnema/_models/monitored-series/monitored-series";
 
 export const SEARCH_TITLES_KEY = 'search_titles';
 
@@ -34,7 +34,7 @@ export class MonitoredSeriesService {
       .set('pageNumber', pageNumber)
       .set('pageSize', pageSize);
 
-    return this.httpClient.post<PagedList<MonitoredSeries>>(`${this.baseUrl}/all`, searchQuery, { params });
+    return this.httpClient.post<PagedList<MonitoredSeriesListItem>>(`${this.baseUrl}/all`, searchQuery, { params });
   }
 
   lookup(query: string, limit: number = 5) {

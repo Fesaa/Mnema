@@ -58,6 +58,17 @@ public class AutoMapperProfiles : Profile
             .ForMember(dest => dest.ValidTitles, opt
                 => opt.MapFrom(src => src.SearchTitles.Select(t => t.Title)));
         CreateMap<MonitoredSeries, MonitoredSeriesLookupDto>();
+        CreateMap<MonitoredSeries, MonitoredSeriesListItemDto>()
+            .ForMember(dest => dest.OwnedChapters, opt
+                => opt.MapFrom(src => src.Chapters.Count(c => !string.IsNullOrEmpty(c.FilePath))))
+            .ForMember(dest => dest.TotalChapters, opt
+                => opt.MapFrom(src => src.Chapters.Count(c => c.Status != MonitoredChapterStatus.Locked)))
+            .ForMember(dest => dest.NextReleaseDate, opt
+                => opt.MapFrom(src => src.Chapters
+                    .Where(c => c.Status == MonitoredChapterStatus.Upcoming && c.ReleaseDate != null)
+                    .OrderBy(c => c.SortOrder)
+                    .Select(c => c.ReleaseDate)
+                    .FirstOrDefault()));
         CreateMap<MonitoredChapter, MonitoredChapterDto>()
             .ForMember(dest => dest.SeriesTitle, opt
                 => opt.MapFrom(src => src.Series.Title))

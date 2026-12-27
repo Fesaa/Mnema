@@ -32,6 +32,17 @@ export function canSearchForMissing(series: Pick<MonitoredSeries, 'provider' | '
   return series.provider === Provider.Nyaa && !series.externalId;
 }
 
+export type MonitoredSeriesListItem = {
+  id: string;
+  title: string;
+  coverUrl?: string;
+  provider: Provider;
+  publicationStatus: PublicationStatus;
+  ownedChapters: number;
+  totalChapters: number;
+  nextReleaseDate?: string;
+}
+
 export type MonitoredSeriesLookup = {
   id: string;
   title: string;

@@ -38,6 +38,7 @@ public class ImportRunRepository(MnemaDataContext ctx, IMapper mapper) : Abstrac
         return Ctx.ImportRuns
             .ProjectTo<ImportRunShallowDto>(Mapper.ConfigurationProvider)
             .OrderByDescending(x => x.CreatedUtc)
+            .ThenBy(x => x.Id)
             .AsPagedList(paginationParams, cancellationToken);
     }
 
@@ -83,6 +84,7 @@ public class ImportRunRepository(MnemaDataContext ctx, IMapper mapper) : Abstrac
             .Where(e => e.ImportRunId == scanId)
             .ProjectTo<ImportRunErrorDto>(Mapper.ConfigurationProvider)
             .OrderByDescending(x => x.CreatedUtc)
+            .ThenBy(x => x.Id)
             .AsPagedList(paginationParams, cancellationToken);
     }
 
