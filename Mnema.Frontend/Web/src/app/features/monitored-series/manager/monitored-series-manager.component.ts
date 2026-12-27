@@ -37,6 +37,8 @@ import {SettingsService} from "@mnema/_services/settings.service";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {PageScrollDirective} from "@mnema/_directives/page-scroll.directive";
+import {VirtualScrollerComponent} from "@kareadita/ngx-virtual-scroller";
 import {Format, Formats, MonitoredSeriesListItem} from "@mnema/_models/monitored-series/monitored-series";
 
 type Filter = {
@@ -69,6 +71,8 @@ enum View {
     PublicationStatusPipe,
     PublicationStatusIconPipe,
     DismissDirective,
+    VirtualScrollerComponent,
+    PageScrollDirective,
   ],
   templateUrl: './monitored-series-manager.component.html',
   styleUrl: './monitored-series-manager.component.scss',

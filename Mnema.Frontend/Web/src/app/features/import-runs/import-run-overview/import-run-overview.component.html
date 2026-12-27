@@ -116,27 +116,35 @@
     <app-paginator
       [pageLoader]="pageLoader()"
       [supportInfiniteScroll]="true"
-      [pageSize]="10"
+      [pageSize]="20"
       [noResultsKey]="null"
       [reloader]="reloader"
       [dimOnLoading]="true"
     >
       <ng-template let-items #items>
-        @for (item of items; track item.id) {
-          @if (tab() === 'errors') {
-            <div class="p-2">
-              <app-import-run-error-card [error]="$any(item)" [source]="current().source" (action)="refreshAfterChange()" />
-            </div>
-          } @else {
-            <app-import-candidate-row
-              [selected]="selectedImportCandidateTracker.has(item)"
-              [scan]="current()"
-              [result]="$any(item)"
-              (changed)="refreshAfterChange()"
-              (selectedChange)="selectedImportCandidateTracker.toggle($event)"
-            />
+        <virtual-scroller appPageScroll #scroll [items]="items" [enableUnequalChildrenSizes]="true">
+          @for (item of scroll.viewPortItems; track item.id) {
+            @if (tab() === 'errors') {
+              <div class="p-2">
+                <app-import-run-error-card
+                  [error]="$any(item)"
+                  [source]="current().source"
+                  [showStackTrace]="openStackTraces.has($any(item))"
+                  (showStackTraceChange)="openStackTraces.toggle($any(item))"
+                  (action)="refreshAfterChange()"
+                />
+              </div>
+            } @else {
+              <app-import-candidate-row
+                [selected]="selectedImportCandidateTracker.has(item)"
+                [scan]="current()"
+                [result]="$any(item)"
+                (changed)="refreshAfterChange()"
+                (selectedChange)="selectedImportCandidateTracker.toggle($event)"
+              />
+            }
           }
-        }
+        </virtual-scroller>
       </ng-template>
 
       <ng-template #empty>

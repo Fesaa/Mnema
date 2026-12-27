@@ -17,6 +17,11 @@
 @import 'bootstrap/scss/mixins';
 @import 'ngx-retoast/retoast.css';
 
+// The virtual scroller takes the height of <html> as that of the viewport, and renders everything when it isn't limited
+html {
+  height: 100%;
+}
+
 body {
   font-family: 'Spectral', serif;
   background-color: var(--background-color);

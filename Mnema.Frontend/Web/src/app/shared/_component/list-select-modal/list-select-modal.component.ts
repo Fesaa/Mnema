@@ -16,7 +16,7 @@ import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {SentenceCasePipe} from "@mnema/_pipes/sentence-case.pipe";
 import {NgTemplateOutlet} from "@angular/common";
-import {VirtualScrollerModule} from "@iharbeck/ngx-virtual-scroller";
+import {VirtualScrollerComponent} from "@kareadita/ngx-virtual-scroller";
 import {LoadingSpinnerComponent} from "@mnema/shared/_component/loading-spinner/loading-spinner.component";
 
 export type ListSelectionItem<T> = {
@@ -34,7 +34,7 @@ export type ListSelectionItem<T> = {
     ReactiveFormsModule,
     SentenceCasePipe,
     NgTemplateOutlet,
-    VirtualScrollerModule,
+    VirtualScrollerComponent,
     LoadingSpinnerComponent
   ],
   templateUrl: './list-select-modal.component.html',

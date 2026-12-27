@@ -100,39 +100,47 @@
       @if (hasAny()) {
         @switch (viewModel()) {
           @case (View.Grid) {
-            <div class="series-grid">
-              @for (item of series; track item.id) {
-                <div class="series-card">
-                  <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
-                    <div class="series-cover-wrapper">
-                      @if (item.coverUrl) {
-                        <img [appCover]="item.coverUrl" [alt]="item.title" class="series-cover">
-                      } @else {
-                        <div class="series-cover-placeholder">
-                          <i class="fa fa-book"></i>
-                        </div>
-                      }
-                    </div>
+            <virtual-scroller
+              appPageScroll
+              #scroll
+              class="series-grid-scroller"
+              [items]="series"
+              [bufferAmount]="4"
+            >
+              <div #container class="series-grid">
+                @for (item of scroll.viewPortItems; track item.id) {
+                  <div class="series-card">
+                    <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
+                      <div class="series-cover-wrapper">
+                        @if (item.coverUrl) {
+                          <img [appCover]="item.coverUrl" [alt]="item.title" class="series-cover">
+                        } @else {
+                          <div class="series-cover-placeholder">
+                            <i class="fa fa-book"></i>
+                          </div>
+                        }
+                      </div>
 
-                    <div class="series-info">
-                      <h5 class="series-title" [title]="item.title">{{ item.title }}</h5>
-                      @if (item.totalChapters > 0) {
-                        <div class="series-stats">
-                          <small class="text-muted">
-                            <i class="fa fa-list me-1"></i> {{ item.ownedChapters }} / {{ item.totalChapters }}
-                          </small>
-                        </div>
-                      }
-                      @if (item.nextReleaseDate; as releaseDate) {
-                        <span>
-                      {{t('next-release-date', {date: releaseDate | utcToLocalTime:'shortDate'})}}
-                    </span>
-                      }
-                    </div>
-                  </a>
-                </div>
-              }
-            </div>
+                      <div class="series-info">
+                        <h5 class="series-title" [title]="item.title">{{ item.title }}</h5>
+                        @if (item.totalChapters > 0) {
+                          <div class="series-stats">
+                            <small class="text-muted">
+                              <i class="fa fa-list me-1"></i> {{ item.ownedChapters }} / {{ item.totalChapters }}
+                            </small>
+                          </div>
+                        }
+                        @if (item.nextReleaseDate; as releaseDate) {
+                          <span class="series-release-date">
+                        {{t('next-release-date', {date: releaseDate | utcToLocalTime:'shortDate'})}}
+                      </span>
+                        }
+                      </div>
+                    </a>
+                  </div>
+                }
+              </div>
+            </virtual-scroller>
           }
           @case (View.Table) {
             <div class="series-table">
@@ -144,34 +152,41 @@
                 <div>{{ t('chapters') }}</div>
                 <div class="text-end">{{ t('actions.label') }}</div>
               </div>
-              @for (item of series; track item.id) {
-                <div class="series-table-row">
-                  @if (item.coverUrl) {
-                    <img [appCover]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
-                  } @else {
-                    <div class="table-cover table-cover-placeholder"><i class="fa fa-book"></i></div>
-                  }
-                  <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
-                  <div>{{ item.provider | providerName }}</div>
-                  <div class="text-truncate text-muted">
-                    <i class="fa fa-fw me-1 {{item.publicationStatus | publicationStatusIcon}}"></i>{{ item.publicationStatus | publicationStatus }}
-                  </div>
-                  <div>
-                    @if (item.totalChapters > 0) {
-                      {{ item.ownedChapters }} /
+              <virtual-scroller
+                appPageScroll
+                #scroll
+                [items]="series"
+                [bufferAmount]="10"
+              >
+                @for (item of scroll.viewPortItems; track item.id) {
+                  <div class="series-table-row">
+                    @if (item.coverUrl) {
+                      <img [appCover]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
+                    } @else {
+                      <div class="table-cover table-cover-placeholder"><i class="fa fa-book"></i></div>
                     }
-                    {{ item.totalChapters }}
+                    <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
+                    <div>{{ item.provider | providerName }}</div>
+                    <div class="text-truncate text-muted">
+                      <i class="fa fa-fw me-1 {{item.publicationStatus | publicationStatusIcon}}"></i>{{ item.publicationStatus | publicationStatus }}
+                    </div>
+                    <div>
+                      @if (item.totalChapters > 0) {
+                        {{ item.ownedChapters }} /
+                      }
+                      {{ item.totalChapters }}
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                      <a class="btn btn-icon btn-outline-secondary" [routerLink]="'/monitored-series-detail/' + item.id" [ngbTooltip]="t('actions.open')">
+                        <i class="fa fa-arrow-up-right-from-square"></i>
+                      </a>
+                      <button type="button" class="btn btn-icon btn-outline-danger" [ngbTooltip]="t('actions.delete')" (click)="delete(item)">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </div>
                   </div>
-                  <div class="d-flex justify-content-end gap-2">
-                    <a class="btn btn-icon btn-outline-secondary" [routerLink]="'/monitored-series-detail/' + item.id" [ngbTooltip]="t('actions.open')">
-                      <i class="fa fa-arrow-up-right-from-square"></i>
-                    </a>
-                    <button type="button" class="btn btn-icon btn-outline-danger" [ngbTooltip]="t('actions.delete')" (click)="delete(item)">
-                      <i class="fa fa-trash"></i>
-                    </button>
-                  </div>
-                </div>
-              }
+                }
+              </virtual-scroller>
             </div>
           }
         }
