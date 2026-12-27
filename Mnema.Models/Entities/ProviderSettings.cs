@@ -11,6 +11,7 @@ public class ProviderSettings
     public Provider Provider { get; set; }
 
     [JsonColumn]
+    [ProtectedColumn]
     public MetadataBag Settings { get; set; } = new();
 
     public bool IsEnabled => !Settings.GetKey(Disable);

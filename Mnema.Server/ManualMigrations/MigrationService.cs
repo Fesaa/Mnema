@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,17 +20,19 @@ public class MigrationService: IMigrationService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<MigrationService> _logger;
+    private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IReadOnlyList<DiscoveredMigration> _migrations;
 
-    public MigrationService(IServiceScopeFactory scopeFactory, ILogger<MigrationService> logger)
-        : this(scopeFactory, logger, Discover(typeof(MigrationService).Assembly.GetTypes()))
+    public MigrationService(IServiceScopeFactory scopeFactory, ILogger<MigrationService> logger, IDataProtectionProvider dataProtectionProvider)
+        : this(scopeFactory, logger, dataProtectionProvider, Discover(typeof(MigrationService).Assembly.GetTypes()))
     {
     }
 
-    private MigrationService(IServiceScopeFactory scopeFactory, ILogger<MigrationService> logger, IReadOnlyList<DiscoveredMigration> migrations)
+    private MigrationService(IServiceScopeFactory scopeFactory, ILogger<MigrationService> logger, IDataProtectionProvider dataProtectionProvider, IReadOnlyList<DiscoveredMigration> migrations)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _dataProtectionProvider = dataProtectionProvider;
         _migrations = migrations;
     }
 
@@ -51,6 +54,9 @@ public class MigrationService: IMigrationService
         var unrecorded = await RunBeforeDatabaseMigration(cancellationToken);
 
         await ApplySchemaMigrations(unrecorded, cancellationToken);
+
+        // Ensure SQL migrations aren't blocked waiting for keys
+        _dataProtectionProvider.CreateProtector("warmup").Protect("warmup");
 
         await RunStage(MigrationStage.AfterDatabaseMigration, cancellationToken);
 
@@ -74,7 +80,7 @@ public class MigrationService: IMigrationService
             var ctx = scope.ServiceProvider.GetRequiredService<MnemaDataContext>();
 
             isFreshInstall = !(await ctx.Database.GetAppliedMigrationsAsync(cancellationToken)).Any();
-            hasHistory = !isFreshInstall && await HistoryTableExists(ctx, cancellationToken);
+            hasHistory = !isFreshInstall && await ctx.TableExists("ManualMigrationHistory", cancellationToken);
         }
 
 
@@ -150,14 +156,5 @@ public class MigrationService: IMigrationService
     private List<DiscoveredMigration> ForStage(MigrationStage stage)
     {
         return _migrations.Where(m => m.Metadata.Stage == stage).ToList();
-    }
-
-    private static async Task<bool> HistoryTableExists(MnemaDataContext ctx, CancellationToken cancellationToken)
-    {
-        var query = ctx.Database.IsNpgsql()
-            ? ctx.Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'ManualMigrationHistory'""")
-            : ctx.Database.SqlQuery<int>($"""SELECT COUNT(*) AS "Value" FROM sqlite_master WHERE type = 'table' AND name = 'ManualMigrationHistory'""");
-
-        return await query.SingleAsync(cancellationToken) > 0;
     }
 }

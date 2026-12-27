@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -13,11 +15,12 @@ namespace Mnema.Database.Repositories;
 public class AuthKeyRepository(MnemaDataContext ctx, IMapper mapper) : AbstractEntityRepository<AuthKey, AuthKeyDto>(ctx, mapper), IAuthKeyRepository
 {
 
-    public Task<AuthKey?> GetAuthKey(string key, CancellationToken cancellationToken)
+    public async Task<AuthKey?> GetAuthKey(string key, CancellationToken cancellationToken)
     {
-        return Ctx.AuthKeys
-            .Where(k => k.Key == key)
-            .FirstOrDefaultAsync(cancellationToken);
+        var expected = Encoding.UTF8.GetBytes(key);
+        var keys = await Ctx.AuthKeys.AsNoTracking().ToListAsync(cancellationToken);
+
+        return keys.FirstOrDefault(k => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(k.Key), expected));
     }
 
     public Task<AuthKey?> GetAuthKeyWithRoles(List<string> roles, CancellationToken cancellationToken)

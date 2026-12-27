@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Mnema.API.Content.Parsing;
 using Mnema.Common;
 using Mnema.Database.Extensions;
@@ -18,8 +23,15 @@ namespace Mnema.Database;
 public class MnemaDataContext : DbContext, IDataProtectionKeyContext
 {
 
+    private readonly IDataProtectionProvider  _protector;
+
     public MnemaDataContext(DbContextOptions options) : base(options)
     {
+        _protector = options.GetExtension<CoreOptionsExtension>()?
+                         .ApplicationServiceProvider?
+                         .GetRequiredService<IDataProtectionProvider>()
+                     ?? throw new ArgumentNullException(nameof(_protector));
+
         ChangeTracker.Tracked += OnEntityTracked;
         ChangeTracker.StateChanged += OnEntityStateChanged;
     }
@@ -170,6 +182,8 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
             .WithMany()
             .HasForeignKey(d => d.AcquiredReleaseId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        builder.ApplyProtectedColumns(_protector);
     }
 
     private static void OnEntityTracked(object? sender, EntityTrackedEventArgs e)
@@ -194,5 +208,13 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         {
             entity.CreatedUtc = DateTime.UtcNow;
         }
+    }
+
+    public async Task<bool> TableExists(string tableName, CancellationToken cancellationToken)
+    {
+        var query = Database.IsNpgsql()
+            ? Database.SqlQuery<int>($"""SELECT COUNT(*)::int AS "Value" FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = {tableName}""")
+            : Database.SqlQuery<int>($"""SELECT COUNT(*) AS "Value" FROM sqlite_master WHERE type = 'table' AND name = {tableName}""");
+        return await query.SingleAsync(cancellationToken: cancellationToken) > 0;
     }
 }

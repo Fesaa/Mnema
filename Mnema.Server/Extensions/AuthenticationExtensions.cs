@@ -1,17 +1,21 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Models.Internal;
+using Mnema.Server.Helpers;
 using Mnema.Server.Middleware;
 
 namespace Mnema.Server.Extensions;
@@ -38,6 +42,7 @@ public static class AuthenticationExtensions
     {
         services.AddDataProtection()
             .PersistKeysToDbContext<MnemaDataContext>()
+            .AddCertificate(configuration)
             .SetApplicationName(BuildInfo.AppName);
 
         services.AddAuthorizationBuilder()
@@ -109,5 +114,26 @@ public static class AuthenticationExtensions
 
         return builder.AddPolicy(roleName, policy =>
             policy.RequireRole(names.SelectMany(n => new[] { n, n.ToLower(), n.ToUpper() }).Distinct()));
+    }
+
+    private static IDataProtectionBuilder AddCertificate(this IDataProtectionBuilder builder, IConfiguration configuration)
+    {
+        if (EF.IsDesignTime) return builder;
+
+        var custom = configuration["DataProtection:CertificatePath"];
+        var storage = configuration["Application:PersistentStorage"]!;
+
+        X509Certificate2 cert;
+        if (string.IsNullOrEmpty(custom))
+        {
+            Directory.CreateDirectory(storage);
+            cert = CertificateHelper.LoadOrCreateX509Certificate2(Path.Join(storage, "Mnema.DataProtection.pfx"));
+        }
+        else
+        {
+            cert = X509CertificateLoader.LoadPkcs12FromFile(custom, configuration["DataProtection:CertificatePassword"]);
+        }
+
+        return builder.ProtectKeysWithCertificate(cert);
     }
 }
