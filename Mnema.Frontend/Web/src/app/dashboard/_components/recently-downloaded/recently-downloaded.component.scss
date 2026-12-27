@@ -32,12 +32,10 @@
     &:hover {
       background: var(--surface-hover);
       box-shadow: 0 4px 16px var(--shadow-medium);
-      transform: translateY(-2px);
       border-color: var(--primary-color-lighter);
     }
 
     &:active {
-      transform: translateY(0);
       box-shadow: 0 2px 8px var(--shadow-light);
     }
 

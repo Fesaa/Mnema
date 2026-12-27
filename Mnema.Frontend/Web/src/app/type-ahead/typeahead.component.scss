@@ -68,7 +68,6 @@
     animation: badgeSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover:not(.disabled) {
-      transform: translateY(-1px);
       box-shadow: 0 4px 8px var(--shadow-medium);
     }
 

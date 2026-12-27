@@ -18,11 +18,6 @@
 
 .series-card {
   position: relative;
-  transition: transform 0.2s ease;
-
-  &:hover {
-    transform: translateY(-4px);
-  }
 
   .series-link {
     text-decoration: none;

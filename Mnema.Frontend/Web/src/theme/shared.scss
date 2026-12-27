@@ -86,12 +86,7 @@ a:hover {
 
   &:hover:not(:disabled) {
     background-color: var(--secondary-color-light);
-    transform: translateY(-2px);
     box-shadow: 0 4px 8px var(--shadow-medium);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 }
 
@@ -120,12 +115,7 @@ a:hover {
 
   &:hover:not(:disabled) {
     background-color: var(--primary-color-light);
-    transform: translateY(-2px);
     box-shadow: 0 4px 8px var(--shadow-medium);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 }
 
@@ -154,12 +144,7 @@ a:hover {
 
   &:hover:not(:disabled) {
     background-color: var(--error-color-light);
-    transform: translateY(-2px);
     box-shadow: 0 4px 8px var(--shadow-medium);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 }
 
@@ -188,12 +173,7 @@ a:hover {
 
   &:hover:not(:disabled) {
     background-color: var(--warning-color-light);
-    transform: translateY(-2px);
     box-shadow: 0 4px 8px var(--shadow-medium);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 }
 
