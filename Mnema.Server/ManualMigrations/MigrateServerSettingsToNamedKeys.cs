@@ -1,29 +1,28 @@
-using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Database;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateServerSettingsToNamedKeys : ManualMigration
+[ManualMigration("2026-01-01T00:00:00", nameof(MigrateServerSettingsToNamedKeys), MigrationStage.AfterDatabaseMigration)]
+public class MigrateServerSettingsToNamedKeys(MnemaDataContext ctx): IManualMigration
 {
-    protected override string MigrationName => nameof(MigrateServerSettingsToNamedKeys);
-
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        await using var transaction = await ctx.Database.BeginTransactionAsync();
+        await using var transaction = await ctx.Database.BeginTransactionAsync(cancellationToken);
 
         if (ctx.Database.IsNpgsql())
         {
-            await ctx.Database.ExecuteSqlRawAsync(PostgresSql);
+            await ctx.Database.ExecuteSqlRawAsync(PostgresSql, cancellationToken);
         }
         else
         {
-            await ctx.Database.ExecuteSqlRawAsync(SqliteSql);
+            await ctx.Database.ExecuteSqlRawAsync(SqliteSql, cancellationToken);
         }
 
-        await transaction.CommitAsync();
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private const string PostgresSql = """

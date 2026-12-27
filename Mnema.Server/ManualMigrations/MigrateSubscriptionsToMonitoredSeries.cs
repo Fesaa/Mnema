@@ -1,21 +1,21 @@
 // Legacy migration: reads obsolete members on purpose
 #pragma warning disable CS0618
-using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Database;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateSubscriptionsToMonitoredSeries: ManualMigration
+[ManualMigration("2026-01-20T20:19:00", nameof(MigrateSubscriptionsToMonitoredSeries), MigrationStage.AfterDatabaseMigration)]
+public class MigrateSubscriptionsToMonitoredSeries(MnemaDataContext ctx): IManualMigration
 {
-    protected override string MigrationName { get; } = nameof(MigrateSubscriptionsToMonitoredSeries);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var subs = await ctx.Subscriptions.ToListAsync();
+        var subs = await ctx.Subscriptions.ToListAsync(cancellationToken);
 
         foreach (var subscription in subs)
         {
@@ -39,6 +39,6 @@ public class MigrateSubscriptionsToMonitoredSeries: ManualMigration
             });
         }
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

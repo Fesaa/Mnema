@@ -1,21 +1,16 @@
-using System;
+using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.API.Settings;
-using Mnema.Database;
 using Mnema.Models.Internal;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateApplicationConfigurationToDatabase: ManualMigration
+// Never been active, not annotated on purpose: it would overwrite the host and download directory configured in the UI
+public class MigrateApplicationConfigurationToDatabase(ApplicationConfiguration applicationConfiguration, ISettingsService settingsService): IManualMigration
 {
-    protected override string MigrationName => nameof(MigrateApplicationConfigurationToDatabase);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var applicationConfiguration = serviceProvider.GetRequiredService<ApplicationConfiguration>();
-        var settingsService = serviceProvider.GetRequiredService<ISettingsService>();
-
         #pragma warning disable CS0618
         await settingsService.SetSettingAsync(ServerSettingKeys.Host, applicationConfiguration.Host);
         await settingsService.SetSettingAsync(ServerSettingKeys.DownloadDir, applicationConfiguration.DownloadDir);

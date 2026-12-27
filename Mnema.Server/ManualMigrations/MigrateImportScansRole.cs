@@ -1,22 +1,21 @@
-using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Database;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateImportScansRole : ManualMigration
+[ManualMigration("2026-12-13T15:31:00", nameof(MigrateImportScansRole), MigrationStage.AfterSeed)]
+public class MigrateImportScansRole(MnemaDataContext ctx): IManualMigration
 {
     private const string OldRole = "ImportScans";
     private const string NewRole = "ImportRuns";
 
-    protected override string MigrationName => nameof(MigrateImportScansRole);
-
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var keys = (await ctx.AuthKeys.ToListAsync()).Where(k => k.Roles.Contains(OldRole)).ToList();
+        var keys = (await ctx.AuthKeys.ToListAsync(cancellationToken)).Where(k => k.Roles.Contains(OldRole)).ToList();
 
         foreach (var key in keys)
         {
@@ -26,6 +25,6 @@ public class MigrateImportScansRole : ManualMigration
                 .ToList();
         }
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

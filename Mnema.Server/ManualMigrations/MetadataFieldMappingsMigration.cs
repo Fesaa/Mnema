@@ -1,23 +1,23 @@
 // Legacy migration: reads obsolete members on purpose
 #pragma warning disable CS0618
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Database;
 using Mnema.Models.DTOs;
 using Mnema.Models.Enums;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MetadataFieldMappingsMigration: ManualMigration
+[ManualMigration("2026-08-02T16:47:00", nameof(MetadataFieldMappingsMigration), MigrationStage.AfterSeed)]
+public class MetadataFieldMappingsMigration(MnemaDataContext ctx): IManualMigration
 {
-    protected override string MigrationName => nameof(MetadataFieldMappingsMigration);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var preferences = await ctx.Preferences.SingleAsync();
+        var preferences = await ctx.Preferences.SingleAsync(cancellationToken);
 
         preferences.MetadataFieldMappings = preferences.TagMappings
             .SelectMany(tm => new List<MetadataFieldMappingDto>()
@@ -50,6 +50,6 @@ public class MetadataFieldMappingsMigration: ManualMigration
             .ToList();
 
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

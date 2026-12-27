@@ -1,9 +1,10 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Integrations.Kavita;
@@ -16,7 +17,8 @@ namespace Mnema.Server.ManualMigrations;
 /// Path mappings used to be configured on the Kavita connection, now they are part of the Kavita integration
 /// as they are also used when importing
 /// </summary>
-public class MigrateKavitaPathMappings: ManualMigration
+[ManualMigration("2026-12-11T00:10:00", nameof(MigrateKavitaPathMappings), MigrationStage.AfterSeed)]
+public class MigrateKavitaPathMappings(MnemaDataContext ctx, ILogger<MigrateKavitaPathMappings> logger): IManualMigration
 {
     // Mnema (Src) to Kavita (Dest), as configured on the connection
     private sealed record OldBaseDirMapping
@@ -27,20 +29,18 @@ public class MigrateKavitaPathMappings: ManualMigration
 
     private static readonly IMetadataKey<List<OldBaseDirMapping>> OldBaseDirMappings = MetadataKeys.JsonArray<OldBaseDirMapping>("basedir-mappings");
 
-    protected override string MigrationName => nameof(MigrateKavitaPathMappings);
-
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
         var connections = await ctx.Connections
             .Where(c => c.Type == ConnectionType.Kavita)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var withMappings = connections
             .Where(c => c.Metadata.HasKey(OldBaseDirMappings))
             .ToList();
         if (withMappings.Count == 0) return;
 
-        var integration = await ctx.Integrations.FirstOrDefaultAsync(i => i.Type == IntegrationType.Kavita);
+        var integration = await ctx.Integrations.FirstOrDefaultAsync(i => i.Type == IntegrationType.Kavita, cancellationToken);
         if (integration == null)
         {
             // Nothing to move them to, keep them rather than losing them
@@ -65,6 +65,6 @@ public class MigrateKavitaPathMappings: ManualMigration
 
         integration.Metadata.SetKey(KavitaConfigurationProvider.PathMappings, mappings);
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

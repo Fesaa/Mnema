@@ -1,12 +1,12 @@
 // Legacy migration: reads obsolete members on purpose
 #pragma warning disable CS0618,CS0612
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Models.DTOs;
@@ -15,19 +15,19 @@ using Mnema.Models.Enums;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateMetadataProviderSettings: ManualMigration
+[ManualMigration("2026-08-04T00:36:00", nameof(MigrateMetadataProviderSettings), MigrationStage.AfterSeed)]
+public class MigrateMetadataProviderSettings(MnemaDataContext ctx): IManualMigration
 {
     private const string LegacyKey = "metadataProviderSettings";
 
-    protected override string MigrationName => nameof(MigrateMetadataProviderSettings);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var row = await ctx.ServerSettings.SingleOrDefaultAsync(s => s.Key == LegacyKey);
+        var row = await ctx.ServerSettings.SingleOrDefaultAsync(s => s.Key == LegacyKey, cancellationToken);
         if (row == null) return;
 
         var oldMetadataProviderSettings =
             JsonSerializer.Deserialize<Dictionary<MetadataProvider, MetadataProviderSettingsDto>>(row.Value) ?? [];
-        var existing = await ctx.MetadataProviderSettings.ToListAsync();
+        var existing = await ctx.MetadataProviderSettings.ToListAsync(cancellationToken);
 
         foreach (var kv in oldMetadataProviderSettings)
         {
@@ -65,6 +65,6 @@ public class MigrateMetadataProviderSettings: ManualMigration
             target.ChapterTags = settings.SeriesSettings.ChapterSettings.Tags;
         }
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

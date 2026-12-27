@@ -1,18 +1,18 @@
-using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Parsing;
+using Mnema.API.Data;
 using Mnema.Database;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class SetDefaultNamingPreferences: ManualMigration
+[ManualMigration("2026-08-03T18:24:00", nameof(SetDefaultNamingPreferences), MigrationStage.AfterSeed)]
+public class SetDefaultNamingPreferences(MnemaDataContext ctx): IManualMigration
 {
-    protected override string MigrationName => nameof(SetDefaultNamingPreferences);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var pref = await ctx.Preferences.SingleAsync();
+        var pref = await ctx.Preferences.SingleAsync(cancellationToken);
 
         if (string.IsNullOrEmpty(pref.ChapterFileFormat))
             pref.ChapterFileFormat = INamingService.DefaultChapterFormat;
@@ -21,6 +21,6 @@ public class SetDefaultNamingPreferences: ManualMigration
         if (string.IsNullOrEmpty(pref.BookFileFormat))
             pref.BookFileFormat = INamingService.DefaultBookFormat;
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }
