@@ -17,6 +17,8 @@ namespace Mnema.Database;
 
 public static class Seed
 {
+    public static readonly string DefaultDownloadDir = BuildInfo.IsDocker ? "/downloads" : "config/downloads";
+
     private static readonly IList<ServerSetting> DefaultServerSettings =
     [
         new() { Key = ServerSettingKeys.InstalledVersion.Key, Value = "" },
@@ -25,7 +27,7 @@ public static class Seed
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LuceneVersion.Key, Value = "1" },
         new() { Key = ServerSettingKeys.Host.Key, Value = string.Empty },
-        new() { Key = ServerSettingKeys.DownloadDir.Key, Value = BuildInfo.IsDocker ? "/downloads" : "config/downloads" },
+        new() { Key = ServerSettingKeys.DownloadDir.Key, Value = DefaultDownloadDir },
     ];
 
     public static IReadOnlyList<Page> DefaultPages()
