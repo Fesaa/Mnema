@@ -20,6 +20,7 @@ export class AutoSearchModalComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
 
   series = model.required<MonitoredSeries>();
+  pickOnly = model(false);
 
   protected readonly titles = signal<string[]>([]);
   protected readonly searching = signal(false);
@@ -56,6 +57,11 @@ export class AutoSearchModalComponent implements OnInit {
 
     if (this.titles().length === 0) {
       this.showEmptyError.set(true);
+      return;
+    }
+
+    if (this.pickOnly()) {
+      this.modal.close(this.titles());
       return;
     }
 

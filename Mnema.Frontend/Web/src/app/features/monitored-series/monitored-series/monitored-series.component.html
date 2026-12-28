@@ -49,10 +49,16 @@
 
                 <div class="series-actions d-flex flex-wrap gap-2 flex-shrink-0">
                   @if (!s.externalId) {
-                    <button type="button" class="btn btn-sm btn-primary" (click)="search()">
-                      <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
-                    </button>
                     @if (canSearchForMissing(s)) {
+                      <div class="btn-group auto-search" role="group" [attr.aria-label]="t('search')">
+                        <button type="button" class="btn btn-sm btn-primary" (click)="searchReleases()">
+                          <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-primary" (click)="searchReleasesWithTitles()"
+                                [title]="t('search-titles-tooltip')" [attr.aria-label]="t('search-titles-tooltip')">
+                          <i class="fa fa-sliders" aria-hidden="true"></i>
+                        </button>
+                      </div>
                       <div class="btn-group auto-search" role="group" [attr.aria-label]="t('auto-search')">
                         <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
                           <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
@@ -62,6 +68,10 @@
                           <i class="fa fa-sliders" aria-hidden="true"></i>
                         </button>
                       </div>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-primary" (click)="search()">
+                        <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
+                      </button>
                     }
                   } @else {
                     <button type="button" class="btn btn-sm btn-primary" (click)="download()">

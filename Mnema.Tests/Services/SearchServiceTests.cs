@@ -74,7 +74,7 @@ public class SearchServiceTests(ITestOutputHelper testOutputHelper) : DatabaseTe
     {
         List<string> searched = [];
         var repository = Substitute.For<IContentRepository>();
-        repository.SearchReleases(Arg.Do<string>(searched.Add), Arg.Any<CancellationToken>()).Returns(new List<FeedRelease>());
+        repository.SearchReleases(Arg.Do<string>(searched.Add), 1, Arg.Any<CancellationToken>()).Returns(new ReleasePage([], false));
 
         await using var provider = new ServiceCollection()
             .AddKeyedSingleton(Provider.Nyaa, repository)

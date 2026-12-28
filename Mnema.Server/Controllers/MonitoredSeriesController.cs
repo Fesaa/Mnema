@@ -25,6 +25,7 @@ using Mnema.API.Monitoring;
 using Mnema.API.Scheduling;
 using Mnema.API.Search;
 using Mnema.Common;
+using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
@@ -199,6 +200,37 @@ public class MonitoredSeriesController(
         await monitoredSeriesService.SearchForMissing(id, metadata, HttpContext.RequestAborted);
 
         return Ok();
+    }
+
+    [HttpPost("{id:guid}/releases/search")]
+    public async Task<ActionResult<OpenedReleasesDto>> SearchReleases(Guid id, [FromBody] MetadataBag metadata, [FromQuery] int page = 1)
+    {
+        var (series, handler) = await GetForManualRelease(id);
+        var (releases, hasMore) = await searchService.SearchReleasePageForSeries(series, page, metadata, cancellationToken: HttpContext.RequestAborted);
+        var opened = await handler.Open(releases, series, HttpContext.RequestAborted);
+
+        return Ok(opened with { HasMore = hasMore });
+    }
+
+    [HttpPost("{id:guid}/releases/download")]
+    public async Task<ActionResult<ReleaseHandlerResult>> DownloadReleases(Guid id, [FromBody] List<DownloadReleaseDto> downloads)
+    {
+        var (series, handler) = await GetForManualRelease(id);
+        if (downloads.Any(d => d.Release.Provider != series.Provider)) return BadRequest();
+
+        return Ok(await handler.Download(downloads, series, HttpContext.RequestAborted));
+    }
+
+    private async Task<(MonitoredSeriesSlimDto Series, IManualReleaseHandler Handler)> GetForManualRelease(Guid id)
+    {
+        var series = await unitOfWork.MonitoredSeriesRepository.GetSlimById(id, HttpContext.RequestAborted)
+            ?? throw new NotFoundException();
+
+        var handler = HttpContext.RequestServices.GetKeyedService<IManualReleaseHandler>(series.Provider);
+        if (handler == null || !string.IsNullOrEmpty(series.ExternalId))
+            throw new BadRequestException("Only series that download from Nyaa, without an external id, can pick files from a release");
+
+        return (series, handler);
     }
 
     [HttpDelete("{id:guid}")]

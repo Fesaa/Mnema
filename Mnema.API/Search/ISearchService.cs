@@ -15,5 +15,7 @@ public interface ISearchService
 
     Task<List<FeedRelease>> SearchReleases(List<Provider> providers, CancellationToken cancellationToken);
 
+    Task<ReleasePage> SearchReleasePageForSeries(MonitoredSeriesSlimDto series, int page, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default);
+
     Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default);
 }

@@ -237,7 +237,9 @@ internal partial class QBitContentManager
 
         return files
             .Select(f => new ParsedTorrentFile(f, parser.FullParse(f.FileName, cFormat)))
-            .WhereIf(isGrouped, pair => pair.ParseResult.Series.Any(s => normalizedTitles.Contains(s.ToNormalized())))
+            // Requested files are already matched to the series, possibly on a title that isn't known here
+            .WhereIf(isGrouped, pair => request.SourcePaths?.Contains(pair.File.FilePath) == true
+                || pair.ParseResult.Series.Any(s => normalizedTitles.Contains(s.ToNormalized())))
             .ToList();
     }
 

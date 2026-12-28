@@ -20,6 +20,7 @@
         <select id="mangabaka-collection" class="form-select"
                 (change)="selectedCollectionId.set($any($event.target).value)">
           <option value="" [selected]="selectedCollectionId() === ''">{{t('auto')}}</option>
+          <option [value]="noCollection" [selected]="selectedCollectionId() === noCollection">{{t('none')}}</option>
           @for (collection of collections(); track collection.id) {
             <option [value]="collection.id" [selected]="selectedCollectionId() === collection.id">{{collectionLabel(collection)}}</option>
           }

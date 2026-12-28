@@ -70,6 +70,9 @@ import {
 import {
   AutoSearchModalComponent
 } from "@mnema/features/monitored-series/_components/auto-search-modal/auto-search-modal.component";
+import {
+  ReleaseSearchModalComponent
+} from "@mnema/features/monitored-series/_components/release-search-modal/release-search-modal.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {canSearchForMissing, Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 import {Provider} from "@mnema/_models/downloads/page";
@@ -604,6 +607,22 @@ export class MonitoredSeriesComponent implements OnInit {
         return this.modalService.onClose$(modal);
       }),
       tap(() => this.toastR.infoLoco('series.detail.download-started', {name: this.series().title}))
+    ).subscribe();
+  }
+
+  searchReleases(titles: string[] = []) {
+    const [_, component] = this.modalService.open(ReleaseSearchModalComponent, DefaultModalOptions);
+    component.series.set(this.series());
+    component.titles.set(titles);
+  }
+
+  searchReleasesWithTitles() {
+    const [modal, component] = this.modalService.open(AutoSearchModalComponent, {size: 'lg', centered: true});
+    component.series.set(this.series());
+    component.pickOnly.set(true);
+
+    this.modalService.onClose$<string[]>(modal).pipe(
+      tap(titles => this.searchReleases(titles))
     ).subscribe();
   }
 

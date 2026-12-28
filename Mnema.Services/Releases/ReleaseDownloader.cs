@@ -23,6 +23,9 @@ internal class ReleaseDownloader(
     ReleaseMetrics releaseMetrics)
 {
 
+    public async Task<bool> IsDownloading(FeedRelease release)
+        => !release.IsGroupedRelease && await downloadService.HasContent(release.Provider, release.ContentId.OrNonEmpty(release.ReleaseId));
+
     public async Task<bool> Start(FeedRelease release, MonitoredSeriesSlimDto series, bool alreadyStarted,
         List<AcquiredFile>? files, Guid? releaseProfileId, List<string>? upgradePaths, AcquisitionOrigin origin, CancellationToken cancellationToken)
     {
@@ -48,8 +51,7 @@ internal class ReleaseDownloader(
             await unitOfWork.AcquiredReleaseRepository.AddRangeAsync([acquiredRelease], cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
 
-            // Several series can download their own part of a grouped release
-            if (alreadyStarted || (!release.IsGroupedRelease && await downloadService.HasContent(release.Provider, downloadId)))
+            if (alreadyStarted || await IsDownloading(release))
             {
                 logger.LogDebug("Content {Title} - {Id} is already being downloaded, not starting new download",
                     release.ContentName.OrNonEmpty(series.Title), downloadId);

@@ -223,6 +223,43 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal("many", Assert.Single(_started).Id);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SameScore_PrefersOneCompleteRelease_OverSeveralParts(bool reversed)
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", [.. Enumerable.Range(1, 9).Select(i => (i.ToString(), MonitoredChapterStatus.Missing))]);
+        List<FeedRelease> releases =
+        [
+            Torrent("1-6", "Spice and Wolf v01-06", [.. Enumerable.Range(1, 6).Select(i => $"Spice and Wolf Vol. {i}.cbz")]),
+            Torrent("7", "Spice and Wolf v07", "Spice and Wolf Vol. 7.cbz"),
+            Torrent("8", "Spice and Wolf v08", "Spice and Wolf Vol. 8.cbz"),
+            Torrent("9", "Spice and Wolf v09", "Spice and Wolf Vol. 9.cbz"),
+            Torrent("1-9", "Spice and Wolf v01-09", [.. Enumerable.Range(1, 9).Select(i => $"Spice and Wolf Vol. {i}.cbz")]),
+        ];
+        if (reversed) releases.Reverse();
+
+        await Handle(releases, series);
+
+        Assert.Equal("1-9", Assert.Single(_started).Id);
+    }
+
+    [Fact]
+    public async Task SameScoreAndVolumes_PrefersNewest_OverSeeders()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        var old = Torrent("old", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz");
+        var recent = Torrent("recent", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz");
+        (old.ReleaseDate, recent.ReleaseDate) = (new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        (old.Seeders, recent.Seeders) = (100, 1);
+
+        await Handle([old, recent], series);
+
+        Assert.Equal("recent", Assert.Single(_started).Id);
+    }
+
     [Fact]
     public async Task BestReleaseFails_NextOneIsDownloaded()
     {
@@ -395,6 +432,114 @@ public class TorrentReleaseHandlerTests(ITestOutputHelper testOutputHelper) : Da
         await Handle([Torrent("a", $"{releaseTitle} v01", $"{releaseTitle} Vol. 1.cbz")], series, AcquisitionOrigin.Search);
 
         Assert.Equal(started, _started.Count);
+    }
+
+    [Fact]
+    public async Task Open_ReturnsOnlyFilesOfSeries_WithoutDownloading()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.NotMonitored), ("2", MonitoredChapterStatus.Missing));
+        var pack = Grouped("a", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz", "Blue Period Vol. 1.cbz");
+        var other = Torrent("b", "Blue Period v01", "Blue Period Vol. 1.cbz");
+
+        var result = await _handler.Open([pack, other, Grouped("c", "Blue Period Vol. 2.cbz")], series[0], CancellationToken.None);
+
+        var files = Assert.Single(result.Releases).Files;
+        Assert.Equal("Spice and Wolf Vol. 2.cbz", Assert.Single(files).Path);
+        Assert.Equal("2|", files[0].Claim);
+        await _scannerService.DidNotReceive().ParseTorrentFile(other.DownloadUrl, Arg.Any<CancellationToken>());
+        Assert.Empty(_started);
+        Assert.False(await _ctx.AcquiredReleases.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Open_ScoresFiles_WithoutRejected()
+    {
+        await CreateHandler();
+        await AddProfile(true);
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+
+        var result = await _handler.Open([
+            Torrent("a", "Spice and Wolf", "Spice and Wolf Vol. 1 (Ushi).cbz", "Spice and Wolf Vol. 1 (JXL).cbz"),
+            Torrent("b", "Spice and Wolf", "Spice and Wolf Vol. 1 (Oak).cbz"),
+        ], series[0], CancellationToken.None);
+
+        Assert.Equal([0, 30], result.Releases.SelectMany(r => r.Files).Select(f => f.Score));
+    }
+
+    [Fact]
+    public async Task Open_BrokenTorrent_KeepsTheOthers()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        var broken = Torrent("a", "Spice and Wolf v01");
+        _scannerService.ParseTorrentFile(broken.DownloadUrl, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<ParsedTorrentInfo>(new Exception("boom")));
+
+        var result = await _handler.Open([broken, Torrent("b", "Spice and Wolf v01", "Spice and Wolf Vol. 1.cbz")], series[0], CancellationToken.None);
+
+        Assert.Equal(1, result.Failed);
+        Assert.Equal("b", Assert.Single(result.Releases).Release.ReleaseId);
+    }
+
+    [Fact]
+    public async Task Download_PassesOnlySelectedFiles_OfEveryRelease()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing), ("2", MonitoredChapterStatus.Missing), ("3", MonitoredChapterStatus.Missing));
+        series[0].MangaBakaId = "1";
+        var pack = Grouped("a", "Spice and Wolf Vol. 1.cbz", "Spice and Wolf Vol. 2.cbz", "Blue Period Vol. 1.cbz");
+        var single = Torrent("b", "Spice and Wolf v03", "Spice and Wolf Vol. 3.cbz");
+
+        var result = await _handler.Download([Pick(pack, "Spice and Wolf Vol. 2.cbz"), Pick(single, "Spice and Wolf Vol. 3.cbz")],
+            series[0], CancellationToken.None);
+
+        Assert.Equal(new ReleaseHandlerResult(2, 0), result);
+        Assert.Equal(["a", "b"], _started.Select(r => r.Id));
+        Assert.Equal(["Spice and Wolf Vol. 2.cbz"], _started[0].SourcePaths!);
+        Assert.Equal(["Spice and Wolf Vol. 3.cbz"], _started[1].SourcePaths!);
+        Assert.Equal([true, false], _started.Select(r => r.Metadata.GetKey(RequestConstants.IsGroupedDownload)));
+        Assert.All(await _ctx.AcquiredReleases.ToListAsync(), r => Assert.Equal(AcquisitionOrigin.Manual, r.Origin));
+
+        // Claimed by the download that was just started
+        var opened = await _handler.Open([pack], series[0], CancellationToken.None);
+        Assert.Equal(["Spice and Wolf Vol. 1.cbz"], opened.Releases[0].Files.Select(f => f.Path));
+    }
+
+    [Fact]
+    public async Task Download_UnavailableFile_IsNotStarted()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        var pack = Grouped("a", "Spice and Wolf Vol. 1.cbz", "Blue Period Vol. 1.cbz");
+
+        var result = await _handler.Download([Pick(pack, "Blue Period Vol. 1.cbz")], series[0], CancellationToken.None);
+
+        Assert.Equal(new ReleaseHandlerResult(0, 1), result);
+        Assert.Empty(_started);
+    }
+
+    [Fact]
+    public async Task Download_SameVolumeFromTwoReleases_StartsOne()
+    {
+        await CreateHandler();
+        var series = await AddSeries("Spice and Wolf", ("1", MonitoredChapterStatus.Missing));
+        const string file = "Spice and Wolf Vol. 1.cbz";
+
+        var result = await _handler.Download(
+            [Pick(Torrent("a", "Spice and Wolf", file), file), Pick(Torrent("b", "Spice and Wolf", file), file)], series[0], CancellationToken.None);
+
+        Assert.Equal(new ReleaseHandlerResult(1, 1), result);
+        Assert.Single(_started);
+    }
+
+    private static DownloadReleaseDto Pick(FeedRelease release, params string[] paths) => new() { Release = release, Paths = [.. paths] };
+
+    private FeedRelease Grouped(string hash, params string[] files)
+    {
+        var release = Torrent(hash, "Weekly Updates", files);
+        release.IsGroupedRelease = true;
+        return release;
     }
 
     private static void SetFile(MonitoredChapterSlimDto chapter, string path, string? originalName)

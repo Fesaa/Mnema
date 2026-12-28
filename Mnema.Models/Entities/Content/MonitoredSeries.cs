@@ -72,9 +72,11 @@ public class MonitoredSeries: IEntityDate, IDatabaseEntity, IMonitoredSeriesMeta
     public string HardcoverId { get; set; }
     public string MangaBakaId { get; set; }
 
+    public const string NoMangaBakaCollection = "none";
+
     /// <summary>
     ///     Optional link to a specific Mangabaka collection. When set, this collection is used instead of the
-    ///     automatically selected one.
+    ///     automatically selected one. <see cref="NoMangaBakaCollection"/> uses none at all.
     /// </summary>
     public string? MangaBakaCollectionId { get; set; }
     /// <summary>

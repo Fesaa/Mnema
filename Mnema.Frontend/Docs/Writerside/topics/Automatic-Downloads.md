@@ -40,6 +40,15 @@ Turn on `Allow chapter downloads` for the series if it is released per chapter.
     Only available for series that download from Nyaa, and have no external id
 </note>
 
+## Manual search
+
+Press **Search** on the series' page to pick what to download yourself. Mnema opens every release that matches, including grouped releases, and lists the files that belong to the series.
+The best file for each volume or chapter is marked as recommended.
+
+The newest releases are shown first. Press **Search more** to go further back.
+
+The smaller button next to **Search** searches with other titles, just like auto search.
+
 ## History
 
 The **History** tab on the downloads page lists everything Mnema downloaded, including downloads you started yourself and uploads.
