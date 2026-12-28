@@ -15,6 +15,7 @@ import {environment} from "@env/environment";
 import {FormEdits} from "@mnema/shared/form/form-edits";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {CommandPaletteService} from "@mnema/command-palette/command-palette.service";
+import {ModalService} from "@mnema/_services/modal.service";
 
 export interface ValidationConfiguration {
   enabled: boolean;
@@ -38,6 +39,7 @@ export class SaveBarComponent {
   private readonly baseUrl = environment.apiUrl;
   private readonly httpClient = inject(HttpClient);
   protected readonly commandPaletteService = inject(CommandPaletteService);
+  private readonly modalService = inject(ModalService);
 
   form = input.required<FormEdits>();
   saving = input(false);
@@ -61,6 +63,7 @@ export class SaveBarComponent {
   protected readonly changes = computed(() => this.form().changes());
   protected readonly errors = computed(() => this.form().errors());
   protected readonly visible = computed(() => this.pendingImport() || this.alwaysVisible() || this.changes() > 0);
+  protected readonly canSave = computed(() => this.visible() && !this.saving() && this.errors() === 0);
 
   constructor() {
     effect(() => {
@@ -97,12 +100,15 @@ export class SaveBarComponent {
 
     if (event.key.toLowerCase() !== 's' || event.shiftKey || event.altKey) return;
 
-    // Cmd+K on macOS only, Ctrl+K everywhere else
+    // Cmd+S on macOS only, Ctrl+S everywhere else
     const modifier = this.commandPaletteService.isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
     if (!modifier) return;
     event.preventDefault();
 
-    if (this.saving() || this.errors() > 0 || this.changes() == 0 || !this.visible()) return;
+    if (!this.canSave()) return;
+
+    // The page behind a modal
+    if (!this.inline() && this.modalService.hasOpenModals()) return;
 
     this.save.emit();
   }
