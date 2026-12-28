@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
+  effect, HostListener,
   inject,
   input,
   output,
@@ -14,6 +14,7 @@ import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
 import {FormEdits} from "@mnema/shared/form/form-edits";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {CommandPaletteService} from "@mnema/command-palette/command-palette.service";
 
 export interface ValidationConfiguration {
   enabled: boolean;
@@ -36,6 +37,7 @@ export class SaveBarComponent {
 
   private readonly baseUrl = environment.apiUrl;
   private readonly httpClient = inject(HttpClient);
+  protected readonly commandPaletteService = inject(CommandPaletteService);
 
   form = input.required<FormEdits>();
   saving = input(false);
@@ -85,5 +87,23 @@ export class SaveBarComponent {
       finalize(() => this.isValidating.set(false)),
       tap(res => this.configurationValidationResponse.set(res))
     ).subscribe();
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onWindowKeydown(event: KeyboardEvent) {
+    if (event.isComposing) return;
+
+    if (event.repeat) return;
+
+    if (event.key.toLowerCase() !== 's' || event.shiftKey || event.altKey) return;
+
+    // Cmd+K on macOS only, Ctrl+K everywhere else
+    const modifier = this.commandPaletteService.isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!modifier) return;
+    event.preventDefault();
+
+    if (this.saving() || this.errors() > 0 || this.changes() == 0 || !this.visible()) return;
+
+    this.save.emit();
   }
 }

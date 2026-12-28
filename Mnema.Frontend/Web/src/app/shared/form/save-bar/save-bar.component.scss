@@ -63,6 +63,16 @@
     background-color: var(--primary-color);
     color: var(--text-light);
   }
+
+  kbd {
+    margin-left: 0.375rem;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
 }
 
 @media (max-width: 48rem) {

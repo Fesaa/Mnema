@@ -46,6 +46,7 @@
     </button>
     <button type="button" class="btn save-btn" [disabled]="saving() || errors() > 0" (click)="save.emit()">
       {{ saveLabel() ?? t('save-label') }}
+      <kbd>{{commandPaletteService.isMac ? '⌘ S' : 'Ctrl S'}}</kbd>
     </button>
   </div>
 }
