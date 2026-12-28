@@ -1,27 +1,21 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed, effect,
+  computed,
+  effect, HostListener,
   inject,
   input,
-  model,
-  OnInit,
   output,
   signal
 } from '@angular/core';
-import {AbstractControl, FormArray, FormGroup} from '@angular/forms';
-import {toObservable, toSignal} from '@angular/core/rxjs-interop';
-import {asapScheduler, finalize, map, observeOn, startWith, switchMap, tap} from 'rxjs';
+import {finalize, tap} from 'rxjs';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
-import {GENERIC_METADATA_FIELD, GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
+import {FormEdits} from "@mnema/shared/form/form-edits";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
-
-type FormTally = {
-  changes: number;
-  errors: number;
-};
+import {CommandPaletteService} from "@mnema/command-palette/command-palette.service";
+import {ModalService} from "@mnema/_services/modal.service";
 
 export interface ValidationConfiguration {
   enabled: boolean;
@@ -44,18 +38,21 @@ export class SaveBarComponent {
 
   private readonly baseUrl = environment.apiUrl;
   private readonly httpClient = inject(HttpClient);
-  private readonly genericFormFactory = inject(GenericFormFactoryService);
+  protected readonly commandPaletteService = inject(CommandPaletteService);
+  private readonly modalService = inject(ModalService);
 
-  form = input.required<FormGroup>();
+  form = input.required<FormEdits>();
   saving = input(false);
   pendingImport = input(false);
   inline = input(false);
   alwaysVisible = input(false);
   saveLabel = input<string>();
   /**
-   * Enable to add a validate button. The form must have metadata
+   * Enable to add a validate button, requires {@link metadata}
    */
   validationConfiguration = input<ValidationConfiguration>({enabled: false, endpoint:' '});
+  /** The current metadata of the form, what gets validated */
+  metadata = input<unknown>();
 
   configurationValidationResponse = signal<ConfigurationValidationResponse | null>(null);
   isValidating = signal(false);
@@ -63,25 +60,14 @@ export class SaveBarComponent {
   save = output<void>();
   discard = output<void>();
 
-  private readonly tally = toSignal(
-    toObservable(this.form).pipe(
-      // Events fired while the generic form builds its controls would write a signal inside a computed
-      switchMap(form => form.events.pipe(
-        observeOn(asapScheduler),
-        startWith(null),
-        map(() => SaveBarComponent.tally(form)),
-      )),
-    ),
-    {initialValue: {changes: 0, errors: 0} as FormTally},
-  );
-
-  protected readonly changes = computed(() => this.tally().changes);
-  protected readonly errors = computed(() => this.tally().errors);
+  protected readonly changes = computed(() => this.form().changes());
+  protected readonly errors = computed(() => this.form().errors());
   protected readonly visible = computed(() => this.pendingImport() || this.alwaysVisible() || this.changes() > 0);
+  protected readonly canSave = computed(() => this.visible() && !this.saving() && this.errors() === 0);
 
   constructor() {
     effect(() => {
-      this.tally(); // When the form changes, reset the validation
+      this.metadata(); // When the form changes, reset the validation
 
       this.configurationValidationResponse.set(null);
     })
@@ -91,8 +77,7 @@ export class SaveBarComponent {
     if (!this.validationConfiguration().enabled) return;
 
     const url = this.validationConfiguration().endpoint;
-    // adjustForGenericMetadata mutates its input, never hand it the live form value
-    const metadata = this.genericFormFactory.adjustForGenericMetadata(structuredClone(this.form().value))?.[GENERIC_METADATA_FIELD];
+    const metadata = this.metadata();
     if (!metadata || !url) {
       if (!environment.production) {
         throw new Error("Tried to validate a form without metadata!");
@@ -107,22 +92,24 @@ export class SaveBarComponent {
     ).subscribe();
   }
 
-  private static tally(control: AbstractControl): FormTally {
-    if (control instanceof FormGroup || control instanceof FormArray) {
-      const children = Object.values(control.controls) as AbstractControl[];
-      const childTally = children.reduce<FormTally>((acc, child) => {
-        const t = SaveBarComponent.tally(child);
-        return {changes: acc.changes + t.changes, errors: acc.errors + t.errors};
-      }, {changes: 0, errors: 0});
+  @HostListener('window:keydown', ['$event'])
+  onWindowKeydown(event: KeyboardEvent) {
+    if (event.isComposing) return;
 
-      // A removed array item leaves no dirty child behind, only a dirty array
-      if (control instanceof FormArray && control.dirty && childTally.changes === 0) {
-        return {changes: 1, errors: childTally.errors};
-      }
+    if (event.repeat) return;
 
-      return childTally;
-    }
+    if (event.key.toLowerCase() !== 's' || event.shiftKey || event.altKey) return;
 
-    return {changes: control.dirty ? 1 : 0, errors: control.invalid ? 1 : 0};
+    // Cmd+S on macOS only, Ctrl+S everywhere else
+    const modifier = this.commandPaletteService.isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!modifier) return;
+    event.preventDefault();
+
+    if (!this.canSave()) return;
+
+    // The page behind a modal
+    if (!this.inline() && this.modalService.hasOpenModals()) return;
+
+    this.save.emit();
   }
 }

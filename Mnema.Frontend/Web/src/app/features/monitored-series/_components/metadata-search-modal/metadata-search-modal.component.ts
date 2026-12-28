@@ -1,6 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormsModule} from '@angular/forms';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap} from 'rxjs';
@@ -8,7 +7,7 @@ import {
   MetadataService
 } from '@mnema/features/monitored-series/metadata.service';
 import {MetadataProviderPipe} from '@mnema/_pipes/metadata-provider.pipe';
-import {VirtualScrollerModule} from '@iharbeck/ngx-virtual-scroller';
+import {VirtualScrollerComponent} from '@kareadita/ngx-virtual-scroller';
 
 import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
@@ -26,7 +25,7 @@ const ProviderSites: Record<MetadataProvider, string> = {
 @Component({
   selector: 'app-metadata-search-modal',
   imports: [
-    CoverDirective,FormsModule, TranslocoDirective, MetadataProviderPipe, VirtualScrollerModule],
+    CoverDirective, TranslocoDirective, MetadataProviderPipe, VirtualScrollerComponent],
   templateUrl: './metadata-search-modal.component.html',
   styleUrl: './metadata-search-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

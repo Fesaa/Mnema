@@ -7,7 +7,6 @@ using Mnema.API.Connections;
 using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Models.DTOs;
-using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Internal;
 
@@ -29,14 +28,6 @@ public class ConnectionController(IUnitOfWork unitOfWork, IConnectionService con
     public async Task<ActionResult<bool>> ConnectionExists([FromQuery] ConnectionType type)
     {
         return Ok(await unitOfWork.ConnectionRepository.ConnectionExistsForType(type, HttpContext.RequestAborted));
-    }
-
-    [HttpGet("form")]
-    public async Task<ActionResult<FormDefinition>> GetFormDefinition([FromQuery] ConnectionType type)
-    {
-        var form = await connectionService.GetForm(type, HttpContext.RequestAborted);
-
-        return Ok(form);
     }
 
     [HttpPost]

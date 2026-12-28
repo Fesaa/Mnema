@@ -4,7 +4,6 @@ import {DirEntry} from "@mnema/_models/common/io";
 import {Stack} from "../../data-structures/stack";
 import {IoService} from "../../../_services/io.service";
 import {Clipboard} from "@angular/cdk/clipboard";
-import {FormsModule} from "@angular/forms";
 import {ToastService} from "../../../_services/toast.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {TitleCasePipe} from "@angular/common";
@@ -14,7 +13,6 @@ import {form, FormField} from "@angular/forms/signals";
 @Component({
   selector: 'app-directory-selector',
   imports: [
-    FormsModule,
     TranslocoDirective,
     TitleCasePipe,
     FormField

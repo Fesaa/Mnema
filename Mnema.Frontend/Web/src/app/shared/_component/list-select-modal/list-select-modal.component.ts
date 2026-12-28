@@ -12,11 +12,9 @@ import {
 } from '@angular/core';
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
-import {FormControl, FormGroup, ReactiveFormsModule} from "@angular/forms";
-import {toSignal} from "@angular/core/rxjs-interop";
 import {SentenceCasePipe} from "@mnema/_pipes/sentence-case.pipe";
 import {NgTemplateOutlet} from "@angular/common";
-import {VirtualScrollerModule} from "@iharbeck/ngx-virtual-scroller";
+import {VirtualScrollerComponent} from "@kareadita/ngx-virtual-scroller";
 import {LoadingSpinnerComponent} from "@mnema/shared/_component/loading-spinner/loading-spinner.component";
 
 export type ListSelectionItem<T> = {
@@ -31,10 +29,9 @@ export type ListSelectionItem<T> = {
   selector: 'app-list-select-modal',
   imports: [
     TranslocoDirective,
-    ReactiveFormsModule,
     SentenceCasePipe,
     NgTemplateOutlet,
-    VirtualScrollerModule,
+    VirtualScrollerComponent,
     LoadingSpinnerComponent
   ],
   templateUrl: './list-select-modal.component.html',
@@ -110,17 +107,14 @@ export class ListSelectModalComponent<T> {
 
   protected filteredItems = computed(() => {
     const items = this.items();
-    const filter = (this.filterQuery() ?? '').toLowerCase();
+    const filter = this.filterQuery().toLowerCase();
 
     if (!filter) return items;
 
     return items.filter(item => item.label.toLowerCase().includes(filter));
   });
 
-  protected filterForm = new FormGroup({
-    query: new FormControl('', {nonNullable: true}),
-  });
-  protected filterQuery = toSignal(this.filterForm.get('query')!.valueChanges, {initialValue: ''});
+  protected readonly filterQuery = signal('');
 
   constructor() {
     effect(() => {
@@ -166,7 +160,7 @@ export class ListSelectModalComponent<T> {
   }
 
   clear() {
-    this.filterForm.get('query')?.setValue('');
+    this.filterQuery.set('');
   }
 
   close() {

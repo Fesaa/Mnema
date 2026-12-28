@@ -10,6 +10,7 @@ import {Clipboard} from "@angular/cdk/clipboard";
 import {ToastService} from "@mnema/_services/toast.service";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {AuthKey} from "@mnema/_models/integrations/auth-key";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-auth-keys',
@@ -24,6 +25,7 @@ import {AuthKey} from "@mnema/_models/integrations/auth-key";
 export class AuthKeysComponent {
 
   private readonly authKeyService = inject(AuthKeyService);
+  private readonly formService = inject(FormService);
   private readonly modalService = inject(ModalService);
   private readonly clipboard = inject(Clipboard);
   private readonly toastService = inject(ToastService);
@@ -40,7 +42,7 @@ export class AuthKeysComponent {
   }
 
   edit(authKey: AuthKey | null) {
-    this.authKeyService.form().pipe(
+    this.formService.getAuthKeyForm().pipe(
       switchMap(form => {
         const [modal, component] = this.modalService.open(GenericFormModalComponent, DefaultModalOptions);
 

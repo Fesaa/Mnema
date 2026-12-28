@@ -1,0 +1,62 @@
+<ng-container *transloco="let t; prefix: 'app.releases-modal'">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h5 class="modal-title">{{ t('title') }}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    @if (releases().length > 0) {
+      <div class="modal-body releases">
+        <ul ngbNav #nav="ngbNav" class="versions" orientation="vertical" [attr.aria-label]="t('versions-alt')">
+          @for (release of releases(); track release.version) {
+            <li [ngbNavItem]="release.version">
+              <button ngbNavLink>
+                v{{ release.version }}
+                @if (release.isInstalled) {
+                  <span class="installed">{{ t('installed') }}</span>
+                }
+                @if (release.title) {
+                  <span class="title">{{ release.title }}</span>
+                }
+              </button>
+              <ng-template ngbNavContent>
+                <h4 class="mb-1 text-break">v{{ release.version }}@if (release.title) { - {{ release.title }}}</h4>
+                <p class="released">
+                  <span>{{ t('released-on', {date: release.releaseDate | utcToLocalTime:'shortDate'}) }}</span>
+                  <a [href]="release.url" target="_blank" rel="noopener noreferrer">{{ t('view-on-github') }}</a>
+                </p>
+
+                @if (release.description) {
+                  <div class="description" [innerHTML]="release.description | safeHtml"></div>
+                }
+
+                @for (section of sections; track section) {
+                  @if (release[section].length > 0) {
+                    <h5 class="mt-4">{{ t(section) }} <span class="badge ms-2">{{ release[section].length }}</span></h5>
+                    <ul>
+                      @for (item of release[section]; track $index) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  }
+                }
+
+                @if (!hasNotes(release)) {
+                  <p>{{ t('no-changes') }}</p>
+                }
+              </ng-template>
+            </li>
+          }
+        </ul>
+
+        <div class="notes" [ngbNavOutlet]="nav"></div>
+      </div>
+    } @else {
+      <div class="modal-body">{{ t('no-data') }}</div>
+    }
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">{{ t('close') }}</button>
+    </div>
+  </div>
+</ng-container>

@@ -1,24 +1,32 @@
+#pragma warning disable CS0618
 using System;
+using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.API.Settings;
+using Mnema.Common;
 using Mnema.Database;
 using Mnema.Models.Internal;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class MigrateApplicationConfigurationToDatabase: ManualMigration
+[ManualMigration("2026-12-27T12:00:00", nameof(MigrateApplicationConfigurationToDatabase), MigrationStage.AfterSeed)]
+public class MigrateApplicationConfigurationToDatabase(ApplicationConfiguration applicationConfiguration, ISettingsService settingsService): IManualMigration
 {
-    protected override string MigrationName => nameof(MigrateApplicationConfigurationToDatabase);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var applicationConfiguration = serviceProvider.GetRequiredService<ApplicationConfiguration>();
-        var settingsService = serviceProvider.GetRequiredService<ISettingsService>();
+        await CopyIfDefault(ServerSettingKeys.Host, applicationConfiguration.Host, string.Empty, cancellationToken);
+        await CopyIfDefault(ServerSettingKeys.DownloadDir, applicationConfiguration.DownloadDir, Seed.DefaultDownloadDir, cancellationToken);
+    }
 
-        #pragma warning disable CS0618
-        await settingsService.SetSettingAsync(ServerSettingKeys.Host, applicationConfiguration.Host);
-        await settingsService.SetSettingAsync(ServerSettingKeys.DownloadDir, applicationConfiguration.DownloadDir);
-        #pragma warning restore CS0618
+    private async Task CopyIfDefault(IMetadataKey<string> key, string? configured, string defaultValue, CancellationToken cancellationToken)
+    {
+        // Newer configuration files no longer have these values
+        if (string.IsNullOrWhiteSpace(configured)) return;
+
+        var current = await settingsService.GetSettingAsync(key, cancellationToken);
+        if (!string.IsNullOrEmpty(current) && !current.Equals(defaultValue, StringComparison.OrdinalIgnoreCase)) return;
+
+        await settingsService.SetSettingAsync(key, configured, cancellationToken);
     }
 }

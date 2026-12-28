@@ -4,6 +4,7 @@
 
   <app-item-list
     [pageLoader]="pageLoader"
+    [supportInfiniteScroll]="true"
     [trackByIdFunc]="trackBy"
   >
     <ng-template #row let-item>

@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, input, model, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, model, output, signal} from '@angular/core';
+import {FormValueControl} from '@angular/forms/signals';
 import {TranslocoDirective} from '@jsverse/transloco';
 
 @Component({
@@ -8,9 +9,10 @@ import {TranslocoDirective} from '@jsverse/transloco';
   styleUrl: './pill-input.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PillInputComponent {
+export class PillInputComponent implements FormValueControl<string[]> {
 
-  values = model.required<string[]>();
+  value = model<string[]>([]);
+  touch = output<void>();
   inputId = input<string>();
   disabled = input(false);
   ariaLabel = input<string>();
@@ -25,8 +27,8 @@ export class PillInputComponent {
       return;
     }
 
-    if (event.key === 'Backspace' && this.draft().length === 0 && this.values().length > 0) {
-      this.values.update(values => values.slice(0, -1));
+    if (event.key === 'Backspace' && this.draft().length === 0 && this.value().length > 0) {
+      this.value.update(values => values.slice(0, -1));
     }
   }
 
@@ -34,13 +36,13 @@ export class PillInputComponent {
     const added = this.draft().split(',').map(v => v.trim()).filter(v => v.length > 0);
     this.draft.set('');
 
-    const fresh = added.filter(v => !this.values().includes(v));
+    const fresh = added.filter(v => !this.value().includes(v));
     if (fresh.length === 0) return;
 
-    this.values.update(values => [...values, ...fresh]);
+    this.value.update(values => [...values, ...fresh]);
   }
 
   protected remove(index: number) {
-    this.values.update(values => values.filter((_, i) => i !== index));
+    this.value.update(values => values.filter((_, i) => i !== index));
   }
 }

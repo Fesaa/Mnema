@@ -5,13 +5,14 @@ import {NavService} from "../_services/nav.service";
 import {ButtonGroupService} from "../_services/button-group.service";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgTemplateOutlet} from "@angular/common";
-import {NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbOffcanvas} from "@ng-bootstrap/ng-bootstrap";
+import {NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbOffcanvas, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {PageService} from "../_services/page.service";
 import {CommandPaletteService} from "../command-palette/command-palette.service";
 import {Breakpoint} from "@mnema/_models/common/breakpoint";
 import {Button} from "@mnema/_models/common/button-group";
 import {ActivityService} from "../_services/activity.service";
 import {ActivityPanelComponent} from "./activity-panel/activity-panel.component";
+import {VersionService} from "@mnema/_services/version.service";
 
 @Component({
   selector: 'app-nav-header',
@@ -26,6 +27,7 @@ import {ActivityPanelComponent} from "./activity-panel/activity-panel.component"
     NgbDropdownToggle,
     NgbDropdownMenu,
     ActivityPanelComponent,
+    NgbTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -38,6 +40,7 @@ export class NavHeaderComponent {
   private readonly activityService = inject(ActivityService);
   protected readonly commandPaletteService = inject(CommandPaletteService);
   protected readonly buttonGroupService = inject(ButtonGroupService);
+  protected readonly versionService = inject(VersionService);
 
   protected readonly showNav = this.navService.showNav;
   protected readonly isMobile = computed(() => this.utilityService.breakPoint() <= Breakpoint.Mobile);

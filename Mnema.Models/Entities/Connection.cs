@@ -14,6 +14,7 @@ public class Connection: IDatabaseEntity
     public string Name { get; set; }
     public List<ConnectionEvent> FollowedEvents { get; set; }
     [JsonColumn]
+    [ProtectedColumn]
     public MetadataBag Metadata { get; set; }
 }
 

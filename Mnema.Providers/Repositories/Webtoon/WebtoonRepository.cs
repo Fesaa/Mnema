@@ -23,6 +23,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Providers.Extensions;
@@ -269,39 +270,20 @@ internal partial class WebtoonRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = true,
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-                Advanced = true
-            },
-            new SwitchFieldDefinition
-            {
-                Key = ForceIndexChapterNumbers.Key,
-                Advanced = true,
-                DefaultValue = false,
-            }
+            FormGenerator.Field(RequestConstants.IncludeCover),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(ForceIndexChapterNumbers, new FormFieldAttribute { Advanced = true }),
         ]);
     }
 
     public Task<List<FormFieldDefinition>> Modifiers(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new List<FormFieldDefinition>
-        {
-            new DropDownFieldDefinition<string>
-            {
-                Key = SearchType.Key,
-                Options =
-                [
-                    SelectOption<string>.DefaultOption("originals", "Originals"),
-                    SelectOption<string>.Option("canvas", "Canvas")
-                ]
-            }
-        });
+        return Task.FromResult<List<FormFieldDefinition>>([
+            FormGenerator.Field(SearchType, new SelectFieldAttribute { DefaultValue = "Originals" }).WithOptions([
+                SelectOption<string>.DefaultOption("originals", "Originals"),
+                SelectOption<string>.Option("canvas", "Canvas"),
+            ]),
+        ]);
     }
 
     private List<Chapter> ParseChapters(HtmlDocument document)
@@ -343,14 +325,14 @@ internal partial class WebtoonRepository(
 
     private string ParseChapterNumber(string input)
     {
-        if (float.TryParse(input, out _))
+        if (float.TryParse(input, CultureInfo.InvariantCulture, out _))
         {
             return input;
         }
 
         // 16 - 2
         var hyphenated = HyphenatedDecimal().Replace(input.Trim(), ".");
-        if (float.TryParse(hyphenated, out _))
+        if (float.TryParse(hyphenated, CultureInfo.InvariantCulture, out _))
         {
             return hyphenated;
         }

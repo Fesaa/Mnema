@@ -7,12 +7,15 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Integrations.QBittorrent;
 
 public static class QBitConfiguration
 {
+    [FormField, FormIsUrl, FormRequired]
     public static readonly IMetadataKey<string?> UrlKey = MetadataKeys.OptionalString("url");
+    [FormField, FormRequired]
     public static readonly IMetadataKey<string?> ApiKey = MetadataKeys.OptionalString("apiKey");
 }
 

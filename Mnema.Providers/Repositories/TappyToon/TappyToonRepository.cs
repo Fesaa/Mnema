@@ -20,6 +20,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 
 namespace Mnema.Providers.Repositories.TappyToon;
@@ -175,20 +176,9 @@ public class TappyToonRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = true,
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = TappyToonPurchaser.AutoPurchase.Key,
-            },
+            FormGenerator.Field(RequestConstants.IncludeCover),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(TappyToonPurchaser.AutoPurchase),
         ]);
     }
 
@@ -343,42 +333,16 @@ public class TappyToonRepository(
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new List<FormFieldDefinition>()
-        {
-            new TextFieldDefinition
-            {
-                Key = TappyToonSession.SessionCookie.Key
-            },
-            new DropDownFieldDefinition<string>
-            {
-                Key = RequestConstants.LanguageKey.Key,
-                DefaultValue = "en",
-                Options =
-                [
-                    SelectOption<string>.FromString("en"),
-                    SelectOption<string>.FromString("fr"),
-                    SelectOption<string>.FromString("de")
-                ]
-            },
-            new IntegerFieldDefinition
-            {
-                Key = TappyToonPurchaser.MaxPrice.Key,
-                DefaultValue = 0,
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithPattern("[0-9]+")
-                    .Build(),
-            },
-            new IntegerFieldDefinition
-            {
-                Key = TappyToonPurchaser.MaxPurchases.Key,
-                DefaultValue = 1,
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithPattern("[0-9]+")
-                    .Build(),
-            }
-        });
+        return Task.FromResult<List<FormFieldDefinition>>([
+            FormGenerator.Field(TappyToonSession.SessionCookie),
+            FormGenerator.Field(RequestConstants.LanguageKey, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.FromString("en"),
+                SelectOption<string>.FromString("fr"),
+                SelectOption<string>.FromString("de"),
+            ]),
+            FormGenerator.Field(TappyToonPurchaser.MaxPrice, null, new FormRequiredAttribute(), new FormPatternAttribute("[0-9]+")),
+            FormGenerator.Field(TappyToonPurchaser.MaxPurchases, null, new FormRequiredAttribute(), new FormPatternAttribute("[0-9]+")),
+        ]);
     }
 
     public async Task ReloadConfiguration(CancellationToken cancellationToken)

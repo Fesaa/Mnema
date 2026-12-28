@@ -12,7 +12,6 @@ import {
   StartScanRequest,
   UpdateImportCandidate
 } from "@mnema/_models/import-runs/import-run";
-import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {PagedList} from "@mnema/_models/common/paged-list";
 import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 import {IntegrationType} from "@mnema/_models/integrations/integration";
@@ -29,10 +28,6 @@ export class ImportRunService {
 
   getImportableIntegrations() {
     return this.httpClient.get<IntegrationType[]>(this.apiUrl + '/integrations');
-  }
-
-  getIntegrationImportForm(type: IntegrationType) {
-    return this.httpClient.get<FormDefinition>(this.apiUrl + `/integration/${type}/form`);
   }
 
   startIntegrationImport(type: IntegrationType, metadata: Record<string, string[]>) {

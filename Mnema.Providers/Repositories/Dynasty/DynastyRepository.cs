@@ -21,6 +21,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 using Mnema.Providers.Extensions;
 
@@ -40,6 +41,7 @@ internal class DynastyRepository(
     private const string SeriesReleaseDateFormat = "MMM d \\'yy";
     private const int JsonOffset = 2;
 
+    [FormField]
     private static readonly IMetadataKey<bool> AllowChapters = MetadataKeys.Bool("AllowChapters");
 
     private static readonly Regex ChapterTitleRegex =
@@ -179,41 +181,17 @@ internal class DynastyRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.DownloadOneShotKey.Key,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeNotMatchedTagsKey.Key,
-                Advanced = true
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = true
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-                Advanced = true
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.SkipVolumeWithoutChapter.Key,
-                Advanced = true
-            },
+            FormGenerator.Field(RequestConstants.DownloadOneShotKey),
+            FormGenerator.Field(RequestConstants.IncludeNotMatchedTagsKey, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.IncludeCover),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.SkipVolumeWithoutChapter, new FormFieldAttribute { Advanced = true }),
         ]);
     }
 
     public Task<List<FormFieldDefinition>> Modifiers(CancellationToken cancellationToken)
     {
-        return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = AllowChapters.Key,
-            }
-        ]);
+        return Task.FromResult(FormGenerator.ForKeys(typeof(DynastyRepository)));
     }
 
     private Series ParseSeriesPage(HtmlDocument document, DownloadRequestDto request)

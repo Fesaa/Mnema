@@ -116,8 +116,6 @@ public sealed record CheckBoxFieldDefinition : FormFieldDefinition
 public abstract record SelectFieldDefinition<T> : FormFieldDefinition
 {
     public List<SelectOption<T>> Options { get; init; } = [];
-
-    public T? DefaultValue { get; init; }
 }
 
 public sealed record DropDownFieldDefinition<T>(FieldValueType FieldValueType = FieldValueType.String) : SelectFieldDefinition<T>
@@ -125,6 +123,8 @@ public sealed record DropDownFieldDefinition<T>(FieldValueType FieldValueType = 
     public override FormFieldType FieldType => FormFieldType.DropDown;
 
     public override FieldValueType ValueType { get; } = FieldValueType;
+
+    public T? DefaultValue { get; init; }
 }
 
 public sealed record MultiSelectFieldDefinition<T>(FieldValueType FieldValueType = FieldValueType.String) : SelectFieldDefinition<T>

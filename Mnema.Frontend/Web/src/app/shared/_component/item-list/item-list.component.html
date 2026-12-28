@@ -7,6 +7,7 @@
   [pageSize]="pageSize()"
   [handleEmpty]="false"
   [hideOnLoading]="true"
+  [supportInfiniteScroll]="supportInfiniteScroll()"
 >
   <ng-template #items let-items>
     <div class="item-list">
@@ -21,6 +22,17 @@
             </div>
           }
         </div>
+      } @else if (supportInfiniteScroll()) {
+        <virtual-scroller appPageScroll #scroll [items]="items" [enableUnequalChildrenSizes]="true">
+          @for (item of scroll.viewPortItems; track trackByIdFunc()($index, item)) {
+            <div class="item-list-row">
+              <ng-container
+                [ngTemplateOutlet]="rowTemplate"
+                [ngTemplateOutletContext]="{$implicit: item, idx: scroll.viewPortInfo.startIndexWithBuffer + $index}"
+              />
+            </div>
+          }
+        </virtual-scroller>
       } @else {
         @for (item of items; track trackByIdFunc()($index, item)) {
           <div class="item-list-row">

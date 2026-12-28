@@ -171,29 +171,6 @@ public class ContentController(
         return Ok();
     }
 
-    [HttpGet("form")]
-    public ActionResult<FormDefinition> GetForm()
-    {
-        return Ok(new FormDefinition
-        {
-            Key = "downloads.download-modal",
-            Controls = [
-                new DirectoryFieldDefinition
-                {
-                    Key = "dir",
-                    Field = "baseDir",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = "start-immediately",
-                    Field = "startImmediately",
-                    DefaultValue = true,
-                }
-            ]
-        });
-    }
-
     [HttpGet("stats")]
     public async Task<ActionResult<IEnumerable<DownloadInfo>>> Stats()
     {

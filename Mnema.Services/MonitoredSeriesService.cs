@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
@@ -31,6 +32,7 @@ using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services.Scheduled;
@@ -57,6 +59,8 @@ public class MonitoredSeriesService(
     IBackgroundJobClient backgroundJobClient
 ): IMonitoredSeriesService
 {
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> RefreshLocks = new();
+
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
     {
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(dto.Id, MonitoredSeriesIncludes.Chapters, cancellationToken);
@@ -214,10 +218,15 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task SetupNewSeries(Guid id, bool searchForMissing, CancellationToken ct = default)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
-        if (series == null) return;
+        MonitoredSeries? series;
+        using (await LockRefresh(id, ct))
+        {
+            series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+            if (series == null) return;
 
-        await RefreshMetadata(series, true, ct);
+            await RefreshMetadata(series, true, ct);
+        }
+
         await connectionService.CommunicateSeriesMonitored(id, ct);
 
         if (!string.IsNullOrEmpty(series.ExternalId))
@@ -765,64 +774,12 @@ public class MonitoredSeriesService(
 
     public FormDefinition GetForm()
     {
-        return new FormDefinition
-        {
-            Key = "series.edit-modal",
-            Controls =
-            [
-                new TextFieldDefinition
-                {
-                    Key = "title",
-                    Field = "title",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.TitleOverride.Key,
-                    Field = "titleOverride",
-                },
-                new MultiTextFieldDefinition
-                {
-                    Key = "valid-titles",
-                    Field = "validTitles",
-                    ForceSingle = true,
-                },
-                new DirectoryFieldDefinition
-                {
-                    Key = "base-dir",
-                    Field = "baseDir",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                FormFieldDefinitions.EnumDropDown("provider", "pipes.provider-name-pipe", IMonitoredSeriesService.SupportedProviders),
-                FormFieldDefinitions.EnumDropDown<Format>("format", "pipes.format-pipe"),
-                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "pipes.content-format-pipe"),
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.HardcoverSeriesIdKey.Key,
-                    Field = "hardcoverId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.MangaBakaKey.Key,
-                    Field = "mangaBakaId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.ExternalIdKey.Key,
-                    Field = "externalId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.DirectoryOverwrite.Key,
-                    Advanced = true,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = RequestConstants.DisableScheduledDownloading.Key,
-                    Advanced = true,
-                }
-            ]
-        };
+        return FormGenerator.For<CreateOrUpdateMonitoredSeriesDto>()
+            .Options(s => s.Provider, IMonitoredSeriesService.SupportedProviders)
+            .Append(
+                FormGenerator.Field(RequestConstants.DirectoryOverwrite, new FormFieldAttribute { Advanced = true }),
+                FormGenerator.Field(RequestConstants.DisableScheduledDownloading, new FormFieldAttribute { Advanced = true }))
+            .Build();
     }
 
     public async Task<FormDefinition> GetMetadataForm(Provider provider, CancellationToken ct = default)
@@ -848,6 +805,8 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
     {
+        using var _ = await LockRefresh(guid, ct);
+
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
 
@@ -871,8 +830,16 @@ public class MonitoredSeriesService(
         }
     }
 
+    // Has to be taken before the chapters are loaded, a refresh replaces them
+    private static Task<IDisposable> LockRefresh(Guid seriesId, CancellationToken ct)
+    {
+        return RefreshLocks.GetOrAdd(seriesId, _ => new SemaphoreSlim(1, 1)).LockAsync(ct);
+    }
+
     public async Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default)
     {
+        using var _ = await LockRefresh(guid, cancellationToken);
+
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, cancellationToken);
         if (mSeries == null) return;
 

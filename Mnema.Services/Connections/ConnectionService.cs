@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs;
@@ -15,6 +16,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services.Connections;
 
@@ -50,7 +52,7 @@ internal class ConnectionService(
             => service.CommunicateSubscriptionExhausted(connection, info));
     }
 
-    public void CommunicateDownloadInfo(DownloadInfo info, string title, string description)
+    public void CommunicateDownloadInfo(DownloadInfo info, LocalizedText title, LocalizedText description)
     {
         DoForAll(ConnectionEvent.GenericDownloadInfo, (service, connection)
             => service.CommunicateDownloadInfo(connection, info, title, description));
@@ -152,24 +154,10 @@ internal class ConnectionService(
 
         var controls = await service.GetConfigurationFormControls(cancellationToken);
 
-        return new FormDefinition
-        {
-            Key = $"settings.connections.{type}",
-            Controls =
-            [
-                new TextFieldDefinition
-                {
-                    Key = "name",
-                    Field = "name",
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithMinLength(1)
-                        .Build()
-                },
-                FormFieldDefinitions.EnumMultiSelect("followedEvents", "pipes.external-connections-event-types-pipe", service.SupportedEvents),
-                ..controls
-            ]
-        };
+        return FormGenerator.For<ConnectionDto>($"settings.connections.{type}")
+            .Options(c => c.FollowedEvents, service.SupportedEvents)
+            .Append(controls)
+            .Build();
     }
 
     private void DoForAll(ConnectionEvent @event,

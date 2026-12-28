@@ -379,6 +379,29 @@ public static class MetadataKeys
             },
             (m, value) => m.SetJsonArray(key, value));
     }
+
+    /// <summary>
+    /// Stores the whole list as one JSON value
+    /// </summary>
+    public static IMetadataKey<List<T>> JsonList<T>(string key)
+    {
+        return new MetadataKey<List<T>>(key,
+            m =>
+            {
+                var value = m.GetString(key);
+                if (string.IsNullOrEmpty(value)) return [];
+
+                try
+                {
+                    return JsonSerializer.Deserialize<List<T>>(value) ?? [];
+                }
+                catch (JsonException ex)
+                {
+                    throw new ArgumentException($"Invalid JSON for key '{key}': {value}", ex);
+                }
+            },
+            (m, value) => m.SetValue(key, JsonSerializer.Serialize(value)));
+    }
 }
 
 internal sealed class MetadataKey<T>: IMetadataKey<T>

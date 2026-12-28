@@ -16,10 +16,10 @@ import {ContentTitlePipe} from "./_pipes/content-title.pipe";
 import {provideAnimationsAsync} from '@angular/platform-browser/animations/async';
 import {ProviderNamePipe} from "./_pipes/provider-name.pipe";
 import {SubscriptionExternalUrlPipe} from "./_pipes/subscription-external-url.pipe";
-import {provideTransloco} from "@jsverse/transloco";
+import {provideTransloco, TranslocoService} from "@jsverse/transloco";
 import {TranslocoLoaderImpl} from "./_services/transloco-loader";
 import {NavService} from "./_services/nav.service";
-import {filter, firstValueFrom, switchMap, tap} from "rxjs";
+import {catchError, filter, firstValueFrom, of, switchMap, tap} from "rxjs";
 import {PageService} from "./_services/page.service";
 import {RolePipe} from "./_pipes/role.pipe";
 import {errorHandlerInterceptor} from "./_interceptors/error-handler.interceptor";
@@ -33,6 +33,19 @@ import {MetadataSearchCommandSource} from './command-palette/sources/metadata-se
 
 function getBaseHref(platformLocation: PlatformLocation): string {
   return platformLocation.getBaseHrefFromDOM();
+}
+
+async function loadLanguage() {
+  const settingService = inject(SettingsService);
+  const transloco = inject(TranslocoService);
+
+  const lang = await firstValueFrom(settingService.getLanguage().pipe(catchError(() => of('en'))));
+
+  transloco.setAvailableLangs([...new Set(['en', lang])]);
+  transloco.setActiveLang(lang);
+  document.documentElement.lang = lang;
+
+  await firstValueFrom(transloco.load(lang), {defaultValue: null}).catch(() => null);
 }
 
 function initilizer() {
@@ -78,6 +91,7 @@ export const appConfig: ApplicationConfig = {
       config: {
         availableLangs: ['en'],
         defaultLang: 'en',
+        fallbackLang: 'en',
         missingHandler: {
           useFallbackTranslation: true,
           allowEmpty: true,
@@ -92,6 +106,7 @@ export const appConfig: ApplicationConfig = {
       useFactory: getBaseHref,
       deps: [PlatformLocation]
     },
+    provideAppInitializer(() => loadLanguage()),
     provideAppInitializer(() => initilizer()),
   ]
 };

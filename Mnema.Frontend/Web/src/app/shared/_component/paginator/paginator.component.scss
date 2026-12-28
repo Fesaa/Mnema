@@ -12,6 +12,47 @@
   }
 }
 
+.list-end {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.back-to-top {
+  position: fixed;
+  left: 0.25rem;
+  bottom: 1rem;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  color: var(--text-light);
+  box-shadow: 0 0.25rem 0.75rem var(--shadow-dark);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background-color: var(--primary-color-light);
+  }
+
+  @media (max-width: 48rem) {
+    left: auto;
+    right: 1rem;
+    bottom: 5rem;
+    width: 3rem;
+    height: 3rem;
+  }
+}
+
 .pagination-info {
   display: flex;
   align-items: center;

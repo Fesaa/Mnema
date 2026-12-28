@@ -24,6 +24,15 @@ public sealed class FormValidatorsBuilder : Builder<GenericBag<object>>
         return this;
     }
 
+    /// <summary>
+    /// The list needs at least one item. <see cref="WithRequired"/> accepts empty lists
+    /// </summary>
+    public FormValidatorsBuilder WithNotEmpty()
+    {
+        _validators.SetValue("notEmpty");
+        return this;
+    }
+
     public FormValidatorsBuilder WithMin(int min)
     {
         _validators.SetValue("min", min);
@@ -64,6 +73,4 @@ public sealed class FormValidatorsBuilder : Builder<GenericBag<object>>
     {
         return _validators;
     }
-
-    public static GenericBag<object> Required => new FormValidatorsBuilder().WithRequired().Build();
 }

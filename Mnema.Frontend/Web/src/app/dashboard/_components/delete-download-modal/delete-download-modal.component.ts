@@ -1,7 +1,6 @@
 import {ChangeDetectionStrategy, Component, inject, model, signal} from '@angular/core';
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
-import {FormsModule} from "@angular/forms";
 import {InfoStat} from "@mnema/_models/downloads/stats";
 import {Provider} from "@mnema/_models/downloads/page";
 
@@ -9,7 +8,6 @@ import {Provider} from "@mnema/_models/downloads/page";
   selector: 'app-delete-download-modal',
   imports: [
     TranslocoDirective,
-    FormsModule,
   ],
   templateUrl: './delete-download-modal.component.html',
   styleUrl: './delete-download-modal.component.scss',

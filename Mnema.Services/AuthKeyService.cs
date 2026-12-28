@@ -10,6 +10,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Authentication;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services;
 
@@ -50,45 +51,17 @@ public partial class AuthKeyService(IUnitOfWork unitOfWork): IAuthKeyService
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public List<FormFieldDefinition> GetAuthKeyForm(ClaimsPrincipal principal)
+    public FormDefinition GetAuthKeyForm(ClaimsPrincipal principal)
     {
-        return
-        [
-            new TextFieldDefinition
-            {
-                Key = "name",
-                Field = "name",
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithMinLength(4)
-                    .WithMaxLength(32)
-                    .Build(),
-            },
-            new TextFieldDefinition
-            {
-                Key = "key",
-                Field = "key",
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithMinLength(8)
-                    .WithMaxLength(256)
-                    .WithPattern(@"^[a-zA-Z0-9!\$%()*+,\-./:;<=>@\[\\\]^_`{|}~]+$")
-                    .Build(),
-            },
-            new MultiTextFieldDefinition
-            {
-                Key = "roles",
-                Field = "roles",
-                ForceSingle = true,
-                Options = principal.Claims
-                    .Where(c => c.Type == ClaimTypes.Role)
-                    .Select(c => c.Value)
-                    .Select(r => SelectOption<string>.Option(r, r))
-                    .ToList(),
-            },
-        ];
+        var roles = principal.Claims
+            .Where(c => c.Type == ClaimTypes.Role)
+            .Select(c => SelectOption<string>.FromString(c.Value));
+
+        return FormGenerator.For<AuthKeyDto>()
+            .Options(k => k.Roles, roles)
+            .Build();
     }
 
-    [GeneratedRegex(@"^[a-zA-Z0-9!\$%()*+,\-./:;<=>@\[\\\]^_`{|}~]+$")]
+    [GeneratedRegex(AuthKeyDto.KeyPattern)]
     private static partial Regex MyRegex();
 }

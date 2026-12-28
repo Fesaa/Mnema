@@ -18,7 +18,8 @@
             type="checkbox"
             role="switch"
             id="removeFromDownloadClient"
-            [(ngModel)]="removeFromDownloadClient"
+            [checked]="removeFromDownloadClient()"
+            (change)="removeFromDownloadClient.set($any($event.target).checked)"
           />
           <label class="form-check-label" for="removeFromDownloadClient">
             {{ t('remove-from-download-client') }}

@@ -16,47 +16,45 @@
 
     <div class="modal-body scrollable-modal">
 
-      <form [formGroup]="pageForm" class="row gy-3 gx-4">
+      <div class="row gy-3 gx-4">
 
         <div class="col-12 text-muted" [innerHtml]="t('wiki') | safeHtml"></div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="pageForm.controls.title" [label]="t('title-label')" [help]="t('title-tooltip')" labelFor="page-title" [showChanges]="true">
-            <input id="page-title" type="text" formControlName="title" class="form-control">
+          <app-form-field [field]="pageForm.title" [label]="t('title-label')" [help]="t('title-tooltip')" labelFor="page-title" [changed]="edits.isChanged('title')">
+            <input id="page-title" type="text" [formField]="pageForm.title" class="form-control">
           </app-form-field>
         </div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="pageForm.controls.icon" [label]="t('icon-label')" [help]="t('icon-tooltip')" labelFor="page-icon" [showChanges]="true">
-            <input id="page-icon" type="text" formControlName="icon" class="form-control">
+          <app-form-field [field]="pageForm.icon" [label]="t('icon-label')" [help]="t('icon-tooltip')" labelFor="page-icon" [changed]="edits.isChanged('icon')">
+            <input id="page-icon" type="text" [formField]="pageForm.icon" class="form-control">
           </app-form-field>
         </div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="pageForm.controls.provider" [label]="t('provider-label')" [help]="t('provider-tooltip')" labelFor="page-provider" [showChanges]="true">
-            <select id="page-provider" class="form-select" formControlName="provider">
-              @for (provider of InUseProviders; track provider) {
-                <option [ngValue]="provider">{{ provider | providerName }}</option>
-              }
-            </select>
+          <app-form-field [field]="pageForm.provider" [label]="t('provider-label')" [help]="t('provider-tooltip')" labelFor="page-provider" [changed]="edits.isChanged('provider')">
+            <app-setting-select inputId="page-provider" [formField]="pageForm.provider" [options]="InUseProviders">
+              <ng-template #template let-provider>{{ provider | providerName }}</ng-template>
+            </app-setting-select>
           </app-form-field>
         </div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="pageForm.controls.customRootDir" [label]="t('custom-root-dir-label')" [help]="t('custom-root-dir-tooltip')" labelFor="page-root-dir" [showChanges]="true">
+          <app-form-field [field]="pageForm.customRootDir" [label]="t('custom-root-dir-label')" [help]="t('custom-root-dir-tooltip')" labelFor="page-root-dir" [changed]="edits.isChanged('customRootDir')">
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-primary" [attr.aria-label]="t('custom-root-dir-label')" (click)="pickCustomRootDir()"><i class="fa fa-folder"></i></button>
-              <input id="page-root-dir" type="text" formControlName="customRootDir" class="form-control">
+              <input id="page-root-dir" type="text" [formField]="pageForm.customRootDir" class="form-control">
             </div>
           </app-form-field>
         </div>
 
-      </form>
+      </div>
 
     </div>
 
     <app-save-bar
-      [form]="pageForm"
+      [form]="edits"
       [inline]="true"
       [alwaysVisible]="true"
       [saveLabel]="t('save')"

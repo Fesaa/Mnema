@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 using Mnema.API.Activities;
 using Mnema.API.Auth;
 using Mnema.API.Connections;
@@ -17,6 +19,7 @@ using Mnema.API.Content.Providers;
 using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Images;
+using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
@@ -24,12 +27,15 @@ using Mnema.API.Pages;
 using Mnema.API.Scheduling;
 using Mnema.API.Search;
 using Mnema.API.Settings;
+using Mnema.Common;
 using Mnema.Common.Extensions;
+using Mnema.Common.Http;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
+using Mnema.Services.Localization;
 using Mnema.Services.Parsing;
 using Mnema.Services.Releases;
 using Mnema.Services.Scheduled;
@@ -50,6 +56,7 @@ public static class ServiceProviderExtensions
         services.AddScheduled();
 
         services.AddScoped<ISettingsService, SettingsService>();
+        services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddScoped<IPagesService, PageService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IUrlParserService, UrlParserService>();
@@ -75,6 +82,26 @@ public static class ServiceProviderExtensions
         services.AddScoped<IImportReviewService, ImportReviewService>();
         services.AddScoped<IImportRunService, ImportRunService>();
         services.AddScoped<IEpubMetadataService, EpubMetadataService>();
+
+        services.AddScoped<IVersionService, VersionService>();
+
+        services.AddKeyedSingleton<RateLimiter>(VersionService.HttpClientName, (_, _) =>
+            new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = 10,
+                TokensPerPeriod = 1,
+                ReplenishmentPeriod = TimeSpan.FromSeconds(72),
+                AutoReplenishment = true,
+                QueueLimit = 0,
+            }));
+        services.AddHttpClient(VersionService.HttpClientName, builder =>
+        {
+            builder.BaseAddress = new Uri("https://api.github.com");
+            builder.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2026-03-10");
+            builder.DefaultRequestHeaders.Add("Accept", "application/vnd.github.v3+json");
+            builder.DefaultRequestHeaders.Add(HeaderNames.UserAgent, BuildInfo.AppIdentifier);
+        }).AddHttpMessageHandler(sp => new RateLimitingHandler(
+            sp.GetRequiredKeyedService<RateLimiter>(VersionService.HttpClientName)));
 
         #region External Connection
 

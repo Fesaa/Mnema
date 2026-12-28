@@ -18,6 +18,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 using Mnema.Providers.Extensions;
 
@@ -26,7 +27,9 @@ namespace Mnema.Providers.Repositories.Madokami;
 internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserService, IHttpClientFactory clientFactory, IDistributedCache cache) : IRepository, IConfigurationProvider
 {
 
+    [FormField, FormRequired]
     internal static readonly IMetadataKey<string> BasicAuthUsername = MetadataKeys.String("basicAuthUsername");
+    [FormField, FormRequired]
     internal static readonly IMetadataKey<string> BasicAuthPassword = MetadataKeys.String("basicAuthPassword");
     internal static readonly string BasicAuthCacheKey = "BasicAuth";
 
@@ -93,24 +96,11 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key  = RequestConstants.IgnoreNonMatchedVolumes.Key,
-                Advanced = true,
-            },
-            new TextFieldDefinition
-            {
-                Key  = RequestConstants.TitleOverride.Key,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key  = RequestConstants.DownloadOneShotKey.Key,
-                DefaultValue = true,
-                Advanced = true,
-            },
-            FormFieldDefinitions.EnumMetadataDropDown<Format>(RequestConstants.FormatKey, "pipes.format-pipe"),
-            FormFieldDefinitions.EnumMetadataDropDown<ContentFormat>(RequestConstants.ContentFormatKey, "pipes.content-format-pipe"),
+            FormGenerator.Field(RequestConstants.IgnoreNonMatchedVolumes, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.DownloadOneShotKey, new FormFieldAttribute { Advanced = true, DefaultValue = true }),
+            FormGenerator.Field(RequestConstants.FormatKey, new SelectFieldAttribute("pipes.format-pipe")),
+            FormGenerator.Field(RequestConstants.ContentFormatKey, new SelectFieldAttribute("pipes.content-format-pipe")),
         ]);
     }
 
@@ -173,18 +163,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult<List<FormFieldDefinition>>([
-            new TextFieldDefinition
-            {
-                Key = BasicAuthUsername.Key ,
-                Validators = FormValidatorsBuilder.Required
-            },
-            new TextFieldDefinition
-            {
-                Key = BasicAuthPassword.Key ,
-                Validators = FormValidatorsBuilder.Required
-            }
-        ]);
+        return Task.FromResult(FormGenerator.ForKeys(typeof(MadokamiRepository)));
     }
 
     public async Task ReloadConfiguration(CancellationToken cancellationToken)

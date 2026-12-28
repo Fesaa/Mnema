@@ -4,9 +4,11 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using Mnema.Common;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Models.DTOs.Content;
 
+[Form("downloads.download-modal")]
 public sealed record DownloadRequestDto: IValidatableObject
 {
     public required Provider Provider { get; set; }
@@ -16,12 +18,14 @@ public sealed record DownloadRequestDto: IValidatableObject
     /// </summary>
     public string? DownloadUrl { get; set; }
 
+    [DirectoryField(Key = "dir"), FormRequired]
     public required string BaseDir { get; set; }
 
     [JsonPropertyName("title")]
     public required string TempTitle { get; set; }
 
     [Required]
+    [FormField(Key = "start-immediately", DefaultValue = true)]
     public bool StartImmediately { get; set; }
 
     public required MetadataBag Metadata { get; set; }

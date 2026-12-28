@@ -35,6 +35,8 @@ import {
   ImportFailuresModalComponent
 } from "@mnema/features/import-runs/import-run-overview/import-failures-modal/import-failures-modal.component";
 import {EventType} from "@mnema/_models/common/signalr";
+import {PageScrollDirective} from "@mnema/_directives/page-scroll.directive";
+import {VirtualScrollerComponent} from "@kareadita/ngx-virtual-scroller";
 
 type ScanTab = 'series' | 'errors';
 type StatusFilter = ImportCandidateStatus | null;
@@ -52,6 +54,8 @@ type ConfidenceFilter = ImportMatchConfidence | null;
     ImportRunErrorCardComponent,
     IntegrationTypePipe,
     NgbTooltip,
+    VirtualScrollerComponent,
+    PageScrollDirective,
   ],
   templateUrl: './import-run-overview.component.html',
   styleUrl: './import-run-overview.component.scss',
@@ -75,6 +79,8 @@ export class ImportRunOverviewComponent {
   protected bulkActing = signal(false);
   protected outdated = signal(false);
   protected selectedImportCandidateTracker = Tracker.byId<ImportCandidate>();
+  // Not kept by the card, which is destroyed once it's scrolled out of view
+  protected openStackTraces = Tracker.byId<ImportRunError>();
 
   protected allSelectedAutoImportable = computed(() => this.selectedImportCandidateTracker
     .items()

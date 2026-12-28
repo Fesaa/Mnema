@@ -1,32 +1,28 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, output, untracked} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 
-import {FormControlDefinition, FormControlOption, FormDefinition, FormType} from "@mnema/_models/generic-form/form";
-import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  NonNullableFormBuilder,
-  ReactiveFormsModule
-} from "@angular/forms";
-import {GENERIC_METADATA_FIELD, GenericFormFactoryService} from "./generic-form-factory.service";
+import {FormControlDefinition, FormControlOption, FormDefinition, FormType, ValueType} from "@mnema/_models/generic-form/form";
+import {FieldTree, FormField} from "@angular/forms/signals";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
-import {TypeaheadComponent} from "../type-ahead/typeahead.component";
 import {ModalService} from "../_services/modal.service";
 import {filter, tap} from "rxjs";
 import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
+import {deepEqual} from "@mnema/shared/form/form-edits";
+import {EnumOption, SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {PillInputComponent} from "@mnema/shared/form/pill-input/pill-input.component";
 import {UtilityService} from "@mnema/_services/utility.service";
 import {WikiLinkComponent} from "@mnema/shared/_component/wiki-link/wiki-link.component";
 import {NgTemplateOutlet} from "@angular/common";
 import {Breakpoint} from "@mnema/_models/common/breakpoint";
+import {controlId, decode, FormModel} from "./form-codec";
+import {OptionTypeaheadComponent} from "./option-typeahead/option-typeahead.component";
 
 @Component({
   selector: 'app-generic-form',
   imports: [
-    ReactiveFormsModule,
+    FormField,
     TranslocoDirective,
-    TypeaheadComponent,
+    OptionTypeaheadComponent,
+    SettingSelectComponent,
     FormFieldComponent,
     PillInputComponent,
     WikiLinkComponent,
@@ -36,24 +32,17 @@ import {Breakpoint} from "@mnema/_models/common/breakpoint";
   styleUrl: './generic-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GenericFormComponent<T> {
+export class GenericFormComponent {
 
-  private readonly nonNullableFormGroupBuilder = inject(NonNullableFormBuilder);
-  private readonly nullableFormGroupBuilder = inject(FormBuilder);
-  protected readonly genericFormFactoryService = inject(GenericFormFactoryService);
   private readonly modalService = inject(ModalService);
   protected readonly utilityService = inject(UtilityService);
 
   formDefinition = input.required<FormDefinition>();
-  initialValue = input.required<T>();
-  nullable = input(false);
+  fields = input.required<FieldTree<FormModel>>();
+  saved = input<FormModel>();
   double = input<boolean>(true);
   inline = input<boolean>(false);
   inModal = input<boolean>(false);
-  showChanges = input(false);
-  supplyFormGroup = input<FormGroup>();
-
-  formGroupTracker = output<FormGroup>();
 
   protected toShowControl = computed(() => this.formDefinition().controls.filter(c => !c.hidden));
 
@@ -74,7 +63,6 @@ export class GenericFormComponent<T> {
     return groups;
   });
 
-  /** Switches sharing a row with another kind of field, only these have a label to line up with */
   protected switchesBesideField = computed(() => {
     const isSwitch = (control: FormControlDefinition) => control.fieldType === FormType.Switch;
 
@@ -111,76 +99,43 @@ export class GenericFormComponent<T> {
       && control.fieldType !== FormType.Array && control.fieldType !== FormType.TextArea;
   }
 
-  protected formGroupBuilder = computed(() =>
-    this.nullable() ? this.nullableFormGroupBuilder : this.nonNullableFormGroupBuilder);
-
-  genericForm = computed(() => {
-
-    const fb = this.formGroupBuilder();
-
-    const formGroup = this.genericFormFactoryService.createFormGroup(
-      untracked(this.initialValue),
-      this.formDefinition().controls,
-      fb,
-      this.supplyFormGroup()
-    );
-
-    this.formGroupTracker.emit(formGroup);
-
-    return formGroup;
-  });
-
-  protected getFormControl(control: FormControlDefinition): FormControl {
-    if (control.field === GENERIC_METADATA_FIELD) {
-      return this.genericForm().get(GENERIC_METADATA_FIELD)?.get(control.key) as FormControl;
-    }
-
-    return this.genericForm().get(control.field) as FormControl;
+  protected getField(control: FormControlDefinition): any {
+    return (this.fields() as Record<string, any>)[controlId(control)];
   }
 
-  protected getFormArray(control: FormControlDefinition): FormArray<FormGroup> {
-    if (control.field === GENERIC_METADATA_FIELD) {
-      return this.genericForm().get(GENERIC_METADATA_FIELD)?.get(control.key) as FormArray<FormGroup>;
-    }
+  private getRows(control: FormControlDefinition): FieldTree<FormModel[]> {
+    return this.getField(control);
+  }
 
-    return this.genericForm().get(control.field) as FormArray<FormGroup>;
+  protected isChanged(control: FormControlDefinition): boolean {
+    const saved = this.saved();
+    return saved !== undefined && !deepEqual(this.getField(control)().value(), saved[controlId(control)]);
+  }
+
+  protected savedRow(control: FormControlDefinition, index: number): FormModel | undefined {
+    const rows: FormModel[] | undefined = this.saved()?.[controlId(control)];
+    const row = this.getRows(control)().value()[index];
+
+    return rows?.find(savedRow => deepEqual(savedRow, row)) ?? rows?.[index];
   }
 
   protected addArrayItem(control: FormControlDefinition): void {
-    const array = this.getFormArray(control);
-    array.push(
-      this.genericFormFactoryService.createArrayItem(
-        control,
-        this.formGroupBuilder()
-      )
-    );
-    array.markAsDirty();
+    this.getRows(control)().value.update(rows => [...rows, decode(control.controls ?? [], {})]);
   }
 
   protected removeArrayItem(control: FormControlDefinition, index: number) {
-    const array = this.getFormArray(control);
-    array.removeAt(index);
-    array.markAsDirty();
+    this.getRows(control)().value.update(rows => rows.filter((_, i) => i !== index));
   }
 
-  protected getFormGroup(control: FormControlDefinition) {
-    if (control.field === GENERIC_METADATA_FIELD) {
-      return this.genericForm().get(GENERIC_METADATA_FIELD) as FormGroup;
-    }
-
-    return this.genericForm();
+  protected selectOptions(control: FormControlDefinition, translationPrefix: string): EnumOption<unknown>[] {
+    return (control.options ?? []).map(option => ({
+      value: option.value,
+      label: this.getFormOptionsTranslation(control, option, translationPrefix),
+    }));
   }
 
-  protected getFormControlName(control: FormControlDefinition) {
-    if (control.field === GENERIC_METADATA_FIELD) {
-      return control.key;
-    }
-
-    return control.field;
-  }
-
-  protected getFormOption(control: FormControlDefinition, value: any) {
-    return control.options?.find(option => option.value === value);
+  protected optionLabel(control: FormControlDefinition, translationPrefix: string) {
+    return (option: FormControlOption) => this.getFormOptionsTranslation(control, option, translationPrefix);
   }
 
   getFormOptionsTranslation(control: FormControlDefinition, option: FormControlOption, translationPrefix: string) {
@@ -195,31 +150,15 @@ export class GenericFormComponent<T> {
     return translate(`${translationPrefix}.${control.key}.${option.key}`);
   }
 
-  protected patchTypeAheadControlValue($event: FormControlOption[] | FormControlOption, formControl: FormControl) {
-    const options = Array.isArray($event) ? $event : [$event];
-    const formValue = options.map(option => option.value);
-
-    formControl.setValue(formValue);
-    formControl.markAsDirty();
-  }
-
-  protected patchPills(values: string[], formControl: FormControl) {
-    formControl.setValue(values);
-    formControl.markAsDirty();
-  }
-
-  protected readonly FormType = FormType;
-
-  protected pickDirectory(formControl: FormControl) {
+  protected pickDirectory(control: FormControlDefinition) {
     this.modalService.getDirectory$('', {copy: true, filter: true, create: true, showFiles: false}).pipe(
       filter(directory => !!directory),
-      tap(directory => {
-        formControl.setValue(directory);
-        formControl.markAsDirty();
-      }),
+      tap(directory => this.getField(control)().value.set(directory)),
     ).subscribe();
   }
 
+  protected readonly FormType = FormType;
+  protected readonly ValueType = ValueType;
   protected readonly Breakpoint = Breakpoint;
 
   private readonly collapseThreshold = 5;
@@ -230,7 +169,7 @@ export class GenericFormComponent<T> {
     if (!this.hasRunInitialCollapse.has(control.key)) {
       this.hasRunInitialCollapse.add(control.key);
 
-      if (this.getFormArray(control).length > this.collapseThreshold) {
+      if (this.getRows(control)().value().length > this.collapseThreshold) {
         this.collapsedArrays.add(control.key);
       }
     }

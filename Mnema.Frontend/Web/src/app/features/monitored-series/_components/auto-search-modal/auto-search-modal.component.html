@@ -23,7 +23,7 @@
       </div>
 
       <label class="fw-semibold mb-1" for="auto-search-titles">{{t('titles-label')}}</label>
-      <app-pill-input inputId="auto-search-titles" [(values)]="titles" />
+      <app-pill-input inputId="auto-search-titles" [(value)]="titles" />
       @if (showEmptyError() && titles().length === 0) {
         <div class="text-danger small mt-1" role="alert">{{t('titles-required')}}</div>
       }

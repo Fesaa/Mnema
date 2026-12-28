@@ -38,8 +38,7 @@
 
     @if (!monitoredSeries()) {
       <div class="mb-4">
-        <app-generic-form [formDefinition]="baseDirForm" [initialValue]="baseDirInitialValue" [double]="false"
-                          (formGroupTracker)="onFormGroup($event)" />
+        <app-generic-form [formDefinition]="baseDirForm" [fields]="baseDir.tree()" [double]="false" />
       </div>
     }
 

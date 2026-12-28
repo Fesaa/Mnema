@@ -40,8 +40,7 @@
           @if (formDefinition()) {
             <app-generic-form
               [formDefinition]="formDefinition()!"
-              [supplyFormGroup]="seriesForm"
-              [initialValue]="series()"
+              [fields]="form.tree()"
             ></app-generic-form>
           }
         </div>
@@ -50,8 +49,7 @@
           @if (metadataFormDefinition()) {
             <app-generic-form
               [formDefinition]="metadataFormDefinition()!"
-              [supplyFormGroup]="seriesForm"
-              [initialValue]="series()"
+              [fields]="form.tree()"
             ></app-generic-form>
           }
         </div>
@@ -60,7 +58,7 @@
     </div>
 
     <app-save-bar
-      [form]="seriesForm"
+      [form]="form"
       [saving]="saving()"
       [inline]="true"
       [alwaysVisible]="true"

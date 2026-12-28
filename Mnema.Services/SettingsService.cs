@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Content.Parsing;
@@ -119,6 +118,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         {
             Host = bag.GetKey(ServerSettingKeys.Host),
             DownloadDir = bag.GetKey(ServerSettingKeys.DownloadDir),
+            Language = bag.GetKey(ServerSettingKeys.Language),
             InstalledVersion = bag.GetKey(ServerSettingKeys.InstalledVersion),
             FirstInstalledVersion = bag.GetKey(ServerSettingKeys.FirstInstalledVersion),
             InstallDate = bag.GetKey(ServerSettingKeys.InstallDate),
@@ -127,7 +127,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             AutoDisableProviderAfter = bag.GetKey(ServerSettingKeys.AutoDisableProviderAfter),
             ImageConversionLossless = bag.GetKey(ServerSettingKeys.ImageConversionLossless),
             ImageConversionQuality = bag.GetKey(ServerSettingKeys.ImageConversionQuality),
-            SearchPresets = JsonSerializer.Deserialize<List<AutoSearchPreset>>(bag.GetKey(ServerSettingKeys.AutoSearchPresets)) ?? [],
+            SearchPresets = bag.GetKey(ServerSettingKeys.AutoSearchPresets),
         };
     }
 
@@ -141,7 +141,8 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
         bag.SetKey(ServerSettingKeys.Host, dto.Host);
         bag.SetKey(ServerSettingKeys.DownloadDir, dto.DownloadDir);
-        bag.SetKey(ServerSettingKeys.AutoSearchPresets, JsonSerializer.Serialize(NormalizePresets(dto.SearchPresets)));
+        bag.SetKey(ServerSettingKeys.Language, dto.Language);
+        bag.SetKey(ServerSettingKeys.AutoSearchPresets, NormalizePresets(dto.SearchPresets));
 
         await SaveBagAsync(bag, ct);
     }

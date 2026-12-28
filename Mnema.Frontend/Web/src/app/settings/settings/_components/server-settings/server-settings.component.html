@@ -5,15 +5,14 @@
     @if (serverSettingsFormDefinition(); as formDefinition) {
       <app-generic-form
         [formDefinition]="formDefinition"
-        [supplyFormGroup]="serverSettingsForm()"
-        [initialValue]="settingsService.config()"
-        [showChanges]="true"
+        [fields]="form.tree()"
+        [saved]="form.saved()"
       />
     }
   </section>
 
   <app-save-bar
-    [form]="serverSettingsForm()"
+    [form]="form"
     [saving]="saving()"
     (save)="save()"
     (discard)="discard()"

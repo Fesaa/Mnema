@@ -26,7 +26,6 @@ import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {Provider} from "@mnema/_models/downloads/page";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ImportCandidateFilesModalComponent} from "./import-candidate-files-modal.component";
-import {ReactiveFormsModule} from "@angular/forms";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
@@ -35,7 +34,7 @@ import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-s
  */
 @Component({
   selector: 'app-import-candidate-row',
-  imports: [TranslocoDirective, RouterLink, NgTemplateOutlet, NgbTooltip, ReactiveFormsModule, ImportFailureReasonPipe],
+  imports: [TranslocoDirective, RouterLink, NgTemplateOutlet, NgbTooltip, ImportFailureReasonPipe],
   templateUrl: './import-candidate-row.component.html',
   styleUrl: './import-candidate-row.component.scss',
   host: {class: 'result-item', '[class.tainted]': 'failed()'},
@@ -51,6 +50,7 @@ export class ImportCandidateRowComponent {
   result = model.required<ImportCandidate>();
   selected = input.required<boolean>();
   selectedChange = output<ImportCandidate>();
+  disableImport = input.required<boolean>();
 
   /**
    * Something happened that changes what the scan looks like (counts, which filter the series belongs to)

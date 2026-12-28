@@ -2,7 +2,6 @@ import {Component, computed, EventEmitter, inject, OnInit, signal} from '@angula
 import {NotificationService} from "../_services/notification.service";
 import {Notification} from "@mnema/_models/common/notifications";
 import {ToastService} from "../_services/toast.service";
-import {FormsModule, NonNullableFormBuilder, ReactiveFormsModule} from "@angular/forms";
 import {NavService} from "../_services/nav.service";
 import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "../_pipes/utc-to-local.pipe";
@@ -15,11 +14,9 @@ import {Tracker} from "../shared/data-structures/tracker";
 @Component({
   selector: 'app-notifications',
   imports: [
-    FormsModule,
     TranslocoDirective,
     UtcToLocalTimePipe,
     ItemListComponent,
-    ReactiveFormsModule,
   ],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.scss'
@@ -30,7 +27,6 @@ export class NotificationsComponent implements OnInit {
   protected readonly notificationService = inject(NotificationService);
   private readonly toastService = inject(ToastService);
   private readonly navService = inject(NavService);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   tracker = new Tracker<Notification, number>((n) => n.id);
   visibleItems = signal<Notification[]>([]);
@@ -49,8 +45,11 @@ export class NotificationsComponent implements OnInit {
   }
 
   onItemsChange(items: Notification[]) {
+    const selected = this.tracker.lookup();
+
     this.visibleItems.set(items);
     this.tracker.reset();
+    this.tracker.addAll(items.filter(n => selected.has(n.id)));
   }
 
   toggleAll() {

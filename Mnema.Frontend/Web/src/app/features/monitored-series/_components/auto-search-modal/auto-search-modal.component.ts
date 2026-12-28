@@ -1,13 +1,12 @@
 import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {finalize} from 'rxjs';
+import {finalize, tap} from 'rxjs';
 import {MonitoredSeriesService, SEARCH_TITLES_KEY} from '@mnema/features/monitored-series/monitored-series.service';
 import {MonitoredSeries} from '@mnema/_models/monitored-series/monitored-series';
 import {SettingsService} from '@mnema/_services/settings.service';
 import {PillInputComponent} from '@mnema/shared/form/pill-input/pill-input.component';
 
-/** Closes with true once the search has been queued */
 @Component({
   selector: 'app-auto-search-modal',
   imports: [TranslocoDirective, PillInputComponent],
@@ -63,10 +62,7 @@ export class AutoSearchModalComponent implements OnInit {
     this.searching.set(true);
     this.monitoredSeriesService.autoSearch(this.series().id, {[SEARCH_TITLES_KEY]: this.titles()}).pipe(
       finalize(() => this.searching.set(false)),
-    ).subscribe({
-      next: () => this.modal.close(true),
-      // The interceptor shows the message
-      error: () => {},
-    });
+      tap(() => this.modal.close(true))
+    ).subscribe();
   }
 }

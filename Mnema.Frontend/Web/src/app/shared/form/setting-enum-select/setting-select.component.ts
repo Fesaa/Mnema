@@ -1,6 +1,6 @@
-import {ChangeDetectionStrategy, Component, contentChild, inject, input, model, TemplateRef} from '@angular/core';
-import {FormField, FormValueControl} from "@angular/forms/signals";
-import {NgTemplateOutlet, TitleCasePipe} from "@angular/common";
+import {ChangeDetectionStrategy, Component, computed, contentChild, input, model, output, TemplateRef} from '@angular/core';
+import {FormValueControl} from "@angular/forms/signals";
+import {NgTemplateOutlet} from "@angular/common";
 
 export interface EnumOption<T> {
   value: T;
@@ -12,54 +12,51 @@ export const EnumAll = -1;
 export type EnumAllType = typeof EnumAll;
 
 /**
- * A wrapper around a native select element that supports emitting non-string (enum) values.
+ * A wrapper around a native select element, which can only hold strings. Options are matched by their position,
+ * the value keeps its type whatever it is.
  *
  * Copied and modified from Kavita
  */
 @Component({
   imports: [
     NgTemplateOutlet,
-    TitleCasePipe,
   ],
   selector: 'app-setting-select',
   styleUrl: './setting-select.component.scss',
   templateUrl: './setting-select.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SettingSelectComponent<T extends number = number> implements FormValueControl<T | null> {
+export class SettingSelectComponent<T> implements FormValueControl<T | null> {
 
-  protected readonly formField = inject(FormField);
-
-  /** This should only be passed when used outside an <app-setting-item> */
   inputId = input<string | undefined>(undefined);
+  ariaLabel = input<string | null>(null);
   /**
-   * Id of the element describing this select, usually a sibling app-validation-errors ("{inputId}-validations").
-   * Only needed outside an <app-setting-item>, which wires this up itself.
+   * Id of the element describing this select
    */
   ariaDescribedBy = input<string | undefined>(undefined);
-  value = model<T | null>(0 as T);
+  value = model<T | null>(null);
+  disabled = input(false);
+  touch = output<void>();
   extraClasses = input<string>('');
   /** When set, renders a leading empty option that selects `null` */
   placeholder = input<string | undefined>(undefined);
 
-  options = input.required<(EnumOption<T> | T)[]>();
+  options = input.required<readonly (EnumOption<T> | T)[]>();
   template = contentChild<TemplateRef<never>>('template');
 
-  getEnumValue(opt: T | EnumOption<T>): T {
-    return typeof opt === 'number' ? opt : opt.value;
+  protected readonly items = computed(() => this.options().map(option => this.toOption(option)));
+  protected readonly selectedIndex = computed(() => this.items().findIndex(item => item.value === this.value()));
+
+  protected onSelectionChange(event: Event) {
+    const index = (event.target as HTMLSelectElement).value;
+    this.value.set(index === '' ? null : this.items()[Number(index)].value);
   }
 
-  getEnumLabel(opt: T | EnumOption<T>): string {
-    if (typeof opt === 'number') {
-      return opt + '';
+  private toOption(option: EnumOption<T> | T): { value: T, label: string } {
+    if (typeof option === 'object' && option !== null && 'value' in option) {
+      return {value: option.value, label: option.title ?? option.label ?? String(option.value)};
     }
 
-    return opt.title ?? opt.label ?? (opt.value + '');
-  }
-
-  onSelectionChange(event: Event) {
-    const select = event.target as HTMLSelectElement;
-    const numericValue = select.value === '' ? null : Number(select.value);
-    this.value.set(numericValue as T | null);
+    return {value: option as T, label: String(option)};
   }
 }

@@ -1,9 +1,10 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.Database;
@@ -11,18 +12,15 @@ using Mnema.Models.Publication;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class PinMonitoredSeriesTitles: ManualMigration
+[ManualMigration("2026-04-10T21:48:00", nameof(PinMonitoredSeriesTitles), MigrationStage.AfterDatabaseMigration)]
+public class PinMonitoredSeriesTitles(MnemaDataContext ctx, IMetadataResolver metadataResolver, ILogger<PinMonitoredSeriesTitles> logger): IManualMigration
 {
-    protected override string MigrationName => nameof(PinMonitoredSeriesTitles);
-
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var metadataResolver = serviceProvider.GetRequiredService<IMetadataResolver>();
-
-        var preferences = await ctx.Preferences.FirstOrDefaultAsync();
+        var preferences = await ctx.Preferences.FirstOrDefaultAsync(cancellationToken);
         if (preferences is not { PinSubscriptionTitles: true }) return;
 
-        var monitoredSeries = await ctx.MonitoredSeries.ToListAsync();
+        var monitoredSeries = await ctx.MonitoredSeries.ToListAsync(cancellationToken);
         foreach (var series in monitoredSeries
                      .Where(m => string.IsNullOrEmpty(m.TitleOverride)))
         {
@@ -36,7 +34,7 @@ public class PinMonitoredSeriesTitles: ManualMigration
             catch (Exception ex)
             {
                 logger.LogError(ex, "Failed to resolve series for {Title}, cannot set title override", series.Title);
-                await Task.Delay(250);
+                await Task.Delay(250, cancellationToken);
                 continue;
             }
 
@@ -49,9 +47,9 @@ public class PinMonitoredSeriesTitles: ManualMigration
             logger.LogDebug("Setting title override for {Title} to {ResolvedTitle}", series.Title, resolvedSeries.Title);
             series.TitleOverride = resolvedSeries.Title;
 
-            await Task.Delay(250);
+            await Task.Delay(250, cancellationToken);
         }
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

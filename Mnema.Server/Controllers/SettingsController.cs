@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Auth;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
@@ -25,7 +26,8 @@ public class SettingsController(
     ILogger<SettingsController> logger, ISettingsService settingsService,
     IUnitOfWork unitOfWork, IPasswordService passwordService,
     IAuthenticationSchemeProvider authenticationSchemeProvider,
-    IMangabakaMetadataService mangabakaMetadataService
+    IMangabakaMetadataService mangabakaMetadataService,
+    ILocalizationService localizationService
     ) : BaseApiController
 {
     [HttpGet]
@@ -164,6 +166,13 @@ public class SettingsController(
 
         var password = await settingsService.GetSettingAsync(ServerSettingKeys.Password, HttpContext.RequestAborted);
         return !string.IsNullOrEmpty(password);
+    }
+
+    [AllowAnonymous]
+    [HttpGet("language")]
+    public Task<string> GetLanguage()
+    {
+        return localizationService.GetLanguageAsync(HttpContext.RequestAborted);
     }
 
     [HttpGet("is-host-setup")]

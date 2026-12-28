@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
+using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.Common.Exceptions;
@@ -63,8 +64,9 @@ internal partial class Publication
         var allOneShots = Series!.Chapters.All(c => c.IsOneShot);
         if (allOneShots && !Request.GetKey(RequestConstants.DownloadOneShotKey) && Request.StartImmediately)
         {
-            _connectionService.CommunicateDownloadInfo(DownloadInfo, "One-Shot Download",
-                "All chapters in this series are One-Shots, but you've decided to not download one shots. Paused download, double check your decision!");
+            _connectionService.CommunicateDownloadInfo(DownloadInfo,
+                new LocalizedText("notifications.one-shot-download.title"),
+                new LocalizedText("notifications.one-shot-download.summary"));
             Request.StartImmediately = false;
         }
 

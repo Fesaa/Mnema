@@ -19,6 +19,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 using Mnema.Providers.Extensions;
 
@@ -260,45 +261,19 @@ internal class MangadexRepository : IRepository, ICoverRepository
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new DropDownFieldDefinition<string>
-            {
-                Key = RequestConstants.LanguageKey.Key,
-                DefaultValue = "en",
-                Options =
-                [
-                    SelectOption<string>.FromString("en"),
-                    SelectOption<string>.FromString("zh"),
-                    SelectOption<string>.FromString("zh-hk"),
-                    SelectOption<string>.FromString("es"),
-                    SelectOption<string>.FromString("fr"),
-                    SelectOption<string>.FromString("ja")
-                ]
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.ScanlationGroupKey.Key,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.DownloadOneShotKey.Key,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = true
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.AllowNonMatchingScanlationGroupKey.Key,
-                Advanced = true,
-                DefaultValue = true,
-            },
+            FormGenerator.Field(RequestConstants.LanguageKey, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.FromString("en"),
+                SelectOption<string>.FromString("zh"),
+                SelectOption<string>.FromString("zh-hk"),
+                SelectOption<string>.FromString("es"),
+                SelectOption<string>.FromString("fr"),
+                SelectOption<string>.FromString("ja"),
+            ]),
+            FormGenerator.Field(RequestConstants.ScanlationGroupKey, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.DownloadOneShotKey),
+            FormGenerator.Field(RequestConstants.IncludeCover),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
+            FormGenerator.Field(RequestConstants.AllowNonMatchingScanlationGroupKey, new FormFieldAttribute { Advanced = true }),
         ]);
     }
 
@@ -306,48 +281,28 @@ internal class MangadexRepository : IRepository, ICoverRepository
     {
         return
         [
-            new MultiSelectFieldDefinition<string>
-            {
-                Key = Status.Key,
-                Options =
-                [
-                    SelectOption<string>.Option("Cancelled", "cancelled"),
-                    SelectOption<string>.Option("Completed", "completed"),
-                    SelectOption<string>.Option("Hiatus", "hiatus"),
-                    SelectOption<string>.Option("Ongoing", "ongoing")
-                ]
-            },
-            new MultiSelectFieldDefinition<string>
-            {
-                Key = ContentRating.Key,
-                Options =
-                [
-                    SelectOption<string>.Option("Safe", "safe"),
-                    SelectOption<string>.Option("Suggestive", "suggestive"),
-                    SelectOption<string>.Option("Erotica", "erotica"),
-                    SelectOption<string>.Option("Pornographic", "pornographic")
-                ]
-            },
-            new MultiSelectFieldDefinition<string>
-            {
-                Key = IncludedTags.Key,
-                Options = await _tagOptions
-            },
-            new MultiSelectFieldDefinition<string>
-            {
-                Key = ExcludedTags.Key,
-                Options = await _tagOptions
-            },
-            new DropDownFieldDefinition<string>
-            {
-                Key = IncludedTagsMode.Key,
-                Options = [SelectOption<string>.DefaultOption("And", "AND"), SelectOption<string>.Option("Or", "OR")]
-            },
-            new DropDownFieldDefinition<string>
-            {
-                Key = ExcludedTagsMode.Key,
-                Options = [SelectOption<string>.Option("And", "AND"), SelectOption<string>.DefaultOption("Or", "OR")]
-            }
+            FormGenerator.Field(Status, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.Option("Cancelled", "cancelled"),
+                SelectOption<string>.Option("Completed", "completed"),
+                SelectOption<string>.Option("Hiatus", "hiatus"),
+                SelectOption<string>.Option("Ongoing", "ongoing"),
+            ]),
+            FormGenerator.Field(ContentRating, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.Option("Safe", "safe"),
+                SelectOption<string>.Option("Suggestive", "suggestive"),
+                SelectOption<string>.Option("Erotica", "erotica"),
+                SelectOption<string>.Option("Pornographic", "pornographic"),
+            ]),
+            FormGenerator.Field(IncludedTags, new SelectFieldAttribute()).WithOptions(await _tagOptions),
+            FormGenerator.Field(ExcludedTags, new SelectFieldAttribute()).WithOptions(await _tagOptions),
+            FormGenerator.Field(IncludedTagsMode, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.DefaultOption("And", "AND"),
+                SelectOption<string>.Option("Or", "OR"),
+            ]),
+            FormGenerator.Field(ExcludedTagsMode, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.Option("And", "AND"),
+                SelectOption<string>.DefaultOption("Or", "OR"),
+            ]),
         ];
     }
 

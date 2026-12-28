@@ -37,7 +37,9 @@
         type="text"
         class="typeahead-input"
         [id]="settings().id"
-        [formControl]="searchControl"
+        [value]="searchText()"
+        (input)="setSearch($any($event.target).value)"
+        [disabled]="disabled() || locked()"
         [placeholder]="t('placeholder')"
         (focus)="onFocus()"
         (blur)="onBlur()"
@@ -77,7 +79,7 @@
   <ng-template #dropdownContent>
     <div class="dropdown-container" role="listbox" [attr.aria-label]="t('aria.results')" [class.dropdown-overlay]="useOverlay">
 
-      @if (filteredOptions().length === 0 && searchControl.value && searchControl.value.length >= settings().minCharacters) {
+      @if (filteredOptions().length === 0 && searchText() && searchText().length >= settings().minCharacters) {
         <div class="dropdown-item no-results">
           @if (settings().addIfNonExisting && showAddItem()) {
             <button
@@ -89,7 +91,7 @@
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
-              {{ t('button.add', { value: searchControl.value }) }}
+              {{ t('button.add', { value: searchText() }) }}
             </button>
           } @else {
             <span>{{ t('text.noResults') }}</span>

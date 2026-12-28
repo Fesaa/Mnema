@@ -39,7 +39,7 @@ public class SearchServiceTests(ITestOutputHelper testOutputHelper) : DatabaseTe
         context.ChangeTracker.Clear();
 
         // The provider saves with its own context
-        var options = new DbContextOptionsBuilder<SqliteMnemaDataContext>().UseSqlite(context.Database.GetDbConnection()).Options;
+        var options = new DbContextOptionsBuilder<SqliteMnemaDataContext>().UseSqlite(context.Database.GetDbConnection()).UseApplicationServiceProvider(ContextServices).Options;
         var repository = Substitute.For<IContentRepository>();
         repository.GetRecentlyUpdated(Arg.Any<CancellationToken>()).Returns(async _ =>
         {

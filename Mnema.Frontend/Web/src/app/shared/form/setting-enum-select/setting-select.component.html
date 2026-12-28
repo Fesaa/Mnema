@@ -1,15 +1,17 @@
-<select [id]="inputId()" class="form-select {{extraClasses()}}" (change)="onSelectionChange($event)" [disabled]="formField.state().disabled()" [attr.aria-describedby]="ariaDescribedBy()">
+<select [id]="inputId()" class="form-select {{extraClasses()}}" (change)="onSelectionChange($event)" (blur)="touch.emit()"
+        [disabled]="disabled()" [attr.aria-label]="ariaLabel()" [attr.aria-describedby]="ariaDescribedBy()">
   @if (placeholder(); as placeholderLabel) {
-    <option value="" [selected]="formField.state().value() === null">{{placeholderLabel}}</option>
+    <option value="" [selected]="selectedIndex() === -1">{{placeholderLabel}}</option>
+  } @else if (selectedIndex() === -1) {
+    <!-- Browsers show the first option if nothing is selected -->
+    <option value="" selected hidden disabled></option>
   }
-  @for (opt of options(); track getEnumValue(opt)) {
-    @let value = getEnumValue(opt);
-
-    <option [value]="value" [selected]="value === formField.state().value()">
+  @for (item of items(); track $index) {
+    <option [value]="$index" [selected]="$index === selectedIndex()">
       @if (template(); as tmpl) {
-        <ng-container [ngTemplateOutlet]="tmpl" [ngTemplateOutletContext]="{ $implicit: value }"></ng-container>
+        <ng-container [ngTemplateOutlet]="tmpl" [ngTemplateOutletContext]="{ $implicit: item.value }"></ng-container>
       } @else {
-        {{ getEnumLabel(opt) | titlecase }}
+        {{ item.label }}
       }
     </option>
   }

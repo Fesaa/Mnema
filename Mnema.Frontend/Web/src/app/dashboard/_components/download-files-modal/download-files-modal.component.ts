@@ -1,5 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
-import {FormsModule} from "@angular/forms";
+import {form, FormField} from "@angular/forms/signals";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {InfoStat} from "@mnema/_models/downloads/stats";
@@ -20,7 +20,7 @@ type EditableDownloadFile = {
 
 @Component({
   selector: 'app-download-files-modal',
-  imports: [FormsModule, TranslocoDirective, LoadingSpinnerComponent],
+  imports: [FormField, TranslocoDirective, LoadingSpinnerComponent],
   templateUrl: './download-files-modal.component.html',
   styleUrl: './download-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +35,7 @@ export class DownloadFilesModalComponent implements OnInit {
   info = model.required<InfoStat>();
 
   protected files = signal<EditableDownloadFile[]>([]);
+  protected readonly filesForm = form(this.files);
   protected monitoredChapters = signal<MonitoredChapterOption[] | null>(null);
   protected loading = signal(true);
   protected submitting = signal(false);

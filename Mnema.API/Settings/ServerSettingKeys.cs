@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using Mnema.API.Localization;
 using Mnema.Common;
+using Mnema.Models.DTOs;
 
 namespace Mnema.API.Settings;
 
@@ -38,12 +41,12 @@ public static class ServerSettingKeys
     public static readonly IMetadataKey<string> Host =
         MetadataKeys.String(nameof(Host));
 
+    public static readonly IMetadataKey<string> Language =
+        MetadataKeys.String(nameof(Language), ILocalizationService.DefaultLanguage);
+
     public static readonly IMetadataKey<string> DownloadDir =
         MetadataKeys.String(nameof(DownloadDir));
 
-    /// <summary>
-    /// JSON, as only one value is stored per setting. Use <see cref="ISettingsService.GetSettingsAsync"/> to read them
-    /// </summary>
-    public static readonly IMetadataKey<string> AutoSearchPresets =
-        MetadataKeys.String(nameof(AutoSearchPresets), "[]");
+    public static readonly IMetadataKey<List<AutoSearchPreset>> AutoSearchPresets =
+        MetadataKeys.JsonList<AutoSearchPreset>(nameof(AutoSearchPresets));
 }

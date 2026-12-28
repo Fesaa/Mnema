@@ -44,8 +44,9 @@
     <button type="button" class="btn discard-btn" [disabled]="saving()" (click)="discard.emit()">
       {{ t('discard-label') }}
     </button>
-    <button type="button" class="btn save-btn" [disabled]="saving() || errors() > 0" (click)="save.emit()">
+    <button type="button" class="btn save-btn" [disabled]="!canSave()" (click)="save.emit()">
       {{ saveLabel() ?? t('save-label') }}
+      <kbd>{{commandPaletteService.isMac ? '⌘ S' : 'Ctrl S'}}</kbd>
     </button>
   </div>
 }

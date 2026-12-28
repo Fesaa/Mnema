@@ -2,30 +2,44 @@ using System.Collections.Generic;
 using System.Linq;
 using Mnema.Common.Extensions;
 using Mnema.Models.External;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 
 namespace Mnema.Models.DTOs.Content;
 
+[Form("series.edit-file-metadata")]
 public sealed class FileMetadataDto
 {
+    [FormField(Row = "title")]
     public string Title { get; set; }
-    public string Summary { get; set; }
+    [FormField(Row = "title")]
     public string Volume { get; set; }
+    [FormField(Row = "title")]
     public string Chapter { get; set; }
+    [SelectField("pipes.age-rating-pipe", Row = "details")]
     public AgeRating AgeRating { get; set; }
-
-    public List<string> Genres { get; set; }
-    public List<string> Tags { get; set; }
-    public List<WebLink> WebLinks { get; set; }
-
-    public List<string> Writers { get; set; }
-    public List<string> Colorists { get; set; }
-    public List<string> Letterers { get; set; }
-    public List<string> Translators { get; set; }
-    public List<string> Publishers { get; set; }
-
+    [FormField(Row = "details")]
     public string Isbn { get; set; }
+    [FormField(Row = "details")]
     public int Count { get; set; }
+    [TextAreaField(ForceSingle = true)]
+    public string Summary { get; set; }
+    [FormField]
+    public List<string> Tags { get; set; }
+    [FormField]
+    public List<string> Genres { get; set; }
+    [FormField]
+    public List<string> Writers { get; set; }
+    [FormField]
+    public List<string> Colorists { get; set; }
+    [FormField]
+    public List<string> Letterers { get; set; }
+    [FormField]
+    public List<string> Translators { get; set; }
+    [FormField]
+    public List<string> Publishers { get; set; }
+    [ArrayField(Inline = true)]
+    public List<WebLink> WebLinks { get; set; }
 
     public static FileMetadataDto? FromComicInfo(ComicInfo? comicInfo)
     {
@@ -52,4 +66,4 @@ public sealed class FileMetadataDto
     }
 }
 
-public sealed record WebLink(string Url);
+public sealed record WebLink([property: FormField(HideText = true)] string Url);

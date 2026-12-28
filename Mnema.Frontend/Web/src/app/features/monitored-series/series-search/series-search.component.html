@@ -34,7 +34,7 @@
     </div>
   }
 
-  <form class="mb-6 d-flex flex-wrap gap-2 align-items-stretch">
+  <form (submit)="$event.preventDefault()" class="mb-6 d-flex flex-wrap gap-2 align-items-stretch">
     <input
       class="form-control flex-grow-1 w-auto"
       type="text"

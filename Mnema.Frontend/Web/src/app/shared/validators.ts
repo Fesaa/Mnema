@@ -1,55 +1,28 @@
-import {AbstractControl, AsyncValidatorFn, ValidationErrors, ValidatorFn} from "@angular/forms";
-import {HttpClient} from "@angular/common/http";
-import {environment} from "@env/environment";
-import {switchMap, timer} from "rxjs";
+import {SchemaPath, validate} from '@angular/forms/signals';
 
+export function startsWith(path: SchemaPath<any>, prefix: string) {
+  validate(path, ({value}) => {
+    const current = value();
+    if (typeof current !== 'string' || current.startsWith(prefix)) return undefined;
 
-export class MnemaValidators {
+    return {kind: 'startsWith', params: {prefix}};
+  });
+}
 
-  static startsWith(prefix: string): ValidatorFn {
-    return (control: AbstractControl) => {
-      const value = control.value;
-      if (typeof value !== 'string')
-        return null;
+export function isUrl(path: SchemaPath<any>) {
+  validate(path, ({value}) => {
+    const current = value();
+    if (typeof current !== 'string' || URL.canParse(current)) return undefined;
 
-      if (value.startsWith(prefix))
-        return null;
+    return {kind: 'isUrl'};
+  });
+}
 
-      return { 'startsWith': { 'prefix': prefix } };
-    }
-  }
+export function wholeNumber(path: SchemaPath<any>) {
+  validate(path, ({value}) => {
+    const current = value();
+    if (current === null || Number.isInteger(current)) return undefined;
 
-  static isUrl(control: AbstractControl) {
-    const value = control.value;
-    if (typeof value !== 'string')
-      return null;
-
-    try {
-      new URL(value);
-    } catch (e) {
-      return { 'isUrl': {}}
-    }
-
-    return null;
-  }
-
-  static serverSideValidation(
-    httpClient: HttpClient,
-    urlPath: string
-  ): AsyncValidatorFn {
-    return (control: AbstractControl) => {
-      return timer(200).pipe(
-        switchMap(() =>
-          httpClient.post<ValidationErrors | null>(
-            environment.apiUrl + urlPath,
-            {
-              formValue: control.value,
-              siblingValues: control.parent?.value ?? null,
-            }
-          )
-        )
-      );
-    };
-  }
-
+    return {kind: 'wholeNumber'};
+  });
 }

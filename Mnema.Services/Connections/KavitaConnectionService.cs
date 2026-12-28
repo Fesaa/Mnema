@@ -15,6 +15,7 @@ using Mnema.Models.Internal;
 using Mnema.Common.Helpers;
 using Mnema.Integrations.Kavita;
 using Mnema.Integrations.Kavita.Client;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services.Connections;
 
@@ -24,6 +25,7 @@ internal class KavitaConnectionService(
     IKavitaApiClientFactory kavitaApiClientFactory
 ) : AbstractConnectionHandlerService
 {
+    [FormField(DefaultValue = false)]
     private static readonly IMetadataKey<bool> AbortOnNoSeriesMatch = MetadataKeys.Bool(nameof(AbortOnNoSeriesMatch), true);
 
     public override List<ConnectionEvent> SupportedEvents { get; } = [ConnectionEvent.DownloadFinished];
@@ -59,11 +61,6 @@ internal class KavitaConnectionService(
 
     public override Task<List<FormFieldDefinition>> GetConfigurationFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = AbortOnNoSeriesMatch.Key,
-            },
-        ]);
+        return Task.FromResult(FormGenerator.ForKeys(typeof(KavitaConnectionService)));
     }
 }

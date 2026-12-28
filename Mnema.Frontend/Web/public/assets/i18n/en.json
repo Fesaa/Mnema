@@ -8,7 +8,22 @@
       "passwordLabel": "Password",
       "errorWrongPassword": "Wrong password. Try again.",
       "unlockBtn": "Login",
+      "forgotPassword": "Forgot password?",
       "footnote": "Self-hosted with Mnema"
+    },
+    "reset-password": {
+      "title": "Reset password",
+      "keyLabel": "Reset key",
+      "passwordLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "submitBtn": "Reset password",
+      "submittingBtn": "Resetting password…",
+      "backToLogin": "Back to login",
+      "errors": {
+        "invalid_key": "That reset key isn't valid.",
+        "weak": "Password needs to be at least 8 characters.",
+        "mismatch": "Those passwords don't match."
+      }
     },
     "setup": {
       "welcome": "Heya!",
@@ -31,6 +46,7 @@
         "series": "Series",
         "monitored-series": "Monitored Series",
         "notifications": "Notifications",
+        "releases": "Releases",
         "logout": "Log out"
       },
       "search": {
@@ -73,7 +89,22 @@
       "notifications-unread-alt": "Notifications, {{count}} unread",
       "manage-pages-label": "Manage pages",
       "activity-alt": "Activity, {{count}} running",
-      "activity-failed-alt": "An activity failed"
+      "activity-failed-alt": "An activity failed",
+      "update-available": "Update available"
+    },
+    "releases-modal": {
+      "title": "Releases",
+      "close": "{{common.close}}",
+      "versions-alt": "Versions",
+      "installed": "Installed",
+      "released-on": "Released on {{date}}",
+      "view-on-github": "View on GitHub",
+      "added": "Added",
+      "changed": "Changed",
+      "fixed": "Fixed",
+      "removed": "Removed",
+      "no-data": "No releases found",
+      "no-changes": "No release notes for this version"
     },
     "activity": {
       "title": "Activity",
@@ -152,7 +183,11 @@
       "pages": "Page {{currentPage}} of {{totalPages}}",
       "total": "{{count}} total",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "loaded": "{{count}} of {{total}}",
+      "load-more-failed": "Couldn't load more",
+      "retry": "Retry",
+      "back-to-top": "Back to top"
     },
     "typeahead": {
       "placeholder": "Search...",
@@ -246,6 +281,7 @@
     "input": {
       "errors": {
         "required": "This field is required.",
+        "notEmpty": "Add at least one item.",
         "email": "This field must be a valid email address.",
         "minlength": "Minimum length is {{ requiredLength }} characters.",
         "maxlength": "Maximum length is {{ requiredLength }} characters.",
@@ -306,7 +342,7 @@
       "MadoKami": "Madokami",
       "Comix": "Comix",
       "TopManhuaFan": "Top Manhua Fan",
-      "Manhwaus": "Manwha US",
+      "Manhwaus": "Manhwa US",
       "TappyToon": "TappyToon",
       "GenericFile": "Generic File"
     },
@@ -647,18 +683,18 @@
       "manual-add": {
         "title": "Manually add content",
         "id-label": "Content id",
-        "id-tooltip": "Torrent hash, or site specific id",
+        "id-tooltip": "Torrent hash, or site-specific id",
         "name-label": "Name",
         "name-tooltip": "",
         "provider-label": "Provider",
-        "provider-tooltip": "Torrent providers are interchangeable here, other need to be correct",
+        "provider-tooltip": "Torrent providers are interchangeable here, others need to be correct",
         "next": "Next",
         "close": "{{common.close}}"
       }
     },
     "delete-modal": {
       "title": "Remove download",
-      "confirm-message": "Are you certain you want to stop downloading {{title}}",
+      "confirm-message": "Are you certain you want to stop downloading {{title}}?",
       "remove-from-download-client": "Remove from download client (Deletes files if last download for the entry)",
       "cancel": "{{common.cancel}}",
       "confirm": "{{common.confirm}}"
@@ -705,13 +741,13 @@
       "update_cover-title": "Update cover",
       "update_cover-tooltip": "Checks if the currently downloaded cover is outdated",
       "include_not_matched_tags-title": "Add not matched tags to ComicInfo",
-      "include_not_matched_tags-tooltip": "Tags not configured to be a genre, will be added as tags instead",
+      "include_not_matched_tags-tooltip": "Tags not configured to be a genre will be added as tags instead",
       "no-sub-dir-title": "Download into parent",
-      "no-sub-dir-tooltip": "Content will be copied in your selected dir, instead of creating child directory first",
+      "no-sub-dir-tooltip": "Content will be copied into your selected dir, instead of creating a child directory first",
       "title_override-title": "Override title",
       "title_override-tooltip": "Set a specific title",
       "allow_non_matching_scanlation_group-title": "Scanlation group fallback",
-      "allow_non_matching_scanlation_group-tooltip": "Use chapters from different scanlation groups, default to true",
+      "allow_non_matching_scanlation_group-tooltip": "Use chapters from different scanlation groups, defaults to true",
       "assign_empty_volumes-title": "Assign empty volumes",
       "assign_empty_volumes-tooltip": "Assign volume 1 to chapters without a volume, if at least one other volume is present",
       "skip_volume_without_chapter-title": "Skip volumes without chapter",
@@ -793,10 +829,10 @@
       "status-ongoing": "Ongoing Only",
       "status-completed": "Completed Only",
       "calendar": {
-        "tooltip": "Click to copy calender url",
+        "tooltip": "Click to copy calendar url",
         "host-missing": {
           "title": "Hostname missing",
-          "description": "You have not setup Mnema's hostname, cannot copy auto generate the calender URL",
+          "description": "You have not set up Mnema's hostname, cannot auto generate the calendar URL",
           "link": "Configure one in settings.",
           "dismiss": "Dismiss"
         },
@@ -884,7 +920,7 @@
         "advanced": "Advanced"
       },
       "title-title": "Title",
-      "title-tooltip": "This title is only visual and does not effect the underlying download",
+      "title-tooltip": "This title is only visual and does not affect the underlying download",
       "base-dir-title": "Download directory",
       "base-dir-tooltip": "",
       "provider-title": "Provider",
@@ -902,7 +938,7 @@
       "title_override-title": "{{series.provider-metadata.title_override-title}}",
       "title_override-tooltip": "{{series.provider-metadata.title_override-tooltip}}",
       "external_id-title": "External ID",
-      "external_id-tooltip": "Used to identify this series UpStream",
+      "external_id-tooltip": "Used to identify this series upstream",
       "search-for-missing-title": "Search for missing releases",
       "search-for-missing-tooltip": "Starts a search once the series is added, and downloads everything that is available",
       "ignore_non_matched_volumes-title": "{{series.provider-metadata.ignore_non_matched_volumes-title}}",
@@ -910,7 +946,7 @@
       "directory_overwrite-title": "Directory name",
       "directory_overwrite-tooltip": "Name to use instead of the series title for the series directory. Files are still named with the series title.",
       "disable_shedulded_downloading-title": "Disable scheduled downloading",
-      "disable_shedulded_downloading-tooltip": "Won't be matched against in the automatic download loop. Can be used for import only series."
+      "disable_shedulded_downloading-tooltip": "Won't be matched against in the automatic download loop. Can be used for import-only series."
     },
     "mangabaka-collection-modal": {
       "title": "Mangabaka collection: {{name}}",
@@ -986,10 +1022,10 @@
         "title": "Bought {{title}}",
         "summary": "The download starts soon."
       },
-      "unmatched-chapters": "UnMatched Chapters",
+      "unmatched-chapters": "Unmatched Chapters",
       "no-chapters": "No chapters found",
       "no-unmatched-chapters": "No unmatched chapters found",
-      "confirm-delete": "Are you sure you want to stop monitoring {{name}}",
+      "confirm-delete": "Are you sure you want to stop monitoring {{name}}?",
       "select-status": "Set chapter status",
       "select-release-profile": "Release profile",
       "default-release-profile": "Use the default profile",
@@ -1361,7 +1397,7 @@
       "error-count": "Errors: {{count}}",
       "empty": {
         "title": "No scans found",
-        "description": "Start a import above to monitor existing series"
+        "description": "Start an import above to monitor existing series"
       },
       "choose-source": "Where do you want to import from?",
       "source-directory": "A directory",
@@ -1511,7 +1547,7 @@
       },
       "empty": {
         "title": "Nothing to report",
-        "description": "When subscriptions download items, or things go wrong you'll see a notifications here"
+        "description": "When subscriptions download items, or things go wrong, you'll see a notification here"
       },
       "details-label": "Details",
       "delete-label": "Delete",
@@ -1522,7 +1558,7 @@
     "confirm-read-many": "Are you sure you want to mark {{amount}} notification(s) as read?",
     "toasts": {
       "delete-success": {
-        "title": "Delete {{amount}} notification(s)",
+        "title": "Deleted {{amount}} notification(s)",
         "summary": ""
       },
       "read-many-success": {
@@ -1603,7 +1639,7 @@
           "summary": ""
         },
         "provider-required": {
-          "title": "You must at least selected one provided",
+          "title": "You must select at least one provider",
           "summary": ""
         },
         "invalid-modifier": {
@@ -1617,7 +1653,7 @@
       },
       "empty": {
         "title": "No pages configured",
-        "description": "Configure pages by provider to setup search points"
+        "description": "Configure pages by provider to set up search points"
       }
     },
     "providers": {
@@ -1638,6 +1674,8 @@
         "tags": "Tags",
         "mappings": "Mappings"
       },
+      "infinite-scroll-title": "Infinite scroll",
+      "infinite-scroll-description": "Replace pagination with an infinite scroller, where supported. Per browser setting",
       "sync-title": "Kavita Sync",
       "sync-description": "Import or Export your preferences to Kavita Metadata Management settings",
       "export": "Export",
@@ -1656,7 +1694,7 @@
       "blackListedTags-tooltip": "Any tags configured here will not be used as either a Genre or Tag.",
       "whiteListedTags-title": "Tags whitelist",
       "whiteListedTags-tooltip": "When configured, only tags in the list will be used. If none are configured all tags will be saved if the download option is enabled",
-      "ageRatingMappings-title": "Age Ratings Mappings",
+      "ageRatingMappings-title": "Age Rating Mappings",
       "ageRatingMappings-tooltip": "Configure which tags and/or genres will be used to determine the downloaded content's AgeRating. If several are present, the highest will be used.",
       "ageRatingMappings": {
         "tag-title": "Tag",
@@ -1680,7 +1718,7 @@
       },
       "linkFilters-title": "Web link filters",
       "linkFilters-tooltip": "Filter out weblinks based on hostname or language. Use {Native} for the series language.",
-      "pinSubscriptionTitles-title": "Force monitor series title override",
+      "pinSubscriptionTitles-title": "Force monitored series title override",
       "pinSubscriptionTitles-tooltip": "Force monitored series to have a title override, to ensure consistency when the source updates",
       "configure": "Configure",
       "save": "Save",
@@ -1720,12 +1758,14 @@
       "host-tooltip": "The hostname Mnema runs on. Used for Discord embeds and the calendar copy button",
       "downloadDir-title": "Download directory",
       "downloadDir-tooltip": "The directory QBit downloads to, must match QBit exactly",
+      "language-title": "Language",
+      "language-tooltip": "",
       "maxConcurrentImages-title": "Max images",
       "maxConcurrentImages-tooltip": "Amount of images(/chapter) downloaded at once, not shared between providers",
       "autoDisableProviderAfter-title": "Auto disable provider after",
-      "autoDisableProviderAfter-tooltip": "After how many consecutive failure should a provider be disabled (removed from automatic search)",
-      "imageConversionLossless-title": "Convert images lossless",
-      "imageConversionLossless-tooltip": "Should images be converted lossless. Default: false",
+      "autoDisableProviderAfter-tooltip": "After how many consecutive failures should a provider be disabled (removed from automatic search)",
+      "imageConversionLossless-title": "Convert images losslessly",
+      "imageConversionLossless-tooltip": "Should images be converted losslessly. Default: false",
       "imageConversionQuality-title": "Image Conversion Quality",
       "imageConversionQuality-tooltip": "At which quality are images converted. Default: 80",
       "searchPresets-title": "Search presets",
@@ -1826,7 +1866,7 @@
       },
       "empty": {
         "title": "Nothing here yet",
-        "description": "You don’t have any integrations setup yet"
+        "description": "You don’t have any integrations set up yet"
       },
       "edit": {
         "select-type-title": "Pick an integration",
@@ -1894,7 +1934,7 @@
         "close": "{{common.close}}",
         "save": "{{common.save}}",
         "name-title": "Name",
-        "name-tooltip": "User friendly name",
+        "name-tooltip": "User-friendly name",
         "key-title": "Key",
         "key-tooltip": "This is your secret key, keep it safe",
         "roles-title": "Roles",
@@ -1978,7 +2018,7 @@
       "CollectionMedium-title": "Collection medium",
       "CollectionMedium-tooltip": "Which edition's volumes or chapters to use. Physical prefers paperback and hardcover, and falls back to digital when no physical collection exists.",
       "OnlyUseSubtitleAsChapterTitle-title": "Only use subtitle as chapter title",
-      "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fallback to book title as chapter title (I.e; SeriesName Vol. X)",
+      "OnlyUseSubtitleAsChapterTitle-tooltip": "If enabled, will not fall back to book title as chapter title (I.e. SeriesName Vol. X)",
       "EditionLanguages-title": "Edition languages",
       "EditionLanguages-tooltip": "Books without an edition in one of these languages are not added. Separate languages with a comma, in order of preference, as a name or ISO 639-1 code (I.e. English,fr). Leave empty to use any language."
     },
@@ -2017,7 +2057,7 @@
       "minimum-label": "Minimum score",
       "upgrades-label": "Upgrade",
       "until-label": "Until the score is",
-      "unreachable": "Minium score is lower than the maximum assignable score",
+      "unreachable": "Minimum score is lower than the maximum assignable score",
       "rules": "Rules",
       "add-rule": "Add rule",
       "no-rules": "No rules yet, so every file scores 0",
@@ -2105,7 +2145,7 @@
       "close": "{{common.close}}",
       "general": "General",
       "modifiers": "Modifiers",
-      "wiki": "Pages form the central way to search and download content with {{app.application.name}}, each page will be a tab in the navigation bar. And allow you to search content from at least one provider. You'll be able to adjust on which things you can filter while downloading. For more information see the <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://fesaa.github.io/Mnema/\">wiki</a>. ",
+      "wiki": "Pages form the central way to search and download content with {{app.application.name}}, each page will be a tab in the navigation bar and allow you to search content from at least one provider. You'll be able to adjust on which things you can filter while downloading. For more information see the <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://fesaa.github.io/Mnema/\">wiki</a>. ",
       "title-label": "Title",
       "title-tooltip": "The title displayed in the navigation bar",
       "icon-label": "Icon",

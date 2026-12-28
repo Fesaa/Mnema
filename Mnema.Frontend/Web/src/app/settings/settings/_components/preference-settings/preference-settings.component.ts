@@ -1,12 +1,13 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
-import {FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {PreferencesService} from '../../../../_services/preferences.service';
 import {KavitaMetadataPreferences, Preferences} from '@mnema/_models/settings/preferences';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {finalize, tap} from 'rxjs';
 import {FormService} from "@mnema/_services/form.service";
 import {FormDefinition} from "@mnema/_models/generic-form/form";
+import {createGenericForm} from "@mnema/generic-form/generic-form";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
+import {DisplayPreferencesService} from "@mnema/_services/display-preferences.service";
 import {UtilityService} from "@mnema/_services/utility.service";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
@@ -14,7 +15,6 @@ import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
   selector: 'app-preference-settings',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
     TranslocoDirective,
     GenericFormComponent,
     SaveBarComponent,
@@ -28,41 +28,36 @@ export class PreferenceSettingsComponent implements OnInit {
   private readonly preferencesService = inject(PreferencesService);
   private readonly formService = inject(FormService);
   private readonly utilityService = inject(UtilityService);
+  protected readonly displayPreferences = inject(DisplayPreferencesService);
 
   preferences = signal<Preferences | undefined>(undefined);
   preferencesFormDefinition = signal<FormDefinition | undefined>(undefined);
 
-  protected preferencesForm = signal(new FormGroup({}));
+  protected readonly form = createGenericForm({
+    controls: () => this.preferencesFormDefinition()?.controls,
+    source: () => this.preferences(),
+  });
   protected importMode = signal(false);
   protected saving = signal(false);
 
   ngOnInit(): void {
-    this.load();
+    this.preferencesService.get().subscribe(preferences => this.preferences.set(preferences));
 
-    this.formService.preferencesForm().pipe(
+    this.formService.getPreferencesForm().pipe(
       tap(d => this.preferencesFormDefinition.set(d)),
     ).subscribe();
   }
 
-  private load() {
-    this.preferencesService.get().subscribe((preferences: Preferences) => {
-      this.preferences.set(preferences);
-      this.preferencesForm.set(new FormGroup({}));
-    });
-  }
-
   protected save() {
-    const form = this.preferencesForm();
-    if (form.invalid) return;
+    if (this.form.tree()().invalid()) return;
 
-    const saved = form.getRawValue() as Preferences;
+    const saved = this.form.value();
 
     this.saving.set(true);
     this.preferencesService.save(saved).pipe(
       tap(() => {
         this.importMode.set(false);
         this.preferences.set(saved);
-        form.markAsPristine();
       }),
       finalize(() => this.saving.set(false)),
     ).subscribe();
@@ -70,13 +65,13 @@ export class PreferenceSettingsComponent implements OnInit {
 
   protected discard() {
     this.importMode.set(false);
-    this.load();
+    this.form.reset();
   }
 
   protected export() {
     let id = 1;
 
-    const preferences = this.preferencesForm().getRawValue() as Preferences;
+    const preferences = this.form.value();
     const kavitaPreferences: KavitaMetadataPreferences = {
       ageRatingMappings: Object.fromEntries(
         preferences.ageRatingMappings.map(item => [item.tag, item.ageRating])
@@ -121,8 +116,7 @@ export class PreferenceSettingsComponent implements OnInit {
           } as Preferences;
 
           this.importMode.set(true);
-          this.preferences.set(importedPreferences);
-          this.preferencesForm.set(new FormGroup({}));
+          this.form.load(importedPreferences);
         } catch (error) {
           console.error('Error parsing imported JSON preferences:', error);
         }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Mnema.Models.Enums;
 
 namespace Mnema.Models.DTOs.Content;
@@ -28,13 +27,7 @@ public sealed record DownloadInfo
     public DownloadProblems? Problems { get; init; }
 }
 
-public sealed record DownloadProblems(int Downloaded, int Total, IReadOnlyList<ChapterProblem> Chapters)
-{
-    public string ToMessage()
-    {
-        return $"{Downloaded} of {Total} chapters downloaded. Failed:\n{string.Join('\n', Chapters.Select(c => $"- {c.Name}: {c.Error}"))}";
-    }
-}
+public sealed record DownloadProblems(int Downloaded, int Total, IReadOnlyList<ChapterProblem> Chapters);
 
 public sealed record ChapterProblem(string ChapterId, string Name, string Error);
 

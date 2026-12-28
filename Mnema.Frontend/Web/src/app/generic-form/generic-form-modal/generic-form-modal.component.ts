@@ -1,17 +1,16 @@
-import {ChangeDetectionStrategy, Component, inject, model, signal, TemplateRef} from '@angular/core';
-import {FormGroup, ReactiveFormsModule} from "@angular/forms";
+import {ChangeDetectionStrategy, Component, computed, inject, model, TemplateRef} from '@angular/core';
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {GenericFormComponent} from "../generic-form.component";
 import {FormDefinition} from "@mnema/_models/generic-form/form";
-import {GenericFormFactoryService} from "../generic-form-factory.service";
+import {createGenericForm} from "../generic-form";
 import {NgTemplateOutlet} from "@angular/common";
 import {SaveBarComponent, ValidationConfiguration} from "@mnema/shared/form/save-bar/save-bar.component";
+import {MetadataBag} from "@mnema/_models/downloads/search";
 
 @Component({
   selector: 'app-generic-form-modal',
   imports: [
-    ReactiveFormsModule,
     TranslocoDirective,
     GenericFormComponent,
     NgTemplateOutlet,
@@ -21,14 +20,12 @@ import {SaveBarComponent, ValidationConfiguration} from "@mnema/shared/form/save
   styleUrl: './generic-form-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GenericFormModalComponent<T> {
+export class GenericFormModalComponent<T extends object> {
 
   private readonly modal = inject(NgbActiveModal);
-  private readonly genericFormFactoryService = inject(GenericFormFactoryService)
 
   translationKey = model.required<string>();
   formDefinition = model.required<FormDefinition>();
-  nullable = model(false);
   initialValue = model.required<T>();
   double = model<boolean>(true);
   title = model<string>();
@@ -36,7 +33,12 @@ export class GenericFormModalComponent<T> {
   descriptionTemplate = model<TemplateRef<any>>();
   validationConfiguration = model<ValidationConfiguration>({enabled: false, endpoint:' '});
 
-  formGroup = signal<FormGroup | null>(null);
+  protected readonly form = createGenericForm({
+    controls: () => this.formDefinition().controls,
+    source: () => this.initialValue(),
+  });
+
+  protected readonly metadata = computed(() => (this.form.value() as {metadata?: MetadataBag}).metadata);
 
   close() {
     this.modal.dismiss();
@@ -45,7 +47,7 @@ export class GenericFormModalComponent<T> {
   save() {
     this.modal.close({
       ...this.initialValue(),
-      ...this.genericFormFactoryService.adjustForGenericMetadata(this.formGroup()?.value)
+      ...this.form.value()
     });
   }
 }

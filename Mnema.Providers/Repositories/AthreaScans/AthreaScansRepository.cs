@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 using Mnema.Providers.Extensions;
 
@@ -114,16 +115,8 @@ public class AthreaScansRepository(IHttpClientFactory httpClientFactory, IDistri
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = true
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-                Advanced = true
-            },
+            FormGenerator.Field(RequestConstants.IncludeCover),
+            FormGenerator.Field(RequestConstants.TitleOverride, new FormFieldAttribute { Advanced = true }),
         ]);
     }
 

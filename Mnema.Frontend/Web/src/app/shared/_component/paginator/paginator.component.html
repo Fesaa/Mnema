@@ -74,3 +74,25 @@
     </div>
   </div>
 }
+
+@if (infinite() && totalPages() > 1 && !showSpinner()) {
+  <div #listEnd class="list-end" *transloco="let t; prefix: 'components.paginator'">
+    @if (loadMoreFailed()) {
+      <span role="alert">{{t('load-more-failed')}}</span>
+      <button type="button" class="pagination-btn" (click)="loadMore()">{{t('retry')}}</button>
+    } @else {
+      @if (loadingMore()) {
+        <app-loading-spinner size="small" />
+      }
+      <span>{{t('loaded', {count: (items().length | number), total: (pagedList().totalCount | number)})}}</span>
+    }
+  </div>
+}
+
+@if (showBackToTop()) {
+  <ng-container *transloco="let t; prefix: 'components.paginator'">
+    <button type="button" class="back-to-top" [attr.aria-label]="t('back-to-top')" [attr.title]="t('back-to-top')" (click)="backToTop()">
+      <i class="fa fa-arrow-up" aria-hidden="true"></i>
+    </button>
+  </ng-container>
+}

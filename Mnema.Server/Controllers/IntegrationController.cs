@@ -10,7 +10,6 @@ using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
-using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Server.Controllers;
@@ -48,15 +47,7 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
     [HttpGet("available-types")]
     public async Task<ActionResult<List<IntegrationType>>> GetFreeTypes()
     {
-        var inUse = (await unitOfWork.IntegrationRepository
-            .GetInUseTypesAsync(HttpContext.RequestAborted))
-            .ToHashSet();
-
-        var free = Enum.GetValues<IntegrationType>()
-            .Where(t => !inUse.Contains(t))
-            .ToList();
-
-        return Ok(free);
+        return Ok(await integrationService.GetFreeTypesAsync(HttpContext.RequestAborted));
     }
 
     [HttpDelete("{id:guid}/failed-lock")]
@@ -73,14 +64,6 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
         await integrationService.UpdateIntegrationAsync(integrationDto, HttpContext.RequestAborted);
 
         return Ok();
-    }
-
-    [HttpGet("form")]
-    public async Task<ActionResult<FormDefinition>> GetForm([FromQuery] IntegrationType type)
-    {
-        var form = await integrationService.GetFormDefinitionForType(type, HttpContext.RequestAborted);
-
-        return Ok(form);
     }
 
     [HttpPost("validate")]

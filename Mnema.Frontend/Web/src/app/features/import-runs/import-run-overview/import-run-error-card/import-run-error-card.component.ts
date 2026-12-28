@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, output, signal} from '@angular/core';
+import {Component, computed, inject, input, model, output} from '@angular/core';
 import {ImportRunError, ImportRunErrorType, ImportSource} from "@mnema/_models/import-runs/import-run";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
 import {TranslocoDirective} from "@jsverse/transloco";
@@ -27,7 +27,7 @@ export class ImportRunErrorCardComponent {
   error = input.required<ImportRunError>();
   /** Only errors of directory scans can be retried */
   source = input<ImportSource>(ImportSource.Directory);
-  showStackTrace = signal(false);
+  showStackTrace = model(false);
 
   action = output<void>();
 

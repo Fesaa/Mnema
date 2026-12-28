@@ -1,18 +1,16 @@
 import {ChangeDetectionStrategy, Component, inject, model, OnInit, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
 import {MetadataService} from '@mnema/features/monitored-series/metadata.service';
 import {ToastService} from '@mnema/_services/toast.service';
-import {catchError, of, switchMap, tap} from 'rxjs';
+import {catchError, of, tap} from 'rxjs';
 import {MangabakaCollection} from "@mnema/_models/monitored-series/metadata";
 import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-mangabaka-collection-modal',
   imports: [
-    FormsModule,
     TranslocoDirective
   ],
   templateUrl: './mangabaka-collection-modal.component.html',
@@ -72,7 +70,6 @@ export class MangabakaCollectionModalComponent implements OnInit {
 
     this.monitoredSeriesService.update(series).pipe(
       tap(() => this.toastService.successLoco('series.mangabaka-collection-modal.toasts.success', {name: series.title})),
-      switchMap(() => this.monitoredSeriesService.refreshMetadata(series.id)),
       tap(() => this.modal.close(series)),
       catchError(err => {
         this.toastService.errorLoco('series.mangabaka-collection-modal.toasts.error', {name: series.title}, {msg: err.error?.message ?? ''});

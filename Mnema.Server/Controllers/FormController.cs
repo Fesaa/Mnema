@@ -4,22 +4,36 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Mnema.API.Content.Parsing;
+using Mnema.API.Auth;
+using Mnema.API.Connections;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Localization;
+using Mnema.API.Monitoring;
+using Mnema.API.Pages;
 using Mnema.API.Settings;
-using Mnema.Common.Extensions;
-using Mnema.Models;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
-using Mnema.Models.Entities.User;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
-using Mnema.Models.Publication;
+using Mnema.Server.Configuration;
 
 namespace Mnema.Server.Controllers;
 
-public class FormController(IProviderSettingsService providerSettingsService, IServiceScopeFactory scopeFactory): BaseApiController
+public class FormController(
+    IProviderSettingsService providerSettingsService,
+    IServiceScopeFactory scopeFactory,
+    IConnectionService connectionService,
+    IIntegrationService integrationService,
+    IImportRunService importRunService,
+    IMonitoredSeriesService monitoredSeriesService,
+    IAuthKeyService authKeyService,
+    IPagesService pagesService,
+    ILocalizationService localizationService): BaseApiController
 {
 
     [Authorize(Roles.ManageSettings)]
@@ -33,108 +47,9 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
         if (configurationService is not null)
             specificFormControls = await configurationService.GetFormControls(HttpContext.RequestAborted);
 
-        return Ok(new FormDefinition
-        {
-            Key = "settings.metadata-provider",
-            Controls = [
-                new IntegerFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.Priority).ToCamelCase(),
-                    Hidden = true,
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.Enabled).ToCamelCase(),
-                    GroupKey = "general",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesTitle).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesSummary).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesLocalizedName).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesCoverUrl).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesPublicationStatus).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesAgeRating).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesYear).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesTags).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesPeople).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.SeriesLinks).ToCamelCase(),
-                    GroupKey = "series",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.Chapters).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterTitle).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterSummary).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterReleaseDate).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterPeople).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterTags).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(MetadataProviderSettings.ChapterCoverUrl).ToCamelCase(),
-                    GroupKey = "chapters",
-                },
-                ..specificFormControls.Select(c => c with { GroupKey = "provider" })
-            ]
-        });
+        return Ok(FormGenerator.For<MetadataProviderSettingsV2Dto>()
+            .Append(specificFormControls.Select(c => c with { GroupKey = "provider" }))
+            .Build());
     }
 
     [Authorize(Roles.ManageSettings)]
@@ -148,314 +63,77 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
     [Authorize(Roles.ManageSettings)]
     public ActionResult<FormDefinition> GetPreferencesForm()
     {
-        return Ok(new FormDefinition
-        {
-            Key = "settings.preferences",
-            Controls =
-            [
-                new TextFieldDefinition
-                {
-                    Field = nameof(Preferences.ChapterFileFormat).ToCamelCase(),
-                    GroupKey = "general",
-                    DefaultValue = INamingService.DefaultChapterFormat,
-                    ForceSingle = true,
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithServerSideValidation("Preferences/valid-chapter-format")
-                        .Build(),
-                    WikiLink = WikiLinks.NamingFormatDocumentation,
-                },
-                new TextFieldDefinition
-                {
-                    Field = nameof(Preferences.OneShotFileFormat).ToCamelCase(),
-                    GroupKey = "general",
-                    DefaultValue = INamingService.DefaultOneShotFormat,
-                    ForceSingle = true,
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithServerSideValidation("Preferences/valid-one-shot-format")
-                        .Build(),
-                    WikiLink = WikiLinks.NamingFormatDocumentation,
-                },
-                new TextFieldDefinition
-                {
-                    Field = nameof(Preferences.BookFileFormat).ToCamelCase(),
-                    GroupKey = "general",
-                    DefaultValue = INamingService.DefaultBookFormat,
-                    ForceSingle = true,
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithServerSideValidation("Preferences/valid-book-format")
-                        .Build(),
-                    WikiLink = WikiLinks.NamingFormatDocumentation,
-                },
-                FormFieldDefinitions.EnumDropDown<ImageFormat>(
-                    nameof(Preferences.ImageFormat).ToCamelCase(),
-                    "pipes.image-format-pipe") with { GroupKey = "general" },
-                FormFieldDefinitions.EnumDropDown<CoverFallbackMethod>(
-                    nameof(Preferences.CoverFallbackMethod).ToCamelCase(),
-                    "pipes.cover-fallback-method-pipe") with { GroupKey = "general" },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(Preferences.PinSubscriptionTitles).ToCamelCase(),
-                    GroupKey = "general",
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(Preferences.BlackListedTags).ToCamelCase(),
-                    GroupKey = "tags",
-                    ForceSingle = true,
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(Preferences.WhiteListedTags).ToCamelCase(),
-                    GroupKey = "tags",
-                    ForceSingle = true,
-                },
-                new ArrayFieldDefinition
-                {
-                    Field = nameof(Preferences.AgeRatingMappings).ToCamelCase(),
-                    GroupKey = "mappings",
-                    Controls =
-                    [
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(AgeRatingMappingDto.Tag).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                            HideText = true,
-                        },
-                        FormFieldDefinitions.EnumDropDown<AgeRating>(
-                            nameof(AgeRatingMappingDto.AgeRating).ToCamelCase(),
-                            "pipes.age-rating-pipe") with { HideText = true },
-                    ],
-                },
-                new ArrayFieldDefinition
-                {
-                    Field = nameof(Preferences.MetadataFieldMappings).ToCamelCase(),
-                    GroupKey = "mappings",
-                    Inline = true,
-                    Controls =
-                    [
-                        FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
-                            nameof(MetadataFieldMappingDto.SourceType).ToCamelCase(),
-                            "pipes.metadata-field-type-pipe") with { HideText = true },
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(MetadataFieldMappingDto.SourceValue).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                            HideText = true,
-                        },
-                        FormFieldDefinitions.EnumDropDown<MetadataFieldType>(
-                            nameof(MetadataFieldMappingDto.DestinationType).ToCamelCase(),
-                            "pipes.metadata-field-type-pipe") with { HideText = true },
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(MetadataFieldMappingDto.DestinationValue).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                            HideText = true,
-                        },
-                        new SwitchFieldDefinition
-                        {
-                            Field = nameof(MetadataFieldMappingDto.ExcludeFromSource).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                            HideText = true,
-                        },
-                    ],
-                },
-                new ArrayFieldDefinition
-                {
-                    Field = nameof(Preferences.LinkFilters).ToCamelCase(),
-                    GroupKey = "mappings",
-                    Inline = true,
-                    WikiLink = WikiLinks.MetadataProvidersMangaBaka,
-                    Controls = [
-                        FormFieldDefinitions.EnumDropDown<LinkFilterMode>(nameof(LinkFilter.Mode).ToCamelCase(), "pipes.link-filter-mode-pipe") with
-                        {
-                            HideText = true,
-                        },
-                        FormFieldDefinitions.EnumDropDown<LinkFilterType>(nameof(LinkFilter.Type).ToCamelCase(), "pipes.link-filter-type-pipe") with
-                        {
-                            HideText = true,
-                        },
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(LinkFilter.Value).ToCamelCase(),
-                            Validators = new FormValidatorsBuilder()
-                                .WithRequired()
-                                .WithServerSideValidation("Settings/validate-link-filter")
-                                .Build(),
-                            HideText = true,
-                        },
-                    ]
-                },
-            ],
-        });
+        return Ok(FormGenerator.For<PreferencesDto>().Build());
     }
 
     [HttpGet("server-settings")]
     [Authorize(Roles.ManageSettings)]
     public ActionResult<FormDefinition> GetServerSettingsForm()
     {
-        const string serverSettingsGeneralGroupKey = "general";
-
-        return Ok(new FormDefinition
-        {
-            Key = "settings.server",
-            Controls = [
-                new TextFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.Host).ToCamelCase(),
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new TextFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.DownloadDir).ToCamelCase(),
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new IntegerFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.MaxConcurrentImages).ToCamelCase(),
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithMin(1)
-                        .WithMax(5)
-                        .Build(),
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new IntegerFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.AutoDisableProviderAfter).ToCamelCase(),
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithMin(0)
-                        .Build(),
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new SwitchFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.ImageConversionLossless).ToCamelCase(),
-                    Validators = FormValidatorsBuilder.Required,
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new IntegerFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.ImageConversionQuality).ToCamelCase(),
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithMin(0)
-                        .WithMax(100)
-                        .Build(),
-                    GroupKey = serverSettingsGeneralGroupKey,
-                },
-                new ArrayFieldDefinition
-                {
-                    Field = nameof(UpdateServerSettingsDto.SearchPresets).ToCamelCase(),
-                    GroupKey = "search",
-                    Inline = true,
-                    Controls =
-                    [
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(AutoSearchPreset.Name).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                        },
-                        new CommaSeparatedValuesFieldDefinition
-                        {
-                            Field = nameof(AutoSearchPreset.Titles).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
-                        },
-                    ],
-                },
-            ]
-        });
+        return Ok(FormGenerator.For<UpdateServerSettingsDto>()
+            .Options(s => s.Language, localizationService.Languages
+                .Select(l => new SelectOption<string>(l.Name, l.Code) { Literal = true }))
+            .Build());
     }
 
     [HttpGet("edit-file-metadata")]
     [Authorize(Roles.Subscriptions)]
     public ActionResult<FormDefinition> GetFileMetadataForm()
     {
-        return Ok(new FormDefinition
-        {
-            Key = "series.edit-file-metadata",
-            Controls = [
-                new FormFieldRow
-                {
-                  Controls  = [
-                      new TextFieldDefinition
-                      {
-                          Field = nameof(FileMetadataDto.Title).ToCamelCase(),
-                      },
-                      new TextFieldDefinition
-                      {
-                          Field = nameof(FileMetadataDto.Volume).ToCamelCase(),
-                      },
-                      new TextFieldDefinition
-                      {
-                          Field = nameof(FileMetadataDto.Chapter).ToCamelCase(),
-                      },
-                  ]
-                },
-                new FormFieldRow
-                {
-                    Controls = [
-                        FormFieldDefinitions.EnumDropDown<AgeRating>(nameof(FileMetadataDto.AgeRating).ToCamelCase(), "pipes.age-rating-pipe"),
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(FileMetadataDto.Isbn).ToCamelCase(),
-                        },
-                        new IntegerFieldDefinition
-                        {
-                            Field = nameof(FileMetadataDto.Count).ToCamelCase(),
-                        },
-                    ]
-                },
-                new TextAreaFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Summary).ToCamelCase(),
-                    ForceSingle = true
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Tags).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Genres).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Writers).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Colorists).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Letterers).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Translators).ToCamelCase(),
-                },
-                new CommaSeparatedValuesFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.Publishers).ToCamelCase(),
-                },
-                new ArrayFieldDefinition
-                {
-                    Field = nameof(FileMetadataDto.WebLinks).ToCamelCase(),
-                    Inline = true,
-                    Controls = [
-                        new TextFieldDefinition
-                        {
-                            Field = nameof(WebLink.Url).ToCamelCase(),
-                            HideText = true,
-                        }
-                    ]
-                }
-            ]
-        });
+        return Ok(FormGenerator.For<FileMetadataDto>().Build());
+    }
+
+    [HttpGet("monitored-series")]
+    [Authorize(Roles.Subscriptions)]
+    public ActionResult<FormDefinition> GetMonitoredSeriesForm()
+    {
+        return Ok(monitoredSeriesService.GetForm());
+    }
+
+    [HttpGet("monitored-series-metadata")]
+    [Authorize(Roles.Subscriptions)]
+    public async Task<ActionResult<FormDefinition>> GetMonitoredSeriesMetadataForm([FromQuery] Provider provider)
+    {
+        return Ok(await monitoredSeriesService.GetMetadataForm(provider, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("connection")]
+    [Authorize(Roles.ManageExternalConnections)]
+    public async Task<ActionResult<FormDefinition>> GetConnectionForm([FromQuery] ConnectionType type)
+    {
+        return Ok(await connectionService.GetForm(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("integration")]
+    public async Task<ActionResult<FormDefinition>> GetIntegrationForm([FromQuery] IntegrationType type)
+    {
+        return Ok(await integrationService.GetFormDefinitionForType(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("integration-import")]
+    [Authorize(Roles.ImportRuns)]
+    public async Task<ActionResult<FormDefinition>> GetIntegrationImportForm([FromQuery] IntegrationType type)
+    {
+        return Ok(await importRunService.GetImportForm(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("auth-key")]
+    public ActionResult<FormDefinition> GetAuthKeyForm()
+    {
+        return Ok(authKeyService.GetAuthKeyForm(User));
+    }
+
+    [HttpGet("download")]
+    public ActionResult<FormDefinition> GetDownloadForm()
+    {
+        return Ok(FormGenerator.For<DownloadRequestDto>().Build());
+    }
+
+    [HttpGet("download-metadata")]
+    [ResponseCache(CacheProfileName = CacheProfiles.OneHour, VaryByQueryKeys = ["provider"])]
+    public async Task<ActionResult<List<FormFieldDefinition>>> GetDownloadMetadata([FromQuery] Provider provider)
+    {
+        return Ok(await pagesService.GetDownloadMetadata(provider, HttpContext.RequestAborted));
     }
 
 }

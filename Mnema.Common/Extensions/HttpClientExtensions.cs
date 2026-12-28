@@ -76,20 +76,25 @@ public static class HttpClientExtensions
             IDistributedCache cache,
             DistributedCacheEntryOptions? cacheEntryOptions = null,
             CancellationToken cancellationToken = default,
-            string? cacheKeyVersion = null)
+            string? cacheKeyVersion = null,
+            JsonSerializerOptions? jsonSerializerOptions = null)
         {
+            jsonSerializerOptions ??= JsonSerializerOptions;
+            cacheEntryOptions ??= CacheEntryOptions;
+
             var cacheKey = httpClient.CacheKey(url, cacheKeyVersion);
 
             var cachedResponse = await cache.GetAsJsonAsync<TResult>(cacheKey, cancellationToken);
             if (cachedResponse != null) return Result<TResult, HttpRequestException>.Ok(cachedResponse);
 
-            var result = await httpClient.GetJsonAsync<TResult>(url, JsonSerializerOptions, cancellationToken);
+            var result = await httpClient.GetJsonAsync<TResult>(url, jsonSerializerOptions, cancellationToken);
             if (result.IsErr) return result;
 
             var resultValue = result.Unwrap();
             if (resultValue != null)
-                await cache.SetAsJsonAsync(cacheKey, result.Unwrap(), cacheEntryOptions ?? CacheEntryOptions,
-                    cancellationToken);
+            {
+                await cache.SetAsJsonAsync(cacheKey, result.Unwrap(), cacheEntryOptions, cancellationToken);
+            }
 
             return result;
         }

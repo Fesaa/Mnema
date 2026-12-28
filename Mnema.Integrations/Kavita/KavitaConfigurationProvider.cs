@@ -7,6 +7,7 @@ using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.UI;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Integrations.Kavita;
 
@@ -18,66 +19,30 @@ public sealed record KavitaPathMapping
     /// <summary>
     /// Path in Kavita
     /// </summary>
+    [FormField, FormRequired]
     public required string Kavita { get; init; }
 
     /// <summary>
     /// Matching path in Mnema, relative to the base directory
     /// </summary>
+    [FormField, FormRequired]
     public required string Mnema { get; init; }
 }
 
 public class KavitaConfigurationProvider(ILogger<KavitaConfigurationProvider> logger, IKavitaApiClientFactory kavitaApiClientFactory): IConfigurationProvider
 {
-    public static readonly IMetadataKey<List<KavitaPathMapping>> PathMappings = MetadataKeys.JsonArray<KavitaPathMapping>(nameof(PathMappings));
+    [FormField, FormRequired, FormLength(8, 32)]
     public static readonly IMetadataKey<string> ApiKey = MetadataKeys.String(nameof(ApiKey));
+    [FormField, FormIsUrl]
     public static readonly IMetadataKey<string> UrlKey = MetadataKeys.String(nameof(UrlKey));
+    [FormField]
     public static readonly IMetadataKey<bool> ScanAfterRename = MetadataKeys.Bool(nameof(ScanAfterRename), true);
+    [ArrayField]
+    public static readonly IMetadataKey<List<KavitaPathMapping>> PathMappings = MetadataKeys.JsonArray<KavitaPathMapping>(nameof(PathMappings));
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult(new List<FormFieldDefinition>()
-        {
-            new TextFieldDefinition
-            {
-                Key = ApiKey.Key,
-                Validators = new FormValidatorsBuilder()
-                    .WithRequired()
-                    .WithMinLength(8)
-                    .WithMaxLength(32)
-                    .Build()
-            },
-            new TextFieldDefinition
-            {
-                Key = UrlKey.Key,
-                Validators = new FormValidatorsBuilder()
-                    .WithIsUrl()
-                    .Build()
-            },
-            new SwitchFieldDefinition
-            {
-                Key = ScanAfterRename.Key,
-                DefaultValue = true
-            },
-            new ArrayFieldDefinition
-            {
-                Key = PathMappings.Key,
-                Controls =
-                [
-                    new TextFieldDefinition
-                    {
-                        Key = nameof(KavitaPathMapping.Kavita),
-                        Field = nameof(KavitaPathMapping.Kavita),
-                        Validators = FormValidatorsBuilder.Required
-                    },
-                    new TextFieldDefinition
-                    {
-                        Key = nameof(KavitaPathMapping.Mnema),
-                        Field = nameof(KavitaPathMapping.Mnema),
-                        Validators = FormValidatorsBuilder.Required
-                    }
-                ]
-            },
-        });
+        return Task.FromResult(FormGenerator.ForKeys(typeof(KavitaConfigurationProvider)));
     }
 
     public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)

@@ -18,11 +18,10 @@
       } @else {
         <label class="form-label fw-semibold" for="mangabaka-collection">{{t('collection-label')}}</label>
         <select id="mangabaka-collection" class="form-select"
-                [ngModel]="selectedCollectionId()"
-                (ngModelChange)="selectedCollectionId.set($event)">
-          <option value="">{{t('auto')}}</option>
+                (change)="selectedCollectionId.set($any($event.target).value)">
+          <option value="" [selected]="selectedCollectionId() === ''">{{t('auto')}}</option>
           @for (collection of collections(); track collection.id) {
-            <option [value]="collection.id">{{collectionLabel(collection)}}</option>
+            <option [value]="collection.id" [selected]="selectedCollectionId() === collection.id">{{collectionLabel(collection)}}</option>
           }
         </select>
         <div class="form-text">{{t('hint')}}</div>

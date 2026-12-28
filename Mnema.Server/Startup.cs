@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
+using Mnema.API.Data;
 using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
@@ -25,6 +26,7 @@ using Mnema.Providers.Extensions;
 using Mnema.Server.Configuration;
 using Mnema.Server.Extensions;
 using Mnema.Server.Helpers;
+using Mnema.Server.ManualMigrations;
 using Mnema.Server.Middleware;
 using Mnema.Services.Extensions;
 using NeoSmart.Caching.Sqlite;
@@ -138,6 +140,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
 
         services.AddMnemaDatabase(configuration);
         services.AddDatabaseServices();
+        services.AddScoped<IMigrationService, MigrationService>();
         services.AddAndConfigureHangFire(configuration);
         services.AddAuthentication(configuration);
     }

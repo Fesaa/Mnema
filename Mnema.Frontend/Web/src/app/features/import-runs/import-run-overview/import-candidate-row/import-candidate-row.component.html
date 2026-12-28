@@ -94,23 +94,23 @@
           </button>
 
           @if (canAutoAccept()) {
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="accept()"
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="accept()" [disabled]="disableImport()"
                     [ngbTooltip]="t('import-manually')" container="body" [attr.aria-label]="t('import-manually')">
               <i class="fa fa-pen"></i>
             </button>
           }
 
           @if (isGuess()) {
-            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="confirm()"
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="confirm()" [disabled]="disableImport()"
                     [ngbTooltip]="t('confirm-tooltip')" container="body">
               <i class="fa fa-check me-1"></i>{{ t('confirm') }}
             </button>
           } @else if (canAutoAccept()) {
-            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="autoAccept()">
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="autoAccept()" [disabled]="disableImport()">
               <i class="fa fa-bolt me-1"></i>{{ t('import') }}
             </button>
           } @else {
-            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="accept()">
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" (click)="accept()" [disabled]="disableImport()">
               <i class="fa fa-pen me-1"></i>{{ t('import-manually') }}
             </button>
           }

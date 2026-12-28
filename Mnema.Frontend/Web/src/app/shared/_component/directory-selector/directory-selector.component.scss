@@ -6,7 +6,6 @@
   &:hover {
     background-color: var(--surface-hover) !important;
     border-color: var(--primary-color-lighter) !important;
-    transform: translateY(-1px);
     box-shadow: 0 2px 4px var(--shadow-light);
   }
 }

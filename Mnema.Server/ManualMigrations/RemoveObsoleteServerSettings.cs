@@ -1,22 +1,21 @@
-using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Database;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class RemoveObsoleteServerSettings : ManualMigration
+[ManualMigration("2026-11-07T02:09:00", nameof(RemoveObsoleteServerSettings), MigrationStage.AfterSeed)]
+public class RemoveObsoleteServerSettings(MnemaDataContext ctx): IManualMigration
 {
-    protected override string MigrationName => nameof(RemoveObsoleteServerSettings);
-
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
         await ctx.ServerSettings
             .Where(s => s.Key == "metadataProviderSettings"
                         || s.Key == "maxConcurrentTorrents"
                         || s.Key == "subscriptionRefreshHour")
-            .ExecuteDeleteAsync();
+            .ExecuteDeleteAsync(cancellationToken);
     }
 }

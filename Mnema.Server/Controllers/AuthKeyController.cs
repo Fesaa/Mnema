@@ -5,7 +5,6 @@ using Mnema.API.Auth;
 using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Models.DTOs;
-using Mnema.Models.DTOs.UI;
 
 namespace Mnema.Server.Controllers;
 
@@ -44,16 +43,6 @@ public class AuthKeyController(IAuthKeyService authKeyService, IUnitOfWork unitO
         await authKeyService.UpdateAuthKey(dto, HttpContext.RequestAborted);
 
         return Ok();
-    }
-
-    [HttpGet("form")]
-    public ActionResult<FormDefinition> GetForm()
-    {
-        return Ok(new FormDefinition
-        {
-            Key = "settings.auth-keys.edit",
-            Controls = authKeyService.GetAuthKeyForm(User),
-        });
     }
 
 }

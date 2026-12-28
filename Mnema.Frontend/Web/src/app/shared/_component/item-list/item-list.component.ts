@@ -12,6 +12,8 @@ import {NgTemplateOutlet} from '@angular/common';
 import {CdkDrag, CdkDragDrop, CdkDropList} from '@angular/cdk/drag-drop';
 import {of} from 'rxjs';
 import {PageLoader, PaginatorComponent} from '../paginator/paginator.component';
+import {VirtualScrollerComponent} from '@kareadita/ngx-virtual-scroller';
+import {PageScrollDirective} from '@mnema/_directives/page-scroll.directive';
 
 @Component({
   selector: 'app-item-list',
@@ -20,6 +22,8 @@ import {PageLoader, PaginatorComponent} from '../paginator/paginator.component';
     CdkDropList,
     CdkDrag,
     PaginatorComponent,
+    VirtualScrollerComponent,
+    PageScrollDirective,
   ],
   templateUrl: './item-list.component.html',
   styleUrl: './item-list.component.scss',
@@ -36,6 +40,7 @@ export class ItemListComponent<T> {
   reloader = input<EventEmitter<void>>(new EventEmitter());
   pageSize = input(20);
   dragAble = input(false);
+  supportInfiniteScroll = input(false);
 
   onDrop = output<CdkDragDrop<T[]>>();
   currentItems = output<T[]>();

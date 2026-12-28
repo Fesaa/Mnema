@@ -6,19 +6,14 @@
     <textarea
       class="form-control font-monospace"
       rows="3"
-      [(ngModel)]="query"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
       (keydown.enter)="parse()"
       placeholder="e.g. ROLL OVER AND DIE - I Will Fight for an Ordinary Life with My Love and Cursed Sword! v01-07 [Seven Seas] [Stick]"></textarea>
-    <select
-      class="form-select w-auto"
-      [(ngModel)]="selectedFormat">
-      @for (format of contentFormats; track format.name) {
-        <option [ngValue]="format.value">{{ format.name }}</option>
-      }
-    </select>
+    <app-setting-select [(value)]="selectedFormat" [options]="contentFormats" extraClasses="w-auto" />
     <button
       class="btn btn-primary text-nowrap"
-      [disabled]="loading() || !query.trim()"
+      [disabled]="loading() || !query().trim()"
       (click)="parse()">
       {{ loading() ? 'Parsing…' : 'Parse' }}
     </button>

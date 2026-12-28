@@ -37,14 +37,13 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public Task<PagedList<MonitoredSeriesDto>> GetMonitoredSeriesDtosForUser(
+    public Task<PagedList<MonitoredSeriesListItemDto>> GetMonitoredSeriesDtosForUser(
         MonitoredSeriesSearchQueryDto searchQueryDto, PaginationParams pagination,
         CancellationToken cancellationToken)
     {
         var terms = NormalizedQueryTerms(searchQueryDto.Query);
 
         var query = WhereTitleMatches(Ctx.MonitoredSeries, terms)
-            .Includes(MonitoredSeriesIncludes.Chapters)
             .WhereIf(searchQueryDto.Provider.HasValue, m => m.Provider == searchQueryDto.Provider)
             .WhereIf(searchQueryDto.Format.HasValue, m => m.Format == searchQueryDto.Format);
 
@@ -61,8 +60,9 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
         }
 
         return query
-            .ProjectTo<MonitoredSeriesDto>(Mapper.ConfigurationProvider)
+            .ProjectTo<MonitoredSeriesListItemDto>(Mapper.ConfigurationProvider)
             .OrderBy(m => m.NormalizedTitle)
+            .ThenBy(m => m.Id)
             .AsPagedList(pagination, cancellationToken);
     }
 
@@ -260,6 +260,7 @@ public class MonitoredSeriesRepository(MnemaDataContext ctx, IMapper mapper)
             .ProjectTo<MonitoredChapterDto>(Mapper.ConfigurationProvider)
             .OrderBy(c => c.ReleaseDate)
             .ThenBy(c => c.Title)
+            .ThenBy(c => c.Id)
             .AsPagedList(pagination, cancellationToken);
     }
 

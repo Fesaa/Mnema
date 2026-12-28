@@ -2,8 +2,7 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
 import {InUseProviders, Page, Provider} from "@mnema/_models/downloads/page";
-import {catchError, from, map, mergeMap, Observable, of, switchMap, tap, toArray} from "rxjs";
-import {FormControlDefinition} from "@mnema/_models/generic-form/form";
+import {Observable, of, tap} from "rxjs";
 import {MetadataBag} from "@mnema/_models/downloads/search";
 
 @Injectable({
@@ -18,8 +17,6 @@ export class PageService {
 
   private _pages = signal<Page[]>([]);
   public readonly pages = this._pages.asReadonly();
-
-  private metadataCache: { [key: number]: FormControlDefinition[] } = {};
 
   refreshPages() {
     return this.httpClient.get<Page[]>(this.baseUrl).pipe(
@@ -87,30 +84,6 @@ export class PageService {
 
   allowedProviders() {
     return of(InUseProviders);
-  }
-
-  monitoredSeriesMetadata() {
-    return this.allowedProviders().pipe(
-      mergeMap(providers => from(providers)),
-      switchMap(p => this.metadata(p).pipe(
-        map(m => [p, m] as [Provider, FormControlDefinition[]]),
-        catchError(err => of([p, []] as [Provider, FormControlDefinition[]]))
-      )),
-      toArray(),
-      map(pairs => new Map<Provider, FormControlDefinition[]>(pairs))
-    );
-  }
-
-  metadata(provider: Provider) {
-    const metadata = this.metadataCache[provider];
-    if (metadata) {
-      return of(metadata);
-    }
-
-    return this.httpClient.get<FormControlDefinition[]>(this.baseUrl + `download-metadata?provider=${provider}`)
-      .pipe(tap(metadata => {
-        this.metadataCache[provider] = metadata;
-      }))
   }
 
 }

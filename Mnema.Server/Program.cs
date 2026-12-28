@@ -1,25 +1,22 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Releases;
+using Mnema.API.Data;
 using Mnema.Common;
-using Mnema.Database;
 using Mnema.Models.Internal;
 using Mnema.Server.Extensions;
 using Mnema.Server.Logging;
-using Mnema.Server.ManualMigrations;
 using NetVips;
 using Serilog;
 using Serilog.Templates;
@@ -69,36 +66,7 @@ public class Program
 
         try
         {
-            var context = services.GetRequiredService<MnemaDataContext>();
-
-            if ((await context.Database.GetPendingMigrationsAsync()).Any())
-            {
-                logger.LogInformation("Migrating database to latest schema");
-
-                await context.Database.MigrateAsync();
-
-                logger.LogInformation("Database has been migrated, starting Mnema");
-            }
-
-            await new MigrateServerSettingsToNamedKeys().RunAsync(services, context, logger);
-
-            await new MigrateSubscriptionsToMonitoredSeries().RunAsync(services, context, logger);
-            await new PinMonitoredSeriesTitles().RunAsync(services, context, logger);
-
-            await context.SeedDatabase();
-
-            await new MigrateMetadataProviderSettings().RunAsync(services, context, logger);
-            await new RemoveObsoleteServerSettings().RunAsync(services, context, logger);
-            await new SetDefaultNamingPreferences().RunAsync(services, context, logger);
-            await new MetadataFieldMappingsMigration().RunAsync(services, context, logger);
-            await new MigrateLinkPreferences().RunAsync(services, context, logger);
-            await new MigrateValidTitles().RunAsync(services, context, logger);
-            await new ManualMigrateKavitaIntegration().RunAsync(services, context, logger);
-            await new MigrateKavitaPathMappings().RunAsync(services, context, logger);
-            await new MigrateImportScansRole().RunAsync(services, context, logger);
-            await new SetHardcoverEditionLanguagesDefault().RunAsync(services, context, logger);
-            await new MigrateContentReleasesToAcquiredReleases().RunAsync(services, context, logger);
-            await new MigrateMadokamiToProviderSettings().RunAsync(services, context, logger);
+            await services.GetRequiredService<IMigrationService>().MigrateAsync();
 
             await services.GetRequiredService<IAcquisitionTracker>().FailInterrupted(DateTime.UtcNow);
 

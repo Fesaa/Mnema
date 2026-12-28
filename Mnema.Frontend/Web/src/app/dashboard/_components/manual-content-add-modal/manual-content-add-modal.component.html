@@ -9,36 +9,34 @@
 
     <div class="modal-body scrollable-modal">
 
-      <form [formGroup]="form" class="row gy-3 gx-4">
+      <div class="row gy-3 gx-4">
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="form.controls.id" [label]="t('id-label')" [help]="t('id-tooltip')" labelFor="manual-id" [showChanges]="true">
-            <input id="manual-id" formControlName="id" class="form-control">
+          <app-form-field [field]="form.id" [label]="t('id-label')" [help]="t('id-tooltip')" labelFor="manual-id" [changed]="edits.isChanged('id')">
+            <input id="manual-id" [formField]="form.id" class="form-control">
           </app-form-field>
         </div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="form.controls.name" [label]="t('name-label')" labelFor="manual-name" [showChanges]="true">
-            <input id="manual-name" formControlName="name" class="form-control">
+          <app-form-field [field]="form.name" [label]="t('name-label')" labelFor="manual-name" [changed]="edits.isChanged('name')">
+            <input id="manual-name" [formField]="form.name" class="form-control">
           </app-form-field>
         </div>
 
         <div class="col-md-6 col-12">
-          <app-form-field [control]="form.controls.provider" [label]="t('provider-label')" [help]="t('provider-tooltip')" labelFor="manual-provider" [showChanges]="true">
-            <select id="manual-provider" formControlName="provider" class="form-select">
-              @for (provider of InUseProviders; track provider) {
-                <option [ngValue]="provider">{{provider | providerName}}</option>
-              }
-            </select>
+          <app-form-field [field]="form.provider" [label]="t('provider-label')" [help]="t('provider-tooltip')" labelFor="manual-provider" [changed]="edits.isChanged('provider')">
+            <app-setting-select inputId="manual-provider" [formField]="form.provider" [options]="InUseProviders">
+              <ng-template #template let-provider>{{ provider | providerName }}</ng-template>
+            </app-setting-select>
           </app-form-field>
         </div>
 
-      </form>
+      </div>
 
     </div>
 
     <app-save-bar
-      [form]="form"
+      [form]="edits"
       [inline]="true"
       [alwaysVisible]="true"
       [saveLabel]="t('next')"

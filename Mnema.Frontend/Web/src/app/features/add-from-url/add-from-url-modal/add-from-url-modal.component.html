@@ -7,7 +7,7 @@
       </button>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="lookup()">
+    <form (submit)="$event.preventDefault(); lookup()">
       <div class="modal-body scrollable-modal">
         <label class="form-label" for="series-url">{{ t('url-label') }}</label>
         <input
@@ -16,7 +16,8 @@
           type="text"
           inputmode="url"
           autocomplete="off"
-          formControlName="url"
+          [value]="url()"
+          (input)="url.set($any($event.target).value)"
           [placeholder]="t('url-placeholder')"
         >
         <div class="form-text">{{ t('supported') }}</div>
@@ -30,7 +31,7 @@
         <button type="button" class="btn btn-outline-secondary" (click)="close()">
           {{ t('cancel') }}
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="loading() || form.invalid">
+        <button type="submit" class="btn btn-primary" [disabled]="loading() || !url()">
           @if (loading()) {
             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
             <span>{{ t('looking-up') }}</span>

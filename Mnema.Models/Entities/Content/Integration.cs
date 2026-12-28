@@ -14,7 +14,9 @@ public class Integration: IDatabaseEntity
     public IntegrationType Type { get; set; }
     public bool IsFailed { get; set; }
     public DateTime? FailedAt { get; set; }
+
     [JsonColumn]
+    [ProtectedColumn]
     public MetadataBag Metadata { get; set; }
 }
 

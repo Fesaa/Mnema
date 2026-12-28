@@ -2,8 +2,10 @@ using System;
 using System.Threading.Tasks;
 using AutoMapper;
 using Hangfire;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Data;
 using Mnema.Database;
@@ -16,6 +18,10 @@ namespace Mnema.Tests;
 
 public abstract class DatabaseTests(ITestOutputHelper testOutputHelper): IAsyncDisposable
 {
+    protected static readonly IServiceProvider ContextServices = new ServiceCollection()
+        .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+        .BuildServiceProvider();
+
     private SqliteConnection? _connection;
     private SqliteMnemaDataContext? _context;
 
@@ -37,6 +43,7 @@ public abstract class DatabaseTests(ITestOutputHelper testOutputHelper): IAsyncD
         var contextOptions = ((DbContextOptionsBuilder)new DbContextOptionsBuilder<SqliteMnemaDataContext>()
                 .UseSqlite(_connection, b => b.UseParameterizedCollectionMode(ParameterTranslationMode.Parameter))
                 .AddInterceptors(new NormalizationInterceptor()))
+            .UseApplicationServiceProvider(ContextServices)
             .EnableSensitiveDataLogging()
             .Options;
 

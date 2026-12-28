@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.API.Connections;
+using Mnema.API.Localization;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -34,7 +35,7 @@ public abstract class AbstractConnectionHandlerService: IConnectionHandlerServic
         throw new NotImplementedException();
     }
 
-    public virtual Task CommunicateDownloadInfo(Connection connection, DownloadInfo info, string title, string description)
+    public virtual Task CommunicateDownloadInfo(Connection connection, DownloadInfo info, LocalizedText title, LocalizedText description)
     {
         throw new NotImplementedException();
     }

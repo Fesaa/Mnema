@@ -19,7 +19,7 @@
     <div class="modal-body scrollable-modal">
 
       @if (descriptionTemplate(); as templ) {
-        <ng-container [ngTemplateOutlet]="templ" [ngTemplateOutletContext]="{$implicit: formGroup()}" />
+        <ng-container [ngTemplateOutlet]="templ" [ngTemplateOutletContext]="{$implicit: form}" />
       } @else if (formDefinition().descriptionKey; as descriptionKey) {
         <span>{{t(descriptionKey)}}</span>
         <div class="setting-section-break"></div>
@@ -28,26 +28,23 @@
       <app-generic-form
         [double]="double()"
         [formDefinition]="formDefinition()"
-        [initialValue]="initialValue()"
-        [nullable]="nullable()"
+        [fields]="form.tree()"
+        [saved]="showChanges() ? form.saved() : undefined"
         [inModal]="true"
-        [showChanges]="showChanges()"
-        (formGroupTracker)="formGroup.set($event)"
         />
 
     </div>
 
-    @if (formGroup(); as formGroup) {
-      <app-save-bar
-        [form]="formGroup"
-        [inline]="true"
-        [alwaysVisible]="true"
-        [saveLabel]="t('save')"
-        [validationConfiguration]="validationConfiguration()"
-        (save)="save()"
-        (discard)="close()"
-      />
-    }
+    <app-save-bar
+      [form]="form"
+      [inline]="true"
+      [alwaysVisible]="true"
+      [saveLabel]="t('save')"
+      [validationConfiguration]="validationConfiguration()"
+      [metadata]="metadata()"
+      (save)="save()"
+      (discard)="close()"
+    />
 
   </div>
 

@@ -1,7 +1,7 @@
-using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+using Mnema.API.Data;
 using Mnema.Common;
 using Mnema.Database;
 using Mnema.Integrations.Kavita;
@@ -10,16 +10,16 @@ using Mnema.Models.Entities.Content;
 
 namespace Mnema.Server.ManualMigrations;
 
-public class ManualMigrateKavitaIntegration: ManualMigration
+[ManualMigration("2026-12-11T00:09:00", nameof(ManualMigrateKavitaIntegration), MigrationStage.AfterSeed)]
+public class ManualMigrateKavitaIntegration(MnemaDataContext ctx): IManualMigration
 {
     // Old Connection keys
     private static readonly IMetadataKey<string> ApiKey = MetadataKeys.String("api-key");
     private static readonly IMetadataKey<string> UrlKey = MetadataKeys.String("url");
 
-    protected override string MigrationName => nameof(ManualMigrateKavitaIntegration);
-    protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MnemaDataContext ctx, ILogger logger)
+    public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var kavita = await ctx.Connections.FirstOrDefaultAsync(c => c.Type == ConnectionType.Kavita);
+        var kavita = await ctx.Connections.FirstOrDefaultAsync(c => c.Type == ConnectionType.Kavita, cancellationToken);
         if (kavita is null) return;
 
         var kavitaIntegration = new Integration
@@ -45,6 +45,6 @@ public class ManualMigrateKavitaIntegration: ManualMigration
 
         ctx.Integrations.Add(kavitaIntegration);
 
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(cancellationToken);
     }
 }

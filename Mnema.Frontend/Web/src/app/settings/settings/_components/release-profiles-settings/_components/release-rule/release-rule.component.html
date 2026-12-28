@@ -74,7 +74,7 @@
             } @else {
               <app-pill-input class="values" [inputId]="id() + '-values-' + $index" [ariaLabel]="t('values-alt')"
                               [suggestions]="condition.field === RuleField.Group ? knownGroups() : []"
-                              [values]="condition.values" (valuesChange)="setValues($index, $event)" />
+                              [value]="condition.values" (valueChange)="setValues($index, $event)" />
             }
           </div>
 

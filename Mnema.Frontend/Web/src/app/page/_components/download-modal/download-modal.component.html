@@ -31,16 +31,14 @@
           <div class="tab-pane" [class.active]="activeTab === 'general'">
             <app-generic-form
               [formDefinition]="generalFormDefinitionValue"
-              [supplyFormGroup]="downloadForm"
-              [initialValue]="baseRequest()"
+              [fields]="form.tree()"
             ></app-generic-form>
           </div>
 
           <div class="tab-pane" [class.active]="activeTab === 'advanced'">
             <app-generic-form
               [formDefinition]="advancedFormDefinitionValue"
-              [supplyFormGroup]="downloadForm"
-              [initialValue]="baseRequest()"
+              [fields]="form.tree()"
             ></app-generic-form>
           </div>
 
@@ -54,7 +52,7 @@
       <button type="button" class="btn btn-outline-secondary" (click)="close()">
         {{t('cancel')}}
       </button>
-      <button type="button" class="btn btn-primary" (click)="download()" [disabled]="!downloadForm.valid">
+      <button type="button" class="btn btn-primary" (click)="download()" [disabled]="!formDefinition() || !form.tree()().valid()">
         <span>{{ t('download')}}</span>
       </button>
     </div>

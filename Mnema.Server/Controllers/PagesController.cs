@@ -10,11 +10,9 @@ using Mnema.API.Data;
 using Mnema.API.Pages;
 using Mnema.Common;
 using Mnema.Database;
-using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
-using Mnema.Server.Configuration;
 
 namespace Mnema.Server.Controllers;
 
@@ -44,48 +42,11 @@ public class PagesController(
                 continue;
             }
 
-            page.Metadata = BuildPageFormMetadata(await repository.DownloadMetadata(HttpContext.RequestAborted));
+            page.Metadata = await pagesService.GetDownloadMetadata(page.Provider, HttpContext.RequestAborted);
             page.Modifiers = await repository.Modifiers(HttpContext.RequestAborted);
         }
 
         return Ok(pages);
-    }
-
-    [HttpGet("download-metadata")]
-    [ResponseCache(CacheProfileName = CacheProfiles.OneHour, VaryByQueryKeys = ["provider"])]
-    public async Task<ActionResult<List<FormFieldDefinition>>> DownloadMetadata([FromQuery] Provider provider)
-    {
-        var repository = serviceProvider.GetKeyedService<IContentRepository>(provider);
-        if (repository == null)
-            return NotFound();
-
-        return Ok(BuildPageFormMetadata(await repository.DownloadMetadata(HttpContext.RequestAborted)));
-    }
-
-    private static List<FormFieldDefinition> BuildPageFormMetadata(List<FormFieldDefinition> formMetadata)
-    {
-        return
-        [
-            ..formMetadata,
-            new FormFieldRow
-            {
-                ForceSingle = true,
-                Controls = [
-                    new TextFieldDefinition
-                    {
-                        Key = RequestConstants.MangaBakaKey.Key,
-                    },
-                    new TextFieldDefinition
-                    {
-                        Key = RequestConstants.MangaBakaCollectionIdKey.Key,
-                    },
-                ]
-            },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.HardcoverSeriesIdKey.Key,
-            },
-        ];
     }
 
     [HttpPost("new")]
