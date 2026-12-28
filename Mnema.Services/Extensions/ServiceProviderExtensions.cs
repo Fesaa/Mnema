@@ -135,6 +135,7 @@ public static class ServiceProviderExtensions
             if (provider == Provider.Nyaa)
             {
                 services.AddKeyedScoped<IReleaseHandler, TorrentReleaseHandler>(provider);
+                services.AddKeyedScoped<IManualReleaseHandler, TorrentReleaseHandler>(provider);
             }
             else
             {

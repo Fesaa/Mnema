@@ -36,6 +36,8 @@ Mnema searches a local copy of the MangaBaka database. It is downloaded on first
 
 Mangabaka groups its volume and chapter records into collections (Paperback, hardcover, digital). You can pick a preference.
 
+No collection is picked for series that allow chapter downloads. You can choose a specific collection, or none at all, from the menu on the series' page.
+
 ### Series Name and Localized Series Name
 
 For both (ComicInfo) fields you can supply a comma separated list of languages to use for them, the native language of the series can be supplied via the [formatting system](Naming.md). They're processed in order.

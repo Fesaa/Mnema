@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
+using Fizzler.Systems.HtmlAgilityPack;
 using Flurl;
+using HtmlAgilityPack;
+using Microsoft.Extensions.Caching.Distributed;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
 using Mnema.Common;
@@ -22,11 +27,13 @@ using Mnema.Providers.Extensions;
 namespace Mnema.Providers.Repositories.Nyaa;
 
 public partial class NyaaRepository(
-    IHttpClientFactory httpClientFactory, IGroupedReleaseDetector groupedReleaseDetector
+    IHttpClientFactory httpClientFactory, IGroupedReleaseDetector groupedReleaseDetector, IDistributedCache cache
     ): IContentRepository
 {
 
     private static readonly XmlSerializer XmlSerializer = new(typeof(RssFeed));
+    private const string BaseUrl = "https://nyaa.si";
+    private const int PageSize = 75;
     private const string DateTimeFormat = "ddd, dd MMM yyyy HH:mm:ss '-0000'";
     private static readonly IMetadataKey<string> Category = MetadataKeys.String("category", "3_1");
     private static readonly IMetadataKey<string> Filter = MetadataKeys.String("filter", "0");
@@ -72,15 +79,82 @@ public partial class NyaaRepository(
         return GetReleases(string.Empty, cancellationToken);
     }
 
-    public async Task<IList<FeedRelease>> SearchReleases(string title, CancellationToken cancellationToken)
+    public async Task<ReleasePage> SearchReleases(string title, int page, CancellationToken cancellationToken)
     {
         var query = ToSearchQuery(title);
-        if (string.IsNullOrEmpty(query)) return [];
+        if (string.IsNullOrEmpty(query)) return new ReleasePage([], false);
 
+        var (releases, hasMore) = page <= 1
+            ? await GetFirstPage(query, cancellationToken)
+            : await GetPage(query, page, cancellationToken);
+
+        return new ReleasePage([.. releases.Where(r => r.Seeders > 0)], hasMore);
+    }
+
+    private async Task<ReleasePage> GetFirstPage(string query, CancellationToken cancellationToken)
+    {
         var releases = await GetReleases(query, cancellationToken);
 
-        return [.. releases.Where(r => r.Seeders > 0)];
+        return new ReleasePage([.. releases], releases.Count >= PageSize);
     }
+
+    // The RSS feed always returns the first page
+    private async Task<ReleasePage> GetPage(string query, int page, CancellationToken cancellationToken)
+    {
+        var url = "/"
+            .SetQueryParam("c", "3_1")
+            .SetQueryParam("f", "0")
+            .SetQueryParam("q", query)
+            .SetQueryParam("p", page);
+
+        var document = new HtmlDocument();
+        document.LoadHtml(await GetCached(url, cancellationToken));
+
+        var releases = document.DocumentNode
+            .QuerySelectorAll("table.torrent-list tbody tr")
+            .Select(ParseRow)
+            .WhereNotNull()
+            .ToList();
+
+        return new ReleasePage(releases, document.DocumentNode.QuerySelector("ul.pagination li.next a[href]") != null);
+    }
+
+    private async Task<string> GetCached(string url, CancellationToken cancellationToken)
+    {
+        var result = await HttpClient.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
+        if (result.Error != null) throw result.Error;
+
+        return result.Unwrap();
+    }
+
+    private FeedRelease? ParseRow(HtmlNode row)
+    {
+        var view = row.QuerySelectorAll("a[href^='/view/']").FirstOrDefault(a => !a.HasClass("comments"));
+        var download = row.QuerySelector("a[href^='/download/']")?.GetAttributeValue("href", null);
+        var hash = InfoHashRegex().Match(row.QuerySelector("a[href^='magnet:']")?.GetAttributeValue("href", string.Empty) ?? string.Empty);
+        var cells = row.QuerySelectorAll("td.text-center").ToList();
+
+        // Links, size, date, seeders, leechers, downloads
+        if (view == null || download == null || !hash.Success || cells.Count < 4) return null;
+
+        var title = HtmlEntity.DeEntitize(view.GetAttributeValue("title", view.InnerText)).Trim();
+
+        return new FeedRelease
+        {
+            ReleaseId = hash.Groups[1].Value.ToLowerInvariant(),
+            ReleaseName = title,
+            ReleaseDate = DateTimeOffset.FromUnixTimeSeconds(cells[2].GetAttributeValue("data-timestamp", 0L)).UtcDateTime,
+            DownloadUrl = BaseUrl + download,
+            Provider = Provider.Nyaa,
+            IsGroupedRelease = groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, title),
+            Seeders = int.TryParse(cells[3].InnerText.Trim(), out var seeders) ? seeders : 0,
+            Size = cells[1].InnerText.Trim(),
+            Url = BaseUrl + view.GetAttributeValue("href", string.Empty),
+        };
+    }
+
+    [GeneratedRegex("btih:([0-9a-z]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex InfoHashRegex();
 
     /// <summary>
     /// Removes everything Nyaa uses as an operator, I.e. a word starting with - is excluded from the results
@@ -106,7 +180,10 @@ public partial class NyaaRepository(
         if (!string.IsNullOrEmpty(query))
             url = url.SetQueryParam("q", query);
 
-        var stream = await HttpClient.GetStreamAsync(url, cancellationToken);
+        // Recently updated has to see the latest releases
+        await using var stream = string.IsNullOrEmpty(query)
+            ? await HttpClient.GetStreamAsync(url, cancellationToken)
+            : new MemoryStream(Encoding.UTF8.GetBytes(await GetCached(url, cancellationToken)));
 
         var feed = XmlHelper.Deserialize<RssFeed>(XmlSerializer, stream);
         if (feed == null)
@@ -124,6 +201,8 @@ public partial class NyaaRepository(
                 Provider = Provider.Nyaa,
                 IsGroupedRelease = groupedReleaseDetector.IsGroupedRelease(Provider.Nyaa, item.Title),
                 Seeders = item.Seeders,
+                Size = item.Size,
+                Url = item.Guid.Value,
             })
             .ToList();
     }

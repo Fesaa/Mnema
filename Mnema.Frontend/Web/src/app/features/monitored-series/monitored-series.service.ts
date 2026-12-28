@@ -7,6 +7,7 @@ import {Provider} from "@mnema/_models/downloads/page";
 import {PagedList} from "@mnema/_models/common/paged-list";
 import {Series} from "@mnema/_models/monitored-series/series";
 import {SearchInfo} from "@mnema/_models/downloads/Info";
+import {DownloadRelease, DownloadReleasesResult, OpenedReleases} from "@mnema/_models/monitored-series/release";
 import {NgxFileDropEntry} from "ngx-file-drop";
 import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
 import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
@@ -89,6 +90,16 @@ export class MonitoredSeriesService {
 
   autoSearch(id: string, metadata: GenericBag = {}) {
     return this.httpClient.post(`${this.baseUrl}/${id}/auto-search`, metadata);
+  }
+
+  searchReleases(id: string, titles: string[] = [], page: number = 1) {
+    const metadata: GenericBag = titles.length > 0 ? {[SEARCH_TITLES_KEY]: titles} : {};
+
+    return this.httpClient.post<OpenedReleases>(`${this.baseUrl}/${id}/releases/search`, metadata, {params: {page}});
+  }
+
+  downloadReleases(id: string, downloads: DownloadRelease[]) {
+    return this.httpClient.post<DownloadReleasesResult>(`${this.baseUrl}/${id}/releases/download`, downloads);
   }
 
   setChapterStatus(id: string, chapterId: string, status: MonitoredChapterStatus) {

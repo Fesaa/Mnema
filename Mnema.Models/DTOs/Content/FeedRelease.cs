@@ -45,4 +45,14 @@ public class FeedRelease
     public bool IsGroupedRelease { get; set; }
 
     public int Seeders { get; set; }
+
+    /// <summary>
+    /// Human-readable size, only set by providers that have it
+    /// </summary>
+    public string? Size { get; set; }
+
+    /// <summary>
+    /// Page of the release on the provider
+    /// </summary>
+    public string? Url { get; set; }
 }

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Kavita.Models.Entities.Enums;
+using Microsoft.Extensions.Caching.Memory;
 using Mnema.API.Content.Parsing;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
@@ -201,7 +202,18 @@ public partial class ParserService: IParserService
         return string.IsNullOrEmpty(volumeNumber) || IsLooseLeafVolume(volumeNumber) ? string.Empty : volumeNumber;
     }
 
+    // Parsing takes up to a millisecond, and a search goes through the same thousands of files every time
+    private static readonly MemoryCache ParseCache = new(new MemoryCacheOptions { SizeLimit = 100_000 });
+    private static readonly MemoryCacheEntryOptions ParseCacheOptions = new() { Size = 1, SlidingExpiration = TimeSpan.FromHours(1) };
+
     public ParseResult FullParse(string input, ContentFormat type)
+    {
+        if (ParseCache.TryGetValue((input, type), out ParseResult? cached)) return cached!;
+
+        return ParseCache.Set((input, type), ParseUncached(input, type), ParseCacheOptions);
+    }
+
+    private ParseResult ParseUncached(string input, ContentFormat type)
     {
         var series = ParseSeriesCollection(ParseSeries(input, type));
         var volume = ParseVolume(input, type);

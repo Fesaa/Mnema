@@ -761,7 +761,7 @@
       "manga_baka_id-title": "Mangabaka id",
       "manga_baka_id-tooltip": "Series id on mangabaka.org",
       "manga_baka_collection_id-title": "Mangabaka Collection Id",
-      "manga_baka_collection_id-tooltip": "Collection id, if unset auto picks",
+      "manga_baka_collection_id-tooltip": "Collection id, if unset auto picks. Set to none to disable",
       "ignore_non_matched_volumes-title": "Ignore non-matched content",
       "ignore_non_matched_volumes-tooltip": "Don't download content if metadata is loaded and cannot be matched",
       "forceIndexChapterNumbers-title": "Force index chapter numbers",
@@ -953,11 +953,12 @@
       "close": "{{common.close}}",
       "cancel": "{{common.cancel}}",
       "save": "{{common.save}}",
-      "explanation": "Mnema automatically picks the best matching Mangabaka collection for this series based on your metadata provider settings (collection medium, language, ...). Pin a specific collection here to override that choice.",
+      "explanation": "Mnema automatically picks the best matching Mangabaka collection for this series based on your metadata provider settings (collection medium, language, ...). By default none is used if chapter downloads are allowed. Pick one here to override that.",
       "loading": "Loading collections...",
       "empty": "No collections found for this series.",
       "collection-label": "Collection",
-      "auto": "Auto (pick best match)",
+      "auto": "Default",
+      "none": "None",
       "hint": "The pinned collection is used when refreshing this series' chapter metadata.",
       "toasts": {
         "success": {
@@ -1124,6 +1125,7 @@
       "auto-search": "Auto search",
       "auto-search-tooltip": "Search for everything that is missing, and download the best releases",
       "auto-search-titles-tooltip": "Auto search with other titles",
+      "search-titles-tooltip": "Search with other titles",
       "download": "Download",
       "refresh-metadata": "Refresh metadata",
       "update-file-metadata": "Update file metadata",
@@ -1141,6 +1143,7 @@
     },
     "auto-search-modal": {
       "title": "Auto search — {{name}}",
+      "title-manual": "Search — {{name}}",
       "close": "Close",
       "presets-label": "Presets",
       "no-presets": "No presets yet, add them in the server settings.",
@@ -1148,6 +1151,28 @@
       "titles-required": "Add at least one title",
       "cancel": "Cancel",
       "search": "Search"
+    },
+    "release-search-modal": {
+      "title": "Search — {{name}}",
+      "close": "Close",
+      "search-failed": "Search failed",
+      "failed-releases": "{{count}} releases failed to open",
+      "missing-metadata": "Link Hardcover or MangaBaka to download from grouped releases",
+      "select-recommended": "Select recommended",
+      "seeders": "{{count}} seeders",
+      "score": "Score {{score}}",
+      "upgrade": "Upgrade",
+      "recommended": "Recommended",
+      "view-release": "View release",
+      "no-files": "No files found",
+      "load-more": "Search more",
+      "download": "Download ({{count}})",
+      "toasts": {
+        "partial": {
+          "title": "Some downloads failed",
+          "summary": "{{started}} started, {{failed}} failed"
+        }
+      }
     },
     "set-release-modal": {
       "title": "Set release — {{name}}",

@@ -207,6 +207,23 @@ public class MangabakaCollectionTests
         Assert.Equal("digital", result.Id);
     }
 
+    [Theory]
+    [InlineData("none", true, null)]
+    [InlineData("none", false, null)]
+    [InlineData(null, false, null)]
+    [InlineData("", false, null)]
+    [InlineData("does-not-exist", false, null)]
+    [InlineData("paperback", false, "paperback")]
+    public void SelectCollection_CanUseNoCollection(string? linkedCollectionId, bool autoSelect, string? expected)
+    {
+        var collections = new List<MangabakaCollection> { Collection("paperback", "volume", "paperback", "en") };
+
+        var result = MangabakaMetadataService.SelectCollection(collections,
+            MangabakaCollectionMedium.PreferPhysical, "ja", linkedCollectionId, autoSelect);
+
+        Assert.Equal(expected, result?.Id);
+    }
+
     [Fact]
     public void ToChapter_MapsVolumeCollection()
     {

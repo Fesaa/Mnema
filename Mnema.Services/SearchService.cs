@@ -106,6 +106,9 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
     }
 
     public async Task<List<FeedRelease>> SearchReleasesForSeries(MonitoredSeriesSlimDto series, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default)
+        => (await SearchReleasePageForSeries(series, 1, metadata, onTitle, cancellationToken)).Releases;
+
+    public async Task<ReleasePage> SearchReleasePageForSeries(MonitoredSeriesSlimDto series, int page, MetadataBag? metadata = null, Action<string, float>? onTitle = null, CancellationToken cancellationToken = default)
     {
         using var scope = serviceScopeFactory.CreateScope();
 
@@ -128,20 +131,25 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
             .ToList();
 
         List<FeedRelease> releases = [];
+        var hasMore = false;
 
         for (var i = 0; i < titles.Count; i++)
         {
             var title = titles[i];
             onTitle?.Invoke(title, (float)i / titles.Count);
 
-            releases.AddRange(await MnemaMetrics.TimeAsync(
-                () => repository.SearchReleases(title, cancellationToken),
-                (ex, elapsed) => searchMetrics.RecordSearch(series.Provider, ex, elapsed)));
+            var result = await MnemaMetrics.TimeAsync(
+                () => repository.SearchReleases(title, page, cancellationToken),
+                (ex, elapsed) => searchMetrics.RecordSearch(series.Provider, ex, elapsed));
 
-            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+            releases.AddRange(result.Releases);
+            hasMore |= result.HasMore;
+
+            if (i < titles.Count - 1)
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
         }
 
-        return releases.DistinctBy(r => r.ReleaseId).ToList();
+        return new ReleasePage(releases.DistinctBy(r => r.ReleaseId).ToList(), hasMore);
     }
 
     public async Task EnableProvider(Provider provider, CancellationToken cancellationToken)

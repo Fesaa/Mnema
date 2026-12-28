@@ -29,7 +29,7 @@ public interface IContentRepository
     /// <returns></returns>
     Task<IList<FeedRelease>> GetRecentlyUpdated(CancellationToken cancellationToken);
 
-    Task<IList<FeedRelease>> SearchReleases(string title, CancellationToken cancellationToken)
+    Task<ReleasePage> SearchReleases(string title, int page, CancellationToken cancellationToken)
         => throw new BadRequestException("This provider cannot be searched for releases");
 
     /// <summary>

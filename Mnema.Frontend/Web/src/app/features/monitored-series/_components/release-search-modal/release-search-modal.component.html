@@ -1,0 +1,89 @@
+<ng-container *transloco="let t; prefix: 'series.release-search-modal'">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <h5 class="modal-title fw-semibold">{{t('title', {name: series().title})}}</h5>
+      <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
+    </div>
+
+    <div class="modal-body scrollable-modal">
+      @if (searching()) {
+        <app-loading-spinner [centered]="true" />
+      } @else if (searchFailed()) {
+        <div class="alert alert-danger mb-0" role="alert">{{t('search-failed')}}</div>
+      } @else {
+        @if (failedReleases() > 0) {
+          <div class="alert alert-warning py-2" role="alert">{{t('failed-releases', {count: failedReleases()})}}</div>
+        }
+        @if (missingMetadata()) {
+          <div class="alert alert-warning py-2" role="alert">{{t('missing-metadata')}}</div>
+        }
+
+        @if (recommended().length > 0) {
+          <button type="button" class="btn btn-sm btn-outline-primary mb-2" (click)="selectRecommended()" [disabled]="downloading()">
+            {{t('select-recommended')}}
+          </button>
+        }
+
+        @if (files().length > 0) {
+          <ul class="file-list list-unstyled mb-0">
+            @for (file of files(); track file.id; let i = $index) {
+              <li class="file-row" [class.skipped]="!canSelect(file)">
+                <input class="form-check-input mt-1" type="checkbox" [id]="'release-file-' + i"
+                       [checked]="selected.has(file)" [disabled]="!canSelect(file) || downloading()" (change)="toggle(file)">
+                <label class="flex-grow-1 text-break" [for]="'release-file-' + i">
+                  <span class="d-block">{{file.fileName}}</span>
+                  <span class="d-block small text-body-secondary">{{file.release.releaseName}}</span>
+                  <span class="d-flex flex-wrap gap-2 small text-body-secondary">
+                    <span>{{file.size | fileSize}}</span>
+                    <span>{{file.release.releaseDate | utcToLocalTime:'shortDate'}}</span>
+                    <span>{{t('seeders', {count: file.release.seeders})}}</span>
+                    <span>{{t('score', {score: file.score})}}</span>
+                    @if (file.isUpgrade) {
+                      <span class="badge text-bg-info">{{t('upgrade')}}</span>
+                    }
+                    @if (recommendedIds().has(file.id)) {
+                      <span class="badge text-bg-success">{{t('recommended')}}</span>
+                    }
+                  </span>
+                </label>
+                @if (file.release.url) {
+                  <a [href]="file.release.url" target="_blank" rel="noreferrer nofollow noopener"
+                     [title]="t('view-release')" [attr.aria-label]="t('view-release')">
+                    <i class="fa fa-external-link-alt" aria-hidden="true"></i>
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-body-secondary mb-0">{{t('no-files')}}</p>
+        }
+
+        @if (hasMore()) {
+          <div class="text-center mt-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadMore()" [disabled]="loadingMore() || downloading()">
+              @if (loadingMore()) {
+                <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+              }
+              {{t('load-more')}}
+            </button>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" (click)="close()">{{t('close')}}</button>
+      <button type="button" class="btn btn-primary" (click)="download()" [disabled]="downloading() || selected.empty()">
+        @if (downloading()) {
+          <i class="fa fa-spinner fa-spin me-1" aria-hidden="true"></i>
+        }
+        {{t('download', {count: selected.count()})}}
+      </button>
+    </div>
+
+  </div>
+
+</ng-container>

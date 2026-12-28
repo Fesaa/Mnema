@@ -26,7 +26,7 @@ internal class TorrentReleaseHandler(
     IReleaseNameParser nameParser,
     TorrentReleaseInspector inspector,
     ReleaseDownloader releaseDownloader,
-    ReleaseMetrics releaseMetrics) : IReleaseHandler
+    ReleaseMetrics releaseMetrics) : IReleaseHandler, IManualReleaseHandler
 {
     private sealed record PreparedProfile(Guid? Id, ReleaseEvaluator Evaluator);
 
@@ -48,19 +48,7 @@ internal class TorrentReleaseHandler(
     public async Task<ReleaseHandlerResult> Handle(IReadOnlyList<FeedRelease> releases, IReadOnlyList<MonitoredSeriesSlimDto> series,
         AcquisitionOrigin origin, Action<int>? onRelease, CancellationToken cancellationToken)
     {
-        var profiles = await unitOfWork.ReleaseProfileRepository.GetAll(cancellationToken);
-        var defaultProfile = Prepare(profiles.Find(p => p.IsDefault));
-        var profilesById = profiles.ToDictionary(p => p.Id, Prepare);
-
-        // An external id links to exact content on the provider, which a torrent feed doesn't have
-        var candidates = series
-            .Where(s => string.IsNullOrEmpty(s.ExternalId))
-            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), TitlesOf(s, origin),
-                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile,
-                origin))
-            .ToList();
-
-        await ClaimPendingFiles(candidates, cancellationToken);
+        var candidates = await CreateCandidates(series, origin, cancellationToken);
 
         List<Option> options = [];
         var failed = 0;
@@ -97,12 +85,106 @@ internal class TorrentReleaseHandler(
         return new ReleaseHandlerResult(started, failed + failedDownloads);
     }
 
+    public async Task<OpenedReleasesDto> Open(IReadOnlyList<FeedRelease> releases, MonitoredSeriesSlimDto series, CancellationToken cancellationToken)
+    {
+        var candidates = await CreateCandidates([series], AcquisitionOrigin.Manual, cancellationToken);
+
+        List<OpenedReleaseDto> opened = [];
+        var failed = 0;
+
+        foreach (var release in releases)
+        {
+            try
+            {
+                if (await OpenManual(release, candidates, cancellationToken) is { } option)
+                {
+                    opened.Add(new OpenedReleaseDto { Release = release, Files = [.. option.Files.Select(ToDto)] });
+                }
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Failed to open {Title}", release.ReleaseName);
+                failed++;
+            }
+        }
+
+        return new OpenedReleasesDto(opened, failed);
+    }
+
+    public async Task<ReleaseHandlerResult> Download(IReadOnlyList<DownloadReleaseDto> downloads, MonitoredSeriesSlimDto series, CancellationToken cancellationToken)
+    {
+        var candidates = await CreateCandidates([series], AcquisitionOrigin.Manual, cancellationToken);
+
+        List<Option> options = [];
+        foreach (var download in downloads)
+        {
+            if (await OpenManual(download.Release, candidates, cancellationToken) is { } option)
+            {
+                options.Add(new Option(option.Release, option.Candidate,
+                    [.. option.Files.Where(f => download.Paths.Contains(f.File.FilePath))]));
+            }
+        }
+
+        var (started, _) = await DownloadBest(options, cancellationToken);
+
+        return new ReleaseHandlerResult(started, downloads.Count - started);
+    }
+
+    private async Task<Option?> OpenManual(FeedRelease release, List<Candidate> candidates, CancellationToken cancellationToken)
+    {
+        if (await releaseDownloader.IsDownloading(release)) return null;
+
+        if (!release.IsGroupedRelease)
+            return MatchTitle(release, candidates).Count == 0 ? null : FindOption(await inspector.Open(release, cancellationToken), candidates);
+
+        var torrents = (await inspector.OpenGrouped(release, cancellationToken))
+            .Where(t => MatchTitle(t.Release, candidates).Count > 0)
+            .ToList();
+
+        // Files of one series can be split if they use different titles
+        return torrents.Count == 0 ? null : FindOption(new TorrentRelease(torrents[0].Release, torrents.SelectMany(t => t.Files).ToList()), candidates);
+    }
+
+    private ReleaseFileDto ToDto(ScoredFile file)
+    {
+        return new ReleaseFileDto
+        {
+            Path = file.File.FilePath,
+            FileName = file.File.FileName,
+            Size = file.File.FileSize,
+            Volume = parserService.EmptyIfLooseLeafVolume(file.Parsed.VolumeMarker),
+            Chapter = parserService.EmptyIfDefaultChapter(file.Parsed.ChapterMarker),
+            Claim = $"{file.Claim.Volume}|{file.Claim.Chapter}",
+            Score = file.Score,
+            IsUpgrade = file.IsUpgrade,
+        };
+    }
+
+    private async Task<List<Candidate>> CreateCandidates(IReadOnlyList<MonitoredSeriesSlimDto> series, AcquisitionOrigin origin, CancellationToken cancellationToken)
+    {
+        var profiles = await unitOfWork.ReleaseProfileRepository.GetAll(cancellationToken);
+        var defaultProfile = Prepare(profiles.Find(p => p.IsDefault));
+        var profilesById = profiles.ToDictionary(p => p.Id, Prepare);
+
+        // An external id links to exact content on the provider, which a torrent feed doesn't have
+        var candidates = series
+            .Where(s => string.IsNullOrEmpty(s.ExternalId))
+            .Select(s => new Candidate(s, s.MetadataForDownloadRequest(), TitlesOf(s, origin),
+                s.ReleaseProfileId is { } id ? profilesById.GetValueOrDefault(id, defaultProfile) : defaultProfile,
+                origin))
+            .ToList();
+
+        await ClaimPendingFiles(candidates, cancellationToken);
+
+        return candidates;
+    }
+
     private static HashSet<string> TitlesOf(MonitoredSeriesSlimDto series, AcquisitionOrigin origin)
     {
         var titles = series.SearchTitles.Select(t => t.NormalizedTitle);
 
         // This is searched for as well
-        if (origin == AcquisitionOrigin.Search)
+        if (origin is AcquisitionOrigin.Search or AcquisitionOrigin.Manual)
             titles = titles.Append(series.TitleOverride.OrNonEmpty(series.Title).ToNormalized());
 
         return titles.Where(t => !string.IsNullOrEmpty(t)).ToHashSet();
@@ -336,6 +418,7 @@ internal class TorrentReleaseHandler(
             .Select(g => g
                 .OrderByDescending(x => x.Score)
                 .ThenByDescending(x => x.Option.Coverage)
+                .ThenByDescending(x => x.Option.Release.ReleaseDate)
                 .ThenByDescending(x => x.Option.Release.Seeders)
                 .First())
             .GroupBy(x => x.Option)

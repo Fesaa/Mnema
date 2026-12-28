@@ -102,6 +102,27 @@ public partial class QBitContentManagerTest
     }
 
     [Fact]
+    public void ParseSeriesFiles_Grouped_KeepsRequestedFilesWithUnknownTitle()
+    {
+        var metadata = new MetadataBag();
+        metadata.SetKey(RequestConstants.IsGroupedDownload, true);
+        var request = CreateDownloadRequestDto(metadata);
+        request.SourcePaths = ["pack/Ookami Vol. 12.cbz"];
+
+        var parsedFiles = QBitContentManager.ParseSeriesFiles(
+            request,
+            [
+                new TorrentFile("Ookami Vol. 12.cbz", "pack/Ookami Vol. 12.cbz", 0),
+                new TorrentFile("A Love Yet to Bloom Vol. 1.cbz", "pack/A Love Yet to Bloom Vol. 1.cbz", 0),
+            ],
+            ["Spice and Wolf".ToNormalized()],
+            new ParserService()
+        );
+
+        Assert.Equal("pack/Ookami Vol. 12.cbz", Assert.Single(parsedFiles).File.FilePath);
+    }
+
+    [Fact]
     public async Task FilterFilesToDownload_FiltersNotMonitored()
     {
         var (unitOfWork, _, _) = await CreateDatabase();

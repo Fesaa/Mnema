@@ -3,7 +3,7 @@
   <div class="modal-container">
 
     <div class="modal-header">
-      <h5 class="modal-title fw-semibold">{{t('title', {name: series().title})}}</h5>
+      <h5 class="modal-title fw-semibold">{{t(pickOnly() ? 'title-manual' : 'title', {name: series().title})}}</h5>
       <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
     </div>
 

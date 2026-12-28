@@ -8,6 +8,8 @@ import {catchError, of, tap} from 'rxjs';
 import {MangabakaCollection} from "@mnema/_models/monitored-series/metadata";
 import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
+const NO_COLLECTION = 'none';
+
 @Component({
   selector: 'app-mangabaka-collection-modal',
   imports: [
@@ -31,6 +33,8 @@ export class MangabakaCollectionModalComponent implements OnInit {
   saving = signal(false);
   selectedCollectionId = signal('');
 
+  protected readonly noCollection = NO_COLLECTION;
+
   ngOnInit(): void {
     const series = this.series();
     this.selectedCollectionId.set(series.mangaBakaCollectionId ?? '');
@@ -39,7 +43,7 @@ export class MangabakaCollectionModalComponent implements OnInit {
       tap(collections => {
         this.collections.set(collections);
 
-        if (!collections.some(c => c.id === this.selectedCollectionId())) {
+        if (this.selectedCollectionId() !== NO_COLLECTION && !collections.some(c => c.id === this.selectedCollectionId())) {
           this.selectedCollectionId.set('');
         }
       }),

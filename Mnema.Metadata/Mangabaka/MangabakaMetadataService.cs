@@ -19,6 +19,7 @@ using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.External;
 using Mnema.Models.Entities;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 
@@ -210,7 +211,9 @@ internal class MangabakaMetadataService(
         List<Chapter> chapters = [];
         if (metadataPreferences.Chapters)
         {
-            chapters = await GetChapters(series, metadataPreferences, collectionId, ct);
+            // The volumes of a collection get in the way when downloading separate chapters
+            var autoSelect = !metadata.GetKey(RequestConstants.AllowChapterDownloads);
+            chapters = await GetChapters(series, metadataPreferences, collectionId, autoSelect, ct);
         }
 
         return ConvertToSeries(series, monitoredSeriesIds, metadataPreferences, preferences, chapters);
@@ -228,11 +231,14 @@ internal class MangabakaMetadataService(
     }
 
     private async Task<List<Chapter>> GetChapters(MangabakaSeries series, MetadataProviderSettings settings,
-        string? linkedCollectionId, CancellationToken cancellationToken)
+        string? linkedCollectionId, bool autoSelect, CancellationToken cancellationToken)
     {
+        if (!UsesCollection(linkedCollectionId, autoSelect))
+            return [];
+
         var collections = await GetCollections(series.Id, cancellationToken);
         var collection = SelectCollection(collections,
-            settings.GetKey(MangaBakaMetadataConfiguration.CollectionMedium), series.NativeLanguage, linkedCollectionId);
+            settings.GetKey(MangaBakaMetadataConfiguration.CollectionMedium), series.NativeLanguage, linkedCollectionId, autoSelect);
 
         if (collection == null)
             return [];
@@ -331,9 +337,15 @@ internal class MangabakaMetadataService(
         return fullResponse.Data?.Works ?? [];
     }
 
+    private static bool UsesCollection(string? linkedCollectionId, bool autoSelect)
+        => linkedCollectionId != MonitoredSeries.NoMangaBakaCollection && (autoSelect || !string.IsNullOrEmpty(linkedCollectionId));
+
     internal static MangabakaCollection? SelectCollection(IEnumerable<MangabakaCollection> collections,
-        MangabakaCollectionMedium medium, string? nativeLanguage, string? linkedCollectionId = null)
+        MangabakaCollectionMedium medium, string? nativeLanguage, string? linkedCollectionId = null, bool autoSelect = true)
     {
+        if (!UsesCollection(linkedCollectionId, autoSelect))
+            return null;
+
         var collectionList = collections.ToList();
 
         if (!string.IsNullOrEmpty(linkedCollectionId))
@@ -344,6 +356,9 @@ internal class MangabakaMetadataService(
             if (linked != null)
                 return linked;
         }
+
+        if (!autoSelect)
+            return null;
 
         return collectionList
             .Where(c => c.CountMain + c.CountExtra + c.CountOther > 0)

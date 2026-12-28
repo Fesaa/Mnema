@@ -51,8 +51,9 @@ public class NyaaRateLimitTests
         var factory = provider.GetRequiredService<IHttpClientFactory>();
         var limiter = provider.GetRequiredKeyedService<RateLimiter>(Provider.Nyaa);
 
-        var repository = new NyaaRepository(factory, Substitute.For<IGroupedReleaseDetector>());
-        await repository.SearchReleases("Spice and Wolf", CancellationToken.None);
+        var repository = new NyaaRepository(factory, Substitute.For<IGroupedReleaseDetector>(),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        await repository.SearchReleases("Spice and Wolf", 1, CancellationToken.None);
         Assert.Equal(1, limiter.GetStatistics()!.TotalSuccessfulLeases);
 
         var scanner = new ScannerService(Substitute.For<ILogger<ScannerService>>(), Substitute.For<System.IO.Abstractions.IFileSystem>(),
