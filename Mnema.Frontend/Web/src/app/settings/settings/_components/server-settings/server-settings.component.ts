@@ -1,11 +1,11 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
 import {UpdateServerSettings} from '@mnema/_models/settings/config';
-import {FormGroup} from "@angular/forms";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {SettingsService} from "../../../../_services/settings.service";
 import {finalize, tap} from "rxjs";
 import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {FormService} from "@mnema/_services/form.service";
+import {createGenericForm} from "@mnema/generic-form/generic-form";
 import {GenericFormComponent} from "@mnema/generic-form/generic-form.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
@@ -26,7 +26,10 @@ export class ServerSettingsComponent implements OnInit {
   private readonly formService = inject(FormService);
 
   protected serverSettingsFormDefinition = signal<FormDefinition | undefined>(undefined);
-  protected serverSettingsForm = signal(new FormGroup({}));
+  protected readonly form = createGenericForm<UpdateServerSettings>({
+    controls: () => this.serverSettingsFormDefinition()?.controls,
+    source: () => this.settingsService.config(),
+  });
   protected saving = signal(false);
 
   ngOnInit() {
@@ -36,17 +39,16 @@ export class ServerSettingsComponent implements OnInit {
   }
 
   protected save() {
-    const form = this.serverSettingsForm();
-    if (form.invalid) return;
+    if (this.form.tree()().invalid()) return;
 
     this.saving.set(true);
-    this.settingsService.updateConfig(form.getRawValue() as UpdateServerSettings).pipe(
-      tap(() => form.markAsPristine()),
+    this.settingsService.updateConfig(this.form.value()).pipe(
+      tap(() => this.form.markSaved()),
       finalize(() => this.saving.set(false)),
     ).subscribe();
   }
 
   protected discard() {
-    this.serverSettingsForm.set(new FormGroup({}));
+    this.form.reset();
   }
 }

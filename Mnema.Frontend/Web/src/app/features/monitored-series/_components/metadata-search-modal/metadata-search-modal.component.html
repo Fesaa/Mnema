@@ -8,7 +8,7 @@
   <div class="modal-body">
     <input type="search" class="form-control" autocomplete="off"
            [attr.aria-label]="t('search-label')" [placeholder]="t('search-placeholder')"
-           [ngModel]="query()" (ngModelChange)="onQuery($event)">
+           [value]="query()" (input)="onQuery($any($event.target).value)">
 
     <div class="results mt-2">
       @if (results().length > 0) {
@@ -69,7 +69,7 @@
         <input id="manual-id" class="form-control form-control-sm" autocomplete="off"
                [class.is-invalid]="manualInvalid()"
                [placeholder]="t('manual-placeholder')"
-               [ngModel]="manual()" (ngModelChange)="manual.set($event)">
+               [value]="manual()" (input)="manual.set($any($event.target).value)">
         @if (site()) {
           <a class="small text-nowrap" [href]="site()" rel="noreferrer nofollow noopener" target="_blank">
             {{ t('browse', {provider: (provider() | metadataProvider)}) }}

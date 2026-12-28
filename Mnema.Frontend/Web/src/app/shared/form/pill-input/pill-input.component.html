@@ -1,6 +1,6 @@
 <div class="pill-input d-flex flex-wrap align-items-center gap-1" [class.disabled]="disabled()"
      *transloco="let t; prefix: 'components.pill-input'">
-  @for (value of values(); track value) {
+  @for (value of this.value(); track value) {
     <span class="pill d-inline-flex align-items-center gap-1">
       {{ value }}
       @if (!disabled()) {
@@ -14,7 +14,7 @@
   <input class="pill-draft flex-grow-1" type="text" [id]="inputId()" [disabled]="disabled()"
          [attr.aria-label]="ariaLabel()" [attr.list]="suggestions().length > 0 ? inputId() + '-suggestions' : null" [placeholder]="t('placeholder')"
          [value]="draft()" (input)="draft.set($any($event.target).value)"
-         (keydown)="onKeydown($event)" (blur)="commit()">
+         (keydown)="onKeydown($event)" (blur)="commit(); touch.emit()">
 
   @if (suggestions().length > 0) {
     <datalist [id]="inputId() + '-suggestions'">

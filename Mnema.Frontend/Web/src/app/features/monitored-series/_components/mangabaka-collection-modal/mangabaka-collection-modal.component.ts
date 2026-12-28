@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, inject, model, OnInit, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {MonitoredSeriesService} from '@mnema/features/monitored-series/monitored-series.service';
@@ -12,7 +11,6 @@ import {MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series"
 @Component({
   selector: 'app-mangabaka-collection-modal',
   imports: [
-    FormsModule,
     TranslocoDirective
   ],
   templateUrl: './mangabaka-collection-modal.component.html',

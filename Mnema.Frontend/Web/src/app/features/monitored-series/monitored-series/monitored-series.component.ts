@@ -50,9 +50,8 @@ import {MetadataService} from "@mnema/features/monitored-series/metadata.service
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
-import {FormGroup, NonNullableFormBuilder} from "@angular/forms";
 import {NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
-import {GenericFormFactoryService} from "@mnema/generic-form/generic-form-factory.service";
+import {GenericForm} from "@mnema/generic-form/generic-form";
 import {Tracker} from "@mnema/shared/data-structures/tracker";
 import {
   ChapterRowComponent
@@ -103,8 +102,6 @@ export class MonitoredSeriesComponent implements OnInit {
   private readonly pageService = inject(PageService);
   private readonly router = inject(Router);
   private readonly formService = inject(FormService);
-  private readonly genericFormFactoryService = inject(GenericFormFactoryService);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   private readonly data = toSignal(this.route.data);
 
@@ -811,23 +808,9 @@ export class MonitoredSeriesComponent implements OnInit {
     ).subscribe();
   }
 
-  protected loadUpstreamMetadata(form: FormGroup) {
-    const formDefinition = this.editFileMetadataFormDefinition();
-    if (!formDefinition) return;
-
+  protected loadUpstreamMetadata(form: GenericForm<FileMetadata>) {
     this.monitoredSeriesService.getChapterMetadata(this.series().id, this.selectedChapter()?.id).pipe(
-      tap(metadata => {
-        const before = form.getRawValue();
-
-        this.genericFormFactoryService.extendFormGroupForValue(form, formDefinition.controls, metadata, this.fb);
-        form.setValue(metadata);
-
-        for (const [key, control] of Object.entries(form.controls)) {
-          if (JSON.stringify(control.value) !== JSON.stringify(before[key])) {
-            control.markAsDirty();
-          }
-        }
-      })
+      tap(metadata => form.load(metadata)),
     ).subscribe();
   }
 

@@ -29,14 +29,15 @@
       <span class="text-warning" role="alert">{{t(hiddenTranslationKey(), {amount: hiddenItems()})}}</span>
     }
 
-    <form [formGroup]="filterForm">
+    <div>
 
       @if (itemsValue.length > itemsBeforeFilter()) {
         <div class="mb-2">
           <label for="filter" class="visually-hidden">{{t('common.filter')}}</label>
           <div class="input-group">
             <span class="input-group-text" aria-hidden="true"><i class="fa fa-magnifying-glass"></i></span>
-            <input id="filter" autocomplete="off" class="form-control" formControlName="query" type="text"
+            <input id="filter" autocomplete="off" class="form-control" type="text"
+                   [value]="filterQuery()" (input)="filterQuery.set($any($event.target).value)"
                    [placeholder]="t('common.filter')" aria-describedby="reset-input">
             @if (filterQuery()) {
               <button class="btn btn-secondary" type="button" id="reset-input" (click)="clear()">{{t('common.clear')}}</button>
@@ -47,7 +48,7 @@
           }
         </div>
       }
-    </form>
+    </div>
 
     <ul class="list-group mt-2">
       @if (!loading()) {

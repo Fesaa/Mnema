@@ -1,5 +1,5 @@
 <div class="search-form-container" *transloco="let t; prefix: 'search.form'">
-  <form [formGroup]="searchForm" (ngSubmit)="onSubmit()" class="search-form">
+  <form (submit)="$event.preventDefault(); onSubmit()" class="search-form">
 
     @if (!onlyModifiers()) {
       <div class="form-group mb-4">
@@ -8,10 +8,10 @@
           type="text"
           id="query"
           class="form-control form-control-lg"
-          formControlName="query"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
           [placeholder]="t('search-query-placeholder', {name: title()})"
-          autocomplete="off"
-          [class.is-invalid]="searchForm.get('query')?.touched && searchForm.get('query')?.errors">
+          autocomplete="off">
       </div>
     }
 

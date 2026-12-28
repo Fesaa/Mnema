@@ -34,14 +34,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (file of files(); track file.path) {
+              @for (file of files(); track file.path; let i = $index) {
                 <tr>
                   <td class="text-break">{{ file.path }}</td>
                   @if (isMonitored()) {
                     <td>
                       <select
                         class="form-select form-select-sm chapter-select"
-                        [(ngModel)]="file.selectedChapterId"
+                        [formField]="filesForm[i].selectedChapterId"
                         [attr.aria-label]="t('chapter-for', {file: file.path})"
                       >
                         <option value="">{{ t('keep-current') }}</option>
@@ -55,7 +55,7 @@
                       <input
                         class="form-control form-control-sm marker-input"
                         type="text"
-                        [(ngModel)]="file.volumeMarker"
+                        [formField]="filesForm[i].volumeMarker"
                         [attr.aria-label]="t('volume-for', {file: file.path})"
                       />
                     </td>
@@ -63,7 +63,7 @@
                       <input
                         class="form-control form-control-sm marker-input"
                         type="text"
-                        [(ngModel)]="file.chapterMarker"
+                        [formField]="filesForm[i].chapterMarker"
                         [attr.aria-label]="t('chapter-for', {file: file.path})"
                       />
                     </td>

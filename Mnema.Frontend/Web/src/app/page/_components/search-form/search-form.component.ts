@@ -1,5 +1,4 @@
 import {Component, computed, effect, input, output, signal, untracked} from '@angular/core';
-import {FormBuilder, FormGroup, ReactiveFormsModule} from '@angular/forms';
 
 import {MetadataBag, SearchRequest} from "@mnema/_models/downloads/search";
 import {Page} from "@mnema/_models/downloads/page";
@@ -11,7 +10,7 @@ import {FormControlDefinition, FormControlOption, FormType} from "@mnema/_models
 @Component({
   selector: 'app-search-form',
   standalone: true,
-  imports: [ReactiveFormsModule, TranslocoDirective, TypeaheadComponent],
+  imports: [TranslocoDirective, TypeaheadComponent],
   templateUrl: './search-form.component.html',
   styleUrls: ['./search-form.component.scss']
 })
@@ -32,16 +31,14 @@ export class SearchFormComponent {
 
   modifierSelections = signal<{ [key: string]: string[] }>({});
 
-  searchForm: FormGroup;
+  protected readonly query = signal('');
 
   settings = signal<Record<string, TypeaheadSettings<FormControlOption>>>({});
 
-  constructor(private fb: FormBuilder) {
-    this.searchForm = this.fb.group({query: ['']});
-
+  constructor() {
     effect(() => {
       const initialQuery = this.initialQuery();
-      this.searchForm.get('query')?.setValue(initialQuery);
+      this.query.set(initialQuery);
       this.setDefaultValues();
       this.loadTypeaheadSettings();
 
@@ -157,16 +154,9 @@ export class SearchFormComponent {
   }
 
   onSubmit(): void {
-    if (!this.searchForm.valid) {
-      return;
-    }
-
-    const formValue = this.searchForm.value;
-
-
     const searchRequest: SearchRequest = {
       provider: this.provider(),
-      query: formValue.query,
+      query: this.query(),
       modifiers: this.packModifiers(),
     };
 

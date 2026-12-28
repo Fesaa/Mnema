@@ -1,5 +1,4 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
 import {NgbActiveModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {StagedUpload, StagedUploadBook} from '@mnema/_models/monitored-series/staged-upload';
@@ -21,7 +20,7 @@ type MappedFile = {
 
 @Component({
   selector: 'app-upload-mapping-modal',
-  imports: [FormsModule, TranslocoDirective],
+  imports: [TranslocoDirective],
   templateUrl: './upload-mapping-modal.component.html',
   styleUrl: './upload-mapping-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,18 +62,23 @@ export class UploadMappingModalComponent {
     return [volume, chapter, book.title].filter(Boolean).join(' - ');
   }
 
-  protected onBookChange(file: MappedFile, bookIndex: string) {
-    file.bookIndex = bookIndex;
-
+  protected onBookChange(index: number, bookIndex: string) {
     const book = bookIndex === '' ? null : this.books()[Number(bookIndex)];
-    if (!book) return;
 
-    file.volumeMarker = book.volumeMarker;
-    file.chapterMarker = book.chapterMarker;
+    this.updateFile(index, {
+      bookIndex,
+      ...(book && {volumeMarker: book.volumeMarker, chapterMarker: book.chapterMarker}),
+    });
   }
 
-  protected onMarkersChange(file: MappedFile) {
-    file.bookIndex = this.findBook(file.volumeMarker.trim(), file.chapterMarker.trim());
+  protected onMarkersChange(index: number, markers: Partial<Pick<MappedFile, 'volumeMarker' | 'chapterMarker'>>) {
+    const {volumeMarker, chapterMarker} = {...this.files()[index], ...markers};
+
+    this.updateFile(index, {...markers, bookIndex: this.findBook(volumeMarker.trim(), chapterMarker.trim())});
+  }
+
+  private updateFile(index: number, changes: Partial<MappedFile>) {
+    this.files.update(files => files.map((file, i) => i === index ? {...file, ...changes} : file));
   }
 
   private findBook(volume: string, chapter: string): string {

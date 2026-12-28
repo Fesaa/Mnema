@@ -1,6 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {FormsModule} from '@angular/forms';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, tap} from 'rxjs';
@@ -26,7 +25,7 @@ const ProviderSites: Record<MetadataProvider, string> = {
 @Component({
   selector: 'app-metadata-search-modal',
   imports: [
-    CoverDirective,FormsModule, TranslocoDirective, MetadataProviderPipe, VirtualScrollerComponent],
+    CoverDirective, TranslocoDirective, MetadataProviderPipe, VirtualScrollerComponent],
   templateUrl: './metadata-search-modal.component.html',
   styleUrl: './metadata-search-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -82,7 +82,7 @@
             class="form-control form-control-sm flex-grow-1"
             type="text"
             [placeholder]="t('create')"
-            [(ngModel)]="newDirName"
+            [value]="newDirName()"
             (input)="onNewDirNameChange($event)"
             (keydown.enter)="createNew()"
           />

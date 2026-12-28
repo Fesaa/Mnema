@@ -25,28 +25,28 @@
           </tr>
         </thead>
         <tbody>
-          @for (file of files(); track file.path) {
+          @for (file of files(); track file.path; let i = $index) {
             <tr>
               <td class="text-break">{{ file.fileName }}</td>
               <td>
                 <input class="form-control form-control-sm" type="text" [disabled]="busy()"
-                       [(ngModel)]="file.volumeMarker" (ngModelChange)="onMarkersChange(file)"
+                       [value]="file.volumeMarker" (input)="onMarkersChange(i, {volumeMarker: $any($event.target).value})"
                        [attr.aria-label]="t('volume-for', {file: file.fileName})">
               </td>
               <td>
                 <input class="form-control form-control-sm" type="text" [disabled]="busy()"
-                       [(ngModel)]="file.chapterMarker" (ngModelChange)="onMarkersChange(file)"
+                       [value]="file.chapterMarker" (input)="onMarkersChange(i, {chapterMarker: $any($event.target).value})"
                        [attr.aria-label]="t('chapter-for', {file: file.fileName})">
               </td>
               @if (books().length > 0) {
                 <td>
                   <select class="form-select form-select-sm" [disabled]="busy()"
                           [class.is-invalid]="file.bookIndex === ''"
-                          [ngModel]="file.bookIndex" (ngModelChange)="onBookChange(file, $event)"
+                          (change)="onBookChange(i, $any($event.target).value)"
                           [attr.aria-label]="t('book-for', {file: file.fileName})">
-                    <option value="">{{ t('no-match') }}</option>
+                    <option value="" [selected]="file.bookIndex === ''">{{ t('no-match') }}</option>
                     @for (book of books(); track $index) {
-                      <option [value]="'' + $index">{{ bookLabel(book) }}</option>
+                      <option [value]="$index" [selected]="file.bookIndex === '' + $index">{{ bookLabel(book) }}</option>
                     }
                   </select>
                 </td>

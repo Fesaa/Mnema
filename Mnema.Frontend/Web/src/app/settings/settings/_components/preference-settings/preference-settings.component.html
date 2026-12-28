@@ -33,20 +33,18 @@
     </div>
   </div>
 
-  @let pref = preferences();
   @let formDefinition = preferencesFormDefinition();
 
-  @if (pref && formDefinition) {
+  @if (preferences() && formDefinition) {
     <app-generic-form
       [formDefinition]="formDefinition"
-      [initialValue]="pref"
-      [supplyFormGroup]="preferencesForm()"
-      [showChanges]="true"
+      [fields]="form.tree()"
+      [saved]="form.saved()"
     />
   }
 
   <app-save-bar
-    [form]="preferencesForm()"
+    [form]="form"
     [saving]="saving()"
     [pendingImport]="importMode()"
     (save)="save()"

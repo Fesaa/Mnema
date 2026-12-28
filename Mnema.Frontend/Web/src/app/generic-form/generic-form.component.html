@@ -1,4 +1,4 @@
-<form class="row gx-4 gy-3" [class.flex-nowrap]="inline() && utilityService.breakPoint() > Breakpoint.Mobile">
+<div class="row gx-4 gy-3" [class.flex-nowrap]="inline() && utilityService.breakPoint() > Breakpoint.Mobile">
 
   @for (group of groupedControls(); track $index) {
     @if (group.key) {
@@ -25,117 +25,97 @@
     </div>
   }
 
-</form>
+</div>
 
 <ng-template #renderControl let-control let-containerClass="containerClass" let-parentPrefix="parentPrefix">
   @let translationPrefix = control.translationPrefix || parentPrefix || formDefinition().key;
-  @let formControl = getFormControl(control);
-  @let formControlName = getFormControlName(control);
+  @let field = getField(control);
   @let id = formDefinition().key + '-' + control.key;
 
-  <div [formGroup]="getFormGroup(control)" [class]="containerClass" *transloco="let t; prefix: translationPrefix">
+  <div [class]="containerClass" *transloco="let t; prefix: translationPrefix">
     @let label = control.hideText ? undefined : t(control.key + '-title');
     @let help = control.hideText ? undefined : t(control.key + '-tooltip');
 
     @switch (control.fieldType) {
       @case (FormType.Switch) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline" [class.beside-field]="switchesBesideField().has(control)">
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)" layout="inline" [class.beside-field]="switchesBesideField().has(control)">
           <div class="form-check form-switch mb-0">
-            <input class="form-check-input" type="checkbox" role="switch" [id]="id" [formControlName]="formControlName"
+            <input class="form-check-input" type="checkbox" role="switch" [id]="id" [formField]="field"
                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
           </div>
         </app-form-field>
       }
       @case (FormType.CheckBox) {
-        <app-form-field [control]="formControl" [label]="t(control.key + '-title')" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()" layout="inline">
-          <input class="form-check-input mt-0" type="checkbox" [id]="id" [formControlName]="formControlName">
+        <app-form-field [field]="field" [label]="t(control.key + '-title')" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)" layout="inline">
+          <input class="form-check-input mt-0" type="checkbox" [id]="id" [formField]="field">
         </app-form-field>
       }
       @case (FormType.Text) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <input class="form-control" type="text" [id]="id" [formControlName]="formControlName"
-                 [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          @if (control.valueType === ValueType.Integer) {
+            <input class="form-control" type="number" step="1" [id]="id" [formField]="field"
+                   [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
+          } @else {
+            <input class="form-control" type="text" [id]="id" [formField]="field"
+                   [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
+          }
         </app-form-field>
       }
       @case (FormType.TextArea) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <textarea class="form-control" rows="5" [id]="id" [formControlName]="formControlName"
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <textarea class="form-control" rows="5" [id]="id" [formField]="field"
                     [attr.aria-label]="control.hideText ? t(control.key + '-title') : null"></textarea>
         </app-form-field>
       }
       @case (FormType.Directory) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
           <div class="d-flex gap-2" *transloco="let g; prefix: 'components.generic-form'">
-            <input class="form-control" type="text" [id]="id" [formControlName]="formControlName"
+            <input class="form-control" type="text" [id]="id" [formField]="field"
                    [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
             <button type="button" class="btn btn-icon btn-outline-secondary flex-shrink-0"
-                    [attr.aria-label]="g('pick-directory-alt')" (click)="pickDirectory(formControl)">
+                    [attr.aria-label]="g('pick-directory-alt')" (click)="pickDirectory(control)">
               <i class="fa fa-folder" aria-hidden="true"></i>
             </button>
           </div>
         </app-form-field>
       }
       @case (FormType.DropDown) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <select class="form-select" [id]="id" [formControlName]="formControlName"
-                  [attr.aria-label]="control.hideText ? t(control.key + '-title') : null">
-            @for (option of control.options; track option.key) {
-              <option [ngValue]="option.value">{{ getFormOptionsTranslation(control, option, translationPrefix) }}</option>
-            }
-          </select>
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <app-setting-select [inputId]="id" [formField]="field" [options]="selectOptions(control, translationPrefix)"
+                              [ariaLabel]="control.hideText ? t(control.key + '-title') : null" />
         </app-form-field>
       }
       @case (FormType.MultiSelect) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <app-type-ahead
-            [settings]="genericFormFactoryService.createTypeAheadSettings(formControl.value, control, inModal())"
-            (selectedData)="patchTypeAheadControlValue($event, formControl)"
-          >
-            <ng-template #optionItem let-option>
-              {{ getFormOptionsTranslation(control, option, translationPrefix) }}
-            </ng-template>
-            <ng-template #badgeItem let-item>
-              {{ getFormOptionsTranslation(control, item, translationPrefix) }}
-            </ng-template>
-          </app-type-ahead>
+        <app-form-field [field]="field" [label]="label" [help]="help"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <app-option-typeahead [inputId]="control.key" [formField]="field" [options]="control.options ?? []"
+                                [inModal]="inModal()" [optionLabel]="optionLabel(control, translationPrefix)" />
         </app-form-field>
       }
       @case (FormType.MultiText) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <app-type-ahead
-            [settings]="genericFormFactoryService.createTypeAheadSettings(formControl.value, control, inModal())"
-            (selectedData)="patchTypeAheadControlValue($event, formControl)"
-          >
-            <ng-template #optionItem let-option>
-              {{ option.key }}
-            </ng-template>
-            <ng-template #badgeItem let-item>
-              {{ item.key }}
-            </ng-template>
-          </app-type-ahead>
+        <app-form-field [field]="field" [label]="label" [help]="help"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <app-option-typeahead [inputId]="control.key" [formField]="field" [options]="control.options ?? []"
+                                [inModal]="inModal()" [allowNew]="true" />
         </app-form-field>
       }
       @case (FormType.CommaSeparatedValues) {
-        <app-form-field [control]="formControl" [label]="label" [help]="help" [labelFor]="id"
-                        [wikiLink]="control.wikiLink" [showChanges]="showChanges()">
-          <app-pill-input [inputId]="id" [values]="formControl.value ?? []" [disabled]="formControl.disabled"
-                          [ariaLabel]="control.hideText ? t(control.key + '-title') : undefined"
-                          (valuesChange)="patchPills($event, formControl)" />
+        <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <app-pill-input [inputId]="id" [formField]="field"
+                          [ariaLabel]="control.hideText ? t(control.key + '-title') : undefined" />
         </app-form-field>
       }
       @case (FormType.Array) {
         @if (!!control.controls) {
           @let isCollapsed = isArrayCollapsed(control);
-          @let array = getFormArray(control);
-          <div [formArrayName]="formControlName" class="array-field" *transloco="let g; prefix: 'components.generic-form'">
+          <div class="array-field" *transloco="let g; prefix: 'components.generic-form'">
             <div class="d-flex align-items-start gap-2">
               <button type="button" class="array-toggle d-flex align-items-start gap-2 flex-grow-1 text-start p-0"
                       [attr.aria-expanded]="!isCollapsed" (click)="toggleArrayCollapsed(control)">
@@ -143,7 +123,7 @@
                    aria-hidden="true"></i>
                 <span>
                   <span class="d-block fw-semibold">
-                    {{ t(control.key + '-title') }} <span class="array-count">({{ array.length }})</span>
+                    {{ t(control.key + '-title') }} <span class="array-count">({{ field.length }})</span>
                   </span>
                   <span class="d-block array-help">{{ t(control.key + '-tooltip') }}</span>
                 </span>
@@ -153,16 +133,15 @@
 
             @if (!isCollapsed) {
               <div class="d-flex flex-column gap-2 mt-3">
-                @for (group of array.controls; track $index) {
+                @for (row of field; track row) {
                   <div class="array-item d-flex align-items-start gap-2">
                     <div class="array-item-body flex-grow-1">
                       <app-generic-form
                         [formDefinition]="{ key: translationPrefix + '.' + control.key, descriptionKey: '', controls: control.controls}"
-                        [initialValue]="{}"
-                        [supplyFormGroup]="group"
+                        [fields]="row"
+                        [saved]="savedRow(control, $index)"
                         [inModal]="inModal()"
                         [inline]="control.inline"
-                        [showChanges]="showChanges()"
                       />
                     </div>
 

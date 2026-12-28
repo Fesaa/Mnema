@@ -1,6 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, OnInit, signal} from '@angular/core';
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
-import {FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute, Router} from "@angular/router";
 import {EMPTY, map, of, switchMap, tap, timer} from "rxjs";
@@ -47,8 +46,6 @@ import {ContentFormat, Format} from "@mnema/_models/monitored-series/monitored-s
   imports: [
     CoverDirective,
     PaginatorComponent,
-    FormsModule,
-    ReactiveFormsModule,
     TranslocoDirective,
     IntegrationWarningComponent,
     FormField,

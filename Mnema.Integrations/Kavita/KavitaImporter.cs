@@ -66,7 +66,7 @@ public class KavitaImporter(
                 new MultiSelectFieldDefinition<int>(FieldValueType.Integer)
                 {
                     Key = Libraries.Key,
-                    Validators = FormValidatorsBuilder.Required,
+                    Validators = FormValidatorsBuilder.NotEmpty,
                     Options = libraries
                         .OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
                         .Select(l => new SelectOption<int>(l.Name ?? $"Library {l.Id}", l.Id) { Literal = true })

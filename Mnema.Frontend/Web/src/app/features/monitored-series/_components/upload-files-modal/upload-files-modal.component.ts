@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {NgbActiveModal, NgbModalOptions, NgbTooltip} from '@ng-bootstrap/ng-bootstrap';
-import {FormGroup} from '@angular/forms';
+import {createGenericForm} from '@mnema/generic-form/generic-form';
 import {GenericFormComponent} from '@mnema/generic-form/generic-form.component';
 import {FormDefinition, FormType, ValueType} from '@mnema/_models/generic-form/form';
 import {HttpEventType} from '@angular/common/http';
@@ -81,12 +81,10 @@ export class UploadFilesModalComponent {
       defaultValue: '',
     }],
   };
-  protected readonly baseDirInitialValue = {baseDir: ''};
-  private readonly baseDirGroup = signal<FormGroup | null>(null);
-
-  protected onFormGroup(group: FormGroup) {
-    this.baseDirGroup.set(group);
-  }
+  protected readonly baseDir = createGenericForm<Pick<MonitoredSeries, 'baseDir'>>({
+    controls: () => this.baseDirForm.controls,
+    source: () => null,
+  });
 
   files = signal<NgxFileDropEntry[]>([]);
   uploading = signal(false);
@@ -106,11 +104,8 @@ export class UploadFilesModalComponent {
   async startImport() {
     if (!this.canImport()) return;
 
-    const baseDirGroup = this.monitoredSeries() ? null : this.baseDirGroup();
-    if (baseDirGroup?.invalid) {
-      baseDirGroup.markAllAsTouched();
-      return;
-    }
+    // The field already shows why
+    if (!this.monitoredSeries() && this.baseDir.tree()().invalid()) return;
 
     this.uploading.set(true);
     this.failed.set(false);
@@ -120,7 +115,7 @@ export class UploadFilesModalComponent {
     const monitoredSeries = this.monitoredSeries();
     const upload$ = monitoredSeries
       ? await this.monitoredSeriesService.upload(monitoredSeries.id, this.files(), start)
-      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, baseDirGroup?.value.baseDir ?? '', this.files(), start,
+      : await this.monitoredSeriesService.uploadForExternalId(this.provider()!, this.searchResult()!.id, this.baseDir.value().baseDir, this.files(), start,
         this.searchResult()!.kind ?? MetadataKind.Series);
 
     upload$.subscribe({

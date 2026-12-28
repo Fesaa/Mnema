@@ -362,7 +362,7 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
                         new CommaSeparatedValuesFieldDefinition
                         {
                             Field = nameof(AutoSearchPreset.Titles).ToCamelCase(),
-                            Validators = FormValidatorsBuilder.Required,
+                            Validators = FormValidatorsBuilder.NotEmpty,
                         },
                     ],
                 },

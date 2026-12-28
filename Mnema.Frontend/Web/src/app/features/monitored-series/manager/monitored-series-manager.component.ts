@@ -4,7 +4,6 @@ import {
   MonitoredSeriesService
 } from "../monitored-series.service";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
-import {ReactiveFormsModule} from "@angular/forms";
 import {switchMap, tap} from "rxjs";
 import {Provider} from "@mnema/_models/downloads/page";
 import {
@@ -58,7 +57,6 @@ enum View {
   imports: [
     CoverDirective,
     TranslocoDirective,
-    ReactiveFormsModule,
     RouterLink,
     PaginatorComponent,
     UtcToLocalTimePipe,

@@ -1,17 +1,9 @@
-import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
-import {takeUntilDestroyed, toObservable, toSignal} from "@angular/core/rxjs-interop";
-import {
-  AbstractControl,
-  FormArray,
-  FormControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators
-} from "@angular/forms";
+import {ChangeDetectionStrategy, Component, computed, inject, linkedSignal, model, signal} from '@angular/core';
+import {toObservable, toSignal} from "@angular/core/rxjs-interop";
+import {applyEach, form, FormField, pattern, required, validate} from "@angular/forms/signals";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
-import {catchError, debounceTime, finalize, map, merge, of, switchMap} from "rxjs";
+import {catchError, debounceTime, finalize, map, of, switchMap} from "rxjs";
 import {
   EmptyGuid,
   ReleaseProfile,
@@ -37,6 +29,8 @@ import {
   scoreLabel,
   toDraft
 } from "@mnema/settings/settings/_components/release-profiles-settings/release-rules";
+import {trackEdits} from "@mnema/shared/form/form-edits";
+import {wholeNumber} from "@mnema/shared/validators";
 import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 
@@ -44,28 +38,11 @@ type TestOutcome = { result?: ReleaseProfileTestResult; error?: string };
 
 const BytesPerMegabyte = 1024 * 1024;
 
-function wholeNumber({value}: AbstractControl): ValidationErrors | null {
-  return value === null || Number.isInteger(value) ? null : {wholeNumber: true};
-}
-
-/** Only matters when upgrades are on, and can't be lower than the minimum score */
-function upgradeUntil(control: AbstractControl): ValidationErrors | null {
-  if (!control.parent?.get('upgradesEnabled')?.value) return null;
-
-  const minimum = control.parent.get('minimumScore')?.value ?? 0;
-  return Validators.required(control) ?? wholeNumber(control) ?? Validators.min(minimum)(control);
-}
-
-function validRule({value}: AbstractControl): ValidationErrors | null {
-  const problem = ruleProblem(value);
-  return problem && {rule: problem};
-}
-
 @Component({
   selector: 'app-edit-release-profile-modal',
   imports: [
     TranslocoDirective,
-    ReactiveFormsModule,
+    FormField,
     FormFieldComponent,
     ReleaseRuleComponent,
     SaveBarComponent,
@@ -74,26 +51,41 @@ function validRule({value}: AbstractControl): ValidationErrors | null {
   styleUrl: './edit-release-profile-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EditReleaseProfileModalComponent implements OnInit {
+export class EditReleaseProfileModalComponent {
 
   private readonly modal = inject(NgbActiveModal);
   private readonly profileService = inject(ReleaseProfileService);
   private readonly toastService = inject(ToastService);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   profile = model.required<ReleaseProfile>();
 
-  protected readonly form = this.fb.group({
-    name: this.fb.control('', [Validators.required, Validators.pattern(/\S/)]),
-    isDefault: this.fb.control(false),
-    minimumScore: this.fb.control(0, [Validators.required, wholeNumber]),
-    upgradesEnabled: this.fb.control(false),
-    upgradeUntilScore: this.fb.control(0, [upgradeUntil]),
-    rules: new FormArray<FormControl<RuleDraft>>([]),
+  private readonly saved = computed(() => {
+    const {id, rules, ...values} = this.profile();
+    return {...values, rules: rules.map(toDraft)};
   });
-  private readonly draft = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), {
-    initialValue: this.form.getRawValue(),
+  protected readonly draft = linkedSignal(() => this.saved());
+
+  protected readonly form = form(this.draft, path => {
+    required(path.name);
+    pattern(path.name, /\S/);
+
+    required(path.minimumScore);
+    wholeNumber(path.minimumScore);
+
+    // Only matters when upgrades are on, and can't be lower than the minimum score
+    validate(path.upgradeUntilScore, ({value, valueOf}) => {
+      if (!valueOf(path.upgradesEnabled)) return undefined;
+
+      const score: number | null = value();
+      const minimum = valueOf(path.minimumScore) ?? 0;
+      if (score === null) return {kind: 'required'};
+      if (!Number.isInteger(score)) return {kind: 'wholeNumber'};
+      return score < minimum ? {kind: 'min', min: minimum} : undefined;
+    });
+
+    applyEach(path.rules, rule => validate(rule, ({value}) => ruleProblem(value()) ? {kind: 'rule'} : undefined));
   });
+  protected readonly edits = trackEdits(() => this.form, this.saved);
 
   protected readonly openRule = signal<number | null>(null);
   protected readonly saving = signal(false);
@@ -143,40 +135,26 @@ export class EditReleaseProfileModalComponent implements OnInit {
   protected readonly effectPill = effectPill;
   protected readonly scoreLabel = scoreLabel;
 
-  constructor() {
-    const {minimumScore, upgradesEnabled, upgradeUntilScore} = this.form.controls;
-
-    merge(minimumScore.valueChanges, upgradesEnabled.valueChanges).pipe(
-      takeUntilDestroyed(),
-    ).subscribe(() => upgradeUntilScore.updateValueAndValidity());
-  }
-
-  ngOnInit() {
-    const {id, rules, ...values} = this.profile();
-    this.form.patchValue(values);
-    rules.forEach(rule => this.form.controls.rules.push(this.ruleControl(toDraft(rule))));
-  }
-
   protected toggleRule(key: number) {
     this.openRule.update(open => open === key ? null : key);
   }
 
   protected addRule() {
     const rule = newRule();
-    const control = this.ruleControl(rule);
-    control.markAsDirty();
-    this.form.controls.rules.push(control);
+    this.setRules(rules => [...rules, rule]);
     this.openRule.set(rule.key);
   }
 
-  protected updateRule(control: FormControl<RuleDraft>, rule: RuleDraft) {
-    control.markAsDirty();
-    control.setValue(rule);
+  protected updateRule(index: number, rule: RuleDraft) {
+    this.setRules(rules => rules.map((current, i) => i === index ? rule : current));
   }
 
   protected removeRule(index: number) {
-    this.form.controls.rules.markAsDirty();
-    this.form.controls.rules.removeAt(index);
+    this.setRules(rules => rules.filter((_, i) => i !== index));
+  }
+
+  private setRules(update: (rules: RuleDraft[]) => RuleDraft[]) {
+    this.draft.update(draft => ({...draft, rules: update(draft.rules)}));
   }
 
   protected verdictClass(verdict: ReleaseVerdict) {
@@ -195,9 +173,9 @@ export class EditReleaseProfileModalComponent implements OnInit {
   }
 
   protected save() {
-    if (!this.form.valid) return;
+    if (!this.form().valid()) return;
 
-    const profile = this.toProfile(this.form.getRawValue());
+    const profile = this.toProfile(this.draft());
     this.saving.set(true);
     this.profileService.save(profile).pipe(
       finalize(() => this.saving.set(false)),
@@ -209,10 +187,6 @@ export class EditReleaseProfileModalComponent implements OnInit {
       // The interceptor shows the message
       error: () => {},
     });
-  }
-
-  private ruleControl(rule: RuleDraft) {
-    return this.fb.control(rule, [validRule]);
   }
 
   private toProfile(value: Omit<ReleaseProfile, 'id' | 'rules'> & { rules: RuleDraft[] }): ReleaseProfile {

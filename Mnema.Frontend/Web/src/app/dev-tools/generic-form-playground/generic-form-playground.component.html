@@ -12,7 +12,8 @@
           <textarea
             class="form-control font-monospace"
             rows="20"
-            [(ngModel)]="json"
+            [value]="json()"
+            (input)="json.set($any($event.target).value)"
             placeholder="Paste your FormDefinition JSON here">
           </textarea>
 
@@ -39,7 +40,8 @@
       @if (formDefinition(); as formDefinition) {
         <app-generic-form
           [formDefinition]="formDefinition"
-          [initialValue]="{metadata: {}}" />
+          [fields]="form.tree()"
+          [saved]="form.saved()" />
       }
 
     </div>

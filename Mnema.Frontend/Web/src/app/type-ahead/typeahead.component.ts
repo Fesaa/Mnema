@@ -9,6 +9,7 @@ import {
   EventEmitter,
   inject,
   input,
+  linkedSignal,
   OnInit,
   Output,
   signal,
@@ -16,7 +17,6 @@ import {
   ViewChild
 } from '@angular/core';
 import {catchError, debounceTime, distinctUntilChanged, Observable, of, startWith, Subject, switchMap} from 'rxjs';
-import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {NgTemplateOutlet} from '@angular/common';
 import {TranslocoDirective} from '@jsverse/transloco';
@@ -69,10 +69,6 @@ export class TypeaheadSettings<T>  {
    */
   minCharacters: number = 1;
   /**
-   * Optional form Control to tie model to.
-   */
-  formControl?: FormControl;
-  /**
    * If true, typeahead will remove already selected items from fetchFn results. Only appies when multiple=true
    */
   unique: boolean = true;
@@ -104,7 +100,6 @@ export class TypeaheadSettings<T>  {
 @Component({
   selector: 'app-type-ahead',
   imports: [
-    ReactiveFormsModule,
     NgTemplateOutlet,
     TranslocoDirective,
     CdkConnectedOverlay,
@@ -119,6 +114,8 @@ export class TypeaheadComponent<T> implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   settings = input.required<TypeaheadSettings<T>>();
+  /** Takes over the selected items every time it changes. Leave out to only start with the saved data of the settings */
+  selection = input<T[]>();
   locked = input(false);
   disabled = input(false);
 
@@ -135,7 +132,7 @@ export class TypeaheadComponent<T> implements OnInit {
   // Signals
   hasFocus = signal(false);
   showAddItem = signal(false);
-  selectedItems = signal<T[]>([]);
+  selectedItems = linkedSignal<T[]>(() => [...this.selection() ?? []]);
   filteredOptions = signal<T[]>([]);
   highlightedIndex = signal(-1);
   triggerWidth = signal(0);
@@ -147,8 +144,7 @@ export class TypeaheadComponent<T> implements OnInit {
     return (idx: number, t: T) => `${idx}`;
   })
 
-  // Form Control
-  searchControl = new FormControl('');
+  searchText = signal('');
 
   // Subjects
   private searchSubject = new Subject<string>();
@@ -164,7 +160,7 @@ export class TypeaheadComponent<T> implements OnInit {
   showDropdown = computed(() =>
     this.hasFocus() &&
     (this.filteredOptions().length > 0 ||
-      (!!this.searchControl.value && this.searchControl.value.length >= this.settings().minCharacters && this.settings().addIfNonExisting))
+      (this.searchText().length > 0 && this.searchText().length >= this.settings().minCharacters && this.settings().addIfNonExisting))
   );
 
   hasSelections = computed(() => this.selectedItems().length > 0);
@@ -172,7 +168,7 @@ export class TypeaheadComponent<T> implements OnInit {
   showClearButton = computed(() =>
     !this.disabled() &&
     !this.locked() &&
-    (this.hasSelections() || (this.searchControl.value && this.searchControl.value.length > 0))
+    (this.hasSelections() || this.searchText().length > 0)
   );
 
   get useOverlay(): boolean {
@@ -180,11 +176,11 @@ export class TypeaheadComponent<T> implements OnInit {
   }
 
   constructor() {
-    effect(() => {
+    effect(onCleanup => {
       const settings = this.settings();
       if (!settings.fetchFn) return;
 
-      this.searchSubject
+      const subscription = this.searchSubject
         .pipe(
           debounceTime(settings.debounce),
           distinctUntilChanged(),
@@ -215,8 +211,8 @@ export class TypeaheadComponent<T> implements OnInit {
           this.highlightedIndex.set(filteredResults.length > 0 ? 0 : -1);
 
           // Check if we should show add item option
-          if (settings.addIfNonExisting && this.searchControl.value) {
-            const existsInResults = settings.compareFnForAdd(results, this.searchControl.value).length > 0;
+          if (settings.addIfNonExisting && this.searchText()) {
+            const existsInResults = settings.compareFnForAdd(results, this.searchText()).length > 0;
             this.showAddItem.set(!existsInResults);
           }
 
@@ -224,20 +220,8 @@ export class TypeaheadComponent<T> implements OnInit {
             this.updateTriggerWidth();
           }
         });
-    });
 
-    this.searchControl.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(value => {
-        this.searchSubject.next(value || '');
-      });
-
-    effect(() => {
-      if (this.disabled() || this.locked()) {
-        this.searchControl.disable({ onlySelf: true });
-      } else {
-        this.searchControl.enable({ onlySelf: true });
-      }
+      onCleanup(() => subscription.unsubscribe());
     });
   }
 
@@ -249,32 +233,20 @@ export class TypeaheadComponent<T> implements OnInit {
         this.selectedItems.set([...settings.savedData]);
       } else if (!settings.multiple && !Array.isArray(settings.savedData)) {
         this.selectedItems.set([settings.savedData]);
-        this.searchControl.setValue(this.getDisplayText(settings.savedData));
+        this.setSearch(this.getDisplayText(settings.savedData));
       }
     }
+  }
 
-    // Setup form control if provided
-    if (settings.formControl) {
-      settings.formControl.valueChanges
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(value => {
-          if (value !== this.getCurrentValue()) {
-            if (settings.multiple && Array.isArray(value)) {
-              this.selectedItems.set([...value]);
-            } else if (!settings.multiple && value) {
-              this.selectedItems.set([value]);
-            } else {
-              this.selectedItems.set([]);
-            }
-          }
-        });
-    }
+  protected setSearch(text: string): void {
+    this.searchText.set(text);
+    this.searchSubject.next(text);
   }
 
   onFocus(): void {
     if (!this.disabled() && !this.locked()) {
       this.hasFocus.set(true);
-      this.searchSubject.next(this.searchControl.value || '');
+      this.searchSubject.next(this.searchText());
 
       if (this.useOverlay) {
         this.updateTriggerWidth();
@@ -345,13 +317,13 @@ export class TypeaheadComponent<T> implements OnInit {
         this.selectedItems.set(updated);
         this.emitSelection(updated);
       }
-      this.searchControl.setValue('');
+      this.setSearch('');
     } else {
       this.selectedItems.set([option]);
       this.emitSelection(option);
 
       this.hasFocus.set(false);
-      this.searchControl.setValue(this.getDisplayText(option));
+      this.setSearch(this.getDisplayText(option));
     }
   }
 
@@ -365,14 +337,14 @@ export class TypeaheadComponent<T> implements OnInit {
       this.emitSelection(updated);
     } else {
       this.emitSelection(null as any);
-      this.searchControl.setValue('');
+      this.setSearch('');
     }
   }
 
   addNewItem(): void {
-    if (!this.settings().addIfNonExisting || !this.searchControl.value) return;
+    if (!this.settings().addIfNonExisting || !this.searchText()) return;
 
-    const newItem = this.settings().addTransformFn(this.searchControl.value);
+    const newItem = this.settings().addTransformFn(this.searchText());
 
     if (this.settings().multiple) {
       const updated = [...this.selectedItems(), newItem];
@@ -385,7 +357,7 @@ export class TypeaheadComponent<T> implements OnInit {
       this.emitSelection(newItem);
     }
 
-    this.searchControl.setValue('');
+    this.setSearch('');
     this.hasFocus.set(false);
   }
 
@@ -393,7 +365,7 @@ export class TypeaheadComponent<T> implements OnInit {
     if (this.disabled() || this.locked()) return;
 
     this.selectedItems.set([]);
-    this.searchControl.setValue('');
+    this.setSearch('');
     this.emitSelection(this.settings().multiple ? [] : null as any);
   }
 
@@ -416,20 +388,6 @@ export class TypeaheadComponent<T> implements OnInit {
 
   private emitSelection(value: T[] | T): void {
     this.selectedData.emit(value);
-
-    // Update form control if provided
-    const settings = this.settings();
-    if (settings.formControl) {
-      settings.formControl.setValue(value, { emitEvent: false });
-    }
-  }
-
-  private getCurrentValue(): T[] | T | null {
-    const items = this.selectedItems();
-    if (this.settings().multiple) {
-      return items;
-    }
-    return items.length > 0 ? items[0] : null;
   }
 
   private updateTriggerWidth(): void {

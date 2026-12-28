@@ -1,9 +1,11 @@
-import {ChangeDetectionStrategy, Component, inject, model, OnInit} from '@angular/core';
-import {InUseProviders, Page, Provider} from "@mnema/_models/downloads/page";
+import {ChangeDetectionStrategy, Component, computed, inject, linkedSignal, model} from '@angular/core';
+import {InUseProviders, Page} from "@mnema/_models/downloads/page";
 import {NgbActiveModal,} from "@ng-bootstrap/ng-bootstrap";
 import {PageService} from "../../../../../../_services/page.service";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators} from "@angular/forms";
+import {form, FormField, required} from "@angular/forms/signals";
+import {trackEdits} from "@mnema/shared/form/form-edits";
+import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {SafeHtmlPipe} from "../../../../../../_pipes/safe-html-pipe";
 import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
@@ -15,7 +17,8 @@ import {ToastService} from "../../../../../../_services/toast.service";
   selector: 'app-edit-page-modal',
   imports: [
     TranslocoDirective,
-    ReactiveFormsModule,
+    FormField,
+    SettingSelectComponent,
     SafeHtmlPipe,
     FormFieldComponent,
     SaveBarComponent,
@@ -25,40 +28,28 @@ import {ToastService} from "../../../../../../_services/toast.service";
   styleUrl: './edit-page-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class EditPageModalComponent implements OnInit {
+export class EditPageModalComponent {
 
   private readonly modalService = inject(ModalService);
   private readonly modal = inject(NgbActiveModal);
   private readonly pageService = inject(PageService);
   private readonly toastService = inject(ToastService);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   page = model.required<Page>();
 
-  pageForm!: FormGroup<{
-    title: FormControl<string>,
-    icon: FormControl<string>,
-    customRootDir: FormControl<string>,
-    provider: FormControl<Provider>,
-  }>;
+  private readonly saved = computed(() => {
+    const {title, icon, customRootDir, provider} = this.page();
+    return {title, icon, customRootDir, provider};
+  });
+  private readonly pageModel = linkedSignal(() => this.saved());
 
-  ngOnInit(): void {
-    const page = this.page();
-
-    this.pageForm = this.fb.group({
-      title: this.fb.control(page.title, [Validators.required]),
-      icon: this.fb.control(page.icon),
-      customRootDir: this.fb.control(page.customRootDir),
-      provider: this.fb.control(page.provider),
-    });
-  }
-
+  protected readonly pageForm = form(this.pageModel, path => required(path.title));
+  protected readonly edits = trackEdits(() => this.pageForm, this.saved);
 
   async pickCustomRootDir() {
     const dir = await this.modalService.getDirectory('', {showFiles: false, create: true});
     if (dir) {
-      this.pageForm.controls.customRootDir.setValue(dir);
-      this.pageForm.controls.customRootDir.markAsDirty();
+      this.pageForm.customRootDir().value.set(dir);
     }
   }
 
@@ -73,11 +64,9 @@ export class EditPageModalComponent implements OnInit {
   }
 
   save() {
-    if (!this.pageForm.valid) return;
+    if (!this.pageForm().valid()) return;
 
-    const page = this.pageForm.value as any;
-    page.id = this.page().id;
-    page.sortValue = this.page().sortValue;
+    const page = {...this.pageModel(), id: this.page().id, sortValue: this.page().sortValue} as Page;
 
     const action$ = this.page().id === ""
       ? this.pageService.new(page)

@@ -1,4 +1,7 @@
 export type Preferences = {
+  chapterFileFormat: string;
+  oneShotFileFormat: string;
+  bookFileFormat: string;
   imageFormat: ImageFormat;
   coverFallbackMethod: CoverFallbackMethod,
   pinSubscriptionTitles: boolean,
@@ -6,6 +9,7 @@ export type Preferences = {
   whiteListedTags: string[],
   ageRatingMappings: AgeRatingMap[],
   metadataFieldMappings: MetadataFieldMapping[],
+  linkFilters: LinkFilter[],
 };
 
 export interface KavitaMetadataPreferences {
@@ -26,6 +30,22 @@ export interface MetadataFieldMapping {
   sourceValue: string;
   destinationValue: string;
   excludeFromSource: boolean;
+}
+
+export enum LinkFilterMode {
+  Include = 0,
+  Exclude = 1,
+}
+
+export enum LinkFilterType {
+  Hostname = 0,
+  Language = 1,
+}
+
+export type LinkFilter = {
+  mode: LinkFilterMode;
+  type: LinkFilterType;
+  value: string;
 }
 
 export enum ImageFormat {

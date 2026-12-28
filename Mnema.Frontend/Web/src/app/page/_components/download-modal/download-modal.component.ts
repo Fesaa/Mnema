@@ -1,7 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, model, OnInit, signal} from '@angular/core';
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
-import {FormGroup, ReactiveFormsModule} from "@angular/forms";
 import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {DownloadRequest, MetadataBag} from "@mnema/_models/downloads/search";
 import {ContentService} from "../../../_services/content.service";
@@ -9,13 +8,14 @@ import {ToastService} from "../../../_services/toast.service";
 import {FormControlDefinition, FormDefinition} from "@mnema/_models/generic-form/form";
 import {tap} from "rxjs";
 import {GenericFormComponent} from "../../../generic-form/generic-form.component";
-import {GenericFormFactoryService} from "../../../generic-form/generic-form-factory.service";
+import {createGenericForm} from "../../../generic-form/generic-form";
+
+type DownloadForm = Pick<DownloadRequest, 'baseDir' | 'startImmediately' | 'metadata'>;
 
 @Component({
   selector: 'app-download-modal',
   imports: [
     TranslocoDirective,
-    ReactiveFormsModule,
     GenericFormComponent
   ],
   templateUrl: './download-modal.component.html',
@@ -27,7 +27,6 @@ export class DownloadModalComponent implements OnInit {
   private readonly toastService = inject(ToastService);
   private readonly contentService = inject(ContentService)
   private readonly modal = inject(NgbActiveModal);
-  private readonly genericFormFactoryService = inject(GenericFormFactoryService);
 
   info = model.required<SearchInfo>();
   defaultDir = model.required<string>();
@@ -36,7 +35,7 @@ export class DownloadModalComponent implements OnInit {
   metadata = model<MetadataBag>({});
   saving = signal(false);
 
-  private formDefinition = signal<FormDefinition | undefined>(undefined);
+  protected readonly formDefinition = signal<FormDefinition | undefined>(undefined);
   generalFormDefinition = computed(() => {
     const form = this.formDefinition();
     if (!form) return null;
@@ -73,7 +72,13 @@ export class DownloadModalComponent implements OnInit {
 
   activeTab: 'general' | 'advanced' = 'general';
 
-  downloadForm = new FormGroup({})
+  protected readonly form = createGenericForm<DownloadForm>({
+    controls: () => {
+      const definition = this.formDefinition();
+      return definition && [...definition.controls, ...this.metadataFormDefinition()];
+    },
+    source: () => this.baseRequest(),
+  });
 
   ngOnInit(): void {
     this.contentService.getForm().pipe(
@@ -87,10 +92,9 @@ export class DownloadModalComponent implements OnInit {
   }
 
   download() {
-    const form = this.genericFormFactoryService.adjustForGenericMetadata(this.downloadForm.value);
+    const form = this.form.value();
 
-
-    const req = {
+    const req: DownloadRequest = {
       ...this.baseRequest(),
       ...form
     };

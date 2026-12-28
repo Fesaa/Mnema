@@ -281,6 +281,7 @@
     "input": {
       "errors": {
         "required": "This field is required.",
+        "notEmpty": "Add at least one item.",
         "email": "This field must be a valid email address.",
         "minlength": "Minimum length is {{ requiredLength }} characters.",
         "maxlength": "Maximum length is {{ requiredLength }} characters.",

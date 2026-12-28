@@ -5,14 +5,14 @@
       <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="close()"></button>
     </div>
 
-    <div class="modal-body scrollable-modal d-flex flex-column gap-4" [formGroup]="form">
+    <div class="modal-body scrollable-modal d-flex flex-column gap-4">
       <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2">
-        <app-form-field class="profile-name" [control]="form.controls.name" [label]="t('name-label')"
-                        labelFor="profile-name" [showChanges]="true">
-          <input id="profile-name" type="text" class="form-control" formControlName="name">
+        <app-form-field class="profile-name" [field]="form.name" [label]="t('name-label')"
+                        labelFor="profile-name" [changed]="edits.isChanged('name')">
+          <input id="profile-name" type="text" class="form-control" [formField]="form.name">
         </app-form-field>
         <label class="check d-flex align-items-center gap-2">
-          <input type="checkbox" class="form-check-input mt-0" formControlName="isDefault">
+          <input type="checkbox" class="form-check-input mt-0" [formField]="form.isDefault">
           {{ t('default-label') }}
         </label>
       </div>
@@ -20,18 +20,18 @@
       <section>
         <h6 class="settings-section-title mb-2">{{ t('scores') }}</h6>
         <div class="d-flex flex-wrap align-items-start column-gap-4 row-gap-2">
-          <app-form-field [control]="form.controls.minimumScore" [label]="t('minimum-label')"
-                          labelFor="profile-minimum" [showChanges]="true">
-            <input id="profile-minimum" type="number" step="1" class="form-control score" formControlName="minimumScore">
+          <app-form-field [field]="form.minimumScore" [label]="t('minimum-label')"
+                          labelFor="profile-minimum" [changed]="edits.isChanged('minimumScore')">
+            <input id="profile-minimum" type="number" step="1" class="form-control score" [formField]="form.minimumScore">
           </app-form-field>
           <label class="check d-flex align-items-center gap-2">
-            <input type="checkbox" class="form-check-input mt-0" formControlName="upgradesEnabled">
+            <input type="checkbox" class="form-check-input mt-0" [formField]="form.upgradesEnabled">
             {{ t('upgrades-label') }}
           </label>
-          @if (form.controls.upgradesEnabled.value) {
-            <app-form-field [control]="form.controls.upgradeUntilScore" [label]="t('until-label')"
-                            labelFor="profile-until" [showChanges]="true">
-              <input id="profile-until" type="number" step="1" class="form-control score" formControlName="upgradeUntilScore">
+          @if (draft().upgradesEnabled) {
+            <app-form-field [field]="form.upgradeUntilScore" [label]="t('until-label')"
+                            labelFor="profile-until" [changed]="edits.isChanged('upgradeUntilScore')">
+              <input id="profile-until" type="number" step="1" class="form-control score" [formField]="form.upgradeUntilScore">
             </app-form-field>
           }
         </div>
@@ -49,9 +49,9 @@
         </div>
 
         <div class="rule-list">
-          @for (control of form.controls.rules.controls; track control.value.key) {
-            <app-release-rule [rule]="control.value" (ruleChange)="updateRule(control, $event)"
-                              [open]="openRule() === control.value.key" (toggled)="toggleRule(control.value.key)"
+          @for (rule of draft().rules; track rule.key) {
+            <app-release-rule [rule]="rule" (ruleChange)="updateRule($index, $event)"
+                              [open]="openRule() === rule.key" (toggled)="toggleRule(rule.key)"
                               [knownGroups]="knownGroups()" (removed)="removeRule($index)" />
           } @empty {
             <p class="explain text-center m-0 p-4">{{ t('no-rules') }}</p>
@@ -117,7 +117,7 @@
     </div>
 
     <app-save-bar
-      [form]="form"
+      [form]="edits"
       [inline]="true"
       [alwaysVisible]="true"
       [saving]="saving()"
