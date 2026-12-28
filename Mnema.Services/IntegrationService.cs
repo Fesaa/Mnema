@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Hangfire;
@@ -102,6 +103,7 @@ public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork 
 
         return Enum.GetValues<IntegrationType>()
             .Where(c => !inUseTypes.Contains(c))
+            .Where(c => typeof(IntegrationType).GetField(c.ToString())?.GetCustomAttribute<ObsoleteAttribute>() == null)
             .ToList();
     }
 

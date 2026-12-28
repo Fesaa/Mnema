@@ -47,15 +47,7 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
     [HttpGet("available-types")]
     public async Task<ActionResult<List<IntegrationType>>> GetFreeTypes()
     {
-        var inUse = (await unitOfWork.IntegrationRepository
-            .GetInUseTypesAsync(HttpContext.RequestAborted))
-            .ToHashSet();
-
-        var free = Enum.GetValues<IntegrationType>()
-            .Where(t => !inUse.Contains(t))
-            .ToList();
-
-        return Ok(free);
+        return Ok(await integrationService.GetFreeTypesAsync(HttpContext.RequestAborted));
     }
 
     [HttpDelete("{id:guid}/failed-lock")]
