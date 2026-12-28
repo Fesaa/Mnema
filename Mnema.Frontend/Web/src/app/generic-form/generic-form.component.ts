@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, output, untracked} from '@angular/core';
+import {ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, input, output, untracked} from '@angular/core';
 
 import {FormControlDefinition, FormControlOption, FormDefinition, FormType} from "@mnema/_models/generic-form/form";
 import {
@@ -42,6 +42,7 @@ export class GenericFormComponent<T> {
   private readonly nullableFormGroupBuilder = inject(FormBuilder);
   protected readonly genericFormFactoryService = inject(GenericFormFactoryService);
   private readonly modalService = inject(ModalService);
+  private readonly cdr = inject(ChangeDetectorRef);
   protected readonly utilityService = inject(UtilityService);
 
   formDefinition = input.required<FormDefinition>();
@@ -216,6 +217,7 @@ export class GenericFormComponent<T> {
       tap(directory => {
         formControl.setValue(directory);
         formControl.markAsDirty();
+        this.cdr.markForCheck();
       }),
     ).subscribe();
   }
