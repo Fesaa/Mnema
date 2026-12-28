@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
@@ -58,6 +59,8 @@ public class MonitoredSeriesService(
     IBackgroundJobClient backgroundJobClient
 ): IMonitoredSeriesService
 {
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> RefreshLocks = new();
+
     public async Task UpdateMonitoredSeries(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken = default)
     {
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(dto.Id, MonitoredSeriesIncludes.Chapters, cancellationToken);
@@ -215,10 +218,15 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task SetupNewSeries(Guid id, bool searchForMissing, CancellationToken ct = default)
     {
-        var series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
-        if (series == null) return;
+        MonitoredSeries? series;
+        using (await LockRefresh(id, ct))
+        {
+            series = await unitOfWork.MonitoredSeriesRepository.GetById(id, MonitoredSeriesIncludes.Chapters, ct);
+            if (series == null) return;
 
-        await RefreshMetadata(series, true, ct);
+            await RefreshMetadata(series, true, ct);
+        }
+
         await connectionService.CommunicateSeriesMonitored(id, ct);
 
         if (!string.IsNullOrEmpty(series.ExternalId))
@@ -797,6 +805,8 @@ public class MonitoredSeriesService(
     [AutomaticRetry(Attempts = 1)]
     public async Task EnrichWithMetadata(Guid guid, CancellationToken ct = default)
     {
+        using var _ = await LockRefresh(guid, ct);
+
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, ct);
         if (mSeries == null) return;
 
@@ -820,8 +830,16 @@ public class MonitoredSeriesService(
         }
     }
 
+    // Has to be taken before the chapters are loaded, a refresh replaces them
+    private static Task<IDisposable> LockRefresh(Guid seriesId, CancellationToken ct)
+    {
+        return RefreshLocks.GetOrAdd(seriesId, _ => new SemaphoreSlim(1, 1)).LockAsync(ct);
+    }
+
     public async Task RefreshMetadata(Guid guid, CancellationToken cancellationToken = default)
     {
+        using var _ = await LockRefresh(guid, cancellationToken);
+
         var mSeries = await unitOfWork.MonitoredSeriesRepository.GetById(guid, MonitoredSeriesIncludes.Chapters, cancellationToken);
         if (mSeries == null) return;
 
