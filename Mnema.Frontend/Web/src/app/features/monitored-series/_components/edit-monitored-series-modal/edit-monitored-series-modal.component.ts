@@ -10,6 +10,7 @@ import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {catchError, EMPTY, forkJoin, tap} from "rxjs";
 import {Router} from "@angular/router";
 import {canSearchForMissing, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {FormService} from "@mnema/_services/form.service";
 
 type SeriesForm = Pick<MonitoredSeries, 'title' | 'titleOverride' | 'validTitles' | 'baseDir' | 'provider' | 'format'
   | 'contentFormat' | 'hardcoverId' | 'mangaBakaId' | 'externalId' | 'metadata'>;
@@ -30,6 +31,7 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
 
   private readonly toastService = inject(ToastService);
   private readonly monitoredSeriesService = inject(MonitoredSeriesService);
+  private readonly formService = inject(FormService);
   private readonly modal = inject(NgbActiveModal);
   private readonly router = inject(Router);
 
@@ -65,8 +67,8 @@ export class EditMonitoredSeriesModalComponent implements OnInit {
 
   ngOnInit(): void {
     forkJoin([
-      this.monitoredSeriesService.getForm(),
-      this.monitoredSeriesService.getMetadataForm(this.series().provider)
+      this.formService.getMonitoredSeriesForm(),
+      this.formService.getMonitoredSeriesMetadataForm(this.series().provider)
     ]).pipe(
       tap(([form, mForm]) => {
         this.formDefinition.set(form);

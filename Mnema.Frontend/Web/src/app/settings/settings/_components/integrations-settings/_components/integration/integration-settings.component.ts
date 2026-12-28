@@ -20,6 +20,7 @@ import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.co
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
 import {Integration, IntegrationType} from "@mnema/_models/integrations/integration";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-integration-settings',
@@ -37,6 +38,7 @@ import {Integration, IntegrationType} from "@mnema/_models/integrations/integrat
 export class IntegrationSettingsComponent {
 
   private readonly integrationService = inject(IntegrationService);
+  private readonly formService = inject(FormService);
   private readonly modalService = inject(ModalService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -63,7 +65,7 @@ export class IntegrationSettingsComponent {
     const type$ = client == null ? of(type!) : of(client.type);
 
     type$.pipe(
-      switchMap(type => this.integrationService.getForm(type).pipe(
+      switchMap(type => this.formService.getIntegrationForm(type).pipe(
         map(form => ({form, type}))
       )),
       switchMap(({form, type}) => {

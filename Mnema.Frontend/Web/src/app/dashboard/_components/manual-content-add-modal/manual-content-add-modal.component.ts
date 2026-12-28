@@ -7,12 +7,12 @@ import {form, FormField, required} from "@angular/forms/signals";
 import {trackEdits} from "@mnema/shared/form/form-edits";
 import {SettingSelectComponent} from "@mnema/shared/form/setting-enum-select/setting-select.component";
 import {InUseProviders, Provider} from "@mnema/_models/downloads/page";
-import {PageService} from "../../../_services/page.service";
 import {finalize, tap} from "rxjs";
 import {FormFieldComponent} from "@mnema/shared/form/form-field/form-field.component";
 import {SaveBarComponent} from "@mnema/shared/form/save-bar/save-bar.component";
 import {TranslocoDirective} from "@jsverse/transloco";
 import {ProviderNamePipe} from "../../../_pipes/provider-name.pipe";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-manual-content-add-modal',
@@ -30,7 +30,7 @@ import {ProviderNamePipe} from "../../../_pipes/provider-name.pipe";
 })
 export class ManualContentAddModalComponent {
 
-  private readonly pageService = inject(PageService);
+  private readonly formService = inject(FormService);
   private readonly modal = inject(NgbActiveModal);
   private readonly modalService = inject(ModalService);
 
@@ -48,7 +48,7 @@ export class ManualContentAddModalComponent {
     if (!this.form().valid()) return
 
     const data = this.content();
-    this.pageService.metadata(data.provider).pipe(
+    this.formService.getDownloadMetadata(data.provider).pipe(
       tap(metadata => {
         const [_, component] = this.modalService.open(DownloadModalComponent, DefaultModalOptions);
         component.metadataFormDefinition.set(metadata);

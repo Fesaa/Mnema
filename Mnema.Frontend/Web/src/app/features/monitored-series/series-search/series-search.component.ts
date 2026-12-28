@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, EventEmitter, inject, signal} from '@angular/core';
 import {PageLoader, PaginatorComponent} from "@mnema/shared/_component/paginator/paginator.component";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -6,9 +6,7 @@ import {EMPTY, map, of, switchMap, tap, timer} from "rxjs";
 import {EMPTY_PAGE} from "@mnema/_models/common/paged-list";
 import {DefaultModalOptions} from "@mnema/_models/common/default-modal-options";
 import {Provider} from "@mnema/_models/downloads/page";
-import {FormControlDefinition} from "@mnema/_models/generic-form/form";
 import {ModalService} from "@mnema/_services/modal.service";
-import {PageService} from "@mnema/_services/page.service";
 import {TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {
   MetadataService
@@ -40,6 +38,7 @@ import {ListSelectModalComponent} from "@mnema/shared/_component/list-select-mod
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 import {MetadataKind, MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
 import {ContentFormat, Format} from "@mnema/_models/monitored-series/monitored-series";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-series-search',
@@ -57,18 +56,17 @@ import {ContentFormat, Format} from "@mnema/_models/monitored-series/monitored-s
   styleUrl: './series-search.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SeriesSearchComponent implements OnInit {
+export class SeriesSearchComponent {
 
   private readonly metadataService = inject(MetadataService);
   private readonly modalService = inject(ModalService);
-  private readonly pageService = inject(PageService);
+  private readonly formService = inject(FormService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly contentService = inject(ContentService);
   private readonly toastR = inject(ToastService);
   private readonly transLoco = inject(TranslocoService);
 
-  metadata = signal<Map<Provider, FormControlDefinition[]>>(new Map());
 
   searchModel = querySignal({
     query: '',
@@ -131,11 +129,6 @@ export class SeriesSearchComponent implements OnInit {
   pageReloader = new EventEmitter<void>();
 
   protected readonly showUploadHint = signal(this.route.snapshot.queryParamMap.get('hint') === 'upload');
-  ngOnInit(){
-    this.pageService.monitoredSeriesMetadata().pipe(
-      tap(m => this.metadata.set(m))
-    ).subscribe();
-  }
 
   protected coverUrl(series: Series): string | null {
     const url = series.coverUrl ?? series.chapters[0]?.coverUrl;
@@ -206,7 +199,7 @@ export class SeriesSearchComponent implements OnInit {
 
         return this.modalService.onClose$<SearchInfo>(modal);
       }),
-      switchMap(selection => this.pageService.metadata(Provider.Nyaa).pipe(map(form => [selection, form] as const))),
+      switchMap(selection => this.formService.getDownloadMetadata(Provider.Nyaa).pipe(map(form => [selection, form] as const))),
       switchMap(([selection, form]) => {
         const [modal, component] = this.modalService.open(DownloadModalComponent, {size: 'xl', centered: true});
 

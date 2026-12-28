@@ -1,8 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from "@angular/common/http";
-import {Observable, of, tap} from "rxjs";
+import {Observable} from "rxjs";
 import {environment} from "@env/environment";
-import {FormDefinition, GenericBag} from "@mnema/_models/generic-form/form";
+import {GenericBag} from "@mnema/_models/generic-form/form";
 import {Provider} from "@mnema/_models/downloads/page";
 import {PagedList} from "@mnema/_models/common/paged-list";
 import {Series} from "@mnema/_models/monitored-series/series";
@@ -22,8 +22,6 @@ export class MonitoredSeriesService {
 
   private readonly httpClient = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl + "MonitoredSeries";
-
-  private _cachedForm?: FormDefinition;
 
   delete(id: string) {
     return this.httpClient.delete(`${this.baseUrl}/${id}`, {responseType: 'text'});
@@ -145,10 +143,6 @@ export class MonitoredSeriesService {
     return url;
   }
 
-  getMetadataForm(provider: Provider) {
-    return this.httpClient.get<FormDefinition>(`${this.baseUrl}/metadata-form?provider=${provider}`);
-  }
-
   missingChapters(pageNumber: number, pageSize: number) {
     return this.httpClient.get<PagedList<MonitoredChapter>>(`${this.baseUrl}/missing-chapters?pageNumber=${pageNumber}&pageSize=${pageSize}`);
   }
@@ -169,20 +163,6 @@ export class MonitoredSeriesService {
   writeFileMetadata(id: string, path: string, metadata: FileMetadata) {
     const filePath = encodeURIComponent(path);
     return this.httpClient.post(`${this.baseUrl}/${id}/file-metadata?filePath=${filePath}`, metadata);
-  }
-
-  getForm() {
-    if (this._cachedForm) {
-      return of(this._cachedForm);
-    }
-
-    return this.httpClient.get<FormDefinition>(`${this.baseUrl}/form`).pipe(
-      tap(form => {
-        if (environment.production) {
-          this._cachedForm = form;
-        }
-      }),
-    );
   }
 
   /**

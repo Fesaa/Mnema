@@ -10,7 +10,6 @@ using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
-using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 
 namespace Mnema.Server.Controllers;
@@ -73,14 +72,6 @@ public class IntegrationController(IUnitOfWork unitOfWork, IIntegrationService i
         await integrationService.UpdateIntegrationAsync(integrationDto, HttpContext.RequestAborted);
 
         return Ok();
-    }
-
-    [HttpGet("form")]
-    public async Task<ActionResult<FormDefinition>> GetForm([FromQuery] IntegrationType type)
-    {
-        var form = await integrationService.GetFormDefinitionForType(type, HttpContext.RequestAborted);
-
-        return Ok(form);
     }
 
     [HttpPost("validate")]

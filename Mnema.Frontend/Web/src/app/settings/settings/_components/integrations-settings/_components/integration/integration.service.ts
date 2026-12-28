@@ -2,7 +2,6 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
 import {environment} from "@env/environment";
 import {PagedList} from "@mnema/_models/common/paged-list";
-import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {Integration, IntegrationType} from "@mnema/_models/integrations/integration";
 
 @Injectable({
@@ -27,10 +26,6 @@ export class IntegrationService {
 
   getFreeTypes() {
     return this.httpClient.get<IntegrationType[]>(this.baseUrl + 'Integration/available-types')
-  }
-
-  getForm(type: IntegrationType) {
-    return this.httpClient.get<FormDefinition>(this.baseUrl + `Integration/form?type=${type}`);
   }
 
   updateIntegration(integration: Integration) {

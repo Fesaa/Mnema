@@ -16,7 +16,6 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
-using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 
 namespace Mnema.Server.Controllers;
@@ -170,12 +169,6 @@ public class ContentController(
         await downloadService.StartDownload(request);
 
         return Ok();
-    }
-
-    [HttpGet("form")]
-    public ActionResult<FormDefinition> GetForm()
-    {
-        return Ok(FormGenerator.For<DownloadRequestDto>().Build());
     }
 
     [HttpGet("stats")]

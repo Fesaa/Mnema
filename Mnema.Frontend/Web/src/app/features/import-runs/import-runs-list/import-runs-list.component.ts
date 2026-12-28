@@ -26,6 +26,7 @@ import {
 import {IntegrationIconComponent} from "@mnema/shared/_component/integration-icon/integration-icon.component";
 import {IntegrationType} from "@mnema/_models/integrations/integration";
 import {EventType} from "@mnema/_models/common/signalr";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-import-runs-list',
@@ -50,6 +51,7 @@ import {EventType} from "@mnema/_models/common/signalr";
 export class ImportRunsListComponent implements OnInit {
 
   private readonly importRunsService = inject(ImportRunService);
+  private readonly formService = inject(FormService);
   private readonly modalService = inject(ModalService);
   private readonly signalRService = inject(SignalRService);
   private readonly toastService = inject(ToastService);
@@ -119,7 +121,7 @@ export class ImportRunsListComponent implements OnInit {
   }
 
   protected importFromIntegration(type: IntegrationType) {
-    this.importRunsService.getIntegrationImportForm(type).pipe(
+    this.formService.getIntegrationImportForm(type).pipe(
       switchMap(form => {
         const [modal, component] = this.modalService.open(GenericFormModalComponent, DefaultModalOptions);
 

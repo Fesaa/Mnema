@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,9 +10,11 @@ using Mnema.API.Data;
 using Mnema.API.Pages;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
+using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services;
 
@@ -99,6 +102,27 @@ internal class PageService(ILogger<PageService> logger, IUnitOfWork unitOfWork, 
 
 
         await unitOfWork.CommitAsync();
+    }
+
+    public async Task<List<FormFieldDefinition>> GetDownloadMetadata(Provider provider, CancellationToken cancellationToken)
+    {
+        var repository = serviceProvider.GetKeyedService<IContentRepository>(provider);
+        if (repository == null)
+            throw new NotFoundException();
+
+        return
+        [
+            ..await repository.DownloadMetadata(cancellationToken),
+            new FormFieldRow
+            {
+                ForceSingle = true,
+                Controls = [
+                    FormGenerator.Field(RequestConstants.MangaBakaKey),
+                    FormGenerator.Field(RequestConstants.MangaBakaCollectionIdKey),
+                ]
+            },
+            FormGenerator.Field(RequestConstants.HardcoverSeriesIdKey),
+        ];
     }
 
     private static bool IsProviderSupported(Provider provider)

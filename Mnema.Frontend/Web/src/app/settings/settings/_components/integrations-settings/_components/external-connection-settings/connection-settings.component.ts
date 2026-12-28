@@ -11,6 +11,7 @@ import {NotificationService} from "@mnema/_services/notification.service";
 import {NgbDropdownModule} from "@ng-bootstrap/ng-bootstrap";
 import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.component";
 import {Connection, ConnectionType, ConnectionTypes} from "@mnema/_models/integrations/connection";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-external-connection-settings',
@@ -27,6 +28,7 @@ import {Connection, ConnectionType, ConnectionTypes} from "@mnema/_models/integr
 export class ConnectionSettingsComponent {
 
   private readonly connectionService = inject(ConnectionService);
+  private readonly formService = inject(FormService);
   private readonly notificationService = inject(NotificationService);
   private readonly modalService = inject(ModalService);
 
@@ -49,7 +51,7 @@ export class ConnectionSettingsComponent {
     const type$ = connection == null ? of(type!) : of(connection.type);
 
     type$.pipe(
-      switchMap(type => this.connectionService.getConnectionForm(type).pipe(
+      switchMap(type => this.formService.getConnectionForm(type).pipe(
         map(form => ({form, type}))
       )),
       switchMap(({form, type}) => {

@@ -9,6 +9,7 @@ import {FormControlDefinition, FormDefinition} from "@mnema/_models/generic-form
 import {tap} from "rxjs";
 import {GenericFormComponent} from "../../../generic-form/generic-form.component";
 import {createGenericForm} from "../../../generic-form/generic-form";
+import {FormService} from "@mnema/_services/form.service";
 
 type DownloadForm = Pick<DownloadRequest, 'baseDir' | 'startImmediately' | 'metadata'>;
 
@@ -26,6 +27,7 @@ export class DownloadModalComponent implements OnInit {
 
   private readonly toastService = inject(ToastService);
   private readonly contentService = inject(ContentService)
+  private readonly formService = inject(FormService);
   private readonly modal = inject(NgbActiveModal);
 
   info = model.required<SearchInfo>();
@@ -81,7 +83,7 @@ export class DownloadModalComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.contentService.getForm().pipe(
+    this.formService.getDownloadForm().pipe(
       tap(form => this.formDefinition.set(form)),
     ).subscribe();
   }

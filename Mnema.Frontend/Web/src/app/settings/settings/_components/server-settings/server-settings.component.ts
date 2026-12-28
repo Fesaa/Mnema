@@ -33,7 +33,7 @@ export class ServerSettingsComponent implements OnInit {
   protected saving = signal(false);
 
   ngOnInit() {
-    this.formService.serverSettingsForm().pipe(
+    this.formService.getServerSettingsForm().pipe(
       tap(d => this.serverSettingsFormDefinition.set(d)),
     ).subscribe();
   }

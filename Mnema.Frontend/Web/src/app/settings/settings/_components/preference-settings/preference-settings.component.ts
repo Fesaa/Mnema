@@ -43,7 +43,7 @@ export class PreferenceSettingsComponent implements OnInit {
   ngOnInit(): void {
     this.preferencesService.get().subscribe(preferences => this.preferences.set(preferences));
 
-    this.formService.preferencesForm().pipe(
+    this.formService.getPreferencesForm().pipe(
       tap(d => this.preferencesFormDefinition.set(d)),
     ).subscribe();
   }

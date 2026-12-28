@@ -1,14 +1,13 @@
 import {inject, Injectable} from '@angular/core';
 import {environment} from "../../environments/environment";
 import {HttpClient, HttpParams} from "@angular/common/http";
-import {map, Observable, of, tap} from "rxjs";
+import {map, Observable} from "rxjs";
 import {InfoStat} from "@mnema/_models/downloads/stats";
 import {DownloadRequest, SearchRequest, StopRequest} from "@mnema/_models/downloads/search";
 import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {ListContentData, Message, MessageType} from "@mnema/_models/downloads/messages";
 import {Provider} from "@mnema/_models/downloads/page";
 import {PagedList} from "@mnema/_models/common/paged-list";
-import {FormDefinition} from "@mnema/_models/generic-form/form";
 import {ParsedSeriesUrl} from "@mnema/_models/downloads/parsed-series-url";
 import {DownloadFiles} from "@mnema/_models/downloads/download-files";
 import {UpdateDownloadFileMarkers} from "@mnema/_models/downloads/update-download-file-markers";
@@ -20,22 +19,6 @@ export class ContentService {
 
   private readonly httpClient = inject(HttpClient);
   private baseUrl = environment.apiUrl + "Content/";
-
-  private _cachedForm?: FormDefinition;
-
-  getForm() {
-    if (this._cachedForm) {
-      return of(this._cachedForm);
-    }
-
-    return this.httpClient.get<FormDefinition>(`${this.baseUrl}form`).pipe(
-      tap(form => {
-        if (environment.production) {
-          this._cachedForm = form;
-        }
-      }),
-    );
-  }
 
   startDownload(provider: Provider, contentId: string) {
     return this.sendMessage<void, undefined>({

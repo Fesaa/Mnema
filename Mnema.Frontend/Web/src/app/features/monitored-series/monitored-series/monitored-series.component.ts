@@ -44,7 +44,6 @@ import {SignalRService} from "@mnema/_services/signal-r.service";
 import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {ToastService} from "@mnema/_services/toast.service";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
-import {PageService} from "@mnema/_services/page.service";
 import {FormControlDefinition, FormDefinition} from "@mnema/_models/generic-form/form";
 import {MetadataService} from "@mnema/features/monitored-series/metadata.service";
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
@@ -99,7 +98,6 @@ export class MonitoredSeriesComponent implements OnInit {
   private readonly signalR = inject(SignalRService);
   private readonly route = inject(ActivatedRoute);
   private readonly toastR = inject(ToastService);
-  private readonly pageService = inject(PageService);
   private readonly router = inject(Router);
   private readonly formService = inject(FormService);
 
@@ -234,7 +232,7 @@ export class MonitoredSeriesComponent implements OnInit {
     ).subscribe();
 
     effect(() => {
-      this.pageService.metadata(this.provider()).pipe(
+      this.formService.getDownloadMetadata(this.provider()).pipe(
         tap(m => this.metadataFormDefinition.set(m))
       ).subscribe();
     });

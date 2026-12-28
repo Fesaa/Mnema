@@ -19,6 +19,7 @@ import {DownloadModalComponent} from "@mnema/page/_components/download-modal/dow
 import {CoverDirective} from "@mnema/_directives/cover.directive";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
+import {FormService} from "@mnema/_services/form.service";
 
 @Component({
   selector: 'app-add-from-url-result-modal',
@@ -37,6 +38,7 @@ export class AddFromUrlResultModalComponent {
   private readonly modal = inject(NgbActiveModal);
   private readonly modalService = inject(ModalService);
   private readonly pageService = inject(PageService);
+  private readonly formService = inject(FormService);
   private readonly destroyRef = inject(DestroyRef);
 
   result = model.required<ParsedSeriesUrl>();
@@ -62,7 +64,7 @@ export class AddFromUrlResultModalComponent {
 
     this.loading.set(true);
 
-    this.pageService.metadata(provider).pipe(
+    this.formService.getDownloadMetadata(provider).pipe(
       takeUntilDestroyed(this.destroyRef),
       tap(metadata => {
         const page = this.pageService.pages().find(p => p.provider === provider);

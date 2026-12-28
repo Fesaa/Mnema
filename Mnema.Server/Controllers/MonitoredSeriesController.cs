@@ -27,7 +27,6 @@ using Mnema.API.Search;
 using Mnema.Common;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
-using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -428,18 +427,6 @@ public class MonitoredSeriesController(
     {
         // Not using the request token, a half finished update should still be persisted
         return Ok(await monitoredSeriesService.UpdateAllFileMetadata(id, applicationLifetime.ApplicationStopping));
-    }
-
-    [HttpGet("form")]
-    public ActionResult<FormDefinition> GetForm()
-    {
-        return Ok(monitoredSeriesService.GetForm());
-    }
-
-    [HttpGet("metadata-form")]
-    public async Task<ActionResult<FormDefinition>> GetMetadataForm([FromQuery] Provider provider)
-    {
-        return Ok(await monitoredSeriesService.GetMetadataForm(provider, HttpContext.RequestAborted));
     }
 
     [HttpPost("{id:guid}/upload")]

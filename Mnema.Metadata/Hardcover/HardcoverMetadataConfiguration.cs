@@ -7,7 +7,7 @@ namespace Mnema.Metadata.Hardcover;
 
 public class HardcoverMetadataConfiguration: IConfigurationProvider
 {
-    [FormField]
+    [FormField(ForceSingle = true)]
     internal static readonly IMetadataKey<bool> OnlyUseSubtitleAsChapterTitle = MetadataKeys.Bool(nameof(OnlyUseSubtitleAsChapterTitle));
     [FormField(ForceSingle = true)]
     public static readonly IMetadataKey<IEnumerable<string>> EditionLanguages = MetadataKeys.CleanStrings(nameof(EditionLanguages));

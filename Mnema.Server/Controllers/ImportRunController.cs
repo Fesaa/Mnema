@@ -12,7 +12,6 @@ using Mnema.API.Monitoring;
 using Mnema.Common;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.Scanner;
-using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
@@ -46,12 +45,6 @@ public class ImportRunController(
     public async Task<List<IntegrationType>> GetImportableIntegrations()
     {
         return await importRunService.GetImportableIntegrations(HttpContext.RequestAborted);
-    }
-
-    [HttpGet("integration/{type}/form")]
-    public async Task<FormDefinition> GetImportForm(IntegrationType type)
-    {
-        return await importRunService.GetImportForm(type, HttpContext.RequestAborted);
     }
 
     [HttpPost("integration/{type}/start")]

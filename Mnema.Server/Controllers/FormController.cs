@@ -4,17 +4,34 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Mnema.API.Auth;
+using Mnema.API.Connections;
+using Mnema.API.Content.Scanning;
+using Mnema.API.Data;
+using Mnema.API.Monitoring;
+using Mnema.API.Pages;
 using Mnema.API.Settings;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
+using Mnema.Models.Entities;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
+using Mnema.Server.Configuration;
 
 namespace Mnema.Server.Controllers;
 
-public class FormController(IProviderSettingsService providerSettingsService, IServiceScopeFactory scopeFactory): BaseApiController
+public class FormController(
+    IProviderSettingsService providerSettingsService,
+    IServiceScopeFactory scopeFactory,
+    IConnectionService connectionService,
+    IIntegrationService integrationService,
+    IImportRunService importRunService,
+    IMonitoredSeriesService monitoredSeriesService,
+    IAuthKeyService authKeyService,
+    IPagesService pagesService): BaseApiController
 {
 
     [Authorize(Roles.ManageSettings)]
@@ -59,6 +76,59 @@ public class FormController(IProviderSettingsService providerSettingsService, IS
     public ActionResult<FormDefinition> GetFileMetadataForm()
     {
         return Ok(FormGenerator.For<FileMetadataDto>().Build());
+    }
+
+    [HttpGet("monitored-series")]
+    [Authorize(Roles.Subscriptions)]
+    public ActionResult<FormDefinition> GetMonitoredSeriesForm()
+    {
+        return Ok(monitoredSeriesService.GetForm());
+    }
+
+    [HttpGet("monitored-series-metadata")]
+    [Authorize(Roles.Subscriptions)]
+    public async Task<ActionResult<FormDefinition>> GetMonitoredSeriesMetadataForm([FromQuery] Provider provider)
+    {
+        return Ok(await monitoredSeriesService.GetMetadataForm(provider, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("connection")]
+    [Authorize(Roles.ManageExternalConnections)]
+    public async Task<ActionResult<FormDefinition>> GetConnectionForm([FromQuery] ConnectionType type)
+    {
+        return Ok(await connectionService.GetForm(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("integration")]
+    public async Task<ActionResult<FormDefinition>> GetIntegrationForm([FromQuery] IntegrationType type)
+    {
+        return Ok(await integrationService.GetFormDefinitionForType(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("integration-import")]
+    [Authorize(Roles.ImportRuns)]
+    public async Task<ActionResult<FormDefinition>> GetIntegrationImportForm([FromQuery] IntegrationType type)
+    {
+        return Ok(await importRunService.GetImportForm(type, HttpContext.RequestAborted));
+    }
+
+    [HttpGet("auth-key")]
+    public ActionResult<FormDefinition> GetAuthKeyForm()
+    {
+        return Ok(authKeyService.GetAuthKeyForm(User));
+    }
+
+    [HttpGet("download")]
+    public ActionResult<FormDefinition> GetDownloadForm()
+    {
+        return Ok(FormGenerator.For<DownloadRequestDto>().Build());
+    }
+
+    [HttpGet("download-metadata")]
+    [ResponseCache(CacheProfileName = CacheProfiles.OneHour, VaryByQueryKeys = ["provider"])]
+    public async Task<ActionResult<List<FormFieldDefinition>>> GetDownloadMetadata([FromQuery] Provider provider)
+    {
+        return Ok(await pagesService.GetDownloadMetadata(provider, HttpContext.RequestAborted));
     }
 
 }
