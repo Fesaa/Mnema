@@ -41,9 +41,15 @@ export class ServerSettingsComponent implements OnInit {
   protected save() {
     if (this.form.tree()().invalid()) return;
 
+    const language = this.settingsService.config()?.language;
+
     this.saving.set(true);
     this.settingsService.updateConfig(this.form.value()).pipe(
       tap(() => this.form.markSaved()),
+      tap(config => {
+        // Texts that are already on screen don't all follow a language change
+        if (config.language !== language) window.location.reload();
+      }),
       finalize(() => this.saving.set(false)),
     ).subscribe();
   }

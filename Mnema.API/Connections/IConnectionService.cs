@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Mnema.API.Localization;
 using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
@@ -16,7 +17,7 @@ public interface IConnectionService
     void CommunicateDownloadFinished(DownloadInfo info);
     void CommunicateDownloadFailure(DownloadInfo info, Exception ex);
     void CommunicateSeriesExhausted(DownloadInfo info);
-    void CommunicateDownloadInfo(DownloadInfo info, string title, string description);
+    void CommunicateDownloadInfo(DownloadInfo info, LocalizedText title, LocalizedText description);
     Task CommunicateSeriesMonitored(Guid id, CancellationToken cancellationToken = default);
     Task CommunicateSeriesUnmonitored(Guid id, CancellationToken cancellationToken = default);
     void CommunicateTooManyForAutomatedDownload(MonitoredSeries info, int amount);

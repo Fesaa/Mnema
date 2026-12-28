@@ -8,6 +8,7 @@ using Mnema.API.Auth;
 using Mnema.API.Connections;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.API.Monitoring;
 using Mnema.API.Pages;
 using Mnema.API.Settings;
@@ -31,7 +32,8 @@ public class FormController(
     IImportRunService importRunService,
     IMonitoredSeriesService monitoredSeriesService,
     IAuthKeyService authKeyService,
-    IPagesService pagesService): BaseApiController
+    IPagesService pagesService,
+    ILocalizationService localizationService): BaseApiController
 {
 
     [Authorize(Roles.ManageSettings)]
@@ -68,7 +70,10 @@ public class FormController(
     [Authorize(Roles.ManageSettings)]
     public ActionResult<FormDefinition> GetServerSettingsForm()
     {
-        return Ok(FormGenerator.For<UpdateServerSettingsDto>().Build());
+        return Ok(FormGenerator.For<UpdateServerSettingsDto>()
+            .Options(s => s.Language, localizationService.Languages
+                .Select(l => new SelectOption<string>(l.Name, l.Code) { Literal = true }))
+            .Build());
     }
 
     [HttpGet("edit-file-metadata")]

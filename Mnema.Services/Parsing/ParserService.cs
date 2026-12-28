@@ -394,7 +394,7 @@ public partial class ParserService: IParserService
 
         yield break;
 
-        float GetSortKey(string f) => float.TryParse(f, out var result) ? result : float.MaxValue;
+        float GetSortKey(string f) => float.TryParse(f, CultureInfo.InvariantCulture, out var result) ? result : float.MaxValue;
     }
 
 

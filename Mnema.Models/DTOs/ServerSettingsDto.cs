@@ -12,6 +12,7 @@ public class ServerSettingsDto
 {
     public string Host { get; set; }
     public string DownloadDir { get; set; }
+    public string Language { get; set; }
     public int MaxConcurrentImages { get; set; }
     public string InstalledVersion { get; set; }
     public string FirstInstalledVersion { get; set; }
@@ -30,6 +31,9 @@ public class UpdateServerSettingsDto
     public string Host { get; set; }
     [FormField(Group = "general")]
     public string DownloadDir { get; set; }
+    [FormRequired]
+    [SelectField(Group = "general", DefaultValue = "en")]
+    public string Language { get; set; } = "en";
     [FormField(Group = "general")]
     [FormRequired, FormMin(1), FormMax(5)]
     public int MaxConcurrentImages { get; set; }

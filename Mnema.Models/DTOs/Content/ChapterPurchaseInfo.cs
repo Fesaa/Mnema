@@ -30,24 +30,27 @@ public sealed record ChapterPurchaseInfo
     /// <summary>
     /// The chapters, grouped by why they weren't bought
     /// </summary>
-    public string ToMessage(int maxChapters = int.MaxValue)
+    /// <param name="maxChapters"></param>
+    /// <param name="pointsFormat">Has to be localized when shown to a user</param>
+    /// <param name="moreFormat">Has to be localized when shown to a user</param>
+    public string ToMessage(int maxChapters = int.MaxValue, string pointsFormat = "{0} points", string moreFormat = "…and {0} more")
     {
         var groups = Chapters
             .Take(maxChapters)
             .GroupBy(c => c.FailureReason)
             .Select(g =>
             {
-                var chapters = string.Join("\n", g.Select(ToMessage));
+                var chapters = string.Join("\n", g.Select(c => ToMessage(c, pointsFormat)));
                 return g.Key == null ? chapters : $"{g.Key}\n{chapters}";
             });
 
         var message = string.Join("\n\n", groups);
 
-        return Chapters.Count > maxChapters ? $"{message}\n…and {Chapters.Count - maxChapters} more" : message;
+        return Chapters.Count > maxChapters ? $"{message}\n{string.Format(moreFormat, Chapters.Count - maxChapters)}" : message;
     }
 
-    private static string ToMessage(ChapterPurchase purchase)
+    private static string ToMessage(ChapterPurchase purchase, string pointsFormat)
     {
-        return purchase.Price == null ? $"• {purchase.Title}" : $"• {purchase.Title} ({purchase.Price} points)";
+        return purchase.Price == null ? $"• {purchase.Title}" : $"• {purchase.Title} ({string.Format(pointsFormat, purchase.Price)})";
     }
 }

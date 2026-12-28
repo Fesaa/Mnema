@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Mnema.API.Localization;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
@@ -18,7 +19,7 @@ public interface IConnectionHandlerService
     Task CommunicateDownloadFinished(Connection connection, DownloadInfo info);
     Task CommunicateDownloadFailure(Connection connection, DownloadInfo info, Exception ex);
     Task CommunicateSubscriptionExhausted(Connection connection, DownloadInfo info);
-    Task CommunicateDownloadInfo(Connection connection, DownloadInfo info, string title, string description);
+    Task CommunicateDownloadInfo(Connection connection, DownloadInfo info, LocalizedText title, LocalizedText description);
     Task CommunicateSeriesMonitored(Connection connection, MonitoredSeries series);
     Task CommunicateSeriesUnmonitored(Connection connection, MonitoredSeries series);
     Task CommunicateTooManyForAutomatedDownload(Connection connection, MonitoredSeries info, int amount);

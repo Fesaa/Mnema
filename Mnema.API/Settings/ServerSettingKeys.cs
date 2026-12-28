@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Mnema.API.Localization;
 using Mnema.Common;
 using Mnema.Models.DTOs;
 
@@ -39,6 +40,9 @@ public static class ServerSettingKeys
 
     public static readonly IMetadataKey<string> Host =
         MetadataKeys.String(nameof(Host));
+
+    public static readonly IMetadataKey<string> Language =
+        MetadataKeys.String(nameof(Language), ILocalizationService.DefaultLanguage);
 
     public static readonly IMetadataKey<string> DownloadDir =
         MetadataKeys.String(nameof(DownloadDir));

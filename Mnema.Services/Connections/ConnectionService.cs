@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs;
@@ -51,7 +52,7 @@ internal class ConnectionService(
             => service.CommunicateSubscriptionExhausted(connection, info));
     }
 
-    public void CommunicateDownloadInfo(DownloadInfo info, string title, string description)
+    public void CommunicateDownloadInfo(DownloadInfo info, LocalizedText title, LocalizedText description)
     {
         DoForAll(ConnectionEvent.GenericDownloadInfo, (service, connection)
             => service.CommunicateDownloadInfo(connection, info, title, description));

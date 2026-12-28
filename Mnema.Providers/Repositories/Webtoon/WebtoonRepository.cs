@@ -325,14 +325,14 @@ internal partial class WebtoonRepository(
 
     private string ParseChapterNumber(string input)
     {
-        if (float.TryParse(input, out _))
+        if (float.TryParse(input, CultureInfo.InvariantCulture, out _))
         {
             return input;
         }
 
         // 16 - 2
         var hyphenated = HyphenatedDecimal().Replace(input.Trim(), ".");
-        if (float.TryParse(hyphenated, out _))
+        if (float.TryParse(hyphenated, CultureInfo.InvariantCulture, out _))
         {
             return hyphenated;
         }

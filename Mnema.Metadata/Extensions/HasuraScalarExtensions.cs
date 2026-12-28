@@ -1,6 +1,7 @@
 namespace Mnema.Metadata.Extensions;
 
 using System;
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using StrawberryShake.Serialization;
@@ -19,7 +20,7 @@ public class DateTimeSerializer() : ScalarSerializer<string, DateTime>("date")
 {
     public override DateTime Parse(string serializedValue)
     {
-        return DateTime.Parse(serializedValue);
+        return DateTime.Parse(serializedValue, CultureInfo.InvariantCulture);
     }
 
     protected override string Format(DateTime runtimeValue)

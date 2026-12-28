@@ -47,21 +47,13 @@ public sealed record Chapter: IHasPositionMarkers
     {
         if (string.IsNullOrEmpty(VolumeMarker)) return null;
 
-        if (float.TryParse(VolumeMarker, NumberStyle, CultureInfo.InvariantCulture, out var volume)) return volume;
-
-        if (float.TryParse(VolumeMarker, NumberStyle, CultureInfo.CurrentCulture, out var volume2)) return volume2;
-
-        return null;
+        return float.TryParse(VolumeMarker, NumberStyle, CultureInfo.InvariantCulture, out var volume) ? volume : null;
     }
 
     public float? ChapterNumber()
     {
         if (string.IsNullOrEmpty(ChapterMarker)) return null;
 
-        if (float.TryParse(ChapterMarker, NumberStyle, CultureInfo.InvariantCulture, out var chapter)) return chapter;
-
-        if (float.TryParse(ChapterMarker, NumberStyle, CultureInfo.CurrentCulture, out var chapter2)) return chapter2;
-
-        return null;
+        return float.TryParse(ChapterMarker, NumberStyle, CultureInfo.InvariantCulture, out var chapter) ? chapter : null;
     }
 }

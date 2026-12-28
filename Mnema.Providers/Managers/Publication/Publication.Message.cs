@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -111,8 +112,8 @@ internal partial class Publication
             if (string.IsNullOrEmpty(b))
                 return -1;
 
-            float.TryParse(a, out var aFloat);
-            float.TryParse(b, out var bFloat);
+            float.TryParse(a, CultureInfo.InvariantCulture, out var aFloat);
+            float.TryParse(b, CultureInfo.InvariantCulture, out var bFloat);
             return aFloat.CompareTo(bFloat);
         }
     }

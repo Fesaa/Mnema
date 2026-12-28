@@ -7,6 +7,7 @@ export type AutoSearchPreset = {
 export type Config = {
   host: string;
   downloadDir: string;
+  language: string;
   maxConcurrentImages: number;
   subscriptionRefreshHour: number;
   installedVersion: string;
@@ -22,6 +23,7 @@ export type Config = {
 export type UpdateServerSettings = {
   host: string;
   downloadDir: string;
+  language: string;
   maxConcurrentImages: number;
   autoDisableProviderAfter: number;
   imageConversionLossless: boolean;

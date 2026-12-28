@@ -12,6 +12,7 @@ using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Providers;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
@@ -128,10 +129,8 @@ internal partial class QBitContentManager
             {
                 var info = BuildDownloadInfo(request, series, externalDownload);
                 services.ConnectionService.CommunicateDownloadInfo(info,
-                    "Missing upstream Metadata",
-                    "This download is not automatically starting as all volumes were skipped because no match could be found." +
-                    $" Update upstream (Hardcover: {mSeries?.HardcoverId}, MangaBaka: {mSeries?.MangaBakaId}) metadata, and manually select volumes to download." +
-                    " Metadata will be reloading on cleanup.");
+                    new LocalizedText("notifications.missing-metadata.title"),
+                    new LocalizedText("notifications.missing-metadata.summary", mSeries?.HardcoverId, mSeries?.MangaBakaId));
             }
 
             // A torrent that was added before may still skip the files that are wanted now

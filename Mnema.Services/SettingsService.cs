@@ -118,6 +118,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         {
             Host = bag.GetKey(ServerSettingKeys.Host),
             DownloadDir = bag.GetKey(ServerSettingKeys.DownloadDir),
+            Language = bag.GetKey(ServerSettingKeys.Language),
             InstalledVersion = bag.GetKey(ServerSettingKeys.InstalledVersion),
             FirstInstalledVersion = bag.GetKey(ServerSettingKeys.FirstInstalledVersion),
             InstallDate = bag.GetKey(ServerSettingKeys.InstallDate),
@@ -140,6 +141,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         bag.SetKey(ServerSettingKeys.ImageConversionQuality, dto.ImageConversionQuality);
         bag.SetKey(ServerSettingKeys.Host, dto.Host);
         bag.SetKey(ServerSettingKeys.DownloadDir, dto.DownloadDir);
+        bag.SetKey(ServerSettingKeys.Language, dto.Language);
         bag.SetKey(ServerSettingKeys.AutoSearchPresets, NormalizePresets(dto.SearchPresets));
 
         await SaveBagAsync(bag, ct);

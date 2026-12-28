@@ -38,6 +38,10 @@ export class SettingsService {
     );
   }
 
+  getLanguage() {
+    return this.httpClient.get(this.baseUrl + 'language', { responseType: 'text' });
+  }
+
   isHostSetup() {
     return this.httpClient.get(this.baseUrl + 'is-host-setup', { responseType: 'text' }).pipe(
       map(r => r === 'true'),

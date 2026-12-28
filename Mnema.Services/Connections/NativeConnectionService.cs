@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
 using Mnema.API.Data;
+using Mnema.API.Localization;
 using Mnema.API.Notifications;
 using Mnema.Common.Extensions;
 using Mnema.Models.DTOs;
@@ -11,13 +12,15 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
+using Mnema.Services.Localization;
 
 namespace Mnema.Services.Connections;
 
 internal class NativeConnectionService(
     IUnitOfWork unitOfWork,
     IMessageService messageService,
-    IMapper mapper
+    IMapper mapper,
+    ILocalizationService localizationService
 ) : AbstractConnectionHandlerService
 {
     private const int MaxSummaryLength = 512;
@@ -35,67 +38,78 @@ internal class NativeConnectionService(
         ConnectionEvent.ChaptersNotPurchased,
     ];
 
-    public override Task CommunicateDownloadStarted(Connection connection, DownloadInfo info)
+    public override async Task CommunicateDownloadStarted(Connection connection, DownloadInfo info)
     {
-        return SendNotification(new Notification
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification
         {
-            Title = "Download Started",
-            Summary = $"Download for {info.Name} has started.",
+            Title = localizer["notifications.download-started.title"],
+            Summary = localizer["notifications.download-started.summary", info.Name],
             Body = info.Description,
             Colour = NotificationColour.Primary,
         });
     }
 
-    public override Task CommunicateDownloadFinished(Connection connection, DownloadInfo info)
+    public override async Task CommunicateDownloadFinished(Connection connection, DownloadInfo info)
     {
+        var localizer = await localizationService.GetLocalizerAsync();
+
         if (info.Problems != null)
         {
-            return SendNotification(new Notification
+            await SendNotification(new Notification
             {
-                Title = "Download finished with problems",
-                Summary = $"Some chapters of {info.Name} could not be downloaded.",
-                Body = info.Problems.ToMessage().Limit(MaxBodyLength),
+                Title = localizer["notifications.download-problems.title"],
+                Summary = localizer["notifications.download-problems.summary", info.Name],
+                Body = info.Problems.ToMessage(localizer).Limit(MaxBodyLength),
                 Colour = NotificationColour.Warning,
             });
+            return;
         }
 
-        return SendNotification(new Notification
+        await SendNotification(new Notification
         {
-            Title = "Download Finished",
-            Summary = $"Download for {info.Name} has finished.",
+            Title = localizer["notifications.download-finished.title"],
+            Summary = localizer["notifications.download-finished.summary", info.Name],
             Body = info.Description,
             Colour = NotificationColour.Primary,
         });
     }
 
-    public override Task CommunicateDownloadFailure(Connection connection, DownloadInfo info, Exception ex)
+    public override async Task CommunicateDownloadFailure(Connection connection, DownloadInfo info, Exception ex)
     {
-        return SendNotification(new Notification
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification
         {
-            Title = "Download Failed",
-            Summary = $"Download for {info.Name} has failed.",
+            Title = localizer["notifications.download-failed.title"],
+            Summary = localizer["notifications.download-failed.summary", info.Name],
             Body = ex.Message.Limit(MaxBodyLength),
             Colour = NotificationColour.Error,
         });
     }
 
-    public override Task CommunicateSubscriptionExhausted(Connection connection, DownloadInfo info)
+    public override async Task CommunicateSubscriptionExhausted(Connection connection, DownloadInfo info)
     {
-        return SendNotification(new Notification
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification
         {
-            Title = "Subscription Completed",
-            Summary = $"The subscription for {info.Name} has downloaded everything.",
+            Title = localizer["notifications.subscription-exhausted.title"],
+            Summary = localizer["notifications.subscription-exhausted.summary", info.Name],
             Body = info.Description,
             Colour = NotificationColour.Primary,
         });
     }
 
-    public override Task CommunicateTooManyForAutomatedDownload(Connection connection, MonitoredSeries info, int amount)
+    public override async Task CommunicateTooManyForAutomatedDownload(Connection connection, MonitoredSeries info, int amount)
     {
-        return SendNotification(new Notification()
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification()
         {
-            Title = "Manual intervention required",
-            Summary = $"Cannot automatically start download for {info.Title} as it wants to download {amount} chapters at once.",
+            Title = localizer["notifications.too-many-chapters.title"],
+            Summary = localizer["notifications.too-many-chapters.summary", info.Title, amount],
             Body = string.Empty,
             Colour = NotificationColour.Warning,
         });
@@ -103,35 +117,41 @@ internal class NativeConnectionService(
 
     public override async Task CommunicateIntegrationEvent(Connection connection, Integration client)
     {
+        var localizer = await localizationService.GetLocalizerAsync();
+
         await SendNotification(new Notification
         {
-            Title = client.IsFailed ? "Integration locked" : "Integration unlocked",
+            Title = client.IsFailed ? localizer["notifications.integration-locked.title"] : localizer["notifications.integration-unlocked.title"],
             Summary = client.IsFailed
-                ? $"Client {client.Name} is unreachable and is locked until {client.FailedAt?.AddHours(1)}"
-                : $"Client {client.Name} is reachable again and has been unlocked",
+                ? localizer["notifications.integration-locked.summary", client.Name, client.FailedAt?.AddHours(1)!]
+                : localizer["notifications.integration-unlocked.summary", client.Name],
             Body = string.Empty,
             Colour = client.IsFailed ? NotificationColour.Warning : NotificationColour.Primary,
         });
     }
 
-    public override Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info)
+    public override async Task CommunicateChaptersPurchased(Connection connection, ChapterPurchaseInfo info)
     {
-        return SendNotification(new Notification
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification
         {
-            Title = "Chapters bought",
-            Summary = $"Bought {info.Chapters.Count} new chapter(s) of {info.SeriesTitle}.",
-            Body = info.ToMessage().Limit(MaxBodyLength),
+            Title = localizer["notifications.chapters-bought.title"],
+            Summary = localizer["notifications.chapters-bought.summary", info.Chapters.Count, info.SeriesTitle],
+            Body = info.ToMessage(localizer).Limit(MaxBodyLength),
             Colour = NotificationColour.Primary,
         });
     }
 
-    public override Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info)
+    public override async Task CommunicateChaptersNotPurchased(Connection connection, ChapterPurchaseInfo info)
     {
-        return SendNotification(new Notification
+        var localizer = await localizationService.GetLocalizerAsync();
+
+        await SendNotification(new Notification
         {
-            Title = "New chapters to buy",
-            Summary = $"{info.Chapters.Count} new chapter(s) of {info.SeriesTitle} were not bought automatically.",
-            Body = info.ToMessage().Limit(MaxBodyLength),
+            Title = localizer["notifications.chapters-not-bought.title"],
+            Summary = localizer["notifications.chapters-not-bought.summary", info.Chapters.Count, info.SeriesTitle],
+            Body = info.ToMessage(localizer).Limit(MaxBodyLength),
             Colour = NotificationColour.Warning,
         });
     }

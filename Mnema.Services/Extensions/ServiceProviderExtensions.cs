@@ -19,6 +19,7 @@ using Mnema.API.Content.Providers;
 using Mnema.API.Content.Releases;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Images;
+using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
@@ -34,6 +35,7 @@ using Mnema.Models.Enums;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
 using Mnema.Services.Hubs;
+using Mnema.Services.Localization;
 using Mnema.Services.Parsing;
 using Mnema.Services.Releases;
 using Mnema.Services.Scheduled;
@@ -54,6 +56,7 @@ public static class ServiceProviderExtensions
         services.AddScheduled();
 
         services.AddScoped<ISettingsService, SettingsService>();
+        services.AddSingleton<ILocalizationService, LocalizationService>();
         services.AddScoped<IPagesService, PageService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IUrlParserService, UrlParserService>();
