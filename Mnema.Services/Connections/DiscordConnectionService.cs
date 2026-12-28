@@ -15,6 +15,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 
 namespace Mnema.Services.Connections;
@@ -26,8 +27,11 @@ internal class DiscordConnectionService(
     ISettingsService settingsService
 ) : AbstractConnectionHandlerService
 {
+    [FormField(ForceSingle = true), FormStartsWith("https://discord.com/api/webhooks/")]
     private static readonly IMetadataKey<string?> WebhookKey = MetadataKeys.OptionalString("webhook");
+    [FormField]
     private static readonly IMetadataKey<string?> UsernameKey = MetadataKeys.OptionalString("username");
+    [FormField]
     private static readonly IMetadataKey<string?> AvatarKey = MetadataKeys.OptionalString("avatar");
 
     private const int MaxDescriptionLength = 4096;
@@ -392,24 +396,7 @@ internal class DiscordConnectionService(
 
     public override Task<List<FormFieldDefinition>> GetConfigurationFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult<List<FormFieldDefinition>>([
-            new TextFieldDefinition
-            {
-                Key = WebhookKey.Key,
-                ForceSingle = true,
-                Validators = new FormValidatorsBuilder()
-                    .WithStartsWith("https://discord.com/api/webhooks/")
-                    .Build()
-            },
-            new TextFieldDefinition
-            {
-                Key = UsernameKey.Key,
-            },
-            new TextFieldDefinition
-            {
-                Key = AvatarKey.Key,
-            }
-        ]);
+        return Task.FromResult(FormGenerator.ForKeys(typeof(DiscordConnectionService)));
     }
 
     private async Task SendMessage(Connection connection, Embed[] embeds, MessageComponent? components = null)

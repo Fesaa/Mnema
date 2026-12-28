@@ -15,6 +15,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services.Connections;
 
@@ -152,24 +153,10 @@ internal class ConnectionService(
 
         var controls = await service.GetConfigurationFormControls(cancellationToken);
 
-        return new FormDefinition
-        {
-            Key = $"settings.connections.{type}",
-            Controls =
-            [
-                new TextFieldDefinition
-                {
-                    Key = "name",
-                    Field = "name",
-                    Validators = new FormValidatorsBuilder()
-                        .WithRequired()
-                        .WithMinLength(1)
-                        .Build()
-                },
-                FormFieldDefinitions.EnumMultiSelect("followedEvents", "pipes.external-connections-event-types-pipe", service.SupportedEvents),
-                ..controls
-            ]
-        };
+        return FormGenerator.For<ConnectionDto>($"settings.connections.{type}")
+            .Options(c => c.FollowedEvents, service.SupportedEvents)
+            .Append(controls)
+            .Build();
     }
 
     private void DoForAll(ConnectionEvent @event,

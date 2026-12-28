@@ -14,6 +14,7 @@ using Mnema.Common.Exceptions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services;
 
@@ -114,23 +115,9 @@ public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork 
         if (!freeTypes.Contains(type))
             freeTypes.Add(type);
 
-        return new FormDefinition
-        {
-            Key = $"settings.integration.{type.ToString()}",
-            Controls = [
-                new TextFieldDefinition
-                {
-                    Key = "name",
-                    Field = "name",
-                    ForceSingle = true,
-                    Validators = FormValidatorsBuilder.Required
-                },
-                FormFieldDefinitions.EnumDropDown("type", "pipes.integration-type-pipe", freeTypes) with
-                {
-                    Hidden = true,
-                },
-                ..await configurationProvider.GetFormControls(cancellationToken)
-            ],
-        };
+        return FormGenerator.For<IntegrationDto>($"settings.integration.{type}")
+            .Options(i => i.Type, freeTypes)
+            .Append(await configurationProvider.GetFormControls(cancellationToken))
+            .Build();
     }
 }

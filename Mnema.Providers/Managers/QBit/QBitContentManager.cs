@@ -22,6 +22,7 @@ using Mnema.Models.DTOs;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 
 namespace Mnema.Providers.Managers.QBit;
@@ -206,21 +207,7 @@ internal partial class QBitContentManager(
 
     public Task<List<FormFieldDefinition>> GetFormControls(CancellationToken cancellationToken)
     {
-        return Task.FromResult<List<FormFieldDefinition>>([
-            new TextFieldDefinition
-            {
-                Key = QBitConfiguration.UrlKey.Key,
-                Validators = new FormValidatorsBuilder()
-                    .WithIsUrl()
-                    .WithRequired()
-                    .Build()
-            },
-            new TextFieldDefinition
-            {
-                Key = QBitConfiguration.ApiKey.Key,
-                Validators = FormValidatorsBuilder.Required
-            },
-        ]);
+        return Task.FromResult(FormGenerator.ForKeys(typeof(QBitConfiguration)));
     }
 
     public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)

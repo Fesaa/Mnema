@@ -11,6 +11,7 @@ using Mnema.Common;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Services;
 
@@ -61,14 +62,7 @@ public class ProviderSettingsService(ILogger<ProviderSettingsService> logger, IS
         {
             Key = FormKey,
             Controls = [
-                new SwitchFieldDefinition
-                {
-                    Key = ProviderSettings.Disable.Key,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = ProviderSettings.BlockAutomaticDownloads.Key,
-                },
+                ..FormGenerator.ForKeys(typeof(ProviderSettings)),
                 ..extraFormControls.Select(c => c with { TranslationPrefix = c.TranslationPrefix ?? $"{FormKey}.{provider}" })
             ]
         };

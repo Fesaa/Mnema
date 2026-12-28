@@ -23,6 +23,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Scanner;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 using KavitaLibraryType = Mnema.Integrations.Kavita.Client.LibraryType;
 
@@ -58,28 +59,18 @@ public class KavitaImporter(
 
         var libraries = await client.GetLibrariesAsync(cancellationToken);
 
+        var options = libraries
+            .OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(l => new SelectOption<int>(l.Name ?? $"Library {l.Id}", l.Id) { Literal = true });
+
         return new FormDefinition
         {
             Key = "import.integration.kavita",
             Controls =
             [
-                new MultiSelectFieldDefinition<int>(FieldValueType.Integer)
-                {
-                    Key = Libraries.Key,
-                    Validators = FormValidatorsBuilder.NotEmpty,
-                    Options = libraries
-                        .OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
-                        .Select(l => new SelectOption<int>(l.Name ?? $"Library {l.Id}", l.Id) { Literal = true })
-                        .ToList(),
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = ExcludeCompleted.Key,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = ConfidentTitleMatches.Key,
-                },
+                FormGenerator.Field(Libraries, new SelectFieldAttribute(), new FormNotEmptyAttribute()).WithOptions(options),
+                FormGenerator.Field(ExcludeCompleted),
+                FormGenerator.Field(ConfidentTitleMatches),
             ],
         };
     }

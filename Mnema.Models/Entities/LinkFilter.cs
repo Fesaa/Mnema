@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 
 namespace Mnema.Models.Entities;
 
@@ -13,8 +14,12 @@ public interface ILinkInfo
 
 public class LinkFilter(LinkFilterMode mode, LinkFilterType type, string value)
 {
+    [SelectField("pipes.link-filter-mode-pipe", HideText = true)]
     public LinkFilterMode Mode { get; set; } = mode;
+    [SelectField("pipes.link-filter-type-pipe", HideText = true)]
     public LinkFilterType Type { get; set; } = type;
+    [FormField(HideText = true)]
+    [FormRequired, FormServerValidation("Settings/validate-link-filter")]
     public string Value { get; set; } = value;
 
     public bool Matches(ILinkInfo link)

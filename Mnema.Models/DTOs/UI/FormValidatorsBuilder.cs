@@ -73,8 +73,4 @@ public sealed class FormValidatorsBuilder : Builder<GenericBag<object>>
     {
         return _validators;
     }
-
-    public static GenericBag<object> Required => new FormValidatorsBuilder().WithRequired().Build();
-
-    public static GenericBag<object> NotEmpty => new FormValidatorsBuilder().WithNotEmpty().Build();
 }

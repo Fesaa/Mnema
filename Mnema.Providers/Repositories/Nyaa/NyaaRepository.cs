@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Providers.Extensions;
 
 namespace Mnema.Providers.Repositories.Nyaa;
@@ -130,60 +131,35 @@ public partial class NyaaRepository(
     public Task<List<FormFieldDefinition>> DownloadMetadata(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.FormatKey, "pipes.format-pipe"),
-            FormFieldDefinitions.EnumMetadataDropDown(RequestConstants.ContentFormatKey, "pipes.content-format-pipe"),
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.TitleOverride.Key,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IncludeCover.Key,
-                DefaultValue = false,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.IgnoreNonMatchedVolumes.Key,
-                DefaultValue = true,
-                Advanced = true,
-            },
-            new SwitchFieldDefinition
-            {
-                Key = RequestConstants.AllowChapterDownloads.Key,
-                Advanced = true,
-            },
+            FormGenerator.Field(RequestConstants.FormatKey, new SelectFieldAttribute("pipes.format-pipe")),
+            FormGenerator.Field(RequestConstants.ContentFormatKey, new SelectFieldAttribute("pipes.content-format-pipe")),
+            FormGenerator.Field(RequestConstants.TitleOverride),
+            FormGenerator.Field(RequestConstants.IncludeCover, new FormFieldAttribute { Advanced = true, DefaultValue = false }),
+            FormGenerator.Field(RequestConstants.IgnoreNonMatchedVolumes, new FormFieldAttribute { Advanced = true, DefaultValue = true }),
+            FormGenerator.Field(RequestConstants.AllowChapterDownloads, new FormFieldAttribute { Advanced = true }),
         ]);
     }
 
     public Task<List<FormFieldDefinition>> Modifiers(CancellationToken cancellationToken)
     {
         return Task.FromResult<List<FormFieldDefinition>>([
-            new DropDownFieldDefinition<string>
-            {
-                Key = "category",
-                Options = [
-                    new SelectOption<string>("All", "0"),
-                    new SelectOption<string>("Anime", "1_0"),
-                    new SelectOption<string>("Anime - AMV", "1_1"),
-                    new SelectOption<string>("Anime - English Translated", "1_2"),
-                    new SelectOption<string>("Anime - Non English Translated", "1_3"),
-                    new SelectOption<string>("Anime - Raw", "1_4"),
-                    SelectOption<string>.DefaultOption("Literature", "3_0"),
-                    new SelectOption<string>("Literature - English Translated", "3_1"),
-                    new SelectOption<string>("Literature - Non English Translated", "3_2"),
-                    new SelectOption<string>("Literature - Raw", "3_3"),
-                ],
-            },
-            new DropDownFieldDefinition<string>
-            {
-                Key = "filter",
-                Options = [
-                    SelectOption<string>.DefaultOption("No Filter", "0"),
-                    new SelectOption<string>("No Remakes", "1"),
-                    new SelectOption<string>("Only Trusted", "2"),
-                ],
-            },
+            FormGenerator.Field(Category, new SelectFieldAttribute { DefaultValue = "3_0" }).WithOptions([
+                SelectOption<string>.Option("All", "0"),
+                SelectOption<string>.Option("Anime", "1_0"),
+                SelectOption<string>.Option("Anime - AMV", "1_1"),
+                SelectOption<string>.Option("Anime - English Translated", "1_2"),
+                SelectOption<string>.Option("Anime - Non English Translated", "1_3"),
+                SelectOption<string>.Option("Anime - Raw", "1_4"),
+                SelectOption<string>.DefaultOption("Literature", "3_0"),
+                SelectOption<string>.Option("Literature - English Translated", "3_1"),
+                SelectOption<string>.Option("Literature - Non English Translated", "3_2"),
+                SelectOption<string>.Option("Literature - Raw", "3_3"),
+            ]),
+            FormGenerator.Field(Filter, new SelectFieldAttribute()).WithOptions([
+                SelectOption<string>.DefaultOption("No Filter", "0"),
+                SelectOption<string>.Option("No Remakes", "1"),
+                SelectOption<string>.Option("Only Trusted", "2"),
+            ]),
         ]);
     }
 }

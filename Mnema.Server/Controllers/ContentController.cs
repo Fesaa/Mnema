@@ -16,6 +16,7 @@ using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Publication;
 
 namespace Mnema.Server.Controllers;
@@ -174,24 +175,7 @@ public class ContentController(
     [HttpGet("form")]
     public ActionResult<FormDefinition> GetForm()
     {
-        return Ok(new FormDefinition
-        {
-            Key = "downloads.download-modal",
-            Controls = [
-                new DirectoryFieldDefinition
-                {
-                    Key = "dir",
-                    Field = "baseDir",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = "start-immediately",
-                    Field = "startImmediately",
-                    DefaultValue = true,
-                }
-            ]
-        });
+        return Ok(FormGenerator.For<DownloadRequestDto>().Build());
     }
 
     [HttpGet("stats")]

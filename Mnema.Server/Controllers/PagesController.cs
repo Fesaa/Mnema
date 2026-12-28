@@ -13,6 +13,7 @@ using Mnema.Database;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 using Mnema.Server.Configuration;
 
@@ -71,20 +72,11 @@ public class PagesController(
             {
                 ForceSingle = true,
                 Controls = [
-                    new TextFieldDefinition
-                    {
-                        Key = RequestConstants.MangaBakaKey.Key,
-                    },
-                    new TextFieldDefinition
-                    {
-                        Key = RequestConstants.MangaBakaCollectionIdKey.Key,
-                    },
+                    FormGenerator.Field(RequestConstants.MangaBakaKey),
+                    FormGenerator.Field(RequestConstants.MangaBakaCollectionIdKey),
                 ]
             },
-            new TextFieldDefinition
-            {
-                Key = RequestConstants.HardcoverSeriesIdKey.Key,
-            },
+            FormGenerator.Field(RequestConstants.HardcoverSeriesIdKey),
         ];
     }
 

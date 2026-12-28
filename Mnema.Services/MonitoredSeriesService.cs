@@ -31,6 +31,7 @@ using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.External;
+using Mnema.Models.GenericForms;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services.Scheduled;
@@ -765,64 +766,12 @@ public class MonitoredSeriesService(
 
     public FormDefinition GetForm()
     {
-        return new FormDefinition
-        {
-            Key = "series.edit-modal",
-            Controls =
-            [
-                new TextFieldDefinition
-                {
-                    Key = "title",
-                    Field = "title",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.TitleOverride.Key,
-                    Field = "titleOverride",
-                },
-                new MultiTextFieldDefinition
-                {
-                    Key = "valid-titles",
-                    Field = "validTitles",
-                    ForceSingle = true,
-                },
-                new DirectoryFieldDefinition
-                {
-                    Key = "base-dir",
-                    Field = "baseDir",
-                    Validators = FormValidatorsBuilder.Required,
-                },
-                FormFieldDefinitions.EnumDropDown("provider", "pipes.provider-name-pipe", IMonitoredSeriesService.SupportedProviders),
-                FormFieldDefinitions.EnumDropDown<Format>("format", "pipes.format-pipe"),
-                FormFieldDefinitions.EnumDropDown<ContentFormat>("contentFormat", "pipes.content-format-pipe"),
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.HardcoverSeriesIdKey.Key,
-                    Field = "hardcoverId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.MangaBakaKey.Key,
-                    Field = "mangaBakaId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.ExternalIdKey.Key,
-                    Field = "externalId",
-                },
-                new TextFieldDefinition
-                {
-                    Key = RequestConstants.DirectoryOverwrite.Key,
-                    Advanced = true,
-                },
-                new SwitchFieldDefinition
-                {
-                    Key = RequestConstants.DisableScheduledDownloading.Key,
-                    Advanced = true,
-                }
-            ]
-        };
+        return FormGenerator.For<CreateOrUpdateMonitoredSeriesDto>()
+            .Options(s => s.Provider, IMonitoredSeriesService.SupportedProviders)
+            .Append(
+                FormGenerator.Field(RequestConstants.DirectoryOverwrite, new FormFieldAttribute { Advanced = true }),
+                FormGenerator.Field(RequestConstants.DisableScheduledDownloading, new FormFieldAttribute { Advanced = true }))
+            .Build();
     }
 
     public async Task<FormDefinition> GetMetadataForm(Provider provider, CancellationToken ct = default)

@@ -49,11 +49,7 @@ public class AuthKeyController(IAuthKeyService authKeyService, IUnitOfWork unitO
     [HttpGet("form")]
     public ActionResult<FormDefinition> GetForm()
     {
-        return Ok(new FormDefinition
-        {
-            Key = "settings.auth-keys.edit",
-            Controls = authKeyService.GetAuthKeyForm(User),
-        });
+        return Ok(authKeyService.GetAuthKeyForm(User));
     }
 
 }
