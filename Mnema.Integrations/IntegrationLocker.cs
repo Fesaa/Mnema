@@ -8,13 +8,13 @@ namespace Mnema.Integrations;
 
 internal static class IntegrationLocker
 {
-    public static Func<Task> For(IServiceScopeFactory scopeFactory, Guid integrationId)
+    public static Func<string, Task> For(IServiceScopeFactory scopeFactory, Guid integrationId)
     {
-        return async () =>
+        return async message =>
         {
             using var scope = scopeFactory.CreateScope();
             var integrationService = scope.ServiceProvider.GetRequiredService<IIntegrationService>();
-            await integrationService.MarkAsFailed(integrationId, CancellationToken.None);
+            await integrationService.MarkAsFailed(integrationId, message, CancellationToken.None);
         };
     }
 }

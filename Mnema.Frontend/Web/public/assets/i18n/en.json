@@ -276,7 +276,10 @@
       "one-error-label": "1 error",
       "errors-label": "{{count}} errors",
       "discard-label": "Discard",
-      "save-label": "Save changes"
+      "save-label": "Save changes",
+      "test-label": "Test",
+      "test-succeeded-label": "Succeeded",
+      "test-failed-label": "Failed"
     },
     "input": {
       "errors": {

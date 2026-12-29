@@ -40,7 +40,7 @@ internal sealed class KavitaApiClientFactory(IHttpClientFactory httpClientFactor
 
     public IKavitaApiClient? Create(MetadataBag metadata) => Create(metadata, null);
 
-    private KavitaApiClient? Create(MetadataBag metadata, Func<Task>? lockIntegration)
+    private KavitaApiClient? Create(MetadataBag metadata, Func<string, Task>? lockIntegration)
     {
         var baseUrl = metadata.GetKey(KavitaConfigurationProvider.UrlKey);
         var apiKey = metadata.GetKey(KavitaConfigurationProvider.ApiKey);

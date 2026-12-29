@@ -25,9 +25,9 @@ public class KavitaApiException(string message, Exception? inner = null, bool is
 internal sealed class KavitaApiClient : IKavitaApiClient
 {
     private readonly KavitaClient _client;
-    private readonly Func<Task>? _lockIntegration;
+    private readonly Func<string, Task>? _lockIntegration;
 
-    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null, Func<Task>? lockIntegration = null)
+    public KavitaApiClient(HttpClient httpClient, string baseUrl, string apiKey, MetadataBag? metadata = null, Func<string, Task>? lockIntegration = null)
     {
         EnsureHttpUrl(baseUrl);
 
@@ -174,7 +174,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         if (!exception.IsConnectionFailure || _lockIntegration == null) return;
 
         _locked = true;
-        await _lockIntegration();
+        await _lockIntegration(exception.Message);
     }
 
     private static KavitaApiException Describe(ApiException ex)

@@ -18,7 +18,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229093937_PostgresAddImageFallbackStyles";
+    public override string LastMigrationId => "20261229151957_PostgresAddIntegrationFailedMessage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -445,6 +445,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("FailedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FailedMessage")
+                    .HasColumnType("text");
 
                 b.Property<bool>("IsFailed")
                     .HasColumnType("boolean");

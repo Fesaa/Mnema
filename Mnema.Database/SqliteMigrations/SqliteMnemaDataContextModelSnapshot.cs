@@ -17,7 +17,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229093941_SqliteAddImageFallbackStyles";
+    public override string LastMigrationId => "20261229151958_SqliteAddIntegrationFailedMessage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -437,6 +437,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime?>("FailedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FailedMessage")
                     .HasColumnType("TEXT");
 
                 b.Property<bool>("IsFailed")

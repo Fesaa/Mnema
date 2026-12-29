@@ -22,22 +22,37 @@ namespace Mnema.Services;
 public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork unitOfWork,
     IServiceProvider serviceProvider, IConnectionService connectionService): IIntegrationService
 {
-    public async Task MarkAsFailed(Guid id, CancellationToken cancellationToken)
+    private static readonly TimeSpan LockDuration = TimeSpan.FromHours(1);
+
+    public async Task MarkAsFailed(Guid id, string? message, CancellationToken cancellationToken)
     {
         var client = await unitOfWork.IntegrationRepository.GetById(id, cancellationToken);
         if (client == null) return;
 
+        var alreadyLocked = client.IsFailed;
+
         client.IsFailed = true;
         client.FailedAt = DateTime.UtcNow;
+        client.FailedMessage = message;
 
         unitOfWork.IntegrationRepository.Update(client);
         await unitOfWork.CommitAsync(cancellationToken);
 
         BackgroundJob.Schedule(
-            ()  => ReleaseFailedLock(id, CancellationToken.None),
-            TimeSpan.FromHours(1));
+            ()  => ReleaseExpiredLock(id, CancellationToken.None),
+            LockDuration);
+
+        if (alreadyLocked) return;
 
         connectionService.CommunicateIntegrationEvent(client);
+    }
+
+    public async Task ReleaseExpiredLock(Guid id, CancellationToken cancellationToken)
+    {
+        var client = await unitOfWork.IntegrationRepository.GetById(id, cancellationToken);
+        if (client?.FailedAt > DateTime.UtcNow - LockDuration) return;
+
+        await ReleaseFailedLock(id, cancellationToken);
     }
 
     public async Task ReleaseFailedLock(Guid id, CancellationToken cancellationToken)
@@ -49,6 +64,7 @@ public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork 
 
         client.IsFailed = false;
         client.FailedAt = null;
+        client.FailedMessage = null;
 
         unitOfWork.IntegrationRepository.Update(client);
         await unitOfWork.CommitAsync(cancellationToken);
@@ -93,7 +109,18 @@ public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork 
 
         await unitOfWork.CommitAsync(cancellationToken);
 
-        await configurationProvider.ReloadConfiguration(cancellationToken);
+        // The new configuration is saved, an aborted request should not lock the integration or skip the reload
+        var validation = await configurationProvider.ValidateConfiguration(client.Metadata, CancellationToken.None);
+        if (validation.Success)
+        {
+            await ReleaseFailedLock(client.Id, CancellationToken.None);
+        }
+        else
+        {
+            await MarkAsFailed(client.Id, validation.ErrorMessage, CancellationToken.None);
+        }
+
+        await configurationProvider.ReloadConfiguration(CancellationToken.None);
     }
 
     public async Task<List<IntegrationType>> GetFreeTypesAsync(CancellationToken cancellationToken)

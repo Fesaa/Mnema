@@ -47,11 +47,11 @@ public class KavitaConfigurationProvider(ILogger<KavitaConfigurationProvider> lo
 
     public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)
     {
-        var apiClient = kavitaApiClientFactory.Create(metadata);
-        if (apiClient is null) return new ConfigurationValidationResponseDto(false, "Missing metadata");
-
         try
         {
+            var apiClient = kavitaApiClientFactory.Create(metadata);
+            if (apiClient is null) return new ConfigurationValidationResponseDto(false, "Missing metadata");
+
             var serverInfo = await apiClient.TestConnectionAsync(cancellationToken);
             if (string.IsNullOrEmpty(serverInfo.KavitaVersion))
             {

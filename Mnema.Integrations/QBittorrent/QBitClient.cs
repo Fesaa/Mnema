@@ -16,10 +16,10 @@ internal sealed class QBitClient : IQBitClient
     private static readonly Version StartStopApiVersion = new(2, 11, 0);
 
     private readonly HttpClient _client;
-    private readonly Func<Task>? _lockIntegration;
+    private readonly Func<string, Task>? _lockIntegration;
     private Version? _webApiVersion;
 
-    public QBitClient(HttpClient client, string baseUrl, string apiKey, Func<Task>? lockIntegration = null)
+    public QBitClient(HttpClient client, string baseUrl, string apiKey, Func<string, Task>? lockIntegration = null)
     {
         _lockIntegration = lockIntegration;
         _client = client;
@@ -203,22 +203,22 @@ internal sealed class QBitClient : IQBitClient
         }
         catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            await Lock();
-            throw new MnemaException("qBittorrent rejected the API key. Check the key, and that qBittorrent is version 5.2.0 or newer.", ex);
+            throw await Lock("qBittorrent rejected the API key. Check the key, and that qBittorrent is version 5.2.0 or newer.", ex);
         }
         catch (HttpRequestException ex) when (ex.StatusCode is null or >= HttpStatusCode.InternalServerError)
         {
-            await Lock();
-            throw new MnemaException("Could not reach qBittorrent, check the url", ex);
+            throw await Lock("Could not reach qBittorrent, check the url", ex);
         }
     }
 
-    private async Task Lock()
+    private async Task<MnemaException> Lock(string message, Exception inner)
     {
-        if (_lockIntegration == null) return;
+        var exception = new MnemaException(message, inner);
+        if (_lockIntegration == null) return exception;
 
         IsLocked = true;
-        await _lockIntegration();
+        await _lockIntegration(exception.Message);
+        return exception;
     }
 
     private async Task ExecuteAsync(Func<Task> action)

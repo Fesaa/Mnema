@@ -36,7 +36,8 @@
           <span class="pill">{{ item.type | integrationType }}</span>
 
           @if (item.isFailed) {
-            <span class="pill warning">{{ t('locked') }}</span>
+            <i class="fa fa-lock text-warning align-self-center" role="img" tabindex="0" container="body"
+               [ngbTooltip]="item.failedMessage || t('locked')" [attr.aria-label]="t('locked')"></i>
           }
         </div>
 

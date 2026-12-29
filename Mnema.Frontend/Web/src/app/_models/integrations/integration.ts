@@ -5,6 +5,7 @@ export interface Integration {
   name: string;
   isFailed: boolean;
   failedAt: Date;
+  failedMessage?: string;
   type: IntegrationType,
   metadata: MetadataBag,
 }
