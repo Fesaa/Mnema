@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.DataProtection;
@@ -16,6 +17,7 @@ using Mnema.Models.Entities.Authentication;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Entities.Scanner;
+using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 
 namespace Mnema.Database;
@@ -95,6 +97,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.Entity<Preferences>()
             .Property(p => p.ForceChapterOneCover)
             .HasDefaultValue(true);
+        builder.Entity<Preferences>()
+            .PrimitiveCollection(p => p.ImageFallbackStyles)
+            .HasDefaultValue(Enum.GetValues<ImageFallbackStyle>().ToList());
 
         builder.Entity<Connection>()
             .PrimitiveCollection(c => c.FollowedEvents)

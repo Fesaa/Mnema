@@ -164,6 +164,7 @@ public static class Seed
             #pragma warning restore CS0618
             PinSubscriptionTitles = true,
             ForceChapterOneCover = true,
+            ImageFallbackStyles = Enum.GetValues<ImageFallbackStyle>(),
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,
             BookFileFormat = INamingService.DefaultBookFormat,

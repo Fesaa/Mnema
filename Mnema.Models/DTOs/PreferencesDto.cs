@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Mnema.Models.Entities;
 using Mnema.Models.Entities.User;
+using Mnema.Models.Enums;
 using Mnema.Models.GenericForms;
 
 namespace Mnema.Models.DTOs;
@@ -31,6 +32,10 @@ public class PreferencesDto
 
     [FormField(Group = "general")]
     public required bool ForceChapterOneCover { get; set; }
+
+    [SelectField("pipes.image-fallback-style-pipe", Group = "general", ForceSingle = true, Component = FormComponents.ImageFallbackStyle)]
+    [FormNotEmpty]
+    public required IList<ImageFallbackStyle> ImageFallbackStyles { get; set; }
 
     [FormField(Group = "tags", ForceSingle = true)]
     public required IList<string> BlackListedTags { get; set; }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Mnema.Models.Enums;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -17,7 +18,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229083843_PostgresAddForceChapterOneCover";
+    public override string LastMigrationId => "20261229093937_PostgresAddImageFallbackStyles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -942,6 +943,12 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
                     .HasDefaultValue(true);
+
+                b.PrimitiveCollection<int[]>("ImageFallbackStyles")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer[]")
+                    .HasDefaultValue(new[] { 0, 1, 2, 3, 4 });
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("integer");

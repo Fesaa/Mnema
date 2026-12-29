@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Mnema.Models.Enums;
 
 #nullable disable
 
@@ -16,7 +17,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229083914_SqliteAddForceChapterOneCover";
+    public override string LastMigrationId => "20261229093941_SqliteAddImageFallbackStyles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -933,6 +934,12 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("INTEGER")
                     .HasDefaultValue(true);
+
+                b.PrimitiveCollection<string>("ImageFallbackStyles")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[0,1,2,3,4]");
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("INTEGER");

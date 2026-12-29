@@ -133,9 +133,9 @@ public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory
     }
 
     [HttpGet("fallback")]
-    public async Task<IActionResult> GetFallbackCover([FromQuery] string title)
+    public async Task<IActionResult> GetFallbackCover([FromQuery] string title, [FromQuery] ImageFallbackStyle? style = null)
     {
-        using var image = await coverService.GetFallbackCover(title, HttpContext.RequestAborted);
+        using var image = await coverService.GetFallbackCover(title, style, HttpContext.RequestAborted);
 
         Response.Headers.CacheControl = "no-cache";
         return File(image.WebpsaveBuffer(q: 85), "image/webp");

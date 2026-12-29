@@ -54,6 +54,7 @@ public class MetadataServiceTest
             MetadataFieldMappings = [],
             PinSubscriptionTitles = false,
             ForceChapterOneCover = false,
+            ImageFallbackStyles = [],
             ChapterFileFormat = string.Empty,
             OneShotFileFormat = string.Empty,
             BookFileFormat = string.Empty,

@@ -407,6 +407,13 @@
       "Last": "Last",
       "None": "None"
     },
+    "image-fallback-style-pipe": {
+      "Editorial": "Editorial",
+      "Manga": "Manga",
+      "Landscape": "Landscape",
+      "Clothbound": "Clothbound",
+      "Bauhaus": "Bauhaus"
+    },
     "age-rating-pipe": {
       "Unknown": "Unknown",
       "RatingPending": "Rating Pending",
@@ -1747,6 +1754,9 @@
       "pinSubscriptionTitles-tooltip": "Force monitored series to have a title override, to ensure consistency when the source updates",
       "forceChapterOneCover-title": "Force chapter one cover",
       "forceChapterOneCover-tooltip": "Forcefully set the cover for chapter one, when allow chapter downloads is on. This becomes the series cover in Kavita",
+      "imageFallbackStyles-title": "Fallback cover styles",
+      "imageFallbackStyles-tooltip": "Which styles to use if a cover fails to load",
+      "imageFallbackStyles-preview": "Your series title",
       "configure": "Configure",
       "save": "Save",
       "toasts": {

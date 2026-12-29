@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Mnema.Models.Entities.Content;
+using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using NetVips;
 
@@ -17,7 +18,9 @@ public interface ICoverService
     Task UpdateCovers(MonitoredSeries series, IList<MonitoredChapter> chapters, string coverUrl,
         CancellationToken cancellationToken = default);
 
-    Task<Image> GetFallbackCover(string title, CancellationToken cancellationToken = default);
+    /// <param name="style">Picks one of the styles enabled in the preferences when null</param>
+    Task<Image> GetFallbackCover(string title, ImageFallbackStyle? style = null,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record ArchiveCover(byte[] Data, string Extension);

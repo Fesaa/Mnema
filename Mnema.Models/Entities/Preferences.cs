@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Mnema.Models.DTOs;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Entities.User;
+using Mnema.Models.Enums;
 
 namespace Mnema.Models.Entities;
 
@@ -19,6 +20,7 @@ public class Preferences: IDatabaseEntity
     public required string OneShotFileFormat { get; set; }
     public required string BookFileFormat { get; set; }
     public required bool ForceChapterOneCover { get; set; }
+    public required IList<ImageFallbackStyle> ImageFallbackStyles { get; set; }
 
     public required IList<AgeRatingMappingDto> AgeRatingMappings { get; set; }
     public required IList<MetadataFieldMappingDto> MetadataFieldMappings { get; set; }

@@ -37,14 +37,12 @@ public class CoverService(
     IFileSystem fileSystem,
     IParserService parserService,
     IUnitOfWork unitOfWork,
-    ApplicationConfiguration configuration,
-    IEnumerable<ICoverGenerator> coverGenerators
+    ApplicationConfiguration configuration
 ) : ICoverService
 {
     private const long MaxCoverSize = 25 * 1024 * 1024;
     private const string CoverPrefix = "!0000 cover";
     private const int MaxFallbackTitleLength = 150;
-    private const int FallbackCoverQuality = 85;
 
     public async Task<List<Cover>> GetCovers(MonitoredSeries series, CancellationToken cancellationToken = default)
     {
@@ -198,7 +196,8 @@ public class CoverService(
         await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    public async Task<Image> GetFallbackCover(string title, CancellationToken cancellationToken = default)
+    public async Task<Image> GetFallbackCover(string title, ImageFallbackStyle? style = null,
+        CancellationToken cancellationToken = default)
     {
         title = CleanFallbackTitle(title);
         if (title.Length == 0)
@@ -206,7 +205,9 @@ public class CoverService(
             throw new BadRequestException("A title is required to create a fallback cover");
         }
 
-        return await PickCoverGenerator(title).CreateCover(title, cancellationToken);
+        style ??= await PickFallbackStyle(title, cancellationToken);
+
+        return await serviceProvider.GetRequiredKeyedService<ICoverGenerator>(style).CreateCover(title, cancellationToken);
     }
 
     private static string CleanFallbackTitle(string title)
@@ -221,9 +222,12 @@ public class CoverService(
         return title[..length].TrimEnd() + "…";
     }
 
-    private ICoverGenerator PickCoverGenerator(string title)
+    private async Task<ImageFallbackStyle> PickFallbackStyle(string title, CancellationToken cancellationToken)
     {
-        return CoverCanvas.CreateRandom(title).Pick<ICoverGenerator>([.. coverGenerators]);
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(cancellationToken);
+
+        // The generators seed with just the title, with the same seed a style would always get the same colours
+        return CoverCanvas.CreateRandom($"style:{title}").Pick([.. preferences.ImageFallbackStyles]);
     }
 
     private string? ResolveArchivePath(MonitoredChapter chapter)

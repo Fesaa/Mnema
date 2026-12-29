@@ -148,11 +148,11 @@ public static class ServiceProviderExtensions
 
     private static void AddCoverGenerators(this IServiceCollection services)
     {
-        services.AddSingleton<ICoverGenerator, EditorialCoverGenerator>();
-        services.AddSingleton<ICoverGenerator, MangaCoverGenerator>();
-        services.AddSingleton<ICoverGenerator, LandscapeCoverGenerator>();
-        services.AddSingleton<ICoverGenerator, ClothboundCoverGenerator>();
-        services.AddSingleton<ICoverGenerator, BauhausCoverGenerator>();
+        services.AddKeyedSingleton<ICoverGenerator, EditorialCoverGenerator>(ImageFallbackStyle.Editorial);
+        services.AddKeyedSingleton<ICoverGenerator, MangaCoverGenerator>(ImageFallbackStyle.Manga);
+        services.AddKeyedSingleton<ICoverGenerator, LandscapeCoverGenerator>(ImageFallbackStyle.Landscape);
+        services.AddKeyedSingleton<ICoverGenerator, ClothboundCoverGenerator>(ImageFallbackStyle.Clothbound);
+        services.AddKeyedSingleton<ICoverGenerator, BauhausCoverGenerator>(ImageFallbackStyle.Bauhaus);
     }
 
     private static void AddScheduled(this IServiceCollection services)

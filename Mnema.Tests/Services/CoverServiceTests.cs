@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -18,12 +20,16 @@ using Mnema.Common;
 using Mnema.Common.Exceptions;
 using Mnema.Models;
 using Mnema.Models.DTOs.Content;
+using Mnema.Models.Entities;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 using Mnema.Services;
+using Mnema.Services.Covers;
+using Mnema.Services.Extensions;
 using NSubstitute;
+using NetVips;
 
 namespace Mnema.Tests.Services;
 
@@ -35,6 +41,7 @@ public class CoverServiceTests : IDisposable
     private readonly ParserService _parserService = new();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IHttpClientFactory _httpClientFactory = Substitute.For<IHttpClientFactory>();
+    private readonly StubKeyedServiceProvider _services = new();
 
     public CoverServiceTests()
     {
@@ -160,6 +167,65 @@ public class CoverServiceTests : IDisposable
         Assert.Contains("single volume", exception.Message);
     }
 
+    [Fact]
+    public async Task GetFallbackCover_OnlyPicksEnabledStyles_IndependentOfTheirColours()
+    {
+        var picked = SetupFallbackStyles(ImageFallbackStyle.Editorial, ImageFallbackStyle.Bauhaus);
+        var service = CreateService();
+        var titles = Enumerable.Range(0, 100).Select(i => $"Series {i}").ToList();
+
+        foreach (var title in titles)
+            (await service.GetFallbackCover(title)).Dispose();
+
+        Assert.Equal([ImageFallbackStyle.Editorial, ImageFallbackStyle.Bauhaus], picked.Values.Distinct().Order());
+
+        var colours = titles
+            .Where(title => picked[title] == ImageFallbackStyle.Editorial)
+            .Select(title => CoverCanvas.CreateRandom(title).Next(5));
+        Assert.Equal(5, colours.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task GetFallbackCover_UsesRequestedStyle_EvenWhenDisabled()
+    {
+        var picked = SetupFallbackStyles(ImageFallbackStyle.Editorial);
+
+        (await CreateService().GetFallbackCover("Series", ImageFallbackStyle.Manga)).Dispose();
+
+        Assert.Equal(ImageFallbackStyle.Manga, picked["Series"]);
+    }
+
+    [Fact]
+    public void AddMnemaServices_RegistersAGeneratorForEveryStyle()
+    {
+        var services = new ServiceCollection().AddMnemaServices(true);
+
+        Assert.All(Enum.GetValues<ImageFallbackStyle>(), style => Assert.Single(services,
+            s => s.IsKeyedService && s.ServiceType == typeof(ICoverGenerator) && Equals(s.ServiceKey, style)));
+    }
+
+    private Dictionary<string, ImageFallbackStyle> SetupFallbackStyles(params ImageFallbackStyle[] enabled)
+    {
+        var picked = new Dictionary<string, ImageFallbackStyle>();
+
+        var preferences = (Preferences)RuntimeHelpers.GetUninitializedObject(typeof(Preferences));
+        preferences.ImageFallbackStyles = enabled;
+        _unitOfWork.SettingsRepository.GetPreferencesAsync(Arg.Any<CancellationToken>()).Returns(preferences);
+
+        foreach (var style in Enum.GetValues<ImageFallbackStyle>())
+        {
+            var generator = Substitute.For<ICoverGenerator>();
+            generator.CreateCover(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+            {
+                picked[call.Arg<string>()] = style;
+                return Image.Black(1, 1);
+            });
+            _services.Add(typeof(ICoverGenerator), style, generator);
+        }
+
+        return picked;
+    }
+
     private CoverService CreateService(IRepository? repository = null, byte[]? coverData = null)
     {
         if (coverData != null)
@@ -168,15 +234,14 @@ public class CoverServiceTests : IDisposable
                 .Returns(new HttpClient(new StubHttpMessageHandler(coverData)));
         }
 
-        var services = new StubKeyedServiceProvider();
         if (repository != null)
         {
-            services.Add(typeof(IRepository), Provider.Mangadex, repository);
+            _services.Add(typeof(IRepository), Provider.Mangadex, repository);
         }
 
         return new CoverService(
             Substitute.For<ILogger<CoverService>>(),
-            services,
+            _services,
             _httpClientFactory,
             _fileSystem,
             _parserService,
@@ -185,7 +250,7 @@ public class CoverServiceTests : IDisposable
             {
                 BaseDir = _baseDir,
                 PersistentStorage = _baseDir,
-            }, []);
+            });
     }
 
     private string CreateArchive(string name, params (string Name, byte[] Data)[] entries)

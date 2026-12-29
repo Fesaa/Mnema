@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -26,6 +27,12 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         pref.PinSubscriptionTitles = dto.PinSubscriptionTitles;
         pref.ForceChapterOneCover = dto.ForceChapterOneCover;
         pref.LinkFilters = dto.LinkFilters;
+
+        var imageFallbackStyles = dto.ImageFallbackStyles.Where(Enum.IsDefined).Distinct().Order().ToList();
+        if (imageFallbackStyles.Count == 0)
+            throw new BadRequestException("At least one image fallback style is required");
+
+        pref.ImageFallbackStyles = imageFallbackStyles;
 
         pref.AgeRatingMappings.Clear();
         foreach (var mapping in dto.AgeRatingMappings.DistinctBy(arm => arm.Tag.ToNormalized()))

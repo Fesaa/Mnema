@@ -1,0 +1,14 @@
+<div class="styles">
+  @for (style of styles(); track style.value) {
+    <button type="button" class="style" [class.selected]="style.selected" [attr.aria-pressed]="style.selected"
+            [disabled]="disabled()" (click)="toggle(style.value)">
+      <span class="preview">
+        <app-image [src]="style.preview" class="cover" />
+        @if (style.selected) {
+          <i class="fa fa-check check" aria-hidden="true"></i>
+        }
+      </span>
+      <span class="label">{{ style.label }}</span>
+    </button>
+  }
+</div>
