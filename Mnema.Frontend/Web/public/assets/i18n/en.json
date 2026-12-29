@@ -1745,6 +1745,8 @@
       "linkFilters-tooltip": "Filter out weblinks based on hostname or language. Use {Native} for the series language.",
       "pinSubscriptionTitles-title": "Force monitored series title override",
       "pinSubscriptionTitles-tooltip": "Force monitored series to have a title override, to ensure consistency when the source updates",
+      "forceChapterOneCover-title": "Force chapter one cover",
+      "forceChapterOneCover-tooltip": "Forcefully set the cover for chapter one, when allow chapter downloads is on. This becomes the series cover in Kavita",
       "configure": "Configure",
       "save": "Save",
       "toasts": {

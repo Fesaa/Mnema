@@ -145,7 +145,10 @@ internal class ArchiveFormatHandler(
 
     private async Task AddCoverIfNeededAsync(FormatHandlerContext context, ZipArchive destArchive, bool foundCover)
     {
-        if (!context.Request.GetKey(RequestConstants.IncludeCover)) return;
+        var forceCover = context.Request.GetKey(RequestConstants.AllowChapterDownloads)
+                         && context.Preferences.ForceChapterOneCover
+                         && context.ComicInfo?.Number == "1";
+        if (!forceCover && !context.Request.GetKey(RequestConstants.IncludeCover)) return;
         if (foundCover) return;
         if (string.IsNullOrEmpty(context.CoverUrl)) return;
 

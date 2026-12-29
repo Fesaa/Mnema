@@ -99,6 +99,7 @@ public class MangabakaLinkFilterTests
             TagMappings = [],
             #pragma warning restore CS0618
             PinSubscriptionTitles = false,
+            ForceChapterOneCover = false,
             ChapterFileFormat = string.Empty,
             OneShotFileFormat = string.Empty,
             BookFileFormat = string.Empty,

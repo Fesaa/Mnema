@@ -17,7 +17,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226193726_PostgresAddChapterPurchases";
+    public override string LastMigrationId => "20261229083843_PostgresAddForceChapterOneCover";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -58,8 +58,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Key")
                     .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
@@ -938,6 +937,11 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CoverFallbackMethod")
                     .HasColumnType("integer");
+
+                b.Property<bool>("ForceChapterOneCover")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true);
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("integer");

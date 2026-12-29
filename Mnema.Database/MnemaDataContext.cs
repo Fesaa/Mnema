@@ -92,6 +92,9 @@ public class MnemaDataContext : DbContext, IDataProtectionKeyContext
         builder.Entity<Preferences>()
             .Property(p => p.BookFileFormat)
             .HasDefaultValue(INamingService.DefaultBookFormat);
+        builder.Entity<Preferences>()
+            .Property(p => p.ForceChapterOneCover)
+            .HasDefaultValue(true);
 
         builder.Entity<Connection>()
             .PrimitiveCollection(c => c.FollowedEvents)

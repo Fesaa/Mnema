@@ -163,6 +163,7 @@ public static class Seed
             TagMappings = [],
             #pragma warning restore CS0618
             PinSubscriptionTitles = true,
+            ForceChapterOneCover = true,
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,
             BookFileFormat = INamingService.DefaultBookFormat,

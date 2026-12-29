@@ -5,6 +5,7 @@ export type Preferences = {
   imageFormat: ImageFormat;
   coverFallbackMethod: CoverFallbackMethod,
   pinSubscriptionTitles: boolean,
+  forceChapterOneCover: boolean,
   blackListedTags: string[],
   whiteListedTags: string[],
   ageRatingMappings: AgeRatingMap[],

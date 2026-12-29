@@ -53,6 +53,7 @@ public class MetadataServiceTest
             #pragma warning restore CS0618
             MetadataFieldMappings = [],
             PinSubscriptionTitles = false,
+            ForceChapterOneCover = false,
             ChapterFileFormat = string.Empty,
             OneShotFileFormat = string.Empty,
             BookFileFormat = string.Empty,

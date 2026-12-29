@@ -173,6 +173,7 @@ public class MonitoredSeriesRenameTests
         TagMappings = [],
         #pragma warning restore CS0618
         PinSubscriptionTitles = false,
+        ForceChapterOneCover = false,
         ChapterFileFormat = INamingService.DefaultChapterFormat,
         OneShotFileFormat = INamingService.DefaultOneShotFormat,
         BookFileFormat = INamingService.DefaultBookFormat,

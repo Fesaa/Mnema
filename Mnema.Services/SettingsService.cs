@@ -24,6 +24,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         pref.BlackListedTags = NormalizeTags(dto.BlackListedTags);
         pref.WhiteListedTags = NormalizeTags(dto.WhiteListedTags);
         pref.PinSubscriptionTitles = dto.PinSubscriptionTitles;
+        pref.ForceChapterOneCover = dto.ForceChapterOneCover;
         pref.LinkFilters = dto.LinkFilters;
 
         pref.AgeRatingMappings.Clear();
