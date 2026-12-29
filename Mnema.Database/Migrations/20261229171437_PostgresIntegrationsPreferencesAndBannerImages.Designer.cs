@@ -14,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261229153021_PostgresIntegrationsAndPreferences")]
-partial class _20261229153021_PostgresIntegrationsAndPreferences
+[Migration("20261229171437_PostgresIntegrationsPreferencesAndBannerImages")]
+partial class _20261229171437_PostgresIntegrationsPreferencesAndBannerImages
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -547,6 +547,9 @@ partial class _20261229153021_PostgresIntegrationsAndPreferences
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
+
+                b.Property<string>("BackgroundOverlayUrl")
+                    .HasColumnType("text");
 
                 b.Property<string>("BackgroundUrl")
                     .HasColumnType("text");

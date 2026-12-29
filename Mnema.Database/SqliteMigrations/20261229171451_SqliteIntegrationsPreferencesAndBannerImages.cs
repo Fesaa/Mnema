@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Mnema.Database.Migrations;
+namespace Mnema.Database.SqliteMigrations;
 
 /// <inheritdoc />
-public partial class _20261229153021_PostgresIntegrationsAndPreferences : Migration
+public partial class _20261229171451_SqliteIntegrationsPreferencesAndBannerImages : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -13,31 +13,28 @@ public partial class _20261229153021_PostgresIntegrationsAndPreferences : Migrat
         migrationBuilder.AddColumn<bool>(
             name: "ForceChapterOneCover",
             table: "Preferences",
-            type: "boolean",
+            type: "INTEGER",
             nullable: false,
             defaultValue: true);
 
-        migrationBuilder.AddColumn<int[]>(
+        migrationBuilder.AddColumn<string>(
             name: "ImageFallbackStyles",
             table: "Preferences",
-            type: "integer[]",
+            type: "TEXT",
             nullable: false,
-            defaultValue: new[] { 0, 1, 2, 3, 4 });
+            defaultValue: "[0,1,2,3,4]");
+
+        migrationBuilder.AddColumn<string>(
+            name: "BackgroundOverlayUrl",
+            table: "MonitoredSeries",
+            type: "TEXT",
+            nullable: true);
 
         migrationBuilder.AddColumn<string>(
             name: "FailedMessage",
             table: "Integrations",
-            type: "text",
+            type: "TEXT",
             nullable: true);
-
-        migrationBuilder.AlterColumn<string>(
-            name: "Key",
-            table: "AuthKeys",
-            type: "text",
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "character varying(256)",
-            oldMaxLength: 256);
     }
 
     /// <inheritdoc />
@@ -52,16 +49,11 @@ public partial class _20261229153021_PostgresIntegrationsAndPreferences : Migrat
             table: "Preferences");
 
         migrationBuilder.DropColumn(
+            name: "BackgroundOverlayUrl",
+            table: "MonitoredSeries");
+
+        migrationBuilder.DropColumn(
             name: "FailedMessage",
             table: "Integrations");
-
-        migrationBuilder.AlterColumn<string>(
-            name: "Key",
-            table: "AuthKeys",
-            type: "character varying(256)",
-            maxLength: 256,
-            nullable: false,
-            oldClrType: typeof(string),
-            oldType: "text");
     }
 }
