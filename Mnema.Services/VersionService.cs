@@ -83,6 +83,7 @@ internal partial class VersionService(IHttpClientFactory httpClientFactory, IDis
         {
             await settingsService.SetSettingAsync(ServerSettingKeys.InstalledVersion, BuildInfo.Version, cancellationToken);
             await settingsService.SetSettingAsync(ServerSettingKeys.LastUpdateDate, DateTime.UtcNow, cancellationToken);
+            await HttpClient.RemoveCachedAsync(ReleasesUrl, cache, cancellationToken, CachePrefix);
         }
     }
 
