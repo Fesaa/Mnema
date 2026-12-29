@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Mnema.Models.Enums;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -13,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Mnema.Database.Migrations;
 
 [DbContext(typeof(MnemaDataContext))]
-[Migration("20261229083843_PostgresAddForceChapterOneCover")]
-partial class _20261229083843_PostgresAddForceChapterOneCover
+[Migration("20261229153021_PostgresIntegrationsAndPreferences")]
+partial class _20261229153021_PostgresIntegrationsAndPreferences
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -442,6 +443,9 @@ partial class _20261229083843_PostgresAddForceChapterOneCover
 
                 b.Property<DateTime?>("FailedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FailedMessage")
+                    .HasColumnType("text");
 
                 b.Property<bool>("IsFailed")
                     .HasColumnType("boolean");
@@ -940,6 +944,12 @@ partial class _20261229083843_PostgresAddForceChapterOneCover
                     .ValueGeneratedOnAdd()
                     .HasColumnType("boolean")
                     .HasDefaultValue(true);
+
+                b.PrimitiveCollection<int[]>("ImageFallbackStyles")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer[]")
+                    .HasDefaultValue(new[] { 0, 1, 2, 3, 4 });
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("integer");

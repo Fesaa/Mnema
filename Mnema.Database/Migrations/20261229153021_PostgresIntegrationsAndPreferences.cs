@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Mnema.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261229083843_PostgresAddForceChapterOneCover : Migration
+public partial class _20261229153021_PostgresIntegrationsAndPreferences : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,6 +16,19 @@ public partial class _20261229083843_PostgresAddForceChapterOneCover : Migration
             type: "boolean",
             nullable: false,
             defaultValue: true);
+
+        migrationBuilder.AddColumn<int[]>(
+            name: "ImageFallbackStyles",
+            table: "Preferences",
+            type: "integer[]",
+            nullable: false,
+            defaultValue: new[] { 0, 1, 2, 3, 4 });
+
+        migrationBuilder.AddColumn<string>(
+            name: "FailedMessage",
+            table: "Integrations",
+            type: "text",
+            nullable: true);
 
         migrationBuilder.AlterColumn<string>(
             name: "Key",
@@ -33,6 +46,14 @@ public partial class _20261229083843_PostgresAddForceChapterOneCover : Migration
         migrationBuilder.DropColumn(
             name: "ForceChapterOneCover",
             table: "Preferences");
+
+        migrationBuilder.DropColumn(
+            name: "ImageFallbackStyles",
+            table: "Preferences");
+
+        migrationBuilder.DropColumn(
+            name: "FailedMessage",
+            table: "Integrations");
 
         migrationBuilder.AlterColumn<string>(
             name: "Key",
