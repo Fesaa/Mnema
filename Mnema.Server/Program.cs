@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Downloads;
 using Mnema.API.Content.Releases;
 using Mnema.API.Data;
+using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Models.Internal;
 using Mnema.Server.Extensions;
@@ -67,7 +68,16 @@ public class Program
         try
         {
             await services.GetRequiredService<IMigrationService>().MigrateAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogCritical(ex, "An exception occured while migrating the database. Mnema will not start");
+            return false;
+        }
 
+        try
+        {
+            await services.GetRequiredService<IVersionService>().SyncDbVersions(CancellationToken.None);
             await services.GetRequiredService<IAcquisitionTracker>().FailInterrupted(DateTime.UtcNow);
 
             // Without Postgres, jobs are kept in memory and won't continue on restart
@@ -80,7 +90,7 @@ public class Program
         }
         catch (Exception ex)
         {
-            logger.LogCritical(ex, "An exception occured while migrating the database. Mnema will not start");
+            logger.LogCritical(ex, "Failed to run startup cleanup. Mnema will not start");
             return false;
         }
 

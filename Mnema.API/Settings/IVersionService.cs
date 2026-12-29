@@ -8,4 +8,5 @@ namespace Mnema.API.Settings;
 public interface IVersionService
 {
     Task<IEnumerable<ReleaseInfoDto>> GetReleaseInfosAsync(CancellationToken cancellationToken);
+    Task SyncDbVersions(CancellationToken cancellationToken);
 }
