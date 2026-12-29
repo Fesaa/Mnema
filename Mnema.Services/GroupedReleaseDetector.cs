@@ -16,7 +16,7 @@ public class GroupedReleaseDetector: IGroupedReleaseDetector
         new(
             @"^(?:\(Partial\)\s*)?(?:Weekly|Monthly)\s+.+?\s+(?:Chapter|Volume)s?\s+Updates?\s*-\s*" +
             @"(?:Weeks?\s+\d+(?:[+\-]\d+)*|[A-Za-z]+(?:\s*[-–]\s*[A-Za-z]+)*)\s+\d{4}" +
-            @"(?:\s*\(Digital\))?(?:\s*\([^)]+\))?$",
+            @"(?:\s*\(Digital\))?(?:\s*\([^)]+\))?(?:\s*-\s*Addendum)?$",
             MatchOptions, RegexTimeout),
     ];
 
