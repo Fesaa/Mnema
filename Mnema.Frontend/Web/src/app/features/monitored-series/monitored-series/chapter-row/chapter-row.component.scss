@@ -122,18 +122,45 @@
   }
 }
 
-@media (max-width: 48rem) {
-  .chapter-row {
+.row-menu-toggle {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+
+  &::after {
+    display: none;
+  }
+}
+
+.row-menu-spacer {
+  width: 2.75rem;
+}
+
+.chapter-row.mobile {
+  gap: 0.625rem !important;
+  min-height: 3.875rem;
+  padding: 0.5rem 0.25rem 0.5rem 1rem;
+
+  .chapter-meta {
+    display: flex;
     flex-wrap: wrap;
-    row-gap: 0.25rem;
+    column-gap: 0.5rem;
   }
 
-  .chapter-labels,
-  .chapter-date {
+  .status {
     width: auto;
   }
 
-  .chapter-body {
-    flex-basis: calc(100% - 8rem);
+  button.status {
+    position: relative;
+
+    // Larger touch target without a larger pill
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -0.625rem 0;
+    }
   }
 }

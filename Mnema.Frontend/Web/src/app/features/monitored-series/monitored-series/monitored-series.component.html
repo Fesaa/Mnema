@@ -1,169 +1,169 @@
-<div class="monitored-series-container p-2" *transloco="let t; prefix: 'series.detail'">
+<div class="monitored-series-container" [class.mobile]="isMobile()" *transloco="let t; prefix: 'series.detail'">
   @if (series(); as s) {
     <div class="series-header">
       @if (s.backgroundUrl) {
         <img [appCover]="s.backgroundUrl" alt="" class="series-background">
       }
-      <div class="container-fluid">
-        <div class="row">
-          <div class="col-12 col-md-3 col-lg-2 mb-4 mb-md-0 text-center text-md-start">
-            <app-image [src]="s.coverUrl" [title]="s.title" [alt]="s.title" class="series-cover rounded shadow-sm" />
+      <div class="series-layout">
+        <app-image [src]="s.coverUrl" [title]="s.title" [alt]="s.title" class="series-cover rounded shadow-sm" />
+
+        <div class="series-heading">
+          <h1 class="series-title mb-0">{{ s.title }}</h1>
+          @if (isMobile()) {
+            <div class="d-flex flex-wrap gap-2">
+              <ng-container [ngTemplateOutlet]="sourceChips" />
+            </div>
+          }
+        </div>
+
+        <div class="series-metadata d-flex flex-wrap align-items-center gap-2">
+          @if (!isMobile()) {
+            <ng-container [ngTemplateOutlet]="sourceChips" />
+          }
+          @if (s.publicationStatus !== undefined && s.publicationStatus !== PublicationStatus.Unknown) {
+            <span class="chip" [ngClass]="publicationStatusClass(s.publicationStatus)">
+              <i class="fa {{s.publicationStatus | publicationStatusIcon}}" aria-hidden="true"></i>{{ s.publicationStatus | publicationStatus }}
+            </span>
+          }
+          <span class="chip"><i class="fa fa-folder" aria-hidden="true"></i>{{ s.format | format }}</span>
+          <span class="chip"><i class="fa fa-file" aria-hidden="true"></i>{{ s.contentFormat | contentFormat }}</span>
+          <button type="button" class="chip chip-action" (click)="openBaseDir()">
+            <i class="fa fa-folder-open" aria-hidden="true"></i><span class="text-truncate">{{ s.baseDir }}</span>
+          </button>
+          <span class="small last-updated">
+            <i class="fa fa-calendar-alt" aria-hidden="true"></i>
+            @if (s.lastDataRefreshUtc) {
+              {{t('last-updated', { time: s.lastDataRefreshUtc | utcToLocalTime:'short' })}}
+            } @else {
+              {{t('never-updated')}}
+            }
+          </span>
+        </div>
+
+        <div class="series-actions">
+          <div class="action-group search-actions">
+            @if (!s.externalId) {
+              @if (canSearchForMissing(s)) {
+                <div class="btn-group" role="group" [attr.aria-label]="t('search')">
+                  <button type="button" class="btn btn-sm btn-inverse" (click)="searchReleases()">
+                    <i class="fa fa-magnifying-glass" aria-hidden="true"></i>{{t('search')}}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-inverse titles-btn" (click)="searchReleasesWithTitles()"
+                          [title]="t('search-titles-tooltip')" [attr.aria-label]="t('search-titles-tooltip')">
+                    <i class="fa fa-sliders" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="btn-group" role="group" [attr.aria-label]="t('auto-search')">
+                  <button type="button" class="btn btn-sm btn-inverse" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
+                    <i class="fa fa-wand-magic-sparkles" aria-hidden="true"></i>{{t('auto-search')}}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-inverse titles-btn" (click)="autoSearchWithTitles()"
+                          [title]="t('auto-search-titles-tooltip')" [attr.aria-label]="t('auto-search-titles-tooltip')">
+                    <i class="fa fa-sliders" aria-hidden="true"></i>
+                  </button>
+                </div>
+              } @else {
+                <button type="button" class="btn btn-sm btn-inverse" (click)="search()">
+                  <i class="fa fa-magnifying-glass" aria-hidden="true"></i>{{t('search')}}
+                </button>
+              }
+            } @else {
+              <button type="button" class="btn btn-sm btn-inverse" (click)="download()">
+                <i class="fa fa-download" aria-hidden="true"></i>{{t('download')}}
+              </button>
+            }
           </div>
 
-          <div class="col-12 col-md-9 col-lg-10">
-            <div class="series-info">
-              <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start gap-3 mb-3">
-                <div class="min-w-0">
-                  <h1 class="series-title mb-2">{{ s.title }}</h1>
+          <div class="action-group manage-actions">
+            <button type="button" class="btn btn-sm btn-secondary" (click)="refreshMetadata()">
+              <i class="fa fa-arrows-rotate" aria-hidden="true"></i>{{ isMobile() ? t('refresh') : t('refresh-metadata') }}
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" (click)="renameFiles()">
+              <i class="fa fa-i-cursor" aria-hidden="true"></i>{{ isMobile() ? t('rename') : t('rename-files') }}
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" (click)="edit()">
+              <i class="fa fa-pencil" aria-hidden="true"></i>{{t('edit')}}
+            </button>
 
-                  <div class="d-flex flex-wrap align-items-center gap-2">
-                    <app-tag-badge>{{ s.provider | providerName }}</app-tag-badge>
-                    @if (s.hardcoverId) {
-                      <a [href]="'https://hardcover.app/id/series/' + s.hardcoverId" rel="noreferrer nofollow noopener" target="_blank"
-                         class="btn btn-sm btn-secondary text-white external-link">
-                        <img src="/assets/icons/hardcover.ico" alt="Hardcover" class="logo">
-                      </a>
-                    }
-                    @if (s.mangaBakaId) {
-                      <a [href]="'https://mangabaka.org/' + s.mangaBakaId" rel="noreferrer nofollow noopener" target="_blank"
-                         class="btn btn-sm btn-secondary text-white external-link">
-                        <img src="/assets/icons/mangabaka.ico" alt="MangaBaka" class="logo">
-                      </a>
-                    }
-                    @if (s.externalId && (s.externalId | subscriptionExternalUrl:s.provider); as externalUrl) {
-                      <a [href]="externalUrl" rel="noreferrer nofollow noopener" target="_blank"
-                         class="btn btn-sm btn-secondary text-white external-link">
-                        <i class="fa fa-external-link-alt"></i>
-                      </a>
-                    }
-                  </div>
-                </div>
-
-                <div class="series-actions d-flex flex-wrap gap-2 flex-shrink-0">
-                  @if (!s.externalId) {
-                    @if (canSearchForMissing(s)) {
-                      <div class="btn-group auto-search" role="group" [attr.aria-label]="t('search')">
-                        <button type="button" class="btn btn-sm btn-primary" (click)="searchReleases()">
-                          <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
-                        </button>
-                        <button type="button" class="btn btn-sm btn-primary" (click)="searchReleasesWithTitles()"
-                                [title]="t('search-titles-tooltip')" [attr.aria-label]="t('search-titles-tooltip')">
-                          <i class="fa fa-sliders" aria-hidden="true"></i>
-                        </button>
-                      </div>
-                      <div class="btn-group auto-search" role="group" [attr.aria-label]="t('auto-search')">
-                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearch()" [title]="t('auto-search-tooltip')">
-                          <i class="fa fa-wand-magic-sparkles me-1"></i>{{t('auto-search')}}
-                        </button>
-                        <button type="button" class="btn btn-sm btn-primary" (click)="autoSearchWithTitles()"
-                                [title]="t('auto-search-titles-tooltip')" [attr.aria-label]="t('auto-search-titles-tooltip')">
-                          <i class="fa fa-sliders" aria-hidden="true"></i>
-                        </button>
-                      </div>
-                    } @else {
-                      <button type="button" class="btn btn-sm btn-primary" (click)="search()">
-                        <i class="fa fa-magnifying-glass me-1"></i>{{t('search')}}
-                      </button>
-                    }
-                  } @else {
-                    <button type="button" class="btn btn-sm btn-primary" (click)="download()">
-                      <i class="fa fa-download me-1"></i>{{t('download')}}
+            @if (isMobile()) {
+              <button type="button" class="btn btn-sm btn-secondary" aria-haspopup="dialog" (click)="openActionSheet(actionSheet)">
+                <i class="fa fa-ellipsis" aria-hidden="true"></i>{{t('more')}}
+              </button>
+            } @else {
+              <div ngbDropdown placement="bottom-end" class="d-flex">
+                <button type="button" class="btn btn-sm btn-secondary" ngbDropdownToggle [attr.aria-label]="t('more-actions')">
+                  <i class="fa fa-bars" aria-hidden="true"></i>
+                </button>
+                <div ngbDropdownMenu>
+                  @for (action of moreActions(); track action.label) {
+                    <button type="button" ngbDropdownItem (click)="action.run()">
+                      <i class="fa fa-fw me-2 {{action.icon}}" aria-hidden="true"></i>{{ t(action.label) }}
                     </button>
                   }
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="refreshMetadata()">
-                    <i class="fa fa-arrows-rotate me-1"></i>{{t('refresh-metadata')}}
+                  <div class="dropdown-divider"></div>
+                  <button type="button" ngbDropdownItem class="text-danger" (click)="delete()">
+                    <i class="fa fa-trash fa-fw me-2" aria-hidden="true"></i>{{t('delete')}}
                   </button>
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="renameFiles()">
-                    <i class="fa fa-i-cursor me-1"></i>{{t('rename-files')}}
-                  </button>
-                  <button type="button" class="btn btn-sm btn-secondary" (click)="edit()">
-                    <i class="fa fa-pencil me-1"></i>{{t('edit')}}
-                  </button>
-
-                  <div ngbDropdown placement="bottom-end" class="d-flex">
-                    <button type="button" class="btn btn-sm btn-secondary" ngbDropdownToggle [attr.aria-label]="t('more-actions')">
-                      <i class="fa fa-bars"></i>
-                    </button>
-                    <div ngbDropdownMenu>
-                      <button type="button" ngbDropdownItem (click)="importFiles()">
-                        <i class="fa fa-upload fa-fw me-2"></i>{{t('import-files')}}
-                      </button>
-                      <button type="button" ngbDropdownItem (click)="updateAllFileMetadata()">
-                        <i class="fa fa-pencil me-1"></i>{{t('update-file-metadata')}}
-                      </button>
-                      <button type="button" ngbDropdownItem (click)="showResolvedSeries()">
-                        <i class="fa fa-eye fa-fw me-2"></i>{{t('resolved-series')}}
-                      </button>
-                      @if (s.provider === Provider.Nyaa) {
-                        <button type="button" ngbDropdownItem (click)="pickReleaseProfile()">
-                          <i class="fa fa-star me-2"></i>{{t('release-profile')}}
-                        </button>
-                        <button type="button" ngbDropdownItem (click)="setRelease()">
-                          <i class="fa fa-tag fa-fw me-2"></i>{{t('set-release')}}
-                        </button>
-                      }
-                      @if (s.mangaBakaId) {
-                        <button type="button" ngbDropdownItem (click)="pickCollection()" [title]="t('collection-tooltip')">
-                          <i class="fa fa-layer-group fa-fw me-2"></i>{{t('pick-collection')}}
-                        </button>
-                      }
-                      @if (missingHardcoverId()) {
-                        <button type="button" ngbDropdownItem (click)="searchHardcover()">
-                          <i class="fa fa-link fa-fw me-2"></i>{{t('link-hardcover')}}
-                        </button>
-                      }
-                      @if (missingMangabakaId()) {
-                        <button type="button" ngbDropdownItem (click)="searchMangabaka()">
-                          <i class="fa fa-link fa-fw me-2"></i>{{t('link-mangabaka')}}
-                        </button>
-                      }
-                      <div class="dropdown-divider"></div>
-                      <button type="button" ngbDropdownItem class="text-danger" (click)="delete()">
-                        <i class="fa fa-trash fa-fw me-2"></i>{{t('delete')}}
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </div>
-
-              <div class="series-metadata d-flex flex-wrap align-items-center gap-2 mb-3">
-                <app-badge padding="p-2">
-                  <i class="fa fa-folder"></i> {{ s.format | format }}
-                </app-badge>
-                <app-badge padding="p-2" colour="secondary">
-                  <i class="fa fa-file"></i> {{ s.contentFormat | contentFormat }}
-                </app-badge>
-                <app-badge padding="p-2" colour="secondary" cursor="pointer" (click)="openBaseDir()">
-                  <i class="fa fa-folder-open"></i> {{s.baseDir}}
-                </app-badge>
-                @if (s.publicationStatus !== undefined && s.publicationStatus !== PublicationStatus.Unknown) {
-                  <app-badge padding="p-2" [colour]="publicationStatusColour(s.publicationStatus)">
-                    <i class="fa {{s.publicationStatus | publicationStatusIcon}}"></i> {{ s.publicationStatus | publicationStatus }}
-                  </app-badge>
-                }
-                <span class="small last-updated">
-                  <i class="fa fa-calendar-alt"></i>
-                  @if (s.lastDataRefreshUtc) {
-                    {{t('last-updated', { time: s.lastDataRefreshUtc | utcToLocalTime:'short' })}}
-                  } @else {
-                    {{t('never-updated')}}
-                  }
-                </span>
-              </div>
-
-              @if (s.summary) {
-                <p class="series-summary">{{ s.summary }}</p>
-              }
-
-            </div>
+            }
           </div>
         </div>
+
+        @if (s.summary) {
+          <div class="series-summary">
+            <p class="mb-0" [class.clamped]="canCollapseSummary() && !summaryExpanded()">{{ s.summary }}</p>
+            @if (canCollapseSummary()) {
+              <button type="button" class="summary-toggle" [attr.aria-expanded]="summaryExpanded()"
+                      (click)="summaryExpanded.set(!summaryExpanded())">
+                {{ summaryExpanded() ? t('read-less') : t('read-more') }}
+              </button>
+            }
+          </div>
+        }
       </div>
     </div>
 
+    <ng-template #sourceChips>
+      <span class="chip">{{ s.provider | providerName }}</span>
+      @if (s.hardcoverId) {
+        <a [href]="'https://hardcover.app/id/series/' + s.hardcoverId" rel="noreferrer nofollow noopener" target="_blank" class="chip chip-action">
+          <img src="/assets/icons/hardcover.ico" alt="" class="logo">Hardcover
+        </a>
+      }
+      @if (s.mangaBakaId) {
+        <a [href]="'https://mangabaka.org/' + s.mangaBakaId" rel="noreferrer nofollow noopener" target="_blank" class="chip chip-action">
+          <img src="/assets/icons/mangabaka.ico" alt="" class="logo">MangaBaka
+        </a>
+      }
+      @if (s.externalId && (s.externalId | subscriptionExternalUrl:s.provider); as externalUrl) {
+        <a [href]="externalUrl" rel="noreferrer nofollow noopener" target="_blank" class="chip chip-action">
+          <i class="fa fa-external-link-alt" aria-hidden="true"></i>{{t('source-label')}}
+        </a>
+      }
+    </ng-template>
+
+    <ng-template #actionSheet>
+      <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5 mb-0" id="series-actions-title">{{t('more-actions')}}</h2>
+        <button type="button" class="btn-close" [attr.aria-label]="t('close')" (click)="closeActionSheet()"></button>
+      </div>
+      <div class="offcanvas-body pt-0">
+        @for (action of moreActions(); track action.label) {
+          <button type="button" class="dropdown-item sheet-item" (click)="runFromSheet(action.run)">
+            <i class="fa fa-fw {{action.icon}}" aria-hidden="true"></i>{{ t(action.label) }}
+          </button>
+        }
+        <div class="dropdown-divider"></div>
+        <button type="button" class="dropdown-item sheet-item text-danger" (click)="runFromSheet(deleteAction)">
+          <i class="fa fa-fw fa-trash" aria-hidden="true"></i>{{t('delete')}}
+        </button>
+      </div>
+    </ng-template>
+
     <div class="chapters-section">
       <div class="container-fluid">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="chapters-toolbar">
           <ul class="nav nav-tabs mb-0">
             <li class="nav-item">
               <button
@@ -200,34 +200,51 @@
           </ul>
 
           @if (activeChapterTab() !== 'unmatched') {
-            <div class="d-flex flex-wrap gap-3">
-              @if (hasLocked()) {
-                <div class="form-check form-switch mb-0">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    role="switch"
-                    id="show-locked"
-                    [checked]="showLocked()"
-                    (change)="showLocked.set(!showLocked())"
-                  />
-                  <label class="form-check-label" for="show-locked">{{t('show-locked')}}</label>
+            @if (isMobile()) {
+              <div ngbDropdown placement="bottom-end" autoClose="outside" class="flex-shrink-0">
+                <button type="button" class="filter-toggle" ngbDropdownToggle [attr.aria-label]="t('filters')">
+                  <i class="fa fa-filter" aria-hidden="true"></i>
+                </button>
+                <div ngbDropdownMenu>
+                  <div class="d-flex flex-column gap-3 px-3 py-2 text-nowrap">
+                    <ng-container [ngTemplateOutlet]="chapterFilters" />
+                  </div>
                 </div>
-              }
-              <div class="form-check form-switch mb-0">
-                <input
-                  class="form-check-input"
-                  type="checkbox"
-                  role="switch"
-                  id="show-not-monitored"
-                  [checked]="showNotMonitored()"
-                  (change)="toggleNotMonitored($event)"
-                />
-                <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
               </div>
-            </div>
+            } @else {
+              <div class="d-flex flex-wrap gap-3">
+                <ng-container [ngTemplateOutlet]="chapterFilters" />
+              </div>
+            }
           }
         </div>
+
+        <ng-template #chapterFilters>
+          @if (hasLocked()) {
+            <div class="form-check form-switch mb-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                role="switch"
+                id="show-locked"
+                [checked]="showLocked()"
+                (change)="showLocked.set(!showLocked())"
+              />
+              <label class="form-check-label" for="show-locked">{{t('show-locked')}}</label>
+            </div>
+          }
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="show-not-monitored"
+              [checked]="showNotMonitored()"
+              (change)="toggleNotMonitored($event)"
+            />
+            <label class="form-check-label" for="show-not-monitored">{{t('show-not-monitored')}}</label>
+          </div>
+        </ng-template>
 
         @if (activeChapterTab() === 'chapters') {
           @if (selectedChapters.ids().length > 0) {
@@ -271,7 +288,7 @@
           }
         } @else if (activeChapterTab() === 'volumes') {
           @if (volumeGroups().length > 0) {
-            <div class="d-flex flex-column gap-2">
+            <div class="volume-list d-flex flex-column gap-2">
               @for (group of volumeGroups(); track group.key) {
                 <app-volume-group
                   [series]="s"
