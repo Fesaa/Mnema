@@ -15,6 +15,8 @@ import {NgTemplateOutlet} from "@angular/common";
 import {Breakpoint} from "@mnema/_models/common/breakpoint";
 import {controlId, decode, FormModel} from "./form-codec";
 import {OptionTypeaheadComponent} from "./option-typeahead/option-typeahead.component";
+import {FORM_COMPONENTS} from "./form-component";
+import {FormComponentOutletDirective} from "./form-component-outlet.directive";
 
 @Component({
   selector: 'app-generic-form',
@@ -27,6 +29,7 @@ import {OptionTypeaheadComponent} from "./option-typeahead/option-typeahead.comp
     PillInputComponent,
     WikiLinkComponent,
     NgTemplateOutlet,
+    FormComponentOutletDirective,
   ],
   templateUrl: './generic-form.component.html',
   styleUrl: './generic-form.component.scss',
@@ -36,6 +39,7 @@ export class GenericFormComponent {
 
   private readonly modalService = inject(ModalService);
   protected readonly utilityService = inject(UtilityService);
+  private readonly customComponents = inject(FORM_COMPONENTS, {optional: true}) ?? [];
 
   formDefinition = input.required<FormDefinition>();
   fields = input.required<FieldTree<FormModel>>();
@@ -97,6 +101,12 @@ export class GenericFormComponent {
   protected isHalfWidth(control: FormControlDefinition) {
     return this.double() && !control.forceSingle
       && control.fieldType !== FormType.Array && control.fieldType !== FormType.TextArea;
+  }
+
+  protected customComponent(control: FormControlDefinition) {
+    if (!control.component) return undefined;
+
+    return this.customComponents.find(c => c.key === control.component)?.component;
   }
 
   protected getField(control: FormControlDefinition): any {

@@ -16,4 +16,7 @@ public class FormFieldAttribute : Attribute
     public object? DefaultValue { get; init; }
     public string? Before { get; init; }
     public string? After { get; init; }
+
+    /// <inheritdoc cref="Mnema.Models.DTOs.UI.FormFieldDefinition.Component"/>
+    public string? Component { get; init; }
 }

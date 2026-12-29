@@ -51,6 +51,11 @@ public abstract record FormFieldDefinition
 
     public string? WikiLink { get; init; } = null;
 
+    /// <summary>
+    /// Key of a component registered in the UI, shown instead of the default one for the <see cref="FieldType"/>
+    /// </summary>
+    public string? Component { get; init; }
+
     public abstract FormFieldType FieldType { get; }
 
     public abstract FieldValueType ValueType { get; }

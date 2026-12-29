@@ -185,7 +185,7 @@ public class CoverServiceTests : IDisposable
             {
                 BaseDir = _baseDir,
                 PersistentStorage = _baseDir,
-            });
+            }, []);
     }
 
     private string CreateArchive(string name, params (string Name, byte[] Data)[] entries)

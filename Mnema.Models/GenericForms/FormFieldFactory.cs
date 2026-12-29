@@ -113,6 +113,7 @@ internal static class FormFieldFactory
             ForceSingle = attribute.ForceSingle,
             HideText = attribute.HideText,
             Hidden = attribute.Hidden,
+            Component = attribute.Component,
         };
 
         return source.Field == null ? control : control with { Field = source.Field };
