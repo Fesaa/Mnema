@@ -22,6 +22,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
         <EmbeddedResource Include="Localization\Languages\*.json" WithCulture="false" LogicalName="Languages/%(Filename)%(Extension)" />
     </ItemGroup>
 

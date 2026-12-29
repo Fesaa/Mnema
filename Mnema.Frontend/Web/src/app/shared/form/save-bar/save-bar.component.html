@@ -32,11 +32,11 @@
               [ngbTooltip]="configurationValidationResponse()?.errorMessage"
               (click)="validate()">
         @if (isValidating()) {
-          <i class="fa fa-spinner fa-spin"></i>
+          <i class="fa fa-spinner fa-spin me-2"></i>{{ t('test-label') }}
         } @else if (configurationValidationResponse(); as response) {
-          <i class="fa" [class.fa-circle-check]="response.success" [class.fa-circle-xmark]="!response.success"></i>
+          <i class="fa me-2" [class.fa-circle-check]="response.success" [class.fa-circle-xmark]="!response.success"></i>{{ t(response.success ? 'test-succeeded-label' : 'test-failed-label') }}
         } @else {
-          <i class="fa fa-circle-question"></i>
+          <i class="fa fa-circle-question me-2"></i>{{ t('test-label') }}
         }
       </button>
     }

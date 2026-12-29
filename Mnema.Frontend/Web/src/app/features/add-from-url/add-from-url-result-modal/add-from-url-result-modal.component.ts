@@ -16,7 +16,7 @@ import {
 } from "@mnema/features/monitored-series/_components/edit-monitored-series-modal/edit-monitored-series-modal.component";
 import {DownloadModalComponent} from "@mnema/page/_components/download-modal/download-modal.component";
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 import {FormService} from "@mnema/_services/form.service";
@@ -24,7 +24,7 @@ import {FormService} from "@mnema/_services/form.service";
 @Component({
   selector: 'app-add-from-url-result-modal',
   imports: [
-    CoverDirective,
+    ImageComponent,
     TranslocoDirective,
     ProviderNamePipe,
     MetadataProviderPipe,

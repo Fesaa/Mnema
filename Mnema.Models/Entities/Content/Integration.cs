@@ -14,6 +14,7 @@ public class Integration: IDatabaseEntity
     public IntegrationType Type { get; set; }
     public bool IsFailed { get; set; }
     public DateTime? FailedAt { get; set; }
+    public string? FailedMessage { get; set; }
 
     [JsonColumn]
     [ProtectedColumn]

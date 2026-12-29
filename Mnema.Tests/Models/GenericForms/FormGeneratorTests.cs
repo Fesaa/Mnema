@@ -85,7 +85,7 @@ public class FormGeneratorTests
 
     private class Settings
     {
-        [FormField(Key = "other-key", Group = "g", WikiLink = "wiki", Advanced = true, ForceSingle = true, HideText = true, Hidden = true, DefaultValue = 3),
+        [FormField(Key = "other-key", Group = "g", WikiLink = "wiki", Advanced = true, ForceSingle = true, HideText = true, Hidden = true, Component = "custom", DefaultValue = 3),
          FormMin(1), FormMax(5)]
         public int Amount { get; set; }
 
@@ -100,7 +100,7 @@ public class FormGeneratorTests
 
         var amount = Assert.IsType<IntegerFieldDefinition>(form.Controls[0]);
         Assert.Equal(("other-key", "amount", "g", "wiki", 3), (amount.Key, amount.Field, amount.GroupKey, amount.WikiLink, amount.DefaultValue));
-        Assert.True(amount is { Advanced: true, ForceSingle: true, HideText: true, Hidden: true });
+        Assert.True(amount is { Advanced: true, ForceSingle: true, HideText: true, Hidden: true, Component: "custom" });
         Assert.Equal([1], amount.Validators["min"]);
         Assert.Equal([5], amount.Validators["max"]);
 

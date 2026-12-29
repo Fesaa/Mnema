@@ -16,6 +16,7 @@ using Mnema.Common.Extensions;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 
 namespace Mnema.Providers.Repositories.TappyToon;
 
@@ -263,7 +264,7 @@ public sealed class TappyToonPurchaser(
         ExternalId = series.ExternalId,
         ChapterId = chapter.Id.ToString(),
         Title = chapter.Title,
-        CoverUrl = chapter.ProxiedThumbnailUrl(),
+        CoverUrl = chapter.ThumbnailUrl,
         Language = locale,
         Order = chapter.Order,
         Price = chapter.PointPrice,
@@ -276,7 +277,7 @@ public sealed class TappyToonPurchaser(
         SeriesTitle = series.Title,
         Provider = Provider.TappyToon,
         Url = $"https://www.tappytoon.com/en/book/{series.ExternalId}",
-        CoverUrl = TappyToonComic.WithoutProxy(series.CoverUrl),
+        CoverUrl = ImageProxy.ToUpstream(series.CoverUrl),
         ChapterCoverUrl = purchases.Count == 1 ? purchases[0].Chapter.ThumbnailUrl : null,
         Chapters = purchases.Select(p => p.Purchase).ToList(),
     };

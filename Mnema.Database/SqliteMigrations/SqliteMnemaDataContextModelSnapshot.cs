@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Mnema.Models.Enums;
 
 #nullable disable
 
@@ -16,7 +17,7 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226193727_SqliteAddChapterPurchases";
+    public override string LastMigrationId => "20261229171451_SqliteIntegrationsPreferencesAndBannerImages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -51,7 +52,6 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Key")
                     .IsRequired()
-                    .HasMaxLength(256)
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime>("LastModifiedUtc")
@@ -439,6 +439,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("FailedAt")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("FailedMessage")
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsFailed")
                     .HasColumnType("INTEGER");
 
@@ -538,6 +541,9 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("BackgroundOverlayUrl")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("BackgroundUrl")
@@ -929,6 +935,17 @@ partial class SqliteMnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CoverFallbackMethod")
                     .HasColumnType("INTEGER");
+
+                b.Property<bool>("ForceChapterOneCover")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER")
+                    .HasDefaultValue(true);
+
+                b.PrimitiveCollection<string>("ImageFallbackStyles")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("[0,1,2,3,4]");
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("INTEGER");

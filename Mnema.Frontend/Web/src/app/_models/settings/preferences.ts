@@ -5,6 +5,8 @@ export type Preferences = {
   imageFormat: ImageFormat;
   coverFallbackMethod: CoverFallbackMethod,
   pinSubscriptionTitles: boolean,
+  forceChapterOneCover: boolean,
+  imageFallbackStyles: ImageFallbackStyle[],
   blackListedTags: string[],
   whiteListedTags: string[],
   ageRatingMappings: AgeRatingMap[],
@@ -57,6 +59,14 @@ export enum CoverFallbackMethod {
   CoverFallbackFirst = 0,
   CoverFallbackLast = 1,
   CoverFallbackNone = 2,
+}
+
+export enum ImageFallbackStyle {
+  Editorial = 0,
+  Manga = 1,
+  Landscape = 2,
+  Clothbound = 3,
+  Bauhaus = 4,
 }
 
 export type TagMap = {

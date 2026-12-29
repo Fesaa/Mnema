@@ -15,6 +15,7 @@
 
     <ItemGroup>
       <PackageReference Include="Hangfire.Core" Version="1.8.25" />
+      <PackageReference Include="Kavita.AniListNet" Version="0.1.6" />
       <PackageReference Include="Lucene.Net" Version="4.8.0-beta00017" />
       <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00017" />
       <PackageReference Include="Lucene.Net.Analysis.Kuromoji" Version="4.8.0-beta00017" />

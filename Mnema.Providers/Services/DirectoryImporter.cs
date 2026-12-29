@@ -75,7 +75,6 @@ public class DirectoryImporter(
     }
 
     [Queue(HangfireQueue.ImportRunQueue)]
-    [DisableConcurrentExecution(timeoutInSeconds: 60 * 60)]
     public Task ImportRoot(string path, CancellationToken cancellationToken)
     {
         return RunScan(path, cancellationToken);

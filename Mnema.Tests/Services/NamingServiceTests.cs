@@ -31,6 +31,8 @@ public class NamingServiceTests
         TagMappings = [],
         #pragma warning restore CS0618
         PinSubscriptionTitles = false,
+        ForceChapterOneCover = false,
+        ImageFallbackStyles = [],
         ChapterFileFormat = string.Empty,
         OneShotFileFormat = string.Empty,
         BookFileFormat = string.Empty,

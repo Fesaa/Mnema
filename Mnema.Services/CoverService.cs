@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -6,6 +7,8 @@ using System.IO.Abstractions;
 using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +25,8 @@ using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Internal;
 using Mnema.Models.Publication;
+using Mnema.Services.Covers;
+using NetVips;
 
 namespace Mnema.Services;
 
@@ -37,6 +42,7 @@ public class CoverService(
 {
     private const long MaxCoverSize = 25 * 1024 * 1024;
     private const string CoverPrefix = "!0000 cover";
+    private const int MaxFallbackTitleLength = 150;
 
     public async Task<List<Cover>> GetCovers(MonitoredSeries series, CancellationToken cancellationToken = default)
     {
@@ -188,6 +194,40 @@ public class CoverService(
         }
 
         await unitOfWork.CommitAsync(cancellationToken);
+    }
+
+    public async Task<Image> GetFallbackCover(string title, ImageFallbackStyle? style = null,
+        CancellationToken cancellationToken = default)
+    {
+        title = CleanFallbackTitle(title);
+        if (title.Length == 0)
+        {
+            throw new BadRequestException("A title is required to create a fallback cover");
+        }
+
+        style ??= await PickFallbackStyle(title, cancellationToken);
+
+        return await serviceProvider.GetRequiredKeyedService<ICoverGenerator>(style).CreateCover(title, cancellationToken);
+    }
+
+    private static string CleanFallbackTitle(string title)
+    {
+        title = string.Concat(title.Where(c => !char.IsControl(c))).Trim();
+        if (title.Length <= MaxFallbackTitleLength) return title;
+
+        var length = char.IsHighSurrogate(title[MaxFallbackTitleLength - 1])
+            ? MaxFallbackTitleLength - 1
+            : MaxFallbackTitleLength;
+
+        return title[..length].TrimEnd() + "…";
+    }
+
+    private async Task<ImageFallbackStyle> PickFallbackStyle(string title, CancellationToken cancellationToken)
+    {
+        var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(cancellationToken);
+
+        // The generators seed with just the title, with the same seed a style would always get the same colours
+        return CoverCanvas.CreateRandom($"style:{title}").Pick([.. preferences.ImageFallbackStyles]);
     }
 
     private string? ResolveArchivePath(MonitoredChapter chapter)

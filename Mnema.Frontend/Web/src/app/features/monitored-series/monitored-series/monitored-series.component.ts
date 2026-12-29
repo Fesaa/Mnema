@@ -9,6 +9,7 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core';
+import {NgClass, NgTemplateOutlet} from "@angular/common";
 import {ActivatedRoute, Router} from "@angular/router";
 import {toSignal} from "@angular/core/rxjs-interop";
 import {
@@ -16,12 +17,10 @@ import {
 } from "@mnema/features/monitored-series/monitored-series.service";
 import {MonitoredChapterStatusPipe} from "@mnema/features/monitored-series/pipes/monitored-chapter-status.pipe";
 import {ProviderNamePipe} from "@mnema/_pipes/provider-name.pipe";
-import {TagBadgeComponent} from "@mnema/shared/_component/tag-badge/tag-badge.component";
 import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
 import {FormatPipe} from "@mnema/features/monitored-series/pipes/format.pipe";
 import {translate, TranslocoDirective, TranslocoService} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "@mnema/_pipes/utc-to-local.pipe";
-import {BadgeComponent} from "@mnema/shared/_component/badge/badge.component";
 import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 import {PublicationStatusPipe} from "@mnema/features/monitored-series/pipes/publication-status.pipe";
 import {PublicationStatusIconPipe} from "@mnema/features/monitored-series/pipes/publication-status-icon.pipe";
@@ -49,7 +48,7 @@ import {MetadataService} from "@mnema/features/monitored-series/metadata.service
 import {SubscriptionExternalUrlPipe} from "@mnema/_pipes/subscription-external-url.pipe";
 import {FormService} from "@mnema/_services/form.service";
 import {GenericFormModalComponent} from "@mnema/generic-form/generic-form-modal/generic-form-modal.component";
-import {NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
+import {NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle, NgbOffcanvas, NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {GenericForm} from "@mnema/generic-form/generic-form";
 import {Tracker} from "@mnema/shared/data-structures/tracker";
 import {
@@ -61,6 +60,7 @@ import {
 import {VolumeGroup} from "@mnema/_models/monitored-series/volume-group";
 import {resolveChapterCoverUrl} from "@mnema/features/monitored-series/monitored-series/chapter-cover";
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {
   RenameFilesModalComponent
 } from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
@@ -79,12 +79,24 @@ import {Provider} from "@mnema/_models/downloads/page";
 import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
 import {localStorageSignal} from "@mnema/shared/signals";
+import {UtilityService} from "@mnema/_services/utility.service";
+import {Breakpoint} from "@mnema/_models/common/breakpoint";
+
+type SeriesAction = {
+  /** Translation key, relative to series.detail */
+  label: string;
+  icon: string;
+  run: () => void;
+};
+
+/** Shorter summaries fit in the collapsed height on mobile */
+const COLLAPSIBLE_SUMMARY_LENGTH = 100;
 
 @Component({
   selector: 'app-monitored-series',
   standalone: true,
   imports: [
-    CoverDirective,ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
+    CoverDirective, ImageComponent, NgClass, NgTemplateOutlet, ProviderNamePipe, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,6 +115,10 @@ export class MonitoredSeriesComponent implements OnInit {
   private readonly toastR = inject(ToastService);
   private readonly router = inject(Router);
   private readonly formService = inject(FormService);
+  private readonly offcanvas = inject(NgbOffcanvas);
+  private readonly utilityService = inject(UtilityService);
+
+  protected readonly isMobile = computed(() => this.utilityService.breakPoint() <= Breakpoint.Mobile);
 
   private readonly data = toSignal(this.route.data);
 
@@ -113,20 +129,17 @@ export class MonitoredSeriesComponent implements OnInit {
   protected selectedFilePath = signal('');
 
   protected readonly Format = Format;
-  protected readonly Provider = Provider;
   protected readonly canSearchForMissing = canSearchForMissing;
   protected readonly PublicationStatus = PublicationStatus;
 
-  protected publicationStatusColour(status: PublicationStatus): 'primary' | 'secondary' | 'error' | 'warning' {
+  protected publicationStatusClass(status: PublicationStatus): string {
     switch (status) {
-      case PublicationStatus.Ongoing:
-        return 'primary';
       case PublicationStatus.Paused:
-        return 'warning';
+        return 'chip-warning';
       case PublicationStatus.Cancelled:
-        return 'error';
+        return 'chip-error';
       default:
-        return 'secondary';
+        return '';
     }
   }
 
@@ -185,6 +198,40 @@ export class MonitoredSeriesComponent implements OnInit {
 
   protected missingHardcoverId = computed(() => !this.series().hardcoverId);
   protected missingMangabakaId = computed(() => !this.series().mangaBakaId);
+
+  protected readonly summaryExpanded = signal(false);
+  protected readonly canCollapseSummary = computed(() =>
+    this.isMobile() && (this.series().summary?.length ?? 0) > COLLAPSIBLE_SUMMARY_LENGTH);
+
+  protected readonly moreActions = computed<SeriesAction[]>(() => {
+    const actions: SeriesAction[] = [
+      {label: 'import-files', icon: 'fa-upload', run: () => this.importFiles()},
+      {label: 'update-file-metadata', icon: 'fa-pencil', run: () => this.updateAllFileMetadata()},
+      {label: 'resolved-series', icon: 'fa-eye', run: () => this.showResolvedSeries()},
+    ];
+
+    if (this.series().provider === Provider.Nyaa) {
+      actions.push(
+        {label: 'release-profile', icon: 'fa-star', run: () => this.pickReleaseProfile()},
+        {label: 'set-release', icon: 'fa-tag', run: () => this.setRelease()},
+      );
+    }
+
+    if (this.series().mangaBakaId) {
+      actions.push({label: 'pick-collection', icon: 'fa-layer-group', run: () => this.pickCollection()});
+    }
+
+    if (this.missingHardcoverId()) {
+      actions.push({label: 'link-hardcover', icon: 'fa-link', run: () => this.searchHardcover()});
+    }
+
+    if (this.missingMangabakaId()) {
+      actions.push({label: 'link-mangabaka', icon: 'fa-link', run: () => this.searchMangabaka()});
+    }
+
+    return actions;
+  });
+  protected readonly deleteAction = () => this.delete();
 
   protected activeChapterTab = signal<'chapters' | 'volumes' | 'unmatched'>('chapters');
   private chapterTabInitialized = false;
@@ -259,6 +306,19 @@ export class MonitoredSeriesComponent implements OnInit {
     if (!this.volumeGroups().some(g => g.key === '') && this.volumeGroups().some(g => g.chapters.length > 1)) {
       this.activeChapterTab.set('volumes');
     }
+  }
+
+  protected openActionSheet(sheet: TemplateRef<unknown>) {
+    this.offcanvas.open(sheet, {position: 'bottom', panelClass: 'nav-sheet', ariaLabelledBy: 'series-actions-title'});
+  }
+
+  protected closeActionSheet() {
+    this.offcanvas.dismiss();
+  }
+
+  protected runFromSheet(run: () => void) {
+    this.closeActionSheet();
+    run();
   }
 
   setChapterStatus(chapterId: string) {

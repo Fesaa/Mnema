@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Mnema.Common.Extensions;
+using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
 namespace Mnema.Providers.Mangadex;
@@ -57,15 +58,13 @@ internal sealed record MangaData : Identifiable
         return null;
     }).WhereNotNull().ToList();
 
-    public string? CoverUrl(bool proxy = true)
+    public string? CoverUrl()
     {
         var cover = RelationShips.FirstOrDefault(r => r.Type == "cover_art");
         if (cover == null) return null;
 
         if (cover.Attributes.TryGetValue("fileName", out var fileName) && fileName.ValueKind == JsonValueKind.String)
-            return proxy
-                ? $"proxy/mangadex/covers/{Id}/{fileName}.256.jpg"
-                : $"https://mangadex.org/covers/{Id}/{fileName}.256.jpg";
+            return $"{SharedConstants.MangadexCoverBase}{Id}/{fileName}.256.jpg";
 
         return null;
     }
@@ -220,7 +219,7 @@ internal sealed record CoverData : Identifiable
 
     public string Url(string seriesId)
     {
-        return $"https://uploads.mangadex.org/covers/{seriesId}/{Attributes.FileName}.512.jpg";
+        return $"{SharedConstants.MangadexCoverBase}{seriesId}/{Attributes.FileName}.512.jpg";
     }
 }
 

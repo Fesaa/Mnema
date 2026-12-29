@@ -402,6 +402,18 @@ public static class MetadataKeys
             },
             (m, value) => m.SetValue(key, JsonSerializer.Serialize(value)));
     }
+
+    public static IMetadataKey<Version?> Version(string key)
+    {
+        return new MetadataKey<Version?>(key,
+            m =>
+            {
+                var value = m.GetString(key);
+                if (string.IsNullOrEmpty(value)) return null;
+
+                return System.Version.Parse(value);
+            }, (m, value) => m.SetValue(key, value?.ToString() ?? string.Empty));
+    }
 }
 
 internal sealed class MetadataKey<T>: IMetadataKey<T>

@@ -9,9 +9,8 @@ public static class HangfireQueue
     public const string TorrentDownload = "torrent-download-queue";
     public const string ImportRunQueue = "import-run-queue";
 
-    public static readonly IReadOnlyList<string> Queues =
+    public static readonly IReadOnlyList<string> SequentialQueues =
     [
-        Default,
         TorrentCleanup,
         TorrentDownload,
         ImportRunQueue

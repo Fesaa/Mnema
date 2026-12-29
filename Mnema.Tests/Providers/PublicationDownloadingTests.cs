@@ -299,6 +299,8 @@ public sealed class PublicationDownloadingTests : IDisposable
         TagMappings = [],
         #pragma warning restore CS0618
         PinSubscriptionTitles = false,
+        ForceChapterOneCover = false,
+        ImageFallbackStyles = [],
         ChapterFileFormat = INamingService.DefaultChapterFormat,
         OneShotFileFormat = INamingService.DefaultOneShotFormat,
         BookFileFormat = INamingService.DefaultBookFormat,

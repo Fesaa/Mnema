@@ -26,7 +26,7 @@ internal partial class Publication
     private async Task WriteMetadataForChapter(Chapter chapter)
     {
         var coverUrl = string.IsNullOrEmpty(chapter.CoverUrl)
-            ? Series!.NonProxiedCoverUrl ?? Series!.CoverUrl : chapter.CoverUrl;
+            ? Series!.CoverUrl : chapter.CoverUrl;
 
         if (Request.GetKey(RequestConstants.IncludeCover))
             if (!string.IsNullOrEmpty(coverUrl))

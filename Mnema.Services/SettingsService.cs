@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -24,7 +25,14 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         pref.BlackListedTags = NormalizeTags(dto.BlackListedTags);
         pref.WhiteListedTags = NormalizeTags(dto.WhiteListedTags);
         pref.PinSubscriptionTitles = dto.PinSubscriptionTitles;
+        pref.ForceChapterOneCover = dto.ForceChapterOneCover;
         pref.LinkFilters = dto.LinkFilters;
+
+        var imageFallbackStyles = dto.ImageFallbackStyles.Where(Enum.IsDefined).Distinct().Order().ToList();
+        if (imageFallbackStyles.Count == 0)
+            throw new BadRequestException("At least one image fallback style is required");
+
+        pref.ImageFallbackStyles = imageFallbackStyles;
 
         pref.AgeRatingMappings.Clear();
         foreach (var mapping in dto.AgeRatingMappings.DistinctBy(arm => arm.Tag.ToNormalized()))
@@ -119,8 +127,8 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
             Host = bag.GetKey(ServerSettingKeys.Host),
             DownloadDir = bag.GetKey(ServerSettingKeys.DownloadDir),
             Language = bag.GetKey(ServerSettingKeys.Language),
-            InstalledVersion = bag.GetKey(ServerSettingKeys.InstalledVersion),
-            FirstInstalledVersion = bag.GetKey(ServerSettingKeys.FirstInstalledVersion),
+            InstalledVersion = bag.GetKey(ServerSettingKeys.InstalledVersion)?.ToString() ?? string.Empty,
+            FirstInstalledVersion = bag.GetKey(ServerSettingKeys.FirstInstalledVersion)?.ToString() ?? string.Empty,
             InstallDate = bag.GetKey(ServerSettingKeys.InstallDate),
             LastUpdateDate = bag.GetKey(ServerSettingKeys.LastUpdateDate),
             MaxConcurrentImages = bag.GetKey(ServerSettingKeys.MaxConcurrentImages),

@@ -23,7 +23,7 @@ import {querySignal} from "@mnema/shared/signals";
 import {debounce, disabled, form, FormField, required} from "@angular/forms/signals";
 import {MetadataProviderPipe} from "@mnema/_pipes/metadata-provider.pipe";
 import {ContentFormatPipe} from "@mnema/features/monitored-series/pipes/content-format.pipe";
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {
   UploadFilesModalComponent,
   UploadFilesModalOptions
@@ -43,7 +43,7 @@ import {FormService} from "@mnema/_services/form.service";
 @Component({
   selector: 'app-series-search',
   imports: [
-    CoverDirective,
+    ImageComponent,
     PaginatorComponent,
     TranslocoDirective,
     IntegrationWarningComponent,

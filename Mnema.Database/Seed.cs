@@ -21,8 +21,6 @@ public static class Seed
 
     private static readonly IList<ServerSetting> DefaultServerSettings =
     [
-        new() { Key = ServerSettingKeys.InstalledVersion.Key, Value = "" },
-        new() { Key = ServerSettingKeys.FirstInstalledVersion.Key, Value = "" },
         new() { Key = ServerSettingKeys.InstallDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LastUpdateDate.Key, Value = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) },
         new() { Key = ServerSettingKeys.LuceneVersion.Key, Value = "1" },
@@ -165,6 +163,8 @@ public static class Seed
             TagMappings = [],
             #pragma warning restore CS0618
             PinSubscriptionTitles = true,
+            ForceChapterOneCover = true,
+            ImageFallbackStyles = Enum.GetValues<ImageFallbackStyle>(),
             ChapterFileFormat = INamingService.DefaultChapterFormat,
             OneShotFileFormat = INamingService.DefaultOneShotFormat,
             BookFileFormat = INamingService.DefaultBookFormat,

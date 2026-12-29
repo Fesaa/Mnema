@@ -200,6 +200,8 @@
   padding-bottom: env(safe-area-inset-bottom);
   background-color: var(--surface-card);
   border-top: 1px solid var(--surface-border);
+  // iOS browsers show the page behind their floating address bar, below the tab bar
+  box-shadow: 0 6rem 0 var(--surface-card);
 }
 
 .tab {

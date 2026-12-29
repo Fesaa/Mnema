@@ -36,7 +36,16 @@
     @let label = control.hideText ? undefined : t(control.key + '-title');
     @let help = control.hideText ? undefined : t(control.key + '-tooltip');
 
-    @switch (control.fieldType) {
+    @let component = customComponent(control);
+
+    @switch (component ? 'component' : control.fieldType) {
+      @case ('component') {
+        <app-form-field [field]="field" [label]="label" [help]="help"
+                        [wikiLink]="control.wikiLink" [changed]="isChanged(control)">
+          <ng-container [appFormComponentOutlet]="component!" [field]="field" [control]="control"
+                        [optionLabel]="optionLabel(control, translationPrefix)" />
+        </app-form-field>
+      }
       @case (FormType.Switch) {
         <app-form-field [field]="field" [label]="label" [help]="help" [labelFor]="id"
                         [wikiLink]="control.wikiLink" [changed]="isChanged(control)" layout="inline" [class.beside-field]="switchesBesideField().has(control)">

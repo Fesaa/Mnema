@@ -46,7 +46,7 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider,
             ExternalId = series.Id,
             SeriesName = series.Title,
             Description = series.Summary,
-            CoverUrl = GetCoverUrl(null, series),
+            CoverUrl = GetCoverUrl(series),
         };
     }
 
@@ -74,32 +74,15 @@ internal sealed partial class UrlParserService(IServiceProvider serviceProvider,
             ExternalId = string.IsNullOrEmpty(series.Id) ? externalId : series.Id,
             SeriesName = series.Title,
             Description = series.Summary,
-            CoverUrl = GetCoverUrl(provider, series),
+            CoverUrl = GetCoverUrl(series),
         };
     }
 
-    private static string? GetCoverUrl(Provider? provider, Series series)
+    private static string? GetCoverUrl(Series series)
     {
-        var coverUrl = series.CoverUrl;
-        if (string.IsNullOrEmpty(coverUrl))
-            coverUrl = series.Chapters.FirstOrDefault()?.CoverUrl;
-
-        if (string.IsNullOrEmpty(coverUrl)) return null;
-
-        if (coverUrl.StartsWith("proxy", StringComparison.OrdinalIgnoreCase))
-            return $"api/{coverUrl}";
-
-        if (provider == Provider.Webtoons &&
-            coverUrl.StartsWith(SharedConstants.WebtoonImageBase, StringComparison.OrdinalIgnoreCase))
-        {
-            var path = coverUrl[SharedConstants.WebtoonImageBase.Length..];
-            var queryIndex = path.IndexOf('?');
-            if (queryIndex >= 0) path = path[..queryIndex];
-
-            return $"api/proxy/webtoon/covers/{path}";
-        }
-
-        return coverUrl;
+        return string.IsNullOrEmpty(series.CoverUrl)
+            ? series.Chapters.FirstOrDefault()?.CoverUrl
+            : series.CoverUrl;
     }
 
     private async Task<UrlTarget?> ParseTarget(string url, CancellationToken cancellationToken)

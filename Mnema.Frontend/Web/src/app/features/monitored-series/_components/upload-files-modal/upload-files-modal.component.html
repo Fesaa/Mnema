@@ -7,11 +7,7 @@
 
   <div class="modal-body">
     <div class="preview d-flex gap-3 align-items-center mb-4">
-      @if (coverUrl(); as url) {
-        <img class="cover" [appCover]="url" [alt]="title()">
-      } @else {
-        <div class="cover"></div>
-      }
+      <app-image class="cover" [src]="coverUrl()" [title]="title()" [alt]="title()" />
       <div class="min-w-0">
         <h4 class="mb-1">{{ title() }}</h4>
         @if (searchResult(); as series) {

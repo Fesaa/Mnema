@@ -20,11 +20,7 @@
                      [class.selected]="chosenId() === result.id"
                      [attr.aria-selected]="chosenId() === result.id"
                      (click)="select(result)" (keydown.enter)="select(result)">
-                  @if (result.coverUrl) {
-                    <img class="cover" [appCover]="result.coverUrl" [alt]="result.title" loading="lazy">
-                  } @else {
-                    <div class="cover"></div>
-                  }
+                  <app-image class="cover" [src]="result.coverUrl" [title]="result.title" [alt]="result.title" />
 
                   <div class="min-w-0 flex-grow-1">
                     <div class="fw-semibold text-truncate">{{ result.title }}</div>

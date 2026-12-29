@@ -276,7 +276,10 @@
       "one-error-label": "1 error",
       "errors-label": "{{count}} errors",
       "discard-label": "Discard",
-      "save-label": "Save changes"
+      "save-label": "Save changes",
+      "test-label": "Test",
+      "test-succeeded-label": "Succeeded",
+      "test-failed-label": "Failed"
     },
     "input": {
       "errors": {
@@ -407,6 +410,13 @@
       "Last": "Last",
       "None": "None"
     },
+    "image-fallback-style-pipe": {
+      "Editorial": "Editorial",
+      "Manga": "Manga",
+      "Landscape": "Landscape",
+      "Clothbound": "Clothbound",
+      "Bauhaus": "Bauhaus"
+    },
     "age-rating-pipe": {
       "Unknown": "Unknown",
       "RatingPending": "Rating Pending",
@@ -518,7 +528,9 @@
       "auto_purchase-title": "{{series.provider-metadata.auto_purchase-title}}",
       "auto_purchase-tooltip": "{{series.provider-metadata.auto_purchase-tooltip}}",
       "integrity_token-title": "Integrity Token",
-      "integrity_token-tooltip": "Manually copied token"
+      "integrity_token-tooltip": "Manually copied token",
+      "forceIndexChapterNumbers-title": "{{series.provider-metadata.forceIndexChapterNumbers-title}}",
+      "forceIndexChapterNumbers-tooltip": "{{series.provider-metadata.forceIndexChapterNumbers-tooltip}}"
     },
     "recent": {
       "title": "Recently downloaded subscriptions"
@@ -1127,6 +1139,14 @@
       "auto-search-titles-tooltip": "Auto search with other titles",
       "search-titles-tooltip": "Search with other titles",
       "download": "Download",
+      "refresh": "Refresh",
+      "rename": "Rename",
+      "more": "More",
+      "close": "Close",
+      "read-more": "Read more",
+      "read-less": "Show less",
+      "filters": "Filter chapters",
+      "chapter-actions": "Actions for {{title}}",
       "refresh-metadata": "Refresh metadata",
       "update-file-metadata": "Update file metadata",
       "rename-files": "Rename files",
@@ -1745,6 +1765,11 @@
       "linkFilters-tooltip": "Filter out weblinks based on hostname or language. Use {Native} for the series language.",
       "pinSubscriptionTitles-title": "Force monitored series title override",
       "pinSubscriptionTitles-tooltip": "Force monitored series to have a title override, to ensure consistency when the source updates",
+      "forceChapterOneCover-title": "Force chapter one cover",
+      "forceChapterOneCover-tooltip": "Forcefully set the cover for chapter one, when allow chapter downloads is on. This becomes the series cover in Kavita",
+      "imageFallbackStyles-title": "Fallback cover styles",
+      "imageFallbackStyles-tooltip": "Which styles to use if a cover fails to load",
+      "imageFallbackStyles-preview": "Your series title",
       "configure": "Configure",
       "save": "Save",
       "toasts": {

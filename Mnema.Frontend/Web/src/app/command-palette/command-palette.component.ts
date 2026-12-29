@@ -21,7 +21,7 @@ import {LoadingSpinnerComponent} from '@mnema/shared/_component/loading-spinner/
 import {CommandGroup, CommandItem} from '@mnema/_models/command-palette/command';
 import {COMMAND_SOURCES} from './command-source';
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {CommandSource} from "@mnema/_models/command-palette/command";
 
 interface SourceState {
@@ -37,7 +37,7 @@ const EMPTY_SOURCE_STATE: SourceState = {
 @Component({
   selector: 'app-command-palette',
   imports: [
-    CoverDirective,TranslocoDirective, ProviderNamePipe, LoadingSpinnerComponent],
+    ImageComponent,TranslocoDirective, ProviderNamePipe, LoadingSpinnerComponent],
   templateUrl: './command-palette.component.html',
   styleUrl: './command-palette.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

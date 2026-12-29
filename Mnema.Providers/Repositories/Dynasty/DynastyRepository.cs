@@ -217,8 +217,7 @@ internal class DynastyRepository(
             Title = document.DocumentNode.QuerySelector(".tag-title b").InnerText,
             LocalizedSeries = document.DocumentNode.QuerySelector(".aliases b")?.InnerText,
             Summary = document.DocumentNode.QuerySelector(".description p")?.InnerText ?? string.Empty,
-            CoverUrl = coverUrl != null ? $"api/proxy/dynasty/covers/{coverUrl.RemovePrefix("/system/tag_contents_covers/")}" : string.Empty,
-            NonProxiedCoverUrl = string.IsNullOrEmpty(coverUrl)
+            CoverUrl = string.IsNullOrEmpty(coverUrl)
                 ? string.Empty
                 : $"{Client.BaseAddress?.ToString().TrimEnd('/')}{coverUrl}",
             RefUrl = $"{Client.BaseAddress?.ToString().TrimEnd('/')}{request.Id}",

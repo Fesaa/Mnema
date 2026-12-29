@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnema.Database;
+using Mnema.Models.Enums;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -17,7 +18,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226193726_PostgresAddChapterPurchases";
+    public override string LastMigrationId => "20261229171437_PostgresIntegrationsPreferencesAndBannerImages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -58,8 +59,7 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Key")
                     .IsRequired()
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)");
+                    .HasColumnType("text");
 
                 b.Property<DateTime>("LastModifiedUtc")
                     .HasColumnType("timestamp with time zone");
@@ -446,6 +446,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("FailedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("FailedMessage")
+                    .HasColumnType("text");
+
                 b.Property<bool>("IsFailed")
                     .HasColumnType("boolean");
 
@@ -546,6 +549,9 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid");
+
+                b.Property<string>("BackgroundOverlayUrl")
+                    .HasColumnType("text");
 
                 b.Property<string>("BackgroundUrl")
                     .HasColumnType("text");
@@ -938,6 +944,17 @@ partial class MnemaDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("CoverFallbackMethod")
                     .HasColumnType("integer");
+
+                b.Property<bool>("ForceChapterOneCover")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true);
+
+                b.PrimitiveCollection<int[]>("ImageFallbackStyles")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer[]")
+                    .HasDefaultValue(new[] { 0, 1, 2, 3, 4 });
 
                 b.Property<int>("ImageFormat")
                     .HasColumnType("integer");

@@ -212,11 +212,11 @@ internal partial class QBitContentManager(
 
     public async Task<ConfigurationValidationResponseDto> ValidateConfiguration(MetadataBag metadata, CancellationToken cancellationToken)
     {
-        using var client = qBitClientFactory.Create(metadata);
-        if (client is null) return new ConfigurationValidationResponseDto(false, "Missing url or API key");
-
         try
         {
+            using var client = qBitClientFactory.Create(metadata);
+            if (client is null) return new ConfigurationValidationResponseDto(false, "Missing url or API key");
+
             var version = await client.GetWebApiVersionAsync(cancellationToken);
             if (version < ApiKeyMinimumWebApiVersion)
             {

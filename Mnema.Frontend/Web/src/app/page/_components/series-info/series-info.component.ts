@@ -5,11 +5,11 @@ import {translate, TranslocoDirective} from "@jsverse/transloco";
 import {UtcToLocalTimePipe} from "../../../_pipes/utc-to-local.pipe";
 import {PersonRolePipe} from "@mnema/_pipes/person-role.pipe";
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 @Component({
   selector: 'app-series-info',
   imports: [
-    CoverDirective,
+    ImageComponent,
     TranslocoDirective,
     UtcToLocalTimePipe,
     PersonRolePipe
@@ -24,9 +24,6 @@ export class SeriesInfoComponent {
   series = model.required<Series |null>();
 
   protected seriesTitle = computed(() => this.series()?.title ?? translate('components.shared.unknown'));
-  protected coverUrl = computed(() => {
-    return this.series()?.coverUrl || null;
-  });
 
   close() {
     this.modal.dismiss();

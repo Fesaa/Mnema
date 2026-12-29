@@ -40,22 +40,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
-  }
-
-  .series-cover-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--background-secondary) 0%, var(--background-accent) 100%);
-
-    i {
-      font-size: 3rem;
-      color: var(--text-secondary);
-      opacity: 0.5;
-    }
+    font-size: 3rem;
   }
 
   .series-info {
@@ -163,13 +148,6 @@ app-paginator {
   object-fit: cover;
   border-radius: 4px;
   display: block;
-}
-
-.table-cover-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--background-secondary);
 }
 
 @media (max-width: 767px) {

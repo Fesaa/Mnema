@@ -8,11 +8,11 @@ namespace Mnema.API.Settings;
 
 public static class ServerSettingKeys
 {
-    public static readonly IMetadataKey<string> InstalledVersion =
-        MetadataKeys.String("installedVersion");
+    public static readonly IMetadataKey<Version?> InstalledVersion =
+        MetadataKeys.Version("installedVersion");
 
-    public static readonly IMetadataKey<string> FirstInstalledVersion =
-        MetadataKeys.String("firstInstalledVersion");
+    public static readonly IMetadataKey<Version?> FirstInstalledVersion =
+        MetadataKeys.Version("firstInstalledVersion");
 
     public static readonly IMetadataKey<DateTime> InstallDate =
         MetadataKeys.DateTime("installDate", DateTime.MinValue);

@@ -15,5 +15,6 @@ public class IntegrationDto: IDatabaseEntity
     public IntegrationType Type { get; set; }
     public bool IsFailed { get; set; }
     public DateTime? FailedAt { get; set; }
+    public string? FailedMessage { get; set; }
     public MetadataBag Metadata { get; set; }
 }

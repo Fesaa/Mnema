@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Threading.RateLimiting;
+using Kavita.AniListNet;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Index;
 using Lucene.Net.Search;
@@ -28,6 +29,7 @@ namespace Mnema.Metadata.Extensions;
 public static class ServiceProviderExtensions
 {
 
+    public const string AniListClientName = "AniList";
     private const string HardcoverGraphQlEndpoint = "https://api.hardcover.app/v1/graphql";
 
     extension(IServiceCollection services)
@@ -35,7 +37,8 @@ public static class ServiceProviderExtensions
         public IServiceCollection AddMetadataProviders(IConfiguration cfg, ApplicationConfiguration configuration)
             => services
                 .AddHardcoverServices(cfg, configuration)
-                .AddMangabakaServices(cfg, configuration);
+                .AddMangabakaServices(cfg, configuration)
+                .AddAniListServices(cfg);
 
         private IServiceCollection AddHardcoverServices(IConfiguration cfg, ApplicationConfiguration configuration)
         {
@@ -60,6 +63,37 @@ public static class ServiceProviderExtensions
             });
             services.AddHardcoverClient();
             services.AddHasuraScalars();
+
+            return services;
+        }
+
+        private IServiceCollection AddAniListServices(IConfiguration cfg)
+        {
+            var token = cfg.GetSection("Authentication").GetValue<string>("AniList");
+
+            // https://docs.anilist.co/guide/rate-limiting
+            services.AddKeyedSingleton<RateLimiter>(AniListClientName, (_, _) =>
+                new TokenBucketRateLimiter(new TokenBucketRateLimiterOptions
+                {
+                    TokenLimit = 5,
+                    TokensPerPeriod = 1,
+                    ReplenishmentPeriod = TimeSpan.FromSeconds(2.5),
+                    AutoReplenishment = true,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 100,
+                }));
+
+            services.AddHttpClient(AniListClientName, client =>
+                {
+                    client.Timeout = TimeSpan.FromSeconds(30);
+                    client.DefaultRequestHeaders.Add(HeaderNames.UserAgent, BuildInfo.AppIdentifier);
+
+                    if (!string.IsNullOrEmpty(token))
+                        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                })
+                .AddHttpMessageHandler(sp => new RateLimitingHandler( sp.GetRequiredKeyedService<RateLimiter>(AniListClientName)));
+
+            services.AddTransient(sp => new AniClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(AniListClientName)));
 
             return services;
         }

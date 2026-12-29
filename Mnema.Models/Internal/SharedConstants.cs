@@ -2,6 +2,7 @@ namespace Mnema.Models.Internal;
 
 public static class SharedConstants
 {
+    public const string MangadexCoverBase = "https://uploads.mangadex.org/covers/";
     public const string WebtoonImageBase = "https://webtoon-phinf.pstatic.net/";
     public const string DynastyImageBase = "https://dynasty-scans.com/system/tag_contents_covers/";
     public const string TappyToonSeriesImageBase = "https://image-repository-cdn.tappytoon.com/series/";

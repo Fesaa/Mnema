@@ -202,7 +202,6 @@ public class TappyToonRepository(
             Title = comic.Title,
             Summary = comic.LongDescription,
             CoverUrl = comic.CoverUrl(),
-            NonProxiedCoverUrl = comic.CoverUrl(false),
             BackgroundUrl = comic.BackgroundUrl(),
             Status = comic.IsCompleted ? PublicationStatus.Completed : PublicationStatus.Ongoing,
             HighestChapterNumber = comic.TotalChaptersCount,
@@ -292,7 +291,7 @@ public class TappyToonRepository(
                 VolumeMarker = string.Empty,
                 ChapterMarker = (tappyToonChapter.Order + 1).ToString(),
                 SortOrder = tappyToonChapter.Order + 1,
-                ThumbnailUrl = tappyToonChapter.ProxiedThumbnailUrl(),
+                ThumbnailUrl = tappyToonChapter.ThumbnailUrl,
                 IsLocked = tappyToonChapter.IsLocked,
                 Price = tappyToonChapter.IsLocked ? tappyToonChapter.PointPrice : null,
             }).ToList();

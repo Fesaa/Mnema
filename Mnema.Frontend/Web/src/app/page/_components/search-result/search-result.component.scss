@@ -15,15 +15,20 @@
 .card-image {
   height: 300px; /* Fixed height for image area */
   width: 100%;
-  background-size: cover;
-  background-position: center;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
 }
 
+.card-cover {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
 .card-overlay {
+  position: relative; // Keep above the cover
   background: rgba(0, 0, 0, 0.55);
   padding: 0.75rem 1rem;
   color: #fff;

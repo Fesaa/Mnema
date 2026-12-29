@@ -1,6 +1,6 @@
-<div class="chapter-row d-flex align-items-center gap-3" *transloco="let t; prefix: 'series.detail'">
+<div class="chapter-row d-flex align-items-center gap-3" [class.mobile]="isMobile()" *transloco="let t; prefix: 'series.detail'">
 
-  @if (selectable()) {
+  @if (showSelectCell()) {
     <div class="select-cell flex-shrink-0">
       @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available && chapter().filePath) {
         <input
@@ -14,28 +14,39 @@
   }
 
   <div class="chapter-thumb-wrap flex-shrink-0">
-    @if (coverUrl(); as url) {
-      <img [appCover]="url" [alt]="chapter().title" class="chapter-thumb" loading="lazy" (error)="coverError.emit(chapter().id)">
-    } @else {
-      <div class="chapter-thumb-placeholder">
-        <i class="fa fa-file" aria-hidden="true"></i>
-      </div>
-    }
+    <app-image [src]="coverUrl()" [alt]="chapter().title" icon="fa fa-file" class="chapter-thumb" (errorLoad)="coverError.emit(chapter().id)" />
   </div>
 
-  <div class="chapter-labels flex-shrink-0">
-    @if (chapter().volume) {
-      <span>{{t('volume-label', {volume: chapter().volume})}}</span>
-    }
-    @if (chapter().chapter) {
-      <span>{{t('chapter-label', {chapter: chapter().chapter})}}</span>
-    }
-  </div>
+  @if (!isMobile()) {
+    <div class="chapter-labels flex-shrink-0">
+      @if (chapter().volume) {
+        <span>{{t('volume-label', {volume: chapter().volume})}}</span>
+      }
+      @if (chapter().chapter) {
+        <span>{{t('chapter-label', {chapter: chapter().chapter})}}</span>
+      }
+    </div>
+  }
 
   <div class="chapter-body flex-grow-1">
     <div class="chapter-title text-truncate" [title]="chapter().title">{{ chapter().title }}</div>
 
-    @if (chapter().summary) {
+    @if (isMobile()) {
+      <div class="chapter-sub chapter-meta">
+        @if (chapter().volume) {
+          <span>{{t('volume-label', {volume: chapter().volume})}}</span>
+        }
+        @if (chapter().chapter) {
+          <span>{{t('chapter-label', {chapter: chapter().chapter})}}</span>
+        }
+        @if (chapter().releaseDate) {
+          <span>{{ chapter().releaseDate | utcToLocalTime:'shortDate' }}</span>
+        }
+        @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
+          <span>{{ t('price', {amount: (chapter().price | number)}) }}</span>
+        }
+      </div>
+    } @else if (chapter().summary) {
       <div class="chapter-sub">{{ chapter().summary }}</div>
     }
 
@@ -46,15 +57,17 @@
     }
   </div>
 
-  @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
+  @if (!isMobile() && chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
     <span class="chapter-price flex-shrink-0">{{ t('price', {amount: (chapter().price | number)}) }}</span>
   }
 
-  <span class="chapter-date flex-shrink-0">
-    @if (chapter().releaseDate) {
-      {{ chapter().releaseDate | utcToLocalTime:'shortDate' }}
-    }
-  </span>
+  @if (!isMobile()) {
+    <span class="chapter-date flex-shrink-0">
+      @if (chapter().releaseDate) {
+        {{ chapter().releaseDate | utcToLocalTime:'shortDate' }}
+      }
+    </span>
+  }
 
   @if (chapter().status === MonitoredChapterStatus.Locked) {
     <div class="status flex-shrink-0" [ngClass]="getStatusClass(chapter().status)">
@@ -67,33 +80,67 @@
     </button>
   }
 
-  <div class="chapter-actions d-flex align-items-center gap-3 flex-shrink-0">
-    @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
-      <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="buyInProgress()"
-              [attr.aria-label]="t('buy-label', {title: chapter().title})" (click)="buy.emit(chapter())">
-        {{ t('buy') }}
-      </button>
+  @if (isMobile()) {
+    @if (hasActions()) {
+      <div ngbDropdown placement="bottom-end" container="body" class="flex-shrink-0">
+        <button type="button" class="row-menu-toggle" ngbDropdownToggle [attr.aria-label]="t('chapter-actions', {title: chapter().title})">
+          <i class="fa fa-ellipsis" aria-hidden="true"></i>
+        </button>
+        <div ngbDropdownMenu>
+          @if (canBuy()) {
+            <button type="button" ngbDropdownItem [disabled]="buyInProgress()" (click)="buy.emit(chapter())">
+              <i class="fa fa-fw fa-cart-shopping me-2" aria-hidden="true"></i>{{ t('buy') }}
+            </button>
+          }
+          @if (chapter().refUrl) {
+            <a [href]="chapter().refUrl" target="_blank" rel="noreferrer nofollow noopener" ngbDropdownItem>
+              <i class="fa fa-fw fa-external-link-alt me-2" aria-hidden="true"></i>{{ t('source-label') }}
+            </a>
+          }
+          @if (canUpdateCover()) {
+            <button type="button" ngbDropdownItem [disabled]="coverUpdateInProgress()" (click)="updateCover.emit(chapter())">
+              <i class="fa fa-fw fa-image me-2" aria-hidden="true"></i>{{ t('update-cover') }}
+            </button>
+          }
+          @if (chapter().filePath) {
+            <button type="button" ngbDropdownItem (click)="editFile.emit(chapter())">
+              <i class="fa fa-fw fa-pencil me-2" aria-hidden="true"></i>{{ t('edit-metadata') }}
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="row-menu-spacer flex-shrink-0"></div>
     }
-
-    @if (chapter().refUrl) {
-      <a [href]="chapter().refUrl" target="_blank" rel="noreferrer nofollow noopener" class="icon-action"
-         [ngbTooltip]="t('source-label')" [attr.aria-label]="t('source-label')">
-        <i class="fa fa-external-link-alt" aria-hidden="true"></i>
-      </a>
-    }
-
-    @if (chapter().filePath) {
-      @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available) {
-        <button type="button" class="icon-action" [ngbTooltip]="t('update-cover')" [attr.aria-label]="t('update-cover')"
-                [disabled]="coverUpdateInProgress()" (click)="updateCover.emit(chapter())">
-          <i class="fa fa-image" aria-hidden="true"></i>
+  } @else {
+    <div class="chapter-actions d-flex align-items-center gap-3 flex-shrink-0">
+      @if (chapter().status === MonitoredChapterStatus.Locked && chapter().price != null) {
+        <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="buyInProgress()"
+                [attr.aria-label]="t('buy-label', {title: chapter().title})" (click)="buy.emit(chapter())">
+          {{ t('buy') }}
         </button>
       }
 
-      <button type="button" class="icon-action" [ngbTooltip]="t('edit-metadata')" [attr.aria-label]="t('edit-metadata')"
-              (click)="editFile.emit(chapter())">
-        <i class="fa fa-pencil" aria-hidden="true"></i>
-      </button>
-    }
-  </div>
+      @if (chapter().refUrl) {
+        <a [href]="chapter().refUrl" target="_blank" rel="noreferrer nofollow noopener" class="icon-action"
+           [ngbTooltip]="t('source-label')" [attr.aria-label]="t('source-label')">
+          <i class="fa fa-external-link-alt" aria-hidden="true"></i>
+        </a>
+      }
+
+      @if (chapter().filePath) {
+        @if (series().format === Format.Archive && chapter().status === MonitoredChapterStatus.Available) {
+          <button type="button" class="icon-action" [ngbTooltip]="t('update-cover')" [attr.aria-label]="t('update-cover')"
+                  [disabled]="coverUpdateInProgress()" (click)="updateCover.emit(chapter())">
+            <i class="fa fa-image" aria-hidden="true"></i>
+          </button>
+        }
+
+        <button type="button" class="icon-action" [ngbTooltip]="t('edit-metadata')" [attr.aria-label]="t('edit-metadata')"
+                (click)="editFile.emit(chapter())">
+          <i class="fa fa-pencil" aria-hidden="true"></i>
+        </button>
+      }
+    </div>
+  }
 </div>

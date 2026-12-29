@@ -76,11 +76,7 @@
     <div class="my-4">
       @for (series of items; track series.id) {
         <div class="result">
-          @if (coverUrl(series); as url) {
-            <img class="cover" [appCover]="url" [alt]="series.title" loading="lazy">
-          } @else {
-            <div class="cover"></div>
-          }
+          <app-image class="cover" [src]="coverUrl(series)" [title]="series.title" [alt]="series.title" />
 
           <div class="min-w-0 flex-grow-1">
             <div class="d-flex align-items-center gap-2">

@@ -30,6 +30,8 @@ import {ButtonGroupCommandSource} from './command-palette/sources/button-group.c
 import {MonitoredSeriesCommandSource} from './command-palette/sources/monitored-series.command-source';
 import {PageSearchCommandSource} from './command-palette/sources/page-search.command-source';
 import {MetadataSearchCommandSource} from './command-palette/sources/metadata-search.command-source';
+import {FORM_COMPONENTS} from './generic-form/form-component';
+import {ImageFallbackStylePickerComponent} from './settings/settings/_components/image-fallback-style-picker/image-fallback-style-picker.component';
 
 function getBaseHref(platformLocation: PlatformLocation): string {
   return platformLocation.getBaseHrefFromDOM();
@@ -75,6 +77,8 @@ export const appConfig: ApplicationConfig = {
     {provide: COMMAND_SOURCES, useClass: MonitoredSeriesCommandSource, multi: true},
     {provide: COMMAND_SOURCES, useClass: PageSearchCommandSource, multi: true},
     {provide: COMMAND_SOURCES, useClass: MetadataSearchCommandSource, multi: true},
+
+    {provide: FORM_COMPONENTS, useValue: {key: 'image-fallback-style', component: ImageFallbackStylePickerComponent}, multi: true},
 
     importProvidersFrom(BrowserAnimationsModule), provideAnimationsAsync(),
     provideZonelessChangeDetection(),

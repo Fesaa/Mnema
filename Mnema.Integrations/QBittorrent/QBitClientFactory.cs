@@ -52,7 +52,7 @@ internal sealed class QBitClientFactory(
 
     public IQBitClient? Create(MetadataBag metadata) => Create(metadata, null);
 
-    private IQBitClient? Create(MetadataBag metadata, Func<Task>? lockIntegration)
+    private IQBitClient? Create(MetadataBag metadata, Func<string, Task>? lockIntegration)
     {
         var url = metadata.GetKey(QBitConfiguration.UrlKey);
         var apiKey = metadata.GetKey(QBitConfiguration.ApiKey);

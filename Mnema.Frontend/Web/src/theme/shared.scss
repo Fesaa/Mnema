@@ -119,6 +119,36 @@ a:hover {
   }
 }
 
+// Main action on top of a primary coloured surface, where .btn-primary blends in
+.btn-inverse {
+  --bs-btn-color: var(--primary-color);
+  --bs-btn-bg: var(--surface-card);
+  --bs-btn-border-color: var(--surface-card);
+  --bs-btn-hover-color: var(--primary-color);
+  --bs-btn-hover-bg: var(--background-secondary);
+  --bs-btn-hover-border-color: var(--background-secondary);
+  --bs-btn-active-color: var(--primary-color);
+  --bs-btn-active-bg: var(--background-secondary);
+  --bs-btn-active-border-color: var(--background-secondary);
+  --bs-btn-disabled-color: var(--primary-color);
+  --bs-btn-disabled-bg: var(--surface-card);
+  --bs-btn-disabled-border-color: var(--surface-card);
+  --bs-btn-focus-shadow-rgb: 203, 163, 184;
+
+  background-color: var(--surface-card);
+  color: var(--primary-color);
+  box-shadow: 0 2px 4px var(--shadow-medium);
+
+  &:disabled {
+    background-color: var(--surface-card);
+  }
+
+  &:hover:not(:disabled) {
+    background-color: var(--background-secondary);
+    box-shadow: 0 4px 8px var(--shadow-medium);
+  }
+}
+
 .btn-error {
   --bs-btn-color: var(--text-light);
   --bs-btn-bg: var(--error-color);

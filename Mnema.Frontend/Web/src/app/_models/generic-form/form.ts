@@ -21,6 +21,7 @@ export type FormControlDefinition = {
   wikiLink?: string;
   hidden: boolean;
   groupKey?: string;
+  component?: string;
 
   defaultValue: any;
   options?: FormControlOption[];

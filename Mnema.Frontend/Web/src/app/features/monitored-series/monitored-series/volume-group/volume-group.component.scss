@@ -17,25 +17,12 @@
   width: 2.5rem;
 }
 
-.volume-group-cover,
-.volume-group-cover-placeholder {
+.volume-group-cover {
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 0.25rem;
   border: 1px solid var(--surface-border);
-}
-
-.volume-group-cover-placeholder {
-  background: var(--background-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  i {
-    font-size: 1rem;
-    color: var(--text-secondary);
-  }
 }
 
 .volume-group-chapters {

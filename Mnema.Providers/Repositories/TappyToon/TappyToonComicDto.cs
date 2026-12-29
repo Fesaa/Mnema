@@ -3,15 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
 using Mnema.Common.Extensions;
-using Mnema.Models.Internal;
 
 namespace Mnema.Providers.Repositories.TappyToon;
 
 public record TappyToonComic
 {
-    private const string SeriesProxy = "api/proxy/tappytoon/covers/series/";
-    private const string ComicsProxy = "api/proxy/tappytoon/covers/comics/";
-
     public int Id { get; set; }
     public string Slug { get; set; }
     public string Locale { get; set; }
@@ -42,10 +38,9 @@ public record TappyToonComic
     /// </summary>
     public List<string> MajorLabels { get; set; }
 
-    public string CoverUrl(bool proxy = true)
+    public string CoverUrl()
     {
-        var url = PosterThumbnailUrl.OrNonEmpty(CoverImageUrl);
-        return proxy ? Proxied(url) : url;
+        return PosterThumbnailUrl.OrNonEmpty(CoverImageUrl);
     }
 
     /// <summary>
@@ -53,35 +48,7 @@ public record TappyToonComic
     /// </summary>
     public string? BackgroundUrl()
     {
-        return Images?.GetValueOrDefault("cover/wide_wo")?.Url is { Length: > 0 } url ? Proxied(url) : null;
-    }
-
-    private static string Proxied(string url)
-    {
-        if (url.StartsWith(SharedConstants.TappyToonSeriesImageBase, StringComparison.Ordinal))
-            return $"proxy/tappytoon/covers/series/{url.RemovePrefix(SharedConstants.TappyToonSeriesImageBase)}";
-
-        if (url.StartsWith(SharedConstants.TappyToonComicsImageBase, StringComparison.Ordinal))
-            return $"proxy/tappytoon/covers/comics/{url.RemovePrefix(SharedConstants.TappyToonComicsImageBase)}";
-
-        return url;
-    }
-
-    /// <summary>
-    /// The cover saved on a monitored series is proxied, which can't be loaded from outside of Mnema
-    /// </summary>
-    public static string? WithoutProxy(string? coverUrl)
-    {
-        if (string.IsNullOrEmpty(coverUrl)) return null;
-        if (coverUrl.StartsWith("http", StringComparison.Ordinal)) return coverUrl;
-
-        if (coverUrl.StartsWith(SeriesProxy, StringComparison.Ordinal))
-            return SharedConstants.TappyToonSeriesImageBase + coverUrl.RemovePrefix(SeriesProxy);
-
-        if (coverUrl.StartsWith(ComicsProxy, StringComparison.Ordinal))
-            return SharedConstants.TappyToonComicsImageBase + coverUrl.RemovePrefix(ComicsProxy);
-
-        return null;
+        return Images?.GetValueOrDefault("cover/wide_wo")?.Url is { Length: > 0 } url ? url : null;
     }
 }
 
@@ -101,13 +68,6 @@ public record TappyToonChapter
     public bool IsLocked => !IsUserUnlocked && !IsFree;
     [JsonIgnore]
     public int? PointPrice => Prices?.FirstOrDefault(p => p.Currency == TappyToonPrice.Point)?.Amount;
-
-    public string? ProxiedThumbnailUrl()
-    {
-        return ThumbnailUrl?.StartsWith(SharedConstants.TappyToonEpisodeImageBase, StringComparison.Ordinal) == true
-            ? $"proxy/tappytoon/covers/episode/{ThumbnailUrl.RemovePrefix(SharedConstants.TappyToonEpisodeImageBase)}"
-            : ThumbnailUrl;
-    }
 }
 
 public record TappyToonImage

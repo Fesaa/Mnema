@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -43,13 +44,13 @@ public class QBitClientTests
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task ConnectionFailures_LockTheIntegration(HttpStatusCode status)
     {
-        var locked = 0;
+        var messages = new List<string>();
         using var client = new QBitClient(new HttpClient(new StubHandler(status)), "http://qbit.example", "key",
-            () => { locked++; return Task.CompletedTask; });
+            message => { messages.Add(message); return Task.CompletedTask; });
 
-        await Assert.ThrowsAsync<MnemaException>(() => client.GetTorrentsAsync());
+        var ex = await Assert.ThrowsAsync<MnemaException>(() => client.GetTorrentsAsync());
 
-        Assert.Equal(1, locked);
+        Assert.Equal(ex.Message, Assert.Single(messages));
         Assert.True(client.IsLocked);
     }
 
@@ -59,7 +60,7 @@ public class QBitClientTests
         var locked = 0;
         var handler = new StubHandler(throwConnectionError: true);
         using var client = new QBitClient(new HttpClient(handler), "http://qbit.example", "key",
-            () => { locked++; return Task.CompletedTask; });
+            _ => { locked++; return Task.CompletedTask; });
 
         await Assert.ThrowsAsync<MnemaException>(() => client.GetTorrentsAsync());
         var requests = handler.Requests;
@@ -74,7 +75,7 @@ public class QBitClientTests
     public async Task GetTorrentContents_UnknownTorrent_ReturnsNoFiles()
     {
         using var client = new QBitClient(new HttpClient(new StubHandler(HttpStatusCode.NotFound)), "http://qbit.example", "key",
-            () => Task.CompletedTask);
+            _ => Task.CompletedTask);
 
         Assert.Empty(await client.GetTorrentContentsAsync("hash"));
         Assert.False(client.IsLocked);

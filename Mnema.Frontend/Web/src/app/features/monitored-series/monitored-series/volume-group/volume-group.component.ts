@@ -8,13 +8,13 @@ import {resolveChapterCoverUrl} from '../chapter-cover';
 import {VolumeGroup} from '@mnema/_models/monitored-series/volume-group';
 import {ChapterRowComponent} from '../chapter-row/chapter-row.component';
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-volume-group',
   imports: [
-    CoverDirective,TranslocoDirective, NgbTooltip, ChapterRowComponent],
+    ImageComponent,TranslocoDirective, NgbTooltip, ChapterRowComponent],
   templateUrl: './volume-group.component.html',
   styleUrl: './volume-group.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

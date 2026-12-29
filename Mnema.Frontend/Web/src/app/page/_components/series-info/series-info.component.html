@@ -12,14 +12,10 @@
 
       @if (series(); as series) {
         <div class="row mb-4">
-          @if (coverUrl(); as url) {
-            <div class="col-md-4 col-lg-3 mb-3 mb-md-0">
-              <img [appCover]="url"
-                   [alt]="series.title"
-                   class="img-fluid rounded series-cover">
-            </div>
-          }
-          <div [class]="!!coverUrl() ? 'col-md-8 col-lg-9' : 'col-12'">
+          <div class="col-md-4 col-lg-3 mb-3 mb-md-0">
+            <app-image [src]="series.coverUrl" [title]="series.title" [alt]="series.title" class="rounded series-cover" />
+          </div>
+          <div class="col-md-8 col-lg-9">
             <div class="info-card">
             @if (series.localizedSeries) {
               <div class="mb-2">
@@ -117,13 +113,7 @@
               @for (chapter of series.chapters; track chapter.id) {
                 <div class="chapter-row d-flex align-items-center gap-3 py-2">
                   <div class="flex-shrink-0 d-none d-md-block">
-                    @if (chapter.coverUrl) {
-                      <img [appCover]="chapter.coverUrl" [alt]="chapter.title" class="chapter-thumb">
-                    } @else {
-                      <div class="chapter-thumb chapter-thumb-placeholder d-flex align-items-center justify-content-center">
-                        <i class="fa fa-file text-secondary"></i>
-                      </div>
-                    }
+                    <app-image [src]="chapter.coverUrl" [alt]="chapter.title" icon="fa fa-file" class="chapter-thumb" />
                   </div>
 
                   <div class="flex-grow-1 min-w-0">

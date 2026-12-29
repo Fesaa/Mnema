@@ -40,7 +40,6 @@ internal partial class QBitContentManager
     internal TimeSpan TorrentPollInterval { get; init; } = TimeSpan.FromSeconds(2);
 
     [Queue(HangfireQueue.TorrentDownload)]
-    [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
     [AutomaticRetry(Attempts = 1, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
     public async Task DownloadTorrent(DownloadRequestDto request, CancellationToken ct)
     {

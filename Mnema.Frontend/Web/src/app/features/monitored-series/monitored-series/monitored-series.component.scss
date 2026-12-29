@@ -1,12 +1,25 @@
 .monitored-series-container {
   min-height: 100vh;
+  padding: 0.5rem;
   background-color: var(--background-color);
+}
+
+.series-layout {
+  display: grid;
+  grid-template:
+    "cover heading" auto
+    "cover metadata" auto
+    "cover actions" auto
+    "cover summary" 1fr
+    / 12.5rem minmax(0, 1fr);
+  gap: 1rem 2rem;
+  padding: 0 1.5rem;
 }
 
 .series-header {
   background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-color-light) 100%);
   border-radius: 20px;
-  padding: 2rem 0 3rem;
+  padding: 2rem 0;
   color: var(--text-light);
   margin-bottom: 2rem;
   box-shadow: 0 4px 6px var(--shadow-medium);
@@ -15,55 +28,73 @@
 
   .series-background {
     position: absolute;
-    inset: 0 0 0 auto;
+    inset: 0;
     z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    opacity: 0.6;
+
+    @media (max-width: 768px) {
+      bottom: auto;
+    }
+  }
+
+  .background-image {
+    position: absolute;
+    inset: 0 0 0 auto;
     height: 100%;
     max-width: 100%;
     object-fit: cover;
-    border-radius: inherit;
-    opacity: 0.6;
     mask-image: linear-gradient(to right, transparent, black 60%);
 
     @media (max-width: 768px) {
-      inset: 0 0 auto;
+      position: static;
+      display: block;
       width: 100%;
       height: auto;
+      // Banners are a lot wider than they are high
+      min-height: 11rem;
       mask-image: linear-gradient(to bottom, black 40%, transparent);
     }
   }
 
-  .series-background ~ .container-fluid .series-summary {
+  // Has characters on the left and right with nothing in between, only the ones on the right don't end up behind the text
+  .background-overlay {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: min(100%, 24rem);
+    max-width: 100%;
+    aspect-ratio: 2;
+    object-fit: cover;
+    object-position: right bottom;
+
+    @media (max-width: 768px) {
+      mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
+  }
+
+  // Some backgrounds are very light
+  .series-background ~ .series-layout {
+    .series-title,
+    .series-summary,
+    .series-metadata {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    }
+  }
+
+  .series-background ~ .series-layout .series-summary {
     @media (min-width: 992px) {
       max-width: 60%;
     }
   }
 
   .series-cover {
-    display: inline-block;
-
-    img {
-      width: 100%;
-      height: auto;
-      max-width: 200px;
-      object-fit: cover;
-      border: 3px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .cover-placeholder {
-      width: 100%;
-      max-width: 200px;
-      aspect-ratio: 2/3;
-      background: var(--background-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 3px solid rgba(255, 255, 255, 0.2);
-
-      i {
-        font-size: 3rem;
-        color: var(--text-secondary);
-      }
-    }
+    grid-area: cover;
+    align-self: start;
+    width: 100%;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    font-size: 3rem;
   }
 
   .series-title {
@@ -72,37 +103,123 @@
     color: var(--text-light);
   }
 
+  .series-heading {
+    grid-area: heading;
+    min-width: 0;
+  }
+
   .series-metadata {
-    .badge {
-      font-size: 0.85rem;
-      padding: 0.4rem 0.8rem;
-      font-weight: 500;
+    grid-area: metadata;
+  }
+
+  .series-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .dropdown-menu {
+      // Header text is light, keep menu readable
+      color: var(--text-primary);
     }
   }
 
-  .auto-search .btn {
-    flex: 4 1 auto;
-
-    & + .btn {
-      flex-grow: 1;
-      border-left-color: rgba(255, 255, 255, 0.35);
-    }
+  .action-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
-  .series-actions .dropdown-menu {
-    // Header text is light, keep menu readable
-    color: var(--text-primary);
+  .titles-btn {
+    border-left: 1px solid var(--primary-color-lighter);
   }
 
   .last-updated {
-    opacity: 0.85;
+    opacity: 0.9;
   }
 
   .series-summary {
+    grid-area: summary;
     font-size: 1rem;
     line-height: 1.6;
-    margin-bottom: 1rem;
-    opacity: 0.95;
+  }
+
+  .clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .summary-toggle {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-height: 1.625rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--primary-color) 75%, black);
+  color: var(--text-light);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.chip-warning {
+    background-color: var(--warning-color);
+    color: var(--text-primary);
+  }
+
+  &.chip-error {
+    background-color: var(--error-color);
+  }
+
+  &.chip-action:hover,
+  &.chip-action:focus-visible {
+    background-color: color-mix(in srgb, var(--primary-color) 55%, black);
+    color: var(--text-light);
+    text-decoration: none;
+  }
+}
+
+.sheet-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+}
+
+.chapters-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.filter-toggle {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--secondary-color);
+
+  &::after {
+    display: none;
   }
 }
 
@@ -199,4 +316,134 @@
     background-color: color-mix(in srgb, var(--primary-color-lighter) 10%, transparent);
   }
 
+}
+
+.monitored-series-container.mobile {
+  // Use the full screen width, cancels the padding of .main-content
+  margin: -1rem -1rem 0;
+  padding: 0;
+
+  .series-layout {
+    grid-template:
+      "cover heading" auto
+      "metadata metadata" auto
+      "actions actions" auto
+      "summary summary" auto
+      / 6.5rem minmax(0, 1fr);
+    gap: 0.75rem 0.875rem;
+    padding: 0 1rem;
+  }
+
+  .series-header {
+    margin-bottom: 0;
+    padding: 1rem 0 0.5rem;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .series-background {
+    // The title is on top of the image here
+    opacity: 0.3;
+  }
+
+  .series-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .series-title {
+    font-size: 1.3125rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .series-actions,
+  .action-group {
+    flex-wrap: nowrap;
+  }
+
+  .series-actions {
+    flex-direction: column;
+  }
+
+  .action-group > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .search-actions {
+    flex-wrap: wrap;
+
+    > * {
+      // Fits two groups next to each other from 360px wide
+      flex-basis: 9.875rem;
+    }
+  }
+
+  .search-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+
+    &.titles-btn {
+      flex: 0 0 2.75rem;
+    }
+  }
+
+  .manage-actions .btn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 3.625rem;
+    padding: 0;
+    font-size: 0.8125rem;
+
+    i {
+      font-size: 1rem;
+    }
+  }
+
+  .chapters-section > .container-fluid {
+    padding: 0;
+  }
+
+  .chapters-toolbar {
+    position: sticky;
+    // The top bar scrolls away with the page
+    top: 0;
+    z-index: 1010;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin-bottom: 0;
+    padding: 0 0.25rem;
+    border-bottom: 1px solid var(--surface-border);
+    background-color: var(--background-color);
+  }
+
+  .nav-tabs {
+    flex-wrap: nowrap;
+    min-width: 0;
+    border-bottom: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    .nav-link {
+      min-height: 3rem;
+      margin-bottom: 0;
+      padding: 0 0.75rem;
+      white-space: nowrap;
+    }
+  }
+
+  .volume-list {
+    padding: 0.5rem;
+  }
+
+  .chapters-list {
+    border-radius: 0;
+    box-shadow: none;
+  }
 }

@@ -16,11 +16,12 @@ using Mnema.Models.DTOs.External;
 
 namespace Mnema.Services;
 
-internal partial class VersionService(IHttpClientFactory httpClientFactory, IDistributedCache cache): IVersionService
+internal partial class VersionService(IHttpClientFactory httpClientFactory, IDistributedCache cache, ISettingsService settingsService): IVersionService
 {
     public const string HttpClientName = "GitHub";
     private const string CachePrefix = "github:v1";
     private const int MaxEarlierVersions = 5;
+    private const string ReleasesUrl = "repos/Fesaa/Mnema/releases?per_page=100";
 
     private static readonly DistributedCacheEntryOptions CacheEntryOptions = new()
     {
@@ -45,7 +46,7 @@ internal partial class VersionService(IHttpClientFactory httpClientFactory, IDis
 
     public async Task<IEnumerable<ReleaseInfoDto>> GetReleaseInfosAsync(CancellationToken cancellationToken)
     {
-        var result = await HttpClient.GetCachedAsync<List<GitHubReleaseDto>>("repos/Fesaa/Mnema/releases?per_page=100", cache, CacheEntryOptions, cancellationToken, CachePrefix, GitHubJsonSerializerOptions);
+        var result = await HttpClient.GetCachedAsync<List<GitHubReleaseDto>>(ReleasesUrl, cache, CacheEntryOptions, cancellationToken, CachePrefix, GitHubJsonSerializerOptions);
         if (result.IsErr)
         {
             throw new MnemaException("Failed to load releases", result.Error!);
@@ -68,7 +69,25 @@ internal partial class VersionService(IHttpClientFactory httpClientFactory, IDis
         return releases.Take(currentAndNewer + MaxEarlierVersions);
     }
 
-    internal static ReleaseInfoDto? ParseGitHubRelease(GitHubReleaseDto ghRelease)
+    public async Task SyncDbVersions(CancellationToken cancellationToken)
+    {
+        var firstInstall = await settingsService.GetSettingAsync(ServerSettingKeys.FirstInstalledVersion, cancellationToken);
+        var currentInstall = await settingsService.GetSettingAsync(ServerSettingKeys.InstalledVersion, cancellationToken);
+
+        if (firstInstall is null)
+        {
+            await settingsService.SetSettingAsync(ServerSettingKeys.FirstInstalledVersion, BuildInfo.Version, cancellationToken);
+        }
+
+        if (currentInstall != BuildInfo.Version)
+        {
+            await settingsService.SetSettingAsync(ServerSettingKeys.InstalledVersion, BuildInfo.Version, cancellationToken);
+            await settingsService.SetSettingAsync(ServerSettingKeys.LastUpdateDate, DateTime.UtcNow, cancellationToken);
+            await HttpClient.RemoveCachedAsync(ReleasesUrl, cache, cancellationToken, CachePrefix);
+        }
+    }
+
+    private static ReleaseInfoDto? ParseGitHubRelease(GitHubReleaseDto ghRelease)
     {
         if (!Version.TryParse(ghRelease.TagName.TrimStart('v'), out var version))
         {

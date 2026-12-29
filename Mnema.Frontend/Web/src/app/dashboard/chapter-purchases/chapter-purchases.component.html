@@ -36,11 +36,7 @@
               <tr>
                 <td>
                   <div class="purchase-chapter">
-                    @if (purchase.coverUrl) {
-                      <img [appCover]="purchase.coverUrl" alt="" class="purchase-cover" loading="lazy">
-                    } @else {
-                      <div class="purchase-cover"></div>
-                    }
+                    <app-image [src]="purchase.coverUrl" class="purchase-cover" />
                     <div class="min-w-0">
                       <div class="fw-semibold">{{ purchase.title }}</div>
                       <div class="purchase-meta">

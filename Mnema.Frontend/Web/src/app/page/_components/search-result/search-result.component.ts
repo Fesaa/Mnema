@@ -1,11 +1,10 @@
-import {Component, computed, inject, input, OnInit, signal} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {Page} from "@mnema/_models/downloads/page";
 import {bounceIn200ms} from "@mnema/_animations/bounce-in";
 import {dropAnimation} from "@mnema/_animations/drop-animation";
-import {resolveCoverUrl} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {TranslocoDirective} from "@jsverse/transloco";
-import {NgStyle} from "@angular/common";
 import {NgbTooltip} from "@ng-bootstrap/ng-bootstrap";
 import {ModalService} from "@mnema/_services/modal.service";
 import {DownloadModalComponent} from "../download-modal/download-modal.component";
@@ -24,14 +23,14 @@ import {ContentFormat, Format, MonitoredSeries} from "@mnema/_models/monitored-s
   selector: 'app-search-result',
   imports: [
     TranslocoDirective,
-    NgStyle,
+    ImageComponent,
     NgbTooltip,
   ],
   templateUrl: './search-result.component.html',
   styleUrl: './search-result.component.scss',
   animations: [bounceIn200ms, dropAnimation]
 })
-export class SearchResultComponent implements OnInit{
+export class SearchResultComponent {
 
   private readonly modalService = inject(ModalService);
   private readonly seriesService = inject(SeriesService);
@@ -41,13 +40,7 @@ export class SearchResultComponent implements OnInit{
   searchResult = input.required<SearchInfo>();
   metadata = input.required<FormControlDefinition[]>();
 
-  imageSource = signal<string | null>(null);
   isAlreadyMonitored = computed(() => !!this.searchResult().monitoredSeriesId)
-
-
-  ngOnInit(): void {
-    this.loadImage();
-  }
 
   monitorSeries() {
     const [_, component] = this.modalService.open(EditMonitoredSeriesModalComponent, DefaultModalOptions);
@@ -102,14 +95,6 @@ export class SearchResultComponent implements OnInit{
     if (id) {
       this.router.navigateByUrl('/monitored-series-detail/' + id).catch(console.error);
     }
-  }
-
-  loadImage() {
-    if (this.searchResult().imageUrl === "") {
-      return;
-    }
-
-    this.imageSource.set(resolveCoverUrl(this.searchResult().imageUrl));
   }
 
 }

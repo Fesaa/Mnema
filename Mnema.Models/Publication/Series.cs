@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 
 namespace Mnema.Models.Publication;
 
@@ -11,9 +13,15 @@ public record Series
     public required string Summary { get; set; }
     public string OriginalLanguage { get; set; } = string.Empty;
 
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? CoverUrl { get; set; }
-    public string? NonProxiedCoverUrl { get; set; }
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? BackgroundUrl { get; set; }
+    /// <summary>
+    /// Transparent image to show on top of <see cref="BackgroundUrl"/>, some providers split their background in two
+    /// </summary>
+    [JsonConverter(typeof(ImageUrlConverter))]
+    public string? BackgroundOverlayUrl { get; set; }
     public string? RefUrl { get; set; }
 
     public required PublicationStatus Status { get; set; }
