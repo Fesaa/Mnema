@@ -29,7 +29,6 @@ internal partial class QBitContentManager
 
     [AutomaticRetry(Attempts = 0)]
     [Queue(HangfireQueue.TorrentCleanup)]
-    [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
     public async Task CleanupTorrent(string hash, CancellationToken ct)
     {
         try

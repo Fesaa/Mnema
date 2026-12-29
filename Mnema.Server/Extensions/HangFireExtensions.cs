@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.Extensions.Configuration;
@@ -44,8 +43,17 @@ public static class HangFireExtensions
             });
             services.AddHangfireServer(options =>
             {
-                options.Queues = HangfireQueue.Queues.ToArray();
+                options.Queues = [HangfireQueue.Default];
             });
+
+            foreach (var queue in HangfireQueue.SequentialQueues)
+            {
+                services.AddHangfireServer(options =>
+                {
+                    options.Queues = [queue];
+                    options.WorkerCount = 1;
+                });
+            }
         }
     }
 }

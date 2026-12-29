@@ -12,7 +12,6 @@ public interface IDirectoryImporter
     /// Starts an <see cref="Mnema.Models.Entities.Scanner.ImportRun"/> over the series directories in the given root
     /// </summary>
     [Queue(HangfireQueue.ImportRunQueue)]
-    [DisableConcurrentExecution(timeoutInSeconds: 60 * 60 * 60)]
     Task ImportRoot(string path, CancellationToken cancellationToken);
 
     /// <summary>

@@ -17,6 +17,5 @@ public interface IImportRunService
     Task StartIntegrationImport(IntegrationType type, MetadataBag metadata, CancellationToken cancellationToken);
 
     [Queue(HangfireQueue.ImportRunQueue)]
-    [DisableConcurrentExecution(timeoutInSeconds: 60 * 60)]
     Task RunIntegrationImport(IntegrationType type, MetadataBag metadata, CancellationToken cancellationToken);
 }

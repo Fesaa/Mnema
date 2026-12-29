@@ -22,6 +22,5 @@ public interface IUploadService
 
     [AutomaticRetry(Attempts = 0)]
     [Queue(HangfireQueue.TorrentCleanup)]
-    [DisableConcurrentExecution(timeoutInSeconds: 86400 * 2)]
     Task Cleanup(Guid droppedContentId, CancellationToken cancellationToken);
 }
