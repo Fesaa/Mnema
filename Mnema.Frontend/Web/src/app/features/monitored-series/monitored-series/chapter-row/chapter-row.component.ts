@@ -7,13 +7,13 @@ import {
 } from '@mnema/features/monitored-series/pipes/monitored-chapter-status.pipe';
 import {UtcToLocalTimePipe} from '@mnema/_pipes/utc-to-local.pipe';
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {Format, MonitoredChapter, MonitoredChapterStatus, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-chapter-row',
   imports: [
-    CoverDirective, DecimalPipe, NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
+    ImageComponent, DecimalPipe, NgClass, TranslocoDirective, NgbTooltip, MonitoredChapterStatusPipe, UtcToLocalTimePipe],
   templateUrl: './chapter-row.component.html',
   styleUrl: './chapter-row.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

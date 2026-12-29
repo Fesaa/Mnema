@@ -14,13 +14,7 @@
   }
 
   <div class="chapter-thumb-wrap flex-shrink-0">
-    @if (coverUrl(); as url) {
-      <img [appCover]="url" [alt]="chapter().title" class="chapter-thumb" loading="lazy" (error)="coverError.emit(chapter().id)">
-    } @else {
-      <div class="chapter-thumb-placeholder">
-        <i class="fa fa-file" aria-hidden="true"></i>
-      </div>
-    }
+    <app-image [src]="coverUrl()" [alt]="chapter().title" icon="fa fa-file" class="chapter-thumb" (errorLoad)="coverError.emit(chapter().id)" />
   </div>
 
   <div class="chapter-labels flex-shrink-0">

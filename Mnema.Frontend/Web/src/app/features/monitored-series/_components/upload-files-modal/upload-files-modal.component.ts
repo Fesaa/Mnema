@@ -15,7 +15,7 @@ import {PersonRole, PublicationStatus} from '@mnema/_models/monitored-series/ser
 import {ContentFormatPipe} from '@mnema/features/monitored-series/pipes/content-format.pipe';
 import {DefaultModalOptions} from '@mnema/_models/common/default-modal-options';
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {ModalService} from "@mnema/_services/modal.service";
 import {StagedUpload} from "@mnema/_models/monitored-series/staged-upload";
 import {
@@ -30,7 +30,7 @@ export const UploadFilesModalOptions: NgbModalOptions = {...DefaultModalOptions,
 @Component({
   selector: 'app-upload-files-modal',
   imports: [
-    CoverDirective, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe, NgbTooltip],
+    ImageComponent, TranslocoDirective, FileDragAndDropUploadComponent, GenericFormComponent, ContentFormatPipe, NgbTooltip],
   templateUrl: './upload-files-modal.component.html',
   styleUrl: './upload-files-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

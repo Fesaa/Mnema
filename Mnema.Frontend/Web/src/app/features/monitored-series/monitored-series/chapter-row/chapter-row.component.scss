@@ -24,21 +24,12 @@
   width: 2.25rem;
 }
 
-.chapter-thumb,
-.chapter-thumb-placeholder {
+.chapter-thumb {
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 0.25rem;
   border: 1px solid var(--surface-border);
-}
-
-.chapter-thumb-placeholder {
-  background: var(--background-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
 }
 
 .chapter-labels {

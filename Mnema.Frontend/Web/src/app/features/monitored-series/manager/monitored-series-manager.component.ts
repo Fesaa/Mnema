@@ -35,7 +35,7 @@ import {PublicationStatus} from "@mnema/_models/monitored-series/series";
 import {SettingsService} from "@mnema/_services/settings.service";
 import {DismissDirective} from "@mnema/_directives/dismiss.directive";
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {PageScrollDirective} from "@mnema/_directives/page-scroll.directive";
 import {VirtualScrollerComponent} from "@kareadita/ngx-virtual-scroller";
 import {Format, Formats, MonitoredSeriesListItem} from "@mnema/_models/monitored-series/monitored-series";
@@ -55,7 +55,7 @@ enum View {
 @Component({
   selector: 'app-monitored-series-manager',
   imports: [
-    CoverDirective,
+    ImageComponent,
     TranslocoDirective,
     RouterLink,
     PaginatorComponent,

@@ -61,6 +61,7 @@ import {
 import {VolumeGroup} from "@mnema/_models/monitored-series/volume-group";
 import {resolveChapterCoverUrl} from "@mnema/features/monitored-series/monitored-series/chapter-cover";
 import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {
   RenameFilesModalComponent
 } from "@mnema/features/monitored-series/_components/rename-files-modal/rename-files-modal.component";
@@ -84,7 +85,7 @@ import {localStorageSignal} from "@mnema/shared/signals";
   selector: 'app-monitored-series',
   standalone: true,
   imports: [
-    CoverDirective,ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
+    CoverDirective, ImageComponent, ProviderNamePipe, TagBadgeComponent, ContentFormatPipe, FormatPipe, TranslocoDirective, UtcToLocalTimePipe, BadgeComponent, SubscriptionExternalUrlPipe, NgbTooltip, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, ChapterRowComponent, VolumeGroupComponent, PublicationStatusPipe, PublicationStatusIconPipe],
   templateUrl: './monitored-series.component.html',
   styleUrl: './monitored-series.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

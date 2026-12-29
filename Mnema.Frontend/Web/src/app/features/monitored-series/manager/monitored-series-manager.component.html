@@ -112,13 +112,7 @@
                   <div class="series-card">
                     <a [routerLink]="'/monitored-series-detail/' + item.id" class="series-link">
                       <div class="series-cover-wrapper">
-                        @if (item.coverUrl) {
-                          <img [appCover]="item.coverUrl" [alt]="item.title" class="series-cover">
-                        } @else {
-                          <div class="series-cover-placeholder">
-                            <i class="fa fa-book"></i>
-                          </div>
-                        }
+                        <app-image [src]="item.coverUrl" [title]="item.title" [alt]="item.title" class="series-cover" />
                       </div>
 
                       <div class="series-info">
@@ -160,11 +154,7 @@
               >
                 @for (item of scroll.viewPortItems; track item.id) {
                   <div class="series-table-row">
-                    @if (item.coverUrl) {
-                      <img [appCover]="item.coverUrl" [alt]="item.title" class="table-cover" loading="lazy">
-                    } @else {
-                      <div class="table-cover table-cover-placeholder"><i class="fa fa-book"></i></div>
-                    }
+                    <app-image [src]="item.coverUrl" [title]="item.title" [alt]="item.title" class="table-cover" />
                     <a [routerLink]="'/monitored-series-detail/' + item.id" class="fw-semibold text-truncate text-decoration-none" [title]="item.title">{{ item.title }}</a>
                     <div>{{ item.provider | providerName }}</div>
                     <div class="text-truncate text-muted">

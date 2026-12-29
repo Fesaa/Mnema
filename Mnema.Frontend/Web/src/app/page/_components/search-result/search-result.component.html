@@ -1,5 +1,6 @@
 <div class="search-card" [@bounceIn200ms] *transloco="let t; prefix: 'search.page.search-result'">
-  <div class="card-image" [ngStyle]="{ 'background-image': 'url(' + imageSource() + ')' }">
+  <div class="card-image">
+    <app-image [src]="searchResult().imageUrl" [title]="searchResult().name" class="card-cover" />
 
     <div class="card-overlay">
       <div class="card-title-group">

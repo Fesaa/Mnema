@@ -5,14 +5,14 @@ import {ItemListComponent} from "@mnema/shared/_component/item-list/item-list.co
 import {TranslocoModule} from "@jsverse/transloco";
 import {RouterLink} from "@angular/router";
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {MonitoredChapter} from "@mnema/_models/monitored-series/monitored-series";
 
 @Component({
   selector: 'app-missing-chapters',
   standalone: true,
   imports: [
-    CoverDirective,
+    ImageComponent,
     DatePipe,
     TranslocoModule,
     ItemListComponent,

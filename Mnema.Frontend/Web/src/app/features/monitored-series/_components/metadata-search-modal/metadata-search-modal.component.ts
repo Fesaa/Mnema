@@ -9,7 +9,7 @@ import {
 import {MetadataProviderPipe} from '@mnema/_pipes/metadata-provider.pipe';
 import {VirtualScrollerComponent} from '@kareadita/ngx-virtual-scroller';
 
-import {CoverDirective} from "@mnema/_directives/cover.directive";
+import {ImageComponent} from "@mnema/shared/_component/image/image.component";
 import {MetadataProvider, MetadataSearchResult} from "@mnema/_models/monitored-series/metadata";
 
 const ProviderSites: Record<MetadataProvider, string> = {
@@ -25,7 +25,7 @@ const ProviderSites: Record<MetadataProvider, string> = {
 @Component({
   selector: 'app-metadata-search-modal',
   imports: [
-    CoverDirective, TranslocoDirective, MetadataProviderPipe, VirtualScrollerComponent],
+    ImageComponent, TranslocoDirective, MetadataProviderPipe, VirtualScrollerComponent],
   templateUrl: './metadata-search-modal.component.html',
   styleUrl: './metadata-search-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

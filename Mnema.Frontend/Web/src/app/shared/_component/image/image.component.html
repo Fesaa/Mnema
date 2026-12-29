@@ -1,0 +1,14 @@
+@if (currentUrl(); as url) {
+  <img
+    [class.loaded]="loaded()"
+    [alt]="alt()"
+    loading="lazy"
+    decoding="async"
+    [src]="url"
+    (load)="loaded.set(true)"
+    (error)="onError()">
+} @else {
+  <div class="placeholder-icon" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null">
+    <i [class]="icon()" aria-hidden="true"></i>
+  </div>
+}

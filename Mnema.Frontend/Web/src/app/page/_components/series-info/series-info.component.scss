@@ -1,6 +1,6 @@
 .series-cover {
-  max-height: 25rem;
-  object-fit: cover;
+  width: 100%;
+  max-width: 17rem;
 }
 
 .pill {
@@ -64,6 +64,3 @@
   border: 1px solid var(--surface-border);
 }
 
-.chapter-thumb-placeholder {
-  background: var(--background-secondary);
-}

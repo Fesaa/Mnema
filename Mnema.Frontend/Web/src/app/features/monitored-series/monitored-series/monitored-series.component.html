@@ -7,15 +7,7 @@
       <div class="container-fluid">
         <div class="row">
           <div class="col-12 col-md-3 col-lg-2 mb-4 mb-md-0 text-center text-md-start">
-            <div class="series-cover d-inline-block">
-              @if (s.coverUrl) {
-                <img [appCover]="s.coverUrl" [alt]="s.title" class="img-fluid rounded shadow-sm">
-              } @else {
-                <div class="cover-placeholder rounded shadow-sm">
-                  <i class="fa fa-book"></i>
-                </div>
-              }
-            </div>
+            <app-image [src]="s.coverUrl" [title]="s.title" [alt]="s.title" class="series-cover rounded shadow-sm" />
           </div>
 
           <div class="col-12 col-md-9 col-lg-10">
@@ -348,7 +340,7 @@
 
 <ng-template #coverPreview let-item let-selectedItems="selectedItems">
   <div class="d-flex gap-2 align-items-center" *transloco="let t;">
-    <img [appCover]="item.value.url" [alt]="item.label" class="cover-option-thumb rounded" loading="lazy">
+    <app-image [src]="item.value.url" [alt]="item.label" class="cover-option-thumb rounded" />
 
     <span class="fw-bold">{{item.label}}</span>
 

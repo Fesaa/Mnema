@@ -1,0 +1,34 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: inherit;
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+
+  &.loaded {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.placeholder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  // Only used when the component has no height of its own
+  aspect-ratio: 2 / 3;
+  background: var(--background-secondary);
+  color: var(--text-secondary);
+}
