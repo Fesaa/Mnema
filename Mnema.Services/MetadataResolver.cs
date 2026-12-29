@@ -198,9 +198,6 @@ public class MetadataResolver(
         if (settings.SeriesCoverUrl && string.IsNullOrEmpty(into.CoverUrl) && !string.IsNullOrEmpty(from.CoverUrl))
         {
             into.CoverUrl = from.CoverUrl;
-            into.NonProxiedCoverUrl = string.IsNullOrEmpty(from.NonProxiedCoverUrl)
-                ? from.CoverUrl
-                : from.NonProxiedCoverUrl;
         }
 
         if (string.IsNullOrEmpty(into.OriginalLanguage) && !string.IsNullOrEmpty(from.OriginalLanguage))

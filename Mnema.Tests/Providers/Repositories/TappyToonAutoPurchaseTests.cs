@@ -88,7 +88,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         // Not the proxied one, it can't be loaded from outside of Mnema
         Assert.Equal("https://image-repository-cdn.tappytoon.com/series/1778/cover.jpg", bought.CoverUrl);
         Assert.Equal("https://image-repository-cdn.tappytoon.com/episode/46/thumbnail.jpg", bought.ChapterCoverUrl);
-        Assert.Equal("proxy/tappytoon/covers/episode/46/thumbnail.jpg", Assert.Single(SavedPurchases()).CoverUrl);
+        Assert.Equal("https://image-repository-cdn.tappytoon.com/episode/46/thumbnail.jpg", Assert.Single(SavedPurchases()).CoverUrl);
         Assert.Empty(_notBought);
 
         // What the download sees
@@ -253,7 +253,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         _tappyToon.AddChapters(4, 1, accessible: false);
 
         var series = await SeriesInfo(includeLocked: false);
-        Assert.Equal("proxy/tappytoon/covers/series/1778/wide.jpg", series.BackgroundUrl);
+        Assert.Equal("https://image-repository-cdn.tappytoon.com/series/1778/wide.jpg", series.BackgroundUrl);
 
         var chapter = Assert.Single(series.Chapters);
         Assert.Equal("1", chapter.Id);
@@ -262,7 +262,7 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         Assert.Equal(["1", "2", "3"], chapters.Select(c => c.Id));
         Assert.Equal([false, true, true], chapters.Select(c => c.IsLocked));
         Assert.Equal([null, 300, 300], chapters.Select(c => c.Price));
-        Assert.Equal("proxy/tappytoon/covers/episode/2/thumbnail.jpg", chapters[1].ThumbnailUrl);
+        Assert.Equal("https://image-repository-cdn.tappytoon.com/episode/2/thumbnail.jpg", chapters[1].ThumbnailUrl);
         // Downloads would use it as cover page
         Assert.All([chapter, .. chapters], c => Assert.Null(c.CoverUrl));
     }
@@ -333,16 +333,6 @@ public class TappyToonAutoPurchaseTests(ITestOutputHelper testOutputHelper) : Da
         {
             Provider = Provider.TappyToon, Id = ComicId.ToString(), BaseDir = string.Empty, TempTitle = string.Empty, Metadata = metadata,
         }, CancellationToken.None);
-    }
-
-    [Theory]
-    [InlineData("api/proxy/tappytoon/covers/comics/12/thumbnails/a.jpg", "https://d1ed0vta5mrb00.cloudfront.net/comics/12/thumbnails/a.jpg")]
-    [InlineData("https://example.com/a.jpg", "https://example.com/a.jpg")]
-    [InlineData("api/proxy/other/a.jpg", null)]
-    [InlineData(null, null)]
-    public void WithoutProxy_OnlyReturnsPublicUrls(string? coverUrl, string? expected)
-    {
-        Assert.Equal(expected, TappyToonComic.WithoutProxy(coverUrl));
     }
 
     [Theory]

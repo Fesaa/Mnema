@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using System;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 
 namespace Mnema.Models.DTOs.Content;
 
@@ -21,6 +23,7 @@ public class ChapterPurchaseDto
     public required string ExternalId { get; set; }
 
     public required string Title { get; set; }
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? CoverUrl { get; set; }
     public int Order { get; set; }
     public int? Price { get; set; }

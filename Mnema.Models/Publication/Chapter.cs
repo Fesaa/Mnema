@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 
 namespace Mnema.Models.Publication;
 
@@ -16,7 +18,9 @@ public sealed record Chapter: IHasPositionMarkers
     public required string ChapterMarker { get; set; }
     public float? SortOrder { get; set; }
 
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? CoverUrl { get; set; }
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? ThumbnailUrl { get; set; }
     public string? CoverFileFormat { get; set; }
     public string? RefUrl { get; set; }

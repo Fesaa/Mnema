@@ -61,7 +61,7 @@ public class UrlParserServiceTests
         Assert.Null(result.MetadataProvider);
         Assert.Equal(MangadexId, result.ExternalId);
         Assert.Equal("content summary", result.Description);
-        Assert.Equal($"api/proxy/mangadex/covers/{MangadexId}/cover.jpg", result.CoverUrl);
+        Assert.Equal($"{SharedConstants.MangadexCoverBase}{MangadexId}/cover.jpg", result.CoverUrl);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class UrlParserServiceTests
         Assert.NotNull(result);
         Assert.Equal(Provider.Dynasty, result.Provider);
         Assert.Equal("/series/gal_and_gal_yuri", result.ExternalId);
-        Assert.Equal("api/proxy/dynasty/covers/a/b/c/250/cover.jpg", result.CoverUrl);
+        Assert.Equal($"{SharedConstants.DynastyImageBase}a/b/c/250/cover.jpg", result.CoverUrl);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class UrlParserServiceTests
         Assert.NotNull(result);
         Assert.Equal(Provider.Webtoons, result.Provider);
         Assert.Equal("en/fantasy/tower-of-god/list?title_no=95", result.ExternalId);
-        Assert.Equal("api/proxy/webtoon/covers/2024/1/cover.png", result.CoverUrl);
+        Assert.Equal($"{SharedConstants.WebtoonImageBase}2024/1/cover.png", result.CoverUrl);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class UrlParserServiceTests
         Assert.NotNull(result);
         Assert.Equal(Provider.Webtoons, result.Provider);
         Assert.Equal("en/fantasy/tower-of-god/list?title_no=95", result.ExternalId);
-        Assert.Equal("api/proxy/webtoon/covers/2024/1/cover.png", result.CoverUrl);
+        Assert.Equal($"{SharedConstants.WebtoonImageBase}2024/1/cover.png", result.CoverUrl);
     }
 
     [Theory]
@@ -194,8 +194,8 @@ public class UrlParserServiceTests
                     Status = PublicationStatus.Ongoing,
                     CoverUrl = request.Provider switch
                     {
-                        Provider.Mangadex => $"proxy/mangadex/covers/{request.Id}/cover.jpg",
-                        Provider.Dynasty => "api/proxy/dynasty/covers/a/b/c/250/cover.jpg",
+                        Provider.Mangadex => $"{SharedConstants.MangadexCoverBase}{request.Id}/cover.jpg",
+                        Provider.Dynasty => $"{SharedConstants.DynastyImageBase}a/b/c/250/cover.jpg",
                         _ => null,
                     },
                     Tags = [],
@@ -210,7 +210,7 @@ public class UrlParserServiceTests
                                 Title = "Chapter 1",
                                 VolumeMarker = string.Empty,
                                 ChapterMarker = "1",
-                                CoverUrl = $"{SharedConstants.WebtoonImageBase}2024/1/cover.png?type=f160_151",
+                                CoverUrl = $"{SharedConstants.WebtoonImageBase}2024/1/cover.png",
                             }
                         ]
                         : [],

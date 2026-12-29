@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using System;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Interfaces;
+using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
 namespace Mnema.Models.DTOs.Content;
@@ -21,6 +23,7 @@ public class MonitoredChapterDto: IDatabaseEntity, IHasPositionMarkers
     public string Volume { get; set; }
     public string Chapter { get; set; }
 
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? CoverUrl { get; set; }
     public string? RefUrl { get; set; }
 

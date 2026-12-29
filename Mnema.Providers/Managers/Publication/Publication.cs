@@ -262,7 +262,7 @@ internal partial class Publication(
         ContentState = State,
         Name = Title,
         Description = Series?.Summary,
-        ImageUrl = Series?.NonProxiedCoverUrl ?? Series?.CoverUrl,
+        ImageUrl = Series?.CoverUrl,
         RefUrl = Series?.RefUrl,
         Size = _userSelectedIds.Count > 0 ? $"{_userSelectedIds.Count} Chapters" : $"{QueuedChapters.Count} Chapters",
         ReDownloadSize = $"{ReDownloads} Chapters",

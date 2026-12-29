@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System;
 using System.Collections.Generic;
 using Mnema.Common;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Entities.Interfaces;
 using Mnema.Models.Enums;
+using Mnema.Models.Internal;
 using Mnema.Models.Publication;
 
 namespace Mnema.Models.DTOs.Content;
@@ -16,7 +18,9 @@ public sealed record MonitoredSeriesDto: IDatabaseEntity
     public required string Title { get; init; }
     public string NormalizedTitle { get; set; }
     public string Summary { get; init; }
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? CoverUrl { get; init; }
+    [JsonConverter(typeof(ImageUrlConverter))]
     public string? BackgroundUrl { get; init; }
     public string? RefUrl { get; init; }
 

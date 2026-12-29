@@ -67,10 +67,7 @@ internal partial class WebtoonRepository(
                 Id = node.GetAttributeValue("href", string.Empty).RemovePrefix(baseUrl),
                 Name = node.QuerySelector(".title").InnerText,
                 Provider = Provider.Webtoons,
-                ImageUrl = $"proxy/webtoon/covers/{node.QuerySelector("img")
-                    .GetAttributeValue("src", string.Empty)
-                    .RemovePrefix(SharedConstants.WebtoonImageBase)
-                    .RemoveSuffix("?type=q90")}",
+                ImageUrl = ParseImageUrl(node.QuerySelector("img"), "src") ?? string.Empty,
                 Url = node.GetAttributeValue("href", string.Empty),
                 Tags =
                 [
@@ -106,6 +103,7 @@ internal partial class WebtoonRepository(
 
         HtmlNode? infoHeaderNode = null;
         HtmlNode? detailNode = null;
+        string? coverUrl = null;
 
         for (var index = 0; index < pagesToVisit.Count; index++)
         {
@@ -125,6 +123,7 @@ internal partial class WebtoonRepository(
 
             infoHeaderNode ??= document.DocumentNode.QuerySelector(".detail_header .info");
             detailNode ??= document.DocumentNode.QuerySelector(".detail");
+            coverUrl ??= ParseImageUrl(document.DocumentNode.QuerySelector("meta[property='og:image']"), "content");
 
             chapters.AddRange(ParseChapters(document));
 
@@ -154,6 +153,7 @@ internal partial class WebtoonRepository(
             RefUrl = $"{baseUrl}/{request.Id}",
             Title = infoHeaderNode.QuerySelector(".subj")?.InnerText.Trim('\n', '\t') ?? "Unknown",
             Summary = detailNode.QuerySelector(".summary")?.InnerText ?? string.Empty,
+            CoverUrl = coverUrl,
             Status = detailNode.QuerySelector(".day_info")?.InnerText.Contains("COMPLETED") ?? false
                 ? PublicationStatus.Completed
                 : PublicationStatus.Unknown,
@@ -313,7 +313,7 @@ internal partial class WebtoonRepository(
                 Id = node.GetAttributeValue("data-episode-no", node.GetAttributeValue("href", string.Empty)),
                 Title = title,
                 RefUrl = node.GetAttributeValue("href", string.Empty),
-                CoverUrl = node.QuerySelector("span img")?.GetAttributeValue("src", string.Empty),
+                CoverUrl = ParseImageUrl(node.QuerySelector("span img"), "src"),
                 VolumeMarker = string.Empty,
                 ChapterMarker = chapterMarker ?? string.Empty,
                 Tags = [],
@@ -321,6 +321,12 @@ internal partial class WebtoonRepository(
                 TranslationGroups = []
             };
         }).ToList();
+    }
+
+    private static string? ParseImageUrl(HtmlNode? node, string attribute)
+    {
+        var url = node?.GetAttributeValue(attribute, string.Empty).Split('?')[0];
+        return string.IsNullOrEmpty(url) ? null : url;
     }
 
     private string ParseChapterNumber(string input)

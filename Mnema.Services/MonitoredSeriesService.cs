@@ -882,7 +882,7 @@ public class MonitoredSeriesService(
 
         if (!string.IsNullOrEmpty(series.CoverUrl))
         {
-            mSeries.CoverUrl = series.CoverUrl.StartsWith("proxy") ? $"api/{series.CoverUrl}" : series.CoverUrl;
+            mSeries.CoverUrl = series.CoverUrl;
         }
 
         mSeries.BackgroundUrl = series.BackgroundUrl;

@@ -843,7 +843,7 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
     }
 
     [Fact]
-    public async Task ResolveSeriesAsync_MergesCoverUrlAndNonProxiedCoverUrlTogether()
+    public async Task ResolveSeriesAsync_MergesCoverUrl()
     {
         var (unitOfWork, ctx, _) = await CreateDatabase();
 
@@ -867,7 +867,6 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
 
         Assert.NotNull(result);
         Assert.Equal("https://cover.example/1.jpg", result.CoverUrl);
-        Assert.Equal("https://cover.example/1.jpg", result.NonProxiedCoverUrl);
     }
 
     [Fact]
