@@ -525,7 +525,9 @@
       "auto_purchase-title": "{{series.provider-metadata.auto_purchase-title}}",
       "auto_purchase-tooltip": "{{series.provider-metadata.auto_purchase-tooltip}}",
       "integrity_token-title": "Integrity Token",
-      "integrity_token-tooltip": "Manually copied token"
+      "integrity_token-tooltip": "Manually copied token",
+      "forceIndexChapterNumbers-title": "{{series.provider-metadata.forceIndexChapterNumbers-title}}",
+      "forceIndexChapterNumbers-tooltip": "{{series.provider-metadata.forceIndexChapterNumbers-tooltip}}"
     },
     "recent": {
       "title": "Recently downloaded subscriptions"
