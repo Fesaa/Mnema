@@ -190,7 +190,10 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment env)
             HttpsCompression = HttpsCompressionMode.Compress,
             OnPrepareResponse = ctx =>
             {
-                ctx.Context.Response.Headers[HeaderNames.CacheControl] = "public,max-age=" + TimeSpan.FromHours(24);
+                var hashed = Path.GetExtension(ctx.File.Name) is ".js" or ".css";
+                ctx.Context.Response.Headers[HeaderNames.CacheControl] = hashed
+                    ? $"public,max-age={(int)TimeSpan.FromHours(24).TotalSeconds}"
+                    : "no-cache";
                 ctx.Context.Response.Headers[Headers.RobotsTag] = "noindex,nofollow";
             }
         });
