@@ -35,6 +35,10 @@ public class MonitoredSeries: IEntityDate, IDatabaseEntity, IMonitoredSeriesMeta
     public string Summary { get; set; }
     public string? CoverUrl { get; set; }
     public string? BackgroundUrl { get; set; }
+    /// <summary>
+    /// Transparent image to show on top of <see cref="BackgroundUrl"/>, some providers split their background in two
+    /// </summary>
+    public string? BackgroundOverlayUrl { get; set; }
     public string? RefUrl { get; set; }
 
     /// <summary>

@@ -104,6 +104,8 @@ internal partial class WebtoonRepository(
         HtmlNode? infoHeaderNode = null;
         HtmlNode? detailNode = null;
         string? coverUrl = null;
+        string? backgroundUrl = null;
+        string? backgroundOverlayUrl = null;
 
         for (var index = 0; index < pagesToVisit.Count; index++)
         {
@@ -124,6 +126,9 @@ internal partial class WebtoonRepository(
             infoHeaderNode ??= document.DocumentNode.QuerySelector(".detail_header .info");
             detailNode ??= document.DocumentNode.QuerySelector(".detail");
             coverUrl ??= ParseImageUrl(document.DocumentNode.QuerySelector("meta[property='og:image']"), "content");
+
+            if (backgroundUrl == null)
+                (backgroundUrl, backgroundOverlayUrl) = ParseBackground(document);
 
             chapters.AddRange(ParseChapters(document));
 
@@ -154,6 +159,8 @@ internal partial class WebtoonRepository(
             Title = infoHeaderNode.QuerySelector(".subj")?.InnerText.Trim('\n', '\t') ?? "Unknown",
             Summary = detailNode.QuerySelector(".summary")?.InnerText ?? string.Empty,
             CoverUrl = coverUrl,
+            BackgroundUrl = backgroundUrl,
+            BackgroundOverlayUrl = backgroundOverlayUrl,
             Status = detailNode.QuerySelector(".day_info")?.InnerText.Contains("COMPLETED") ?? false
                 ? PublicationStatus.Completed
                 : PublicationStatus.Unknown,
@@ -322,6 +329,18 @@ internal partial class WebtoonRepository(
             };
         }).ToList();
     }
+
+    private static (string? Background, string? Overlay) ParseBackground(HtmlDocument document)
+    {
+        var style = document.DocumentNode.QuerySelector(".detail_bg")?.GetAttributeValue("style", string.Empty);
+        var match = CssUrl().Match(HtmlEntity.DeEntitize(style ?? string.Empty));
+        if (!match.Success) return (null, null);
+
+        return (match.Groups[1].Value, ParseImageUrl(document.DocumentNode.QuerySelector(".detail_header .thmb img"), "src"));
+    }
+
+    [GeneratedRegex("""url\(\s*['"]?([^'")?\s]+)""")]
+    private static partial Regex CssUrl();
 
     private static string? ParseImageUrl(HtmlNode? node, string attribute)
     {

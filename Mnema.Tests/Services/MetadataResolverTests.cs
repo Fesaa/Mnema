@@ -869,6 +869,40 @@ public class MetadataResolverTests(ITestOutputHelper testOutputHelper) : Databas
         Assert.Equal("https://cover.example/1.jpg", result.CoverUrl);
     }
 
+    [Theory]
+    [InlineData("https://provider.example/bg.jpg", "https://provider.example/overlay.png", 1, true)]
+    [InlineData("https://provider.example/bg.jpg", null, 3, true)]
+    [InlineData("https://provider.example/bg.jpg", null, 3, false)]
+    [InlineData(null, null, 1, true)]
+    public async Task ResolveSeriesAsync_PrefersTheBackgroundOfTheProvider(string? provided, string? overlay,
+        int upstreamPriority, bool upstreamEnabled)
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var mangabakaSettings = CreateSettings(priority: 2);
+        mangabakaSettings.MetadataProvider = MetadataProvider.Mangabaka;
+        var upstreamSettings = CreateSettings(enabled: upstreamEnabled, priority: upstreamPriority);
+        upstreamSettings.MetadataProvider = MetadataProvider.Upstream;
+        ctx.MetadataProviderSettings.AddRange(mangabakaSettings, upstreamSettings);
+        await ctx.SaveChangesAsync();
+
+        const string banner = "https://anilist.example/banner.jpg";
+        var mangabaka = SeriesWithBackground(banner, null);
+        var upstream = SeriesWithBackground(provided, overlay);
+
+        var result = await ResolveSeriesAsync(unitOfWork, null, mangabaka, upstreamSeries: upstream);
+
+        Assert.NotNull(result);
+        Assert.Equal(provided ?? banner, result.BackgroundUrl);
+        Assert.Equal(overlay, result.BackgroundOverlayUrl);
+    }
+
+    private static Series SeriesWithBackground(string? backgroundUrl, string? overlayUrl) => new()
+    {
+        Id = "1", Title = "Series", Summary = string.Empty, Status = PublicationStatus.Ongoing,
+        BackgroundUrl = backgroundUrl, BackgroundOverlayUrl = overlayUrl,
+        Tags = [], People = [], Links = [], Chapters = [],
+    };
+
     [Fact]
     public async Task ResolveSeriesAsync_MergesOriginalLanguage()
     {

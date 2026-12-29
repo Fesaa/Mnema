@@ -28,20 +28,58 @@
 
   .series-background {
     position: absolute;
-    inset: 0 0 0 auto;
+    inset: 0;
     z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    opacity: 0.6;
+
+    @media (max-width: 768px) {
+      bottom: auto;
+    }
+  }
+
+  .background-image {
+    position: absolute;
+    inset: 0 0 0 auto;
     height: 100%;
     max-width: 100%;
     object-fit: cover;
-    border-radius: inherit;
-    opacity: 0.6;
     mask-image: linear-gradient(to right, transparent, black 60%);
 
     @media (max-width: 768px) {
-      inset: 0 0 auto;
+      position: static;
+      display: block;
       width: 100%;
       height: auto;
+      // Banners are a lot wider than they are high
+      min-height: 11rem;
       mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
+  }
+
+  // Has characters on the left and right with nothing in between, only the ones on the right don't end up behind the text
+  .background-overlay {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: min(100%, 24rem);
+    max-width: 100%;
+    aspect-ratio: 2;
+    object-fit: cover;
+    object-position: right bottom;
+
+    @media (max-width: 768px) {
+      mask-image: linear-gradient(to bottom, black 40%, transparent);
+    }
+  }
+
+  // Some backgrounds are very light
+  .series-background ~ .series-layout {
+    .series-title,
+    .series-summary,
+    .series-metadata {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
     }
   }
 

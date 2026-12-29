@@ -17,6 +17,11 @@ public record Series
     public string? CoverUrl { get; set; }
     [JsonConverter(typeof(ImageUrlConverter))]
     public string? BackgroundUrl { get; set; }
+    /// <summary>
+    /// Transparent image to show on top of <see cref="BackgroundUrl"/>, some providers split their background in two
+    /// </summary>
+    [JsonConverter(typeof(ImageUrlConverter))]
+    public string? BackgroundOverlayUrl { get; set; }
     public string? RefUrl { get; set; }
 
     public required PublicationStatus Status { get; set; }

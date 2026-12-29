@@ -81,7 +81,7 @@ public class ImageProxyTests
     [Fact]
     public void ImageUrlsSentToTheUi_UseTheConverter()
     {
-        string[] suffixes = ["CoverUrl", "ImageUrl", "ThumbnailUrl", "BackgroundUrl"];
+        string[] suffixes = ["CoverUrl", "ImageUrl", "ThumbnailUrl", "BackgroundUrl", "OverlayUrl"];
 
         var missing = typeof(Series).Assembly.GetTypes()
             .Where(t => t.Namespace == typeof(Series).Namespace || t.Namespace?.StartsWith("Mnema.Models.DTOs") == true)

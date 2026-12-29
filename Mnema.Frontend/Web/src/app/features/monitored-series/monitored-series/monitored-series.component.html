@@ -2,7 +2,12 @@
   @if (series(); as s) {
     <div class="series-header">
       @if (s.backgroundUrl) {
-        <img [appCover]="s.backgroundUrl" alt="" class="series-background">
+        <div class="series-background">
+          <img [appCover]="s.backgroundUrl" alt="" class="background-image">
+          @if (s.backgroundOverlayUrl) {
+            <img [appCover]="s.backgroundOverlayUrl" alt="" class="background-overlay">
+          }
+        </div>
       }
       <div class="series-layout">
         <app-image [src]="s.coverUrl" [title]="s.title" [alt]="s.title" class="series-cover rounded shadow-sm" />

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using Kavita.AniListNet;
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.TokenAttributes;
 using Lucene.Net.Index;
@@ -31,12 +33,18 @@ internal class MangabakaMetadataService(
     MangabakaDbContext ctx,
     [FromKeyedServices(key: MetadataProvider.Mangabaka)] SearcherManager searcherManager,
     IHttpClientFactory httpClientFactory,
-    IDistributedCache cache
+    IDistributedCache cache,
+    AniClient aniClient
 ): IMangabakaMetadataService
 {
     private HttpClient HttpClient => httpClientFactory.CreateClient(nameof(MetadataProvider.Mangabaka));
 
     private static readonly DistributedCacheEntryOptions CollectionCacheOptions = new()
+    {
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7)
+    };
+
+    private static readonly DistributedCacheEntryOptions BannerCacheOptions = new()
     {
         AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7)
     };
@@ -216,7 +224,10 @@ internal class MangabakaMetadataService(
             chapters = await GetChapters(series, metadataPreferences, collectionId, autoSelect, ct);
         }
 
-        return ConvertToSeries(series, monitoredSeriesIds, metadataPreferences, preferences, chapters);
+        var result = ConvertToSeries(series, monitoredSeriesIds, metadataPreferences, preferences, chapters);
+        result.BackgroundUrl = await GetBannerUrl(series, ct);
+
+        return result;
     }
 
     /// <summary>
@@ -504,6 +515,43 @@ internal class MangabakaMetadataService(
                 Volume = preferredCover.Index,
             };
         }).WhereNotNull().ToList();
+    }
+
+    private async Task<string?> GetBannerUrl(MangabakaSeries series, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(series.SourceId(MangabakaSource.Anilist), out var aniListId))
+            return null;
+
+        var cacheKey = $"anilist-banner-{aniListId}";
+        var cached = await cache.GetStringAsync(cacheKey, cancellationToken);
+        if (cached != null)
+        {
+            return cached.Length == 0 ? null : cached;
+        }
+
+        string? banner = null;
+        try
+        {
+            var media = await aniClient.GetMediaAsync(aniListId).WaitAsync(cancellationToken);
+            banner = media.BannerImageUrl?.ToString();
+        }
+        catch (AniException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Saved below
+        }
+        catch (AniException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            logger.LogError(ex, "AniList refused the configured token (Authentication:AniList), it may have expired");
+            return null;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Failed to get the AniList banner of {AniListId}", aniListId);
+            return null;
+        }
+
+        await cache.SetStringAsync(cacheKey, banner ?? string.Empty, BannerCacheOptions, cancellationToken);
+        return banner;
     }
 
     internal static MetadataSearchResult ConvertToSeries(MangabakaSeries series, List<Guid> monitoredSeriesIds, MetadataProviderSettings settings, Preferences preferences, IList<Chapter> chapters)

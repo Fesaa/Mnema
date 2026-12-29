@@ -271,10 +271,14 @@ public class MetadataResolver(
 
         MergeChapters(settings, into, from, isUpstream);
 
+        if (!string.IsNullOrEmpty(from.BackgroundUrl) && (isUpstream || string.IsNullOrEmpty(into.BackgroundUrl)))
+        {
+            into.BackgroundUrl = from.BackgroundUrl;
+            into.BackgroundOverlayUrl = from.BackgroundOverlayUrl;
+        }
+
         if (!isUpstream)
             return;
-
-        into.BackgroundUrl = from.BackgroundUrl;
 
         if (!string.IsNullOrEmpty(from.Id))
             into.Id = from.Id;

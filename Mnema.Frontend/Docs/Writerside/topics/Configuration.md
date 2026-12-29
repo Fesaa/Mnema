@@ -20,6 +20,7 @@ Defaults differ between Docker and a native install, so each category lists both
 |----------------------------|---------|---------|--------------------------------------------------------------------------------------|
 | `NoAuthentication`         | `false` | `false` | Set to `true` if you wish to disable Authentication.                                 |
 | `Authentication:Hardcover` | N/A     | N/A     | Your hardcover ApiKey, required if you wish to use hardcover as a metadata provider. |
+| `Authentication:AniList`   | N/A     | N/A     | Optional AniList access token. Banners from AniList work without it.                 |
 
 <warning>
     When disabling authentication make sure Mnema is not publicly accessible

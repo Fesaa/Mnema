@@ -9,6 +9,7 @@ export type MonitoredSeries = {
   summary: string;
   coverUrl?: string;
   backgroundUrl?: string;
+  backgroundOverlayUrl?: string;
   refUrl?: string;
   provider: Provider;
   baseDir: string;

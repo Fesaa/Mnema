@@ -885,7 +885,12 @@ public class MonitoredSeriesService(
             mSeries.CoverUrl = series.CoverUrl;
         }
 
-        mSeries.BackgroundUrl = series.BackgroundUrl;
+        if (!string.IsNullOrEmpty(series.BackgroundUrl))
+        {
+            mSeries.BackgroundUrl = series.BackgroundUrl;
+            mSeries.BackgroundOverlayUrl = series.BackgroundOverlayUrl;
+        }
+
         mSeries.RefUrl = series.RefUrl;
         mSeries.Summary = series.Summary;
         mSeries.PublicationStatus = series.Status;

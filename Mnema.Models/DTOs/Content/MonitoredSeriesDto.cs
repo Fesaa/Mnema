@@ -22,6 +22,9 @@ public sealed record MonitoredSeriesDto: IDatabaseEntity
     public string? CoverUrl { get; init; }
     [JsonConverter(typeof(ImageUrlConverter))]
     public string? BackgroundUrl { get; init; }
+    /// <inheritdoc cref="MonitoredSeries.BackgroundOverlayUrl" />
+    [JsonConverter(typeof(ImageUrlConverter))]
+    public string? BackgroundOverlayUrl { get; init; }
     public string? RefUrl { get; init; }
 
     /// <inheritdoc cref="MonitoredSeries.Provider" />
