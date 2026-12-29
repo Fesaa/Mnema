@@ -34,6 +34,7 @@ using Mnema.Models.Entities;
 using Mnema.Models.Enums;
 using Mnema.Services.Activities;
 using Mnema.Services.Connections;
+using Mnema.Services.Covers;
 using Mnema.Services.Hubs;
 using Mnema.Services.Localization;
 using Mnema.Services.Parsing;
@@ -73,6 +74,7 @@ public static class ServiceProviderExtensions
         services.AddScoped<IMetadataResolver, MetadataResolver>();
         services.AddScoped<IMonitoredSeriesService, MonitoredSeriesService>();
         services.AddScoped<ICoverService, CoverService>();
+        services.AddCoverGenerators();
         services.AddScoped<IChapterCombineService, ChapterCombineService>();
         services.AddScoped<IAuthKeyService, AuthKeyService>();
         services.AddScoped<ICalendarService, CalendarService>();
@@ -142,6 +144,15 @@ public static class ServiceProviderExtensions
                 services.AddKeyedScoped<IReleaseHandler, DirectReleaseHandler>(provider);
             }
         }
+    }
+
+    private static void AddCoverGenerators(this IServiceCollection services)
+    {
+        services.AddSingleton<ICoverGenerator, EditorialCoverGenerator>();
+        services.AddSingleton<ICoverGenerator, MangaCoverGenerator>();
+        services.AddSingleton<ICoverGenerator, LandscapeCoverGenerator>();
+        services.AddSingleton<ICoverGenerator, ClothboundCoverGenerator>();
+        services.AddSingleton<ICoverGenerator, BauhausCoverGenerator>();
     }
 
     private static void AddScheduled(this IServiceCollection services)

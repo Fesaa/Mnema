@@ -155,9 +155,19 @@ public class Program
     /// <remarks>https://github.com/kleisauke/net-vips/issues/6#issuecomment-394379299</remarks>
     private static void InitNetVips()
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            // Required to use our fonts
+            SetNativeEnvironmentVariable("PANGOCAIRO_BACKEND", "fc", 0);
+            SetNativeEnvironmentVariable("FONTCONFIG_FILE", Path.Combine(AppContext.BaseDirectory, "Assets", "fonts.macos.conf"), 0);
+        }
+
         Cache.Max = 0;
         Cache.MaxFiles = 0;
     }
+
+    [DllImport("libc", EntryPoint = "setenv")]
+    private static extern int SetNativeEnvironmentVariable(string name, string value, int overwrite);
 
     private static void PrintStartUp()
     {

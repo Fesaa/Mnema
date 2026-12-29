@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libkrb5-3 libgssapi-krb5-2 libjemalloc2 \
+    && apt-get install -y --no-install-recommends libkrb5-3 libgssapi-krb5-2 libjemalloc2 fontconfig-config fonts-noto-cjk \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /Mnema

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Content.Covers;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
 using Mnema.Models.Enums;
@@ -13,7 +14,7 @@ using Mnema.Server.Configuration;
 
 namespace Mnema.Server.Controllers;
 
-public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory httpClientFactory) : BaseApiController
+public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory httpClientFactory, ICoverService coverService) : BaseApiController
 {
     private static readonly FileExtensionContentTypeProvider FileTypeProvider = new();
 
@@ -129,5 +130,14 @@ public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory
             // TODO: Use fallback image
             throw new MnemaException("Failed to get image from tappytoon", ex);
         }
+    }
+
+    [HttpGet("fallback")]
+    public async Task<IActionResult> GetFallbackCover([FromQuery] string title)
+    {
+        using var image = await coverService.GetFallbackCover(title, HttpContext.RequestAborted);
+
+        Response.Headers.CacheControl = "no-cache";
+        return File(image.WebpsaveBuffer(q: 85), "image/webp");
     }
 }
