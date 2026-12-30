@@ -256,9 +256,7 @@ internal class MangabakaMetadataService(
 
         var works = await GetWorks(collection.Id, cancellationToken);
 
-        return works
-            .Select(work => ToChapter(work, collection))
-            .ToList();
+        return ToChapters(works, collection);
     }
 
     private async Task<List<MangabakaCollection>> GetCollections(int seriesId, CancellationToken cancellationToken)
@@ -378,6 +376,19 @@ internal class MangabakaMetadataService(
             .ThenBy(c => LanguageRank(c.Language?.Iso, nativeLanguage))
             .ThenByDescending(c => c.CountMain + c.CountExtra + c.CountOther)
             .FirstOrDefault();
+    }
+
+    internal static List<Chapter> ToChapters(IEnumerable<MangabakaWork> works, MangabakaCollection collection)
+    {
+        var chapters = works
+            .Select(work => ToChapter(work, collection))
+            .ToList();
+
+        // Mangabaka can number the only volume 0, it's a standalone book and shouldn't be named Vol. 0
+        if (chapters is [{ VolumeMarker: "0", ChapterMarker: "" } onlyVolume])
+            onlyVolume.VolumeMarker = string.Empty;
+
+        return chapters;
     }
 
     internal static Chapter ToChapter(MangabakaWork work, MangabakaCollection collection)
