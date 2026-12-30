@@ -47,11 +47,13 @@ public class ScannerService(
     ) : IScannerService
 {
 
+    private const string TorrentCachePrefix = "v1:";
+
     private static readonly BencodeParser BencodeParser = new();
     private static readonly StreamPipeReaderOptions StreamPipeReaderOptions = new();
     private static readonly DistributedCacheEntryOptions CacheEntryOptions = new()
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(1),
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(30),
     };
 
     public List<OnDiskContent> ScanDirectory(string path, ContentFormat contentFormat, Format format,
@@ -133,7 +135,7 @@ public class ScannerService(
 
     public async Task<ParsedTorrentInfo> ParseTorrentFile(string remoteUrl, CancellationToken cancellationToken)
     {
-        var cacheKey = $"{remoteUrl}";
+        var cacheKey = $"{TorrentCachePrefix}{remoteUrl}";
 
         var cached = await cache.GetAsJsonAsync<ParsedTorrentInfo>(cacheKey, cancellationToken);
         if (cached != null)
@@ -159,7 +161,7 @@ public class ScannerService(
 
         var info = new ParsedTorrentInfo(torrent.TotalSize.AsHumanReadableSize(), files);
 
-        await cache.SetAsJsonAsync(remoteUrl, info, CacheEntryOptions, cancellationToken);
+        await cache.SetAsJsonAsync(cacheKey, info, CacheEntryOptions, cancellationToken);
 
         return info;
     }
