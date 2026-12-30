@@ -270,10 +270,11 @@ public partial class ParserService: IParserService
     {
         // If both markers are missing, no match can be made
         // Without markers only a single one-shot (e.g. a standalone book) can be matched: there is nothing else it can be
+        // The only volume is usually numbered 1, but MangaBaka can number it 0
         if (EmptyOrDefault(item.VolumeMarker) && EmptyOrDefault(item.ChapterMarker))
         {
             return items.Count == 1 && EmptyOrDefault(items[0].ChapterMarker)
-                && (EmptyOrDefault(items[0].VolumeMarker) || (allowPartialVolumeMatch && items[0].VolumeMarker == "1"))
+                && (EmptyOrDefault(items[0].VolumeMarker) || (allowPartialVolumeMatch && items[0].VolumeMarker is "0" or "1"))
                 ? items[0]
                 : default;
         }

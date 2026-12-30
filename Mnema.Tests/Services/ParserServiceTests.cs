@@ -38,16 +38,19 @@ public class ParserServiceTests
         Assert.Same(book, _parserService.FindMatch([book], CreateChapter(volume, chapter)));
     }
 
-    [Fact]
-    public void FindMatch_NoMarkers_MatchesTheOnlyVolume()
+    [Theory]
+    [InlineData("0")]
+    [InlineData("1")]
+    public void FindMatch_NoMarkers_MatchesTheOnlyVolume(string volume)
     {
-        var book = CreateChapter("1", "");
+        var book = CreateChapter(volume, "");
 
         Assert.Same(book, _parserService.FindMatch([book], CreateChapter("", "")));
     }
 
     [Theory]
     [InlineData("2", "")]
+    [InlineData("0", "1")]
     [InlineData("1", "1")]
     [InlineData("", "1")]
     public void FindMatch_NoMarkers_DoesNotMatchOtherSingleEntries(string volume, string chapter)
