@@ -11,7 +11,7 @@
         {{ t('confirm-message', {title: info().name}) }}
       </p>
 
-      @if (info().provider === Provider.Nyaa) {
+      @if (isTorrentProvider(info().provider)) {
         <div class="form-check form-switch">
           <input
             class="form-check-input"

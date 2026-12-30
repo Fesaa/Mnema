@@ -40,11 +40,9 @@ internal partial class QBitContentManager(
     private readonly SemaphoreSlim _clientLock = new(1, 1);
     private IQBitClient? _client;
 
-    private static readonly List<Provider> SupportedProviders = [Provider.Nyaa];
-
     public async Task Download(DownloadRequestDto request)
     {
-        if (!SupportedProviders.Contains(request.Provider))
+        if (!request.Provider.IsTorrent())
             throw new MnemaException("errors.providers.unsupported", request.Provider);
 
         if (string.IsNullOrEmpty(request.DownloadUrl))
@@ -96,7 +94,7 @@ internal partial class QBitContentManager(
 
     public async Task StopDownload(StopRequestDto request)
     {
-        if (!SupportedProviders.Contains(request.Provider))
+        if (!request.Provider.IsTorrent())
             throw new MnemaException("errors.providers.unsupported", request.Provider);
 
         using var scope = scopeFactory.CreateScope();
@@ -135,7 +133,7 @@ internal partial class QBitContentManager(
 
     public async Task<bool> HasContent(Provider provider, string id)
     {
-        if (!SupportedProviders.Contains(provider))
+        if (!provider.IsTorrent())
             throw new MnemaException("errors.providers.unsupported", provider);
 
         using var scope = scopeFactory.CreateScope();
@@ -146,7 +144,7 @@ internal partial class QBitContentManager(
 
     public async Task<IEnumerable<IContent>> GetAllContent(Provider provider)
     {
-        if (!SupportedProviders.Contains(provider))
+        if (!provider.IsTorrent())
             throw new MnemaException("errors.providers.unsupported", provider);
 
         using var scope = scopeFactory.CreateScope();

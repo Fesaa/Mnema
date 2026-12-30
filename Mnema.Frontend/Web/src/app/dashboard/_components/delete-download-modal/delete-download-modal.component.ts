@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, model, signal} from '@angula
 import {TranslocoDirective} from "@jsverse/transloco";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {InfoStat} from "@mnema/_models/downloads/stats";
-import {Provider} from "@mnema/_models/downloads/page";
+import {isTorrentProvider} from "@mnema/_models/downloads/page";
 
 @Component({
   selector: 'app-delete-download-modal',
@@ -29,5 +29,5 @@ export class DeleteDownloadModalComponent {
     this.modal.close(this.removeFromDownloadClient());
   }
 
-  protected readonly Provider = Provider;
+  protected readonly isTorrentProvider = isTorrentProvider;
 }

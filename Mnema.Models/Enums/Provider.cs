@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Mnema.Models.Enums;
 
@@ -33,6 +35,10 @@ public enum Provider
 
 public static class ProviderExtensions
 {
+    public static readonly IReadOnlyCollection<Provider> TorrentProviders = [Provider.Nyaa];
+
+    public static bool IsTorrent(this Provider provider) => TorrentProviders.Contains(provider);
+
     public static bool IsDirectDownload(this Provider provider) => provider switch
     {
         Provider.MadoKami => true,

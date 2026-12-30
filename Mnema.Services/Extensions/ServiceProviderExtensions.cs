@@ -134,7 +134,7 @@ public static class ServiceProviderExtensions
 
         foreach (var provider in Enum.GetValues<Provider>())
         {
-            if (provider == Provider.Nyaa)
+            if (provider.IsTorrent())
             {
                 services.AddKeyedScoped<IReleaseHandler, TorrentReleaseHandler>(provider);
                 services.AddKeyedScoped<IManualReleaseHandler, TorrentReleaseHandler>(provider);

@@ -44,7 +44,7 @@ internal class AcquisitionTracker(ILogger<AcquisitionTracker> logger, IServiceSc
             release.FailureReason = null;
             SyncFiles(release, files);
 
-            if (release.Provider == Provider.Nyaa)
+            if (release.Provider.IsTorrent())
                 await ScoreFiles(unitOfWork, release);
         });
     }

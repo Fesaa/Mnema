@@ -40,7 +40,7 @@ public class AutoMapperProfiles : Profile
             .ForMember(dest => dest.CurrentFile, opt => opt.MapFrom(src =>
                 src.AcquiredFile == null
                 || src.AcquiredFile.State != AcquiredFileState.Imported
-                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                || !ProviderExtensions.TorrentProviders.Contains(src.AcquiredFile.AcquiredRelease.Provider)
                     ? null
                     : new CurrentFile
                     {
@@ -75,7 +75,7 @@ public class AutoMapperProfiles : Profile
             .ForMember(dest => dest.ReleaseTitle, opt => opt.MapFrom(src =>
                 src.AcquiredFile == null
                 || src.AcquiredFile.State != AcquiredFileState.Imported
-                || src.AcquiredFile.AcquiredRelease.Provider != Provider.Nyaa
+                || !ProviderExtensions.TorrentProviders.Contains(src.AcquiredFile.AcquiredRelease.Provider)
                     ? null
                     : src.AcquiredFile.AcquiredRelease.Title));
         CreateMap<MonitoredChapter, MonitoredChapterOptionDto>();

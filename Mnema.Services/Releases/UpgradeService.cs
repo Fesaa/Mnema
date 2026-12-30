@@ -56,7 +56,7 @@ internal class UpgradeService(
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, MonitoredSeriesIncludes.Chapters, cancellationToken);
         if (series == null) throw new NotFoundException();
 
-        if (series.Provider != Provider.Nyaa)
+        if (!series.Provider.IsTorrent())
             throw new BadRequestException("errors.upgrades.torrents-only");
 
         var chapters = series.Chapters.Where(c => dto.ChapterIds.Contains(c.Id) && !string.IsNullOrEmpty(c.FilePath)).ToList();
@@ -68,7 +68,7 @@ internal class UpgradeService(
         {
             Id = id,
             MonitoredSeriesId = series.Id,
-            Provider = Provider.Nyaa,
+            Provider = series.Provider,
             ReleaseId = $"assigned-{id}",
             ExternalId = $"assigned-{id}",
             Title = dto.ReleaseName.Trim(),

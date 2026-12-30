@@ -75,7 +75,7 @@ import {
 } from "@mnema/features/monitored-series/_components/release-search-modal/release-search-modal.component";
 import {MetadataProvider} from "@mnema/_models/monitored-series/metadata";
 import {canSearchForMissing, Cover, FileMetadata, Format, MonitoredChapter, MonitoredChapterStatus, MonitoredChapterStatuses, MonitoredSeries} from "@mnema/_models/monitored-series/monitored-series";
-import {Provider} from "@mnema/_models/downloads/page";
+import {isTorrentProvider} from "@mnema/_models/downloads/page";
 import {ReleaseProfileService} from "@mnema/_services/release-profile.service";
 import {EventType} from "@mnema/_models/common/signalr";
 import {localStorageSignal} from "@mnema/shared/signals";
@@ -210,7 +210,7 @@ export class MonitoredSeriesComponent implements OnInit {
       {label: 'resolved-series', icon: 'fa-eye', run: () => this.showResolvedSeries()},
     ];
 
-    if (this.series().provider === Provider.Nyaa) {
+    if (isTorrentProvider(this.series().provider)) {
       actions.push(
         {label: 'release-profile', icon: 'fa-star', run: () => this.pickReleaseProfile()},
         {label: 'set-release', icon: 'fa-tag', run: () => this.setRelease()},

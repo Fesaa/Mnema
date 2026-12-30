@@ -769,7 +769,7 @@ public class MonitoredSeriesService(
 
     private static bool CanSearchForMissing(Provider provider, string? externalId)
     {
-        return provider == Provider.Nyaa && string.IsNullOrEmpty(externalId);
+        return provider.IsTorrent() && string.IsNullOrEmpty(externalId);
     }
 
     public FormDefinition GetForm()

@@ -13,6 +13,7 @@ using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Providers.Extensions;
+using Mnema.Models.Enums;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -25,7 +26,7 @@ internal partial class QBitContentManager
 
     public async Task<MessageDto> RelayMessage(MessageDto message, CancellationToken ct = default)
     {
-        if (!SupportedProviders.Contains(message.Provider))
+        if (!message.Provider.IsTorrent())
             throw new MnemaException("errors.providers.unsupported", message.Provider);
 
         var data = message.Type switch {
