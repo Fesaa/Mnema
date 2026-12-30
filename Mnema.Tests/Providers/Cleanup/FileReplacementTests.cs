@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Abstractions;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,31 @@ public sealed class FileReplacementTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_root, true);
+
+    [Fact]
+    public async Task MissingFile_FailsTheImport_AndImportsTheOthers()
+    {
+        var missing = Download("missing.cbz", "1", "new.jpg");
+        File.Delete(Path.Join(_root, "downloads", "missing.cbz"));
+        var good = Download("good.cbz", "2", "new.jpg");
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => Import(missing, good));
+
+        Assert.Equal(["Demo Vol. 2.cbz"], LibraryFiles());
+        Assert.False(missing.Processed);
+        Assert.NotNull(good.ImportedPath);
+    }
+
+    [Fact]
+    public async Task CoverThatCannotBeLoaded_DoesNotFailTheImport()
+    {
+        var file = Download("new.cbz", "1", "new.jpg");
+
+        await Import([file], coverUrl: "https://cover.test/1.jpg");
+
+        Assert.Equal(["new.jpg"], Pages("Demo Vol. 1.cbz"));
+        Assert.NotNull(file.ImportedPath);
+    }
 
     [Fact]
     public async Task Upgrade_ReplacesTheFile_AlsoIfTheNameChanged()
@@ -126,7 +152,7 @@ public sealed class FileReplacementTests : IDisposable
 
     private Task Import(params DownloadFile[] files) => Import(files, null);
 
-    private async Task Import(DownloadFile[] files, string? configuredDownloadDir = null, string? contentDownloadDir = null, bool fromTorrent = false)
+    private async Task Import(DownloadFile[] files, string? configuredDownloadDir = null, string? contentDownloadDir = null, bool fromTorrent = false, string? coverUrl = null)
     {
         var downloads = Path.Join(_root, "downloads");
         var fileSystem = new FileSystem();
@@ -190,14 +216,38 @@ public sealed class FileReplacementTests : IDisposable
         imageService.Convert(default!, default, default!, default!, default)
             .ReturnsForAnyArgs(c => c.ArgAt<Stream>(0).CopyToAsync(c.ArgAt<Stream>(2)));
 
+        var metadataResolver = Substitute.For<IMetadataResolver>();
+        if (coverUrl != null)
+        {
+            metadata.SetKey(RequestConstants.IncludeCover, true);
+            metadataResolver.ResolveSeriesAsync(default, default!, default).ReturnsForAnyArgs(new Series
+            {
+                Id = "a",
+                Title = "Demo",
+                Summary = "",
+                CoverUrl = coverUrl,
+                Status = PublicationStatus.Ongoing,
+                Tags = [],
+                People = [],
+                Links = [],
+                Chapters = [],
+            });
+        }
+
         var service = new RawFileCleanupService(Substitute.For<ILogger<RawFileCleanupService>>(), _namingService, parserService, fileSystem,
             Substitute.For<IMetadataService>(), new ApplicationConfiguration { BaseDir = Path.Join(_root, "library") }, settingsService, unitOfWork,
-            [new ArchiveFormatHandler(fileSystem, imageService, parserService, new HttpClient())],
-            Substitute.For<IMetadataResolver>(), Substitute.For<IMessageService>(), _upgradeService);
+            [new ArchiveFormatHandler(Substitute.For<ILogger<ArchiveFormatHandler>>(), fileSystem, imageService, parserService, new HttpClient(new NotFoundHandler()))],
+            metadataResolver, Substitute.For<IMessageService>(), _upgradeService);
 
         await service.CleanupAsync(fromTorrent
             ? new ExternalDownloadContent(externalDownload, new TorrentInfo { Hash = "a", SavePath = downloads })
             : content);
+    }
+
+    private sealed class NotFoundHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
     }
 
     private DownloadFile Download(string name, string volume, string entry)

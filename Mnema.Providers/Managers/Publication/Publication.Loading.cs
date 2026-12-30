@@ -110,7 +110,7 @@ internal partial class Publication
             .Select(c => c.Id)
             .ToHashSet();
 
-        if (sw.Elapsed.Seconds > 5)
+        if (sw.Elapsed.TotalSeconds > 5)
             _logger.LogWarning("[{Title}/{Id}] Checking for existing content took a long time: {Elapsed}", Title, Id, sw.Elapsed.ToReadableString());
     }
 

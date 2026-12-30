@@ -116,7 +116,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
 
     public async Task StopDownload(StopRequestDto request)
     {
-        if (!_content.TryRemove(request.Id, out var publication)) throw new NotFoundException(); ;
+        if (!_content.TryRemove(request.Id, out var publication)) throw new NotFoundException();
 
         if (publication.State != ContentState.Cancel)
             _logger.LogInformation("Removing content: {Id} - {Title}, SavingFiles: {DeleteFiles}",
@@ -255,6 +255,8 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
     /// </summary>
     private async Task ProcessLoadInfoAsync(IPublication publication)
     {
+        if (IsStopped(publication)) return;
+
         var started = Stopwatch.GetTimestamp();
 
         try
@@ -278,20 +280,24 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
             _downloadMetrics.RecordMetadataLoad(publication.Request.Provider, MnemaMetrics.OutcomeOf(ex),
                 Stopwatch.GetElapsedTime(started));
 
+            if (IsStopped(publication))
+            {
+                _logger.LogTrace("{Id} - {Title} was stopped while loading", publication.Id, publication.Title);
+                return;
+            }
+
             _logger.LogError(ex, "Unhandled exceptions while loading metadata {Title}", publication.Title);
             SetFailureReason(publication, ex);
 
-            await StopDownload(new StopRequestDto
-            {
-                Provider = publication.Request.Provider,
-                Id = publication.Id,
-                DeleteFiles = true,
-            });
+            await StopFailedDownload(publication);
         }
     }
 
     private async Task ProcessDownloadInfoAsync(IPublication publication)
     {
+        // Stopped while it was still in the queue
+        if (IsStopped(publication)) return;
+
         try
         {
             _logger.LogTrace("Starting download for {Id} - {Title}", publication.Id, publication.Title);
@@ -311,12 +317,26 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
             var externalConnectionService = scope.ServiceProvider.GetRequiredService<IConnectionService>();
             externalConnectionService.CommunicateDownloadFailure(publication.DownloadInfo, ex);
 
+            await StopFailedDownload(publication);
+        }
+    }
+
+    private bool IsStopped(IPublication publication) => !_content.Values.Contains(publication);
+
+    private async Task StopFailedDownload(IPublication publication)
+    {
+        try
+        {
             await StopDownload(new StopRequestDto
             {
                 Provider = publication.Request.Provider,
                 Id = publication.Id,
                 DeleteFiles = true,
             });
+        }
+        catch (NotFoundException)
+        {
+            _logger.LogTrace("{Id} - {Title} was already stopped", publication.Id, publication.Title);
         }
     }
 

@@ -23,13 +23,11 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Enums;
 using Mnema.Models.GenericForms;
-using Mnema.Models.Internal;
 
 namespace Mnema.Providers.Managers.QBit;
 
 internal partial class QBitContentManager(
     ILogger<QBitContentManager> logger,
-    ApplicationConfiguration configuration,
     IServiceScopeFactory scopeFactory,
     IQBitClientFactory qBitClientFactory,
     IAcquisitionTracker acquisitionTracker)
@@ -140,7 +138,7 @@ internal partial class QBitContentManager(
         if (!SupportedProviders.Contains(provider))
             throw new MnemaException($"Provider {provider} is not supported");
 
-        var scope = scopeFactory.CreateScope();
+        using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
         return await unitOfWork.ExternalDownloadRepository.ExistsByExternalId(id);

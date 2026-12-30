@@ -63,7 +63,7 @@ internal partial class QBitContentManager
 
         // A torrent may be in an upload state if 0 files are selected. Filter on progress
         var toProcessFinishedContentHashes = content
-            .Where(c => UploadStates.Contains(c.TorrentInfo.State) && c.TorrentInfo.Progress > 0)
+            .Where(c => c.TorrentInfo is { Progress: > 0 } torrent && UploadStates.Contains(torrent.State))
             .Where(c => !CleanupTorrents.ContainsKey(c.Id))
             .Where(c => c.State != ContentState.Waiting) // Still being added
             .Select(c => c.Id)

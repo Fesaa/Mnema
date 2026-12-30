@@ -74,7 +74,5 @@ public class CleanupDownloadDirectoryScheduler(
         }
 
         logger.LogInformation("Finished cleanup. Removed {Count} empty directories.", deletedCount);
-
-        await Task.CompletedTask;
     }
 }

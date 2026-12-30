@@ -17,16 +17,7 @@ public class ExternalDownloadRepository(MnemaDataContext ctx, IMapper mapper)
     {
         return Ctx.ExternalDownloads
             .Where(d => d.ExternalId == externalId)
-            .ToListAsync(ct);;
-    }
-
-    public Task<Dictionary<string, List<ExternalDownload>>> GetByExternalIds(IEnumerable<string> ids,
-        CancellationToken ct = default)
-    {
-        return Ctx.ExternalDownloads
-            .Where(d => ids.Contains(d.ExternalId))
-            .GroupBy(d => d.ExternalId)
-            .ToDictionaryAsync(g => g.Key, g => g.ToList(), ct);
+            .ToListAsync(ct);
     }
 
     public Task<bool> ExistsByExternalId(string externalId, CancellationToken ct = default)

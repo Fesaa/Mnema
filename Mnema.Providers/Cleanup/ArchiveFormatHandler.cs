@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
+using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Images;
 using Mnema.Models.DTOs.Content;
@@ -16,6 +17,7 @@ using Mnema.Models.External;
 namespace Mnema.Providers.Cleanup;
 
 internal class ArchiveFormatHandler(
+    ILogger<ArchiveFormatHandler> logger,
     IFileSystem fileSystem,
     IImageService imageService,
     IParserService parserService,
@@ -64,7 +66,6 @@ internal class ArchiveFormatHandler(
         ZipArchive destArchive)
     {
         var foundCover = false;
-        var coverLock = new object();
 
         foreach (var entry in sourceArchive.Entries)
         {
@@ -74,20 +75,12 @@ internal class ArchiveFormatHandler(
 
             if (parserService.IsImage(fileName))
             {
-                var localFoundCover = await ProcessImageEntryAsync(
+                foundCover |= await ProcessImageEntryAsync(
                     context,
                     entry,
                     fileName,
                     foundCover,
                     destArchive);
-
-                if (localFoundCover && !foundCover)
-                {
-                    lock (coverLock)
-                    {
-                        foundCover = true;
-                    }
-                }
             }
             else if (!fileName.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase))
             {
@@ -152,11 +145,22 @@ internal class ArchiveFormatHandler(
         if (foundCover) return;
         if (string.IsNullOrEmpty(context.CoverUrl)) return;
 
+        byte[] cover;
+        try
+        {
+            // Load into memory so a failed http request doesn't leave the empty file entry
+            cover = await httpClient.GetByteArrayAsync(context.CoverUrl);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to add the cover from {Url} to {FileName}", context.CoverUrl, context.SourceFile);
+            return;
+        }
+
         var ext = fileSystem.Path.GetExtension(context.CoverUrl);
         var entry = destArchive.CreateEntry($"!0000 cover{ext}", CompressionLevel.Optimal);
 
-        await using var coverStream = await httpClient.GetStreamAsync(context.CoverUrl);
         await using var entryStream = await entry.OpenAsync();
-        await coverStream.CopyToAsync(entryStream);
+        await entryStream.WriteAsync(cover);
     }
 }

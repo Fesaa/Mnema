@@ -142,7 +142,7 @@ public class ScannerService(
             return cached;
 
         var httpClient = httpClientFactory.CreateClient(nameof(Provider.Nyaa));
-        var stream = await httpClient.GetStreamAsync(remoteUrl, cancellationToken);
+        await using var stream = await httpClient.GetStreamAsync(remoteUrl, cancellationToken);
 
         var torrent = await BencodeParser.ParseAsync<Torrent>(stream, StreamPipeReaderOptions, cancellationToken);
 

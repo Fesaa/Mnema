@@ -646,6 +646,27 @@ public partial class QBitContentManagerTest
     }
 
     [Fact]
+    public async Task DownloadTorrent_CancelledWhileWaitingForFiles_LeavesNothingBehind()
+    {
+        var (unitOfWork, ctx, _) = await CreateDatabase();
+        var services = CreateServices(unitOfWork, new ParserService());
+        SetupSubsetDownload(services);
+
+        using var cts = new CancellationTokenSource();
+        services.QBitClient.GetTorrentContentsAsync(SpiceAndWolfHash, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                cts.Cancel();
+                return (IReadOnlyList<TorrentContent>)[];
+            });
+
+        await services.QBitContentManager.DownloadTorrent(CreateStartImmediatelyRequest(), cts.Token);
+
+        Assert.Equal(0, await ctx.ExternalDownloads.CountAsync());
+        await services.QBitClient.ReceivedWithAnyArgs(1).DeleteTorrentsAsync(null!, default, default);
+    }
+
+    [Fact]
     public async Task DownloadTorrent_StartImmediately_ExistingTorrent_Resumes()
     {
         var (unitOfWork, ctx, _) = await CreateDatabase();

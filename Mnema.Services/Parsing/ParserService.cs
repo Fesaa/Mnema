@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Kavita.Models.Entities.Enums;
 using Microsoft.Extensions.Caching.Memory;
 using Mnema.API.Content.Parsing;
+using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
 using Mnema.Models.Publication;
 using KavitaParser = Kavita.Services.Scanner.Parser;
@@ -407,6 +408,17 @@ public partial class ParserService: IParserService
         yield break;
 
         float GetSortKey(string f) => float.TryParse(f, CultureInfo.InvariantCulture, out var result) ? result : float.MaxValue;
+    }
+
+    public FileSkipReason? GetSkipReason<T>(IList<T> chapters, IHasPositionMarkers file, bool allowChapters, bool ignoreNonMatched) where T : class, IHasMonitoredStatus
+    {
+        if (!allowChapters && IsChapter(file)) return FileSkipReason.ChaptersNotAllowed;
+        if (chapters.Count == 0) return null;
+
+        var chapter = FindMatch(chapters, file);
+        if (chapter == null) return ignoreNonMatched ? FileSkipReason.Unmatched : null;
+
+        return chapter.Status == MonitoredChapterStatus.NotMonitored ? FileSkipReason.NotMonitored : null;
     }
 
 

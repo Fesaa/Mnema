@@ -231,8 +231,7 @@ internal class RawFileCleanupService(
 
         if (!fileSystem.File.Exists(sourceFile))
         {
-            logger.LogWarning("Cannot process missing file: {FileName}", sourceFile);
-            return;
+            throw new FileNotFoundException($"{fileSystem.Path.GetFileName(sourceFile)} is missing from the download directory", sourceFile);
         }
 
         var ignoreNonMatched = context.Request.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes);

@@ -27,7 +27,7 @@ public class MonitoredSeriesSlimDto: IMonitoredSeriesMetadata
     public List<RawFile> UnMatchedChapters { get; set; } = [];
 }
 
-public class MonitoredChapterSlimDto: IHasFilePath
+public class MonitoredChapterSlimDto: IHasMonitoredStatus
 {
     public string ExternalId { get; set; }
     public MonitoredChapterStatus Status { get; set; }

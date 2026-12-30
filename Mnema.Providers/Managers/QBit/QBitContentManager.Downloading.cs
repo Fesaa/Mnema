@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Connections;
 using Mnema.API.Content.Parsing;
-using Mnema.API.Content.Providers;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
 using Mnema.API.Localization;
@@ -24,7 +23,6 @@ using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Publication;
 using BuildInfo = Mnema.Common.BuildInfo;
-using Mnema.Common.Helpers;
 using Mnema.Integrations.QBittorrent;
 using Mnema.Providers.Extensions;
 
@@ -126,7 +124,7 @@ internal partial class QBitContentManager
 
             if (hasNoDownloadsBecauseMissingMetadata)
             {
-                var info = BuildDownloadInfo(request, series, externalDownload);
+                var info = BuildDownloadInfo(series, externalDownload);
                 services.ConnectionService.CommunicateDownloadInfo(info,
                     new LocalizedText("notifications.missing-metadata.title"),
                     new LocalizedText("notifications.missing-metadata.summary", mSeries?.HardcoverId, mSeries?.MangaBakaId));
@@ -166,9 +164,10 @@ internal partial class QBitContentManager
                 throw;
             }
 
-            services.ConnectionService.CommunicateDownloadFailure(BuildDownloadInfo(request, series, externalDownload), ex);
+            services.ConnectionService.CommunicateDownloadFailure(BuildDownloadInfo(series, externalDownload), ex);
 
-            await services.UnitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, ct);
+            // Also has to be removed if the download was cancelled, I.e. on shutdown
+            await services.UnitOfWork.ExternalDownloadRepository.DeleteById(externalDownload.Id, CancellationToken.None);
             await acquisitionTracker.Failed(ToTarget(externalDownload), ex.Message);
 
             if (newDownload)
@@ -274,30 +273,19 @@ internal partial class QBitContentManager
                 continue;
             }
 
-            if (mSeries != null)
+            var skipReason = parserService.GetSkipReason(mSeries?.Chapters ?? [], pair.ParseResult, allowChapters, ignoreNonMatched);
+            if (skipReason is not { } reason)
             {
-                var mChapter = parserService.FindMatch(mSeries.Chapters, pair.ParseResult);
-                if (mChapter?.Status == MonitoredChapterStatus.NotMonitored)
-                {
-                    logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter not monitored", title, request.Id, pair.File.FileName);
-                    continue;
-                }
-
-                if (mChapter == null && ignoreNonMatched && mSeries.Chapters.Count > 0)
-                {
-                    logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Unmatched chapter", title, request.Id, pair.File.FileName);
-                    unmatchedNewFiles.Add(pair);
-                    continue;
-                }
-            }
-
-            if (!allowChapters && parserService.IsChapter(pair.ParseResult))
-            {
-                logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: Chapter downloads are not allowed", title, request.Id, pair.File.FileName);
+                toDownload.Add(pair);
                 continue;
             }
 
-            toDownload.Add(pair);
+            logger.LogTrace("[{Title}/{Id}] Not downloading {FileName}: {Reason}", title, request.Id, pair.File.FileName, reason.Describe());
+
+            if (reason == FileSkipReason.Unmatched)
+            {
+                unmatchedNewFiles.Add(pair);
+            }
         }
 
         return new FileFilterResult(toDownload, unmatchedNewFiles);
@@ -425,37 +413,13 @@ internal partial class QBitContentManager
         }
     }
 
-    internal static DownloadInfo BuildDownloadInfo(DownloadRequestDto request, Series? series, ExternalDownload externalDownload)
-    {
-        var totalSize = externalDownload.TotalFileSize.AsHumanReadableSize();
-        var toDownloadSize = externalDownload.SelectedFileSize.AsHumanReadableSize();
-
-        return new DownloadInfo
-        {
-            Provider = request.Provider,
-            Id = externalDownload.Id.ToString(),
-            ContentState = externalDownload.State,
-            Name = externalDownload.Title,
-            Description = series?.Summary,
-            ImageUrl = series?.CoverUrl,
-            RefUrl = series?.RefUrl,
-            Size = toDownloadSize,
-            ReDownloadSize = string.Empty,
-            TotalSize = totalSize,
-            Downloading = request.StartImmediately,
-            Progress = 0,
-            Estimated = 0,
-            SpeedType = SpeedType.Bytes,
-            Speed = 0,
-            DownloadDir = request.SeriesDirectory(externalDownload.Title),
-            MonitoredSeriesId = request.GetKey(RequestConstants.MonitoredSeriesId),
-            AllowedActions = ContentActions.ForTorrent(externalDownload.State, externalDownload.Files.Count > 0),
-        };
-    }
+    // The torrent may not be known by qBittorrent yet
+    private static DownloadInfo BuildDownloadInfo(Series? series, ExternalDownload externalDownload)
+        => new ExternalDownloadContent(externalDownload, null) { Series = series }.DownloadInfo;
 
     internal static async Task BroadcastDownloadStartedAsync(ResolvedServices services, DownloadRequestDto request, Series? series, ExternalDownload externalDownload)
     {
-        var info = BuildDownloadInfo(request, series, externalDownload);
+        var info = BuildDownloadInfo(series, externalDownload);
 
         await services.MessageService.AddContent(info);
 

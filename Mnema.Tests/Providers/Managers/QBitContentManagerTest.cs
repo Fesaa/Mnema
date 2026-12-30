@@ -17,7 +17,6 @@ using Mnema.Integrations.QBittorrent;
 using Mnema.Models;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Enums;
-using Mnema.Models.Internal;
 using Mnema.Providers.Managers.QBit;
 using Mnema.Services;
 using Mnema.Services.Releases;
@@ -103,7 +102,6 @@ public partial class QBitContentManagerTest(ITestOutputHelper testOutputHelper):
 
         var qBitContentManager = new QBitContentManager(
             Substitute.For<ILogger<QBitContentManager>>(),
-            new ApplicationConfiguration(),
             scopeFactory,
             qBitClientFactory,
             new AcquisitionTracker(Substitute.For<ILogger<AcquisitionTracker>>(), scopeFactory, new Mnema.Services.Parsing.ReleaseNameParser()))
