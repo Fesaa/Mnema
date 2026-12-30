@@ -67,14 +67,14 @@ public class CalendarController(ILogger<CalendarController> logger, IUnitOfWork 
 
         if (authKey == null)
         {
-            throw new BadRequestException("Failed to retrieve any authkey for user");
+            throw new BadRequestException("errors.calendar.no-auth-key");
         }
 
         var host = await settingsService.GetSettingAsync(ServerSettingKeys.Host);
 
         if (string.IsNullOrEmpty(host))
         {
-            throw new BadRequestException("No host configured, cannot auto generate calender url");
+            throw new BadRequestException("errors.calendar.no-host");
         }
 
         return Ok($"{host.Trim('/')}/api/calendar?authkey={authKey.Key}");

@@ -45,10 +45,10 @@ internal partial class QBitContentManager(
     public async Task Download(DownloadRequestDto request)
     {
         if (!SupportedProviders.Contains(request.Provider))
-            throw new MnemaException($"Provider {request.Provider} is not supported");
+            throw new MnemaException("errors.providers.unsupported", request.Provider);
 
         if (string.IsNullOrEmpty(request.DownloadUrl))
-            throw new MnemaException($"Download url is missing");
+            throw new MnemaException("errors.downloads.no-url");
 
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -60,10 +60,10 @@ internal partial class QBitContentManager(
                 var hardcoverId = request.GetKey(RequestConstants.HardcoverSeriesIdKey);
                 var mangaBakaId = request.GetKey(RequestConstants.MangaBakaKey);
 
-                throw new BadRequestException($"A download for Hardcover({hardcoverId}) or MangaBaka({mangaBakaId}) is already being downloaded. Cannot queue the same series");
+                throw new BadRequestException("errors.downloads.series-already-downloading", hardcoverId, mangaBakaId);
             }
 
-            throw new MnemaException($"Torrent with hash {request.Id} has already been added");
+            throw new MnemaException("errors.downloads.torrent-exists", request.Id);
         }
 
         BackgroundJob.Enqueue((Expression<Func<Task>>)(() => DownloadTorrent(request, CancellationToken.None)));
@@ -79,7 +79,7 @@ internal partial class QBitContentManager(
 
         if (string.IsNullOrEmpty(hardcoverId) && string.IsNullOrEmpty(mangaBakaId))
         {
-            throw new BadRequestException("Grouped downloads must contain external metadata");
+            throw new BadRequestException("errors.downloads.metadata-required");
         }
 
         var externalDownloads = await unitOfWork.ExternalDownloadRepository.GetByExternalId(request.Id, ct);
@@ -97,7 +97,7 @@ internal partial class QBitContentManager(
     public async Task StopDownload(StopRequestDto request)
     {
         if (!SupportedProviders.Contains(request.Provider))
-            throw new MnemaException($"Provider {request.Provider} is not supported");
+            throw new MnemaException("errors.providers.unsupported", request.Provider);
 
         using var scope = scopeFactory.CreateScope();
         var messageService = scope.ServiceProvider.GetRequiredService<IMessageService>();
@@ -136,7 +136,7 @@ internal partial class QBitContentManager(
     public async Task<bool> HasContent(Provider provider, string id)
     {
         if (!SupportedProviders.Contains(provider))
-            throw new MnemaException($"Provider {provider} is not supported");
+            throw new MnemaException("errors.providers.unsupported", provider);
 
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -147,7 +147,7 @@ internal partial class QBitContentManager(
     public async Task<IEnumerable<IContent>> GetAllContent(Provider provider)
     {
         if (!SupportedProviders.Contains(provider))
-            throw new MnemaException($"Provider {provider} is not supported");
+            throw new MnemaException("errors.providers.unsupported", provider);
 
         using var scope = scopeFactory.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -273,7 +273,7 @@ internal partial class QBitContentManager(
             _client?.Dispose();
             _client = null;
 
-            return _client = await qBitClientFactory.Create() ?? throw new MnemaException("qBittorrent client is not available.");
+            return _client = await qBitClientFactory.Create() ?? throw new MnemaException("errors.qbittorrent.unavailable");
         }
         finally
         {

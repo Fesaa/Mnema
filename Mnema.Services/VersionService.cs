@@ -49,7 +49,7 @@ internal partial class VersionService(IHttpClientFactory httpClientFactory, IDis
         var result = await HttpClient.GetCachedAsync<List<GitHubReleaseDto>>(ReleasesUrl, cache, CacheEntryOptions, cancellationToken, CachePrefix, GitHubJsonSerializerOptions);
         if (result.IsErr)
         {
-            throw new MnemaException("Failed to load releases", result.Error!);
+            throw new MnemaException(result.Error!, "errors.settings.releases-failed");
         }
 
         // Release tags have no revision (0.2.12), which Version considers lower than the assembly version (0.2.12.0)

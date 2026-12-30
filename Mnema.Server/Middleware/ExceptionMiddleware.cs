@@ -4,18 +4,22 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Mnema.API.Localization;
 using Mnema.Common.Exceptions;
+using Mnema.Common.Localization;
 
 namespace Mnema.Server.Middleware;
 
 public record ApiException(int Status, string? Message = null, string? Details = null);
 
-public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
+public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger, ILocalizationService localizationService)
 {
     private static readonly JsonSerializerOptions JsonSerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
+
+    private static readonly LocalizedText InternalError = new("errors.internal");
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -30,7 +34,7 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
         }
         catch (Exception ex)
         {
-            var errorMessage = string.IsNullOrEmpty(ex.Message) ? "Internal Server Error" : ex.Message;
+            var errorMessage = await GetMessage(ex);
             var statusCode = ex switch
             {
                 BadRequestException => HttpStatusCode.BadRequest,
@@ -55,5 +59,23 @@ public class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddlewa
 
             await context.Response.WriteAsync(json);
         }
+    }
+
+    private async Task<string> GetMessage(Exception ex)
+    {
+        try
+        {
+            if (ex is LocalizedException localized)
+                return localized.Localize(await localizationService.GetLocalizerAsync());
+
+            if (string.IsNullOrEmpty(ex.Message))
+                return InternalError.Localize(await localizationService.GetLocalizerAsync());
+        }
+        catch (Exception localizationException)
+        {
+            logger.LogWarning(localizationException, "Failed to translate an error message, using the default language");
+        }
+
+        return string.IsNullOrEmpty(ex.Message) ? InternalError.ToDefaultLanguage() : ex.Message;
     }
 }

@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Text.Json;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Helpers;
+using Mnema.Common.Localization;
 
 namespace Mnema.Common;
 
@@ -160,11 +161,11 @@ public class MetadataBag : GenericBag<string>
     {
         var errors = keys
             .Select(k => k.Validate(this))
-            .Where(e => !string.IsNullOrEmpty(e))
+            .OfType<LocalizedText>()
             .ToList();
 
         if (errors.Count > 0)
-            throw new BadRequestException(string.Join(Environment.NewLine, errors));
+            throw new BadRequestException(errors);
     }
 
     public T Increment<T>(IMetadataKey<T> key, T amount)
@@ -193,7 +194,7 @@ public interface IMetadataKey
     /// Checks the value in the bag, for keys that restrict what they accept. Nothing is checked when absent.
     /// </summary>
     /// <returns>An error message, or null if valid</returns>
-    string? Validate(MetadataBag bag);
+    LocalizedText? Validate(MetadataBag bag);
 }
 
 public interface IMetadataKey<T> : IMetadataKey
@@ -237,7 +238,7 @@ public static class MetadataKeys
             (m, value) =>
             {
                 var error = ValidateDirectoryName(value);
-                if (error != null) throw new ArgumentException(error, nameof(value));
+                if (error != null) throw new ArgumentException(error.ToDefaultLanguage(), nameof(value));
 
                 if (!string.IsNullOrWhiteSpace(value))
                     m.SetValue(key, value.Trim());
@@ -247,15 +248,15 @@ public static class MetadataKeys
             m => ValidateDirectoryName(m.GetString(key)));
     }
 
-    private static string? ValidateDirectoryName(string? value)
+    private static LocalizedText? ValidateDirectoryName(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
 
         if (value.Contains('/') || value.Contains('\\'))
-            return "A directory name can't contain slashes";
+            return new LocalizedText("errors.directory-name.slashes");
 
         if (value.Trim() is "." or "..")
-            return "A directory name can't be a relative path";
+            return new LocalizedText("errors.directory-name.relative");
 
         return null;
     }
@@ -422,10 +423,10 @@ internal sealed class MetadataKey<T>: IMetadataKey<T>
     private readonly Func<MetadataBag, T> _getter;
     private readonly Action<MetadataBag, T> _setter;
 
-    private readonly Func<MetadataBag, string?>? _validator;
+    private readonly Func<MetadataBag, LocalizedText?>? _validator;
 
     internal MetadataKey(string key, Func<MetadataBag, T> getter, Action<MetadataBag, T> setter,
-        Func<MetadataBag, string?>? validator = null)
+        Func<MetadataBag, LocalizedText?>? validator = null)
     {
         Key = key;
         _getter = getter;
@@ -433,7 +434,7 @@ internal sealed class MetadataKey<T>: IMetadataKey<T>
         _validator = validator;
     }
 
-    public string? Validate(MetadataBag bag) => _validator?.Invoke(bag);
+    public LocalizedText? Validate(MetadataBag bag) => _validator?.Invoke(bag);
 
     public T Get(MetadataBag bag)
     {

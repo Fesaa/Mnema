@@ -51,17 +51,17 @@ internal class UpgradeService(
     public async Task AssignOrigin(Guid monitoredSeriesId, AssignOriginDto dto, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(dto.ReleaseName))
-            throw new BadRequestException("A release name is required");
+            throw new BadRequestException("errors.upgrades.name-required");
 
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(monitoredSeriesId, MonitoredSeriesIncludes.Chapters, cancellationToken);
         if (series == null) throw new NotFoundException();
 
         if (series.Provider != Provider.Nyaa)
-            throw new BadRequestException("Only files from torrents can be upgraded");
+            throw new BadRequestException("errors.upgrades.torrents-only");
 
         var chapters = series.Chapters.Where(c => dto.ChapterIds.Contains(c.Id) && !string.IsNullOrEmpty(c.FilePath)).ToList();
         if (chapters.Count == 0 || chapters.Count != dto.ChapterIds.Distinct().Count())
-            throw new BadRequestException("Every chapter has to be part of the series, and have a file");
+            throw new BadRequestException("errors.upgrades.invalid-chapters");
 
         var id = Guid.NewGuid();
         var release = new AcquiredRelease

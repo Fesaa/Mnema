@@ -15,7 +15,7 @@ public class DroppedContentManager(IUnitOfWork unitOfWork): IContentManager
 {
     public Task Download(DownloadRequestDto request)
     {
-        throw new BadRequestException("Dropped content is not start via the download method");
+        throw new BadRequestException("errors.downloads.dropped-cannot-start");
     }
 
     public Task StopDownload(StopRequestDto request)
@@ -40,6 +40,6 @@ public class DroppedContentManager(IUnitOfWork unitOfWork): IContentManager
 
     public Task<MessageDto> RelayMessage(MessageDto message, CancellationToken ct = default)
     {
-        throw new BadRequestException("Dropped content does not support messages");
+        throw new BadRequestException("errors.downloads.dropped-no-messages");
     }
 }

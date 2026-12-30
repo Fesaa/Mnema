@@ -2,17 +2,9 @@ using System;
 
 namespace Mnema.Common.Exceptions;
 
-public class MnemaException : Exception
+public class MnemaException : LocalizedException
 {
-    public MnemaException()
-    {
-    }
+    public MnemaException(string key, params object?[] arguments) : base(null, key, arguments) {}
 
-    public MnemaException(string? message) : base(message)
-    {
-    }
-
-    public MnemaException(string? message, Exception? innerException) : base(message, innerException)
-    {
-    }
+    public MnemaException(Exception? innerException, string key, params object?[] arguments) : base(innerException, key, arguments) {}
 }

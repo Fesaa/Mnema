@@ -47,6 +47,6 @@ public class ImportRunService(
     private IIntegrationImporter ImporterFor(IntegrationType type)
     {
         return serviceProvider.GetKeyedService<IIntegrationImporter>(type)
-               ?? throw new BadRequestException($"Cannot import from {type}");
+               ?? throw new BadRequestException("errors.imports.unsupported-source", type);
     }
 }

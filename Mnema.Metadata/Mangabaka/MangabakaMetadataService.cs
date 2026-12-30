@@ -477,12 +477,12 @@ internal class MangabakaMetadataService(
                 cache, cancellationToken: cancellationToken);
 
             if (response.IsErr)
-                throw new MnemaException($"Failed to load covers: {response.Error?.Message}", response.Error);
+                throw new MnemaException(response.Error, "errors.providers.covers-failed", response.Error?.Message);
 
             var paginatedResponse = response.Unwrap();
 
             if (paginatedResponse.Status != 200)
-                throw new MnemaException($"Failed to load covers: {paginatedResponse.Status} - {paginatedResponse.Reason}");
+                throw new MnemaException("errors.providers.covers-status-failed", paginatedResponse.Status, paginatedResponse.Reason);
 
             pagination = paginatedResponse.Pagination;
 

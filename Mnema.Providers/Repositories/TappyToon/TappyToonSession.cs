@@ -68,7 +68,7 @@ public sealed class TappyToonSession(ILogger<TappyToonSession> logger, IServiceS
 
         var (sessionCookie, deviceCookie) = await GetCookies(cancellationToken);
         if (string.IsNullOrEmpty(sessionCookie))
-            throw new MnemaException($"TappyToon isn't configured, add your {SessionCookieName} cookie in the provider settings");
+            throw new MnemaException("errors.tappytoon.not-configured", SessionCookieName);
 
         var cookies = $"{SessionCookieName}={sessionCookie}";
         if (!string.IsNullOrEmpty(deviceCookie))
@@ -95,7 +95,7 @@ public sealed class TappyToonSession(ILogger<TappyToonSession> logger, IServiceS
         var json = html.ToHtmlDocument().DocumentNode
             .SelectSingleNode("//script[@id='__NEXT_DATA__']")?.InnerText;
         if (string.IsNullOrEmpty(json))
-            throw new MnemaException("Failed to find the TappyToon token, the website may have changed");
+            throw new MnemaException("errors.tappytoon.token-missing");
 
         try
         {
@@ -103,7 +103,7 @@ public sealed class TappyToonSession(ILogger<TappyToonSession> logger, IServiceS
             var state = document.RootElement.GetProperty("props").GetProperty("initialState");
 
             if (state.GetProperty("oauth2").GetProperty("grantType").GetString() == GuestGrantType)
-                throw new MnemaException($"Your TappyToon login has expired, add a new {SessionCookieName} cookie in the provider settings");
+                throw new MnemaException("errors.tappytoon.login-expired", SessionCookieName);
 
             var headers = state.GetProperty("axios").GetProperty("headers");
 
@@ -113,7 +113,7 @@ public sealed class TappyToonSession(ILogger<TappyToonSession> logger, IServiceS
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            throw new MnemaException("Failed to read the TappyToon token, the website may have changed", ex);
+            throw new MnemaException(ex, "errors.tappytoon.token-invalid");
         }
     }
 

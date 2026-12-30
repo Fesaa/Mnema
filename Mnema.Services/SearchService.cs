@@ -36,7 +36,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
         if (repository == null)
         {
             logger.LogWarning("No repository found for {Provider}, cannot search", searchRequest.Provider.ToString());
-            throw new BadRequestException($"Unsupported provider {searchRequest.Provider}");
+            throw new BadRequestException("errors.providers.unsupported", searchRequest.Provider);
         }
 
         return await MnemaMetrics.TimeAsync(
@@ -114,7 +114,7 @@ internal class SearchService(ILogger<SearchService> logger, IServiceScopeFactory
 
         var repository = scope.ServiceProvider.GetKeyedService<IContentRepository>(series.Provider);
         if (repository == null)
-            throw new BadRequestException($"Cannot search for releases on {series.Provider}");
+            throw new BadRequestException("errors.providers.no-release-search-on", series.Provider);
 
         var searchTitles = metadata?.GetKey(RequestConstants.SearchTitles).ToList() ?? [];
         if (searchTitles.Count == 0)

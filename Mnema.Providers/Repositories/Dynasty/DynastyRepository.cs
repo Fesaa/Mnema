@@ -60,7 +60,7 @@ internal class DynastyRepository(
             .SetQueryParam("page", pagination.PageNumber + 1); // Dynasty is 1 indexed
 
         var result = await Client.GetCachedStringAsync(url.ToString(), cache, cancellationToken: cancellationToken);
-        if (result.IsErr) throw new MnemaException($"Failed to search for series: {result.Error?.Message}", result.Error);
+        if (result.IsErr) throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -96,7 +96,7 @@ internal class DynastyRepository(
     {
         var result = await Client.GetCachedStringAsync(request.Id, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve series info: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -111,19 +111,19 @@ internal class DynastyRepository(
         var result =
             await Client.GetCachedStringAsync($"chapters/{chapter.Id}", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve chapter urls for {chapter.Id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapter-urls-failed", chapter.Id, result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
         var scriptNode = document.DocumentNode.QuerySelectorAll("script")
             .FirstOrDefault(node => node.InnerText.Contains("var pages"));
         if (scriptNode == null)
-            throw new MnemaException($"Failed to retrieve chapter urls for {chapter.Id}, no matching script found");
+            throw new MnemaException("errors.providers.chapter-script-missing", chapter.Id);
 
         var start = scriptNode.InnerText.IndexOf("[{", StringComparison.InvariantCulture);
         var end = scriptNode.InnerText.LastIndexOf("}]", StringComparison.InvariantCulture);
         if (start == -1 || end == -1)
-            throw new MnemaException($"Failed to retrieve chapter urls for {chapter.Id}, could not find json data");
+            throw new MnemaException("errors.providers.chapter-json-missing", chapter.Id);
 
         var jsonData = scriptNode.InnerText[start..(end + JsonOffset)];
 
@@ -136,7 +136,7 @@ internal class DynastyRepository(
     {
         var result = await Client.GetCachedStringAsync("chapters/added", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve recently updated chapters: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.recently-updated-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 

@@ -30,7 +30,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
 
         var imageFallbackStyles = dto.ImageFallbackStyles.Where(Enum.IsDefined).Distinct().Order().ToList();
         if (imageFallbackStyles.Count == 0)
-            throw new BadRequestException("At least one image fallback style is required");
+            throw new BadRequestException("errors.settings.fallback-required");
 
         pref.ImageFallbackStyles = imageFallbackStyles;
 
@@ -49,7 +49,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         if (pref.ChapterFileFormat != dto.ChapterFileFormat)
         {
             if (!namingService.ChapterFormatter.IsValid(dto.ChapterFileFormat))
-                throw new BadRequestException("Invalid chapter file format");
+                throw new BadRequestException("errors.settings.chapter-format");
 
             pref.ChapterFileFormat = dto.ChapterFileFormat;
         }
@@ -57,7 +57,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         if (pref.OneShotFileFormat != dto.OneShotFileFormat)
         {
             if (!namingService.OneShotFormatter.IsValid(dto.OneShotFileFormat))
-                throw new BadRequestException("Invalid one shot file format");
+                throw new BadRequestException("errors.settings.one-shot-format");
 
             pref.OneShotFileFormat = dto.OneShotFileFormat;
         }
@@ -65,7 +65,7 @@ internal class SettingsService(IUnitOfWork unitOfWork, INamingService namingServ
         if (pref.BookFileFormat != dto.BookFileFormat)
         {
             if (!namingService.BookFormatter.IsValid(dto.BookFileFormat))
-                throw new BadRequestException("Invalid book file format");
+                throw new BadRequestException("errors.settings.book-format");
 
             pref.BookFileFormat = dto.BookFileFormat;
         }

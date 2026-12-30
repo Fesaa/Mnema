@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Localization;
 
-namespace Mnema.Services.Localization;
+namespace Mnema.Common.Localization;
 
 internal sealed class JsonStringLocalizer(
     IReadOnlyDictionary<string, string> texts,

@@ -147,7 +147,7 @@ public static class StringExtensions
         public void EnsureValidUserFilePath()
         {
             if (PathHelper.ContainsTraversal(s))
-                throw new MnemaException("File paths must not contain ..");
+                throw new MnemaException("errors.path-traversal");
         }
 
         public string ToBase64()

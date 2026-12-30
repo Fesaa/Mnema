@@ -39,7 +39,7 @@ public class ProxyController(ILogger<ProxyController> logger, IHttpClientFactory
         {
             logger.LogError(ex, "Failed to get {Provider} cover @ {Url}", target.Provider, target.Url.CleanForLogging());
 
-            throw new MnemaException($"Failed to get image from {target.Provider}", ex);
+            throw new MnemaException(ex, "errors.providers.image-failed", target.Provider);
         }
     }
 

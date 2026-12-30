@@ -26,10 +26,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Localization\Languages\*.json" WithCulture="false" LogicalName="Languages/%(Filename)%(Extension)" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\Mnema.API\Mnema.API.csproj" />
         <ProjectReference Include="..\Mnema.Common\Mnema.Common.csproj" />
         <ProjectReference Include="..\Mnema.Integrations\Mnema.Integrations.csproj" />

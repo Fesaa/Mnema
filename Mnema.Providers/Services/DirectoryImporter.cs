@@ -49,12 +49,12 @@ public class DirectoryImporter(
 
         if (error.Type is ImportRunErrorType.GenericException)
         {
-            throw new BadRequestException("Cannot retry generic exceptions");
+            throw new BadRequestException("errors.imports.retry-generic");
         }
 
         if (scan.Source != ImportSource.Directory)
         {
-            throw new BadRequestException("Only errors of directory scans can be retried, start a new import instead");
+            throw new BadRequestException("errors.imports.retry-directory-only");
         }
 
         var alreadyScanned = scan.Results.Select(r => r.ExternalId).ToHashSet();

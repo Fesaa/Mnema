@@ -33,26 +33,26 @@ public class ChapterCombineService(
     public async Task<ChapterCombineResult> Combine(MonitoredSeries series, IReadOnlyList<MonitoredChapter> chapters,
         CancellationToken cancellationToken = default)
     {
-        if (chapters.Count < 2) throw new BadRequestException("Select at least two chapters");
+        if (chapters.Count < 2) throw new BadRequestException("errors.two-chapters-required");
 
-        if (series.Format != Format.Archive) throw new BadRequestException("Only archive chapters can be combined");
+        if (series.Format != Format.Archive) throw new BadRequestException("errors.combine.archives-only");
 
         var volume = chapters[0].Volume.NormalizeVolumeMarker();
-        if (string.IsNullOrEmpty(volume)) throw new BadRequestException("Select chapters with a volume");
+        if (string.IsNullOrEmpty(volume)) throw new BadRequestException("errors.combine.volume-required");
 
         if (chapters.Any(c => c.Volume.NormalizeVolumeMarker() != volume))
         {
-            throw new BadRequestException("Select chapters of a single volume");
+            throw new BadRequestException("errors.combine.single-volume");
         }
 
         if (chapters.Any(c => string.IsNullOrWhiteSpace(c.Chapter)))
         {
-            throw new BadRequestException("Select chapter files, not volume files");
+            throw new BadRequestException("errors.combine.no-volume-files");
         }
 
         if (chapters.Any(c => c.Status != MonitoredChapterStatus.Available))
         {
-            throw new BadRequestException("All selected chapters must be available on disk");
+            throw new BadRequestException("errors.combine.not-on-disk");
         }
 
         var ordered = parserService.Sort(chapters).ToList();
@@ -60,7 +60,7 @@ public class ChapterCombineService(
 
         if (paths.Distinct(StringComparer.Ordinal).Count() != paths.Count)
         {
-            throw new BadRequestException("Selection contains the same file more than once");
+            throw new BadRequestException("errors.combine.duplicate-file");
         }
 
         var first = ordered[0];
@@ -70,15 +70,15 @@ public class ChapterCombineService(
         var outputDirectory = fileSystem.Path.GetDirectoryName(paths[0]);
         if (string.IsNullOrEmpty(outputDirectory))
         {
-            throw new BadRequestException($"Could not determine the directory for {paths[0]}");
+            throw new BadRequestException("errors.combine.unknown-directory", paths[0]);
         }
 
         var title = string.IsNullOrEmpty(series.TitleOverride) ? series.Title : series.TitleOverride;
-        if (string.IsNullOrWhiteSpace(title)) throw new BadRequestException("Series has no title");
+        if (string.IsNullOrWhiteSpace(title)) throw new BadRequestException("errors.series-without-title");
 
         var fileName = namingService.GetVolumeFileName(title, first.Volume);
         var outputPath = fileSystem.Path.Join(outputDirectory, fileName + ".cbz");
-        if (fileSystem.File.Exists(outputPath)) throw new BadRequestException($"File already exists: {fileName}.cbz");
+        if (fileSystem.File.Exists(outputPath)) throw new BadRequestException("errors.file-exists", $"{fileName}.cbz");
 
         var comicInfo = metadataService.ParseComicInfoFromFile(paths[0])
                         ?? first.ComicInfo
@@ -98,7 +98,7 @@ public class ChapterCombineService(
             var pageCount = await WriteArchive(paths, tempPath, cancellationToken);
             if (pageCount == 0)
             {
-                throw new BadRequestException("The selected chapters contain no images");
+                throw new BadRequestException("errors.combine.no-images");
             }
 
             await metadataService.WriteComicInfo(comicInfo, tempPath, cancellationToken);
@@ -109,7 +109,7 @@ public class ChapterCombineService(
             }
             catch (IOException ex)
             {
-                throw new BadRequestException($"Could not write {fileName}.cbz: {ex.Message}", ex);
+                throw new BadRequestException(ex, "errors.combine.write-failed", fileName, ex.Message);
             }
         }
         finally
@@ -141,7 +141,7 @@ public class ChapterCombineService(
     {
         if (string.IsNullOrEmpty(chapter.FilePath))
         {
-            throw new BadRequestException($"Chapter has no file on disk: {chapter.Title}");
+            throw new BadRequestException("errors.combine.chapter-without-file", chapter.Title);
         }
 
         chapter.FilePath.EnsureValidUserFilePath();
@@ -149,12 +149,12 @@ public class ChapterCombineService(
         var path = configuration.FullPath(chapter.FilePath);
         if (!fileSystem.File.Exists(path))
         {
-            throw new BadRequestException($"File not found: {chapter.FilePath}");
+            throw new BadRequestException("errors.file-not-found", chapter.FilePath);
         }
 
         if (parserService.ParseFormat(path) != Format.Archive)
         {
-            throw new BadRequestException($"Not an archive: {chapter.FilePath}");
+            throw new BadRequestException("errors.combine.not-an-archive", chapter.FilePath);
         }
 
         return path;

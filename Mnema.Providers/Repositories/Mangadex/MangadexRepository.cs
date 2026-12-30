@@ -91,7 +91,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
         var result =
             await Client.GetCachedAsync<SearchResponse>(url.ToString(), _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to search for series: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var response = result.Unwrap();
         if (response.Data == null) return PagedList<SearchResult>.Empty();
@@ -119,7 +119,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
         var result =
             await Client.GetCachedAsync<MangaResponse>(url.ToString(), _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve information for manga {id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-id-failed", id, result.Error?.Message);
 
         var language = request.GetKey(RequestConstants.LanguageKey);
 
@@ -188,7 +188,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
         var result =
             await Client.GetCachedAsync<ChapterImagesResponse>(url, _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve chapter images: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapter-images-failed", result.Error?.Message);
 
         var imageInfo = result.Unwrap();
         var baseUrl = imageInfo.BaseUrl;
@@ -231,7 +231,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
 
         var result = await Client.GetCachedAsync<ChaptersResponse>(url, _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to load recently updated chapters: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.recently-updated-failed", result.Error?.Message);
 
         return result.Unwrap()
             .Data
@@ -315,8 +315,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
 
         var result = await Client.GetCachedAsync<ChaptersResponse>(url, _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve chapter information for manga {id} with offset {offSet}: {result.Error?.Message}",
-                result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapters-offset-failed", id, offSet, result.Error?.Message);
 
         var resp = result.Unwrap();
 
@@ -409,7 +408,7 @@ internal class MangadexRepository : IRepository, ICoverRepository
 
         var result = await Client.GetCachedAsync<CoverResponse>(url, _cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to load cover images for {id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.covers-id-failed", id, result.Error?.Message);
 
         var resp = result.Unwrap();
 

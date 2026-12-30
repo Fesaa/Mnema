@@ -52,12 +52,12 @@ internal class UploadService(
 
     public async Task<StagedUploadDto?> UploadForMonitoredSeries(Guid monitoredSeriesId, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
     {
-        if (files.Count <= 0) throw new BadRequestException("No files uploaded");
+        if (files.Count <= 0) throw new BadRequestException("errors.uploads.no-files");
 
         var existing = await unitOfWork.DroppedContentRepository.GetByMonitoredSeriesIdAsync(monitoredSeriesId, cancellationToken);
         if (existing is { AwaitingStart: false })
         {
-            throw new BadRequestException("A dropped content import for this monitored series is already running. Please wait");
+            throw new BadRequestException("errors.uploads.already-running");
         }
 
         if (existing != null)
@@ -85,10 +85,10 @@ internal class UploadService(
     public async Task<StagedUploadDto?> UploadForExternalId(MetadataProvider provider, string externalId, MetadataKind kind, string baseDir, IList<UploadFile> files, bool start, CancellationToken cancellationToken)
     {
         if (files.Count <= 0 || string.IsNullOrWhiteSpace(externalId) || string.IsNullOrEmpty(baseDir))
-            throw new BadRequestException("Files, an external id and a base directory are required");
+            throw new BadRequestException("errors.uploads.missing-fields");
 
         if (PathHelper.ContainsTraversal(baseDir))
-            throw new BadRequestException("Invalid base directory");
+            throw new BadRequestException("errors.uploads.invalid-base-directory");
 
         var metadata = new MetadataBag();
         switch (provider)
@@ -100,12 +100,12 @@ internal class UploadService(
                 metadata.SetKey(RequestConstants.HardcoverSeriesIdKey, externalId);
                 break;
             case MetadataProvider.Mangabaka when kind == MetadataKind.Book:
-                throw new BadRequestException("Mangabaka has no standalone books");
+                throw new BadRequestException("errors.uploads.mangabaka-no-books");
             case MetadataProvider.Mangabaka:
                 metadata.SetKey(RequestConstants.MangaBakaKey, externalId);
                 break;
             default:
-                throw new BadRequestException("Unsupported metadata provider");
+                throw new BadRequestException("errors.uploads.unsupported-metadata-provider");
         }
 
         var series = await metadataResolver.ResolveSeriesAsync(Provider.GenericFile, metadata, cancellationToken);
@@ -141,13 +141,13 @@ internal class UploadService(
     {
         var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId, cancellationToken);
         if (droppedContent is null) throw new NotFoundException();
-        if (!droppedContent.AwaitingStart) throw new BadRequestException("This upload has already been started");
+        if (!droppedContent.AwaitingStart) throw new BadRequestException("errors.uploads.already-started");
 
         var filesByPath = droppedContent.Files.ToDictionary(f => f.FullPath);
         foreach (var update in files)
         {
             if (!filesByPath.TryGetValue(update.Path, out var file))
-                throw new BadRequestException($"{update.Path} is not part of this upload");
+                throw new BadRequestException("errors.uploads.unknown-file", update.Path);
 
             file.VolumeMarker = update.VolumeMarker?.Trim() ?? string.Empty;
             file.ChapterMarker = update.ChapterMarker?.Trim() ?? string.Empty;

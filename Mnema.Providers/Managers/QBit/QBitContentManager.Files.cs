@@ -33,7 +33,7 @@ internal partial class QBitContentManager
 
             if (monitoredSeries is null)
             {
-                throw new BadRequestException($"Monitored series {monitoredSeriesId} no longer exists");
+                throw new BadRequestException("errors.downloads.series-removed", monitoredSeriesId);
             }
 
             var mapper = scope.ServiceProvider.GetRequiredService<IMapper>();
@@ -66,7 +66,7 @@ internal partial class QBitContentManager
 
         if (externalDownload.State != ContentState.Waiting)
         {
-            throw new BadRequestException("Markers can only be changed while the download is waiting");
+            throw new BadRequestException("errors.downloads.markers-locked");
         }
 
         var duplicatePaths = files
@@ -76,7 +76,7 @@ internal partial class QBitContentManager
             .ToList();
         if (duplicatePaths.Count > 0)
         {
-            throw new BadRequestException($"Duplicate file paths: {string.Join(", ", duplicatePaths)}");
+            throw new BadRequestException("errors.downloads.duplicate-paths", string.Join(", ", duplicatePaths));
         }
 
         var downloadFiles = externalDownload.Files.ToDictionary(f => f.FullPath);
@@ -86,7 +86,7 @@ internal partial class QBitContentManager
             .ToList();
         if (unknownPaths.Count > 0)
         {
-            throw new BadRequestException($"Unknown file paths: {string.Join(", ", unknownPaths)}");
+            throw new BadRequestException("errors.downloads.unknown-paths", string.Join(", ", unknownPaths));
         }
 
         using var scope = scopeFactory.CreateScope();
@@ -101,7 +101,7 @@ internal partial class QBitContentManager
 
             if (monitoredSeries is null)
             {
-                throw new BadRequestException($"Monitored series {monitoredSeriesId} no longer exists");
+                throw new BadRequestException("errors.downloads.series-removed", monitoredSeriesId);
             }
         }
 
@@ -120,17 +120,17 @@ internal partial class QBitContentManager
                 continue;
 
             var chapter = monitoredSeries.Chapters.FirstOrDefault(c => c.Id == chapterId)
-                ?? throw new BadRequestException($"Chapter {chapterId} is not part of the monitored series");
+                ?? throw new BadRequestException("errors.downloads.chapter-not-in-series", chapterId);
 
             if (chapter.Status is not (MonitoredChapterStatus.Missing or MonitoredChapterStatus.Upcoming or MonitoredChapterStatus.Available))
             {
-                throw new BadRequestException($"Chapter {chapterId} is not available for assignment");
+                throw new BadRequestException("errors.downloads.chapter-unavailable", chapterId);
             }
 
             var replacesPath = chapter.Status == MonitoredChapterStatus.Available ? chapter.FilePath : null;
             if (replacesPath != null && !parserService.CoversFileOf(monitoredSeries.Chapters, chapter, chapter))
             {
-                throw new BadRequestException($"{replacesPath} also has other chapters, which would be lost");
+                throw new BadRequestException("errors.downloads.replaces-other-chapters", replacesPath);
             }
 
             planned.Add((file, chapter.Volume, chapter.Chapter, chapter.Id, replacesPath));

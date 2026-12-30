@@ -11,7 +11,6 @@ using Mnema.API.Connections;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
 using Mnema.API.Data;
-using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.API.Notifications;
@@ -19,6 +18,7 @@ using Mnema.API.Scheduling;
 using Mnema.API.Settings;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Localization;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Publication;
@@ -333,7 +333,7 @@ internal partial class QBitContentManager
         {
             if (string.IsNullOrEmpty(request.DownloadUrl))
             {
-                throw new MnemaException("No download url found, cannot start torrent download");
+                throw new MnemaException("errors.downloads.no-url");
             }
 
             var addRequest = new AddTorrentUrlsRequest(new Uri(request.DownloadUrl))
@@ -409,7 +409,7 @@ internal partial class QBitContentManager
 
         if (!applied && required)
         {
-            throw new MnemaException($"qBittorrent did not return any files for torrent {requestId}. Refusing to start an unfiltered download");
+            throw new MnemaException("errors.qbittorrent.no-files-unfiltered", requestId);
         }
     }
 

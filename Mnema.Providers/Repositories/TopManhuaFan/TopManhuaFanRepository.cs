@@ -35,7 +35,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
 
         var result = await HttpClient.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to load search results: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -71,7 +71,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
     {
         var result = await HttpClient.GetCachedStringAsync(string.Empty, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to load recently updated: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.recently-updated-failed", result.Error?.Message);
 
         return result.Unwrap().ToHtmlDocument()
             .DocumentNode
@@ -125,7 +125,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
 
         var result = await HttpClient.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve series info {request.Id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-id-failed", request.Id, result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -185,7 +185,7 @@ public class TopManhuaFanRepository(IHttpClientFactory httpClientFactory, IDistr
     {
         var result = await HttpClient.GetCachedStringAsync(chapter.Id, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve chapter urls for {chapter.Id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapter-urls-failed", chapter.Id, result.Error?.Message);
 
         return result.Unwrap().ToHtmlDocument()
             .DocumentNode

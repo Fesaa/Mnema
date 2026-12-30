@@ -93,11 +93,11 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
         using var scope = _scopeFactory.CreateScope();
         var messageService = scope.ServiceProvider.GetRequiredService<IMessageService>();
 
-        if (_content.ContainsKey(request.Id)) throw new MnemaException("Content already exists");
+        if (_content.ContainsKey(request.Id)) throw new MnemaException("errors.downloads.already-exists");
 
         var publication = await CreatePublication(request);
 
-        if (!_content.TryAdd(publication.Id, publication)) throw new MnemaException("Failed to add content");
+        if (!_content.TryAdd(publication.Id, publication)) throw new MnemaException("errors.downloads.add-failed");
 
         await messageService.AddContent(publication.DownloadInfo);
 
@@ -129,7 +129,7 @@ internal partial class PublicationManager : IPublicationManager, IAsyncDisposabl
 
     public async Task MoveToDownloadQueue(string id)
     {
-        if (!_content.TryGetValue(id, out var publication)) throw new MnemaException("Content not found");
+        if (!_content.TryGetValue(id, out var publication)) throw new MnemaException("errors.downloads.not-found");
 
         await AddToDownloadQueueAsync(publication);
     }
