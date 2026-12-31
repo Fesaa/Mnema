@@ -18,7 +18,7 @@ internal partial class Publication
             MessageType.ListContent => ListContent(),
             MessageType.FilterContent => FilterContent(message),
             MessageType.StartDownload => StartDownload(),
-            _ => throw new MnemaException("Unknown message type: " + message.Type)
+            _ => throw new MnemaException("errors.downloads.unknown-message", message.Type)
         };
     }
 
@@ -121,7 +121,7 @@ internal partial class Publication
     private async Task<MessageDto> FilterContent(MessageDto message)
     {
         if (State != ContentState.Ready && State != ContentState.Waiting)
-            throw new MnemaException($"Cannot filter content while in the {State} state");
+            throw new MnemaException("errors.downloads.cannot-filter", State);
 
         _userSelectedIds = message.Data.Deserialize<List<string>>() ?? [];
 
@@ -138,7 +138,7 @@ internal partial class Publication
     private async Task<MessageDto> StartDownload()
     {
         if (State != ContentState.Waiting)
-            throw new MnemaException($"Content cannot start while in the {State} state");
+            throw new MnemaException("errors.downloads.cannot-start", State);
 
         await _publicationManager.MoveToDownloadQueue(Id);
 

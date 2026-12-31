@@ -1,0 +1,304 @@
+{
+  "language": "English",
+  "notifications": {
+    "points": "{0} points",
+    "more-chapters": "…and {0} more",
+    "problems": "{0} of {1} chapters downloaded. Failed:",
+    "download-started": {
+      "title": "Download Started",
+      "summary": "Download for {0} has started."
+    },
+    "download-finished": {
+      "title": "Download Finished",
+      "title-discord": "Download Complete",
+      "summary": "Download for {0} has finished."
+    },
+    "download-problems": {
+      "title": "Download finished with problems",
+      "summary": "Some chapters of {0} could not be downloaded."
+    },
+    "download-failed": {
+      "title": "Download Failed",
+      "summary": "Download for {0} has failed.",
+      "progress": "{0:F1}% complete before failure",
+      "not-started": "Failed before download started"
+    },
+    "subscription-exhausted": {
+      "title": "Subscription Completed",
+      "title-discord": "Series fully downloaded",
+      "summary": "The subscription for {0} has downloaded everything."
+    },
+    "series-monitored": {
+      "title": "Series monitored"
+    },
+    "series-unmonitored": {
+      "title": "Series unmonitored"
+    },
+    "too-many-chapters": {
+      "title": "Manual intervention required",
+      "summary": "Cannot automatically start download for {0} as it wants to download {1} chapters at once."
+    },
+    "integration-locked": {
+      "title": "Integration locked",
+      "summary": "Client {0} is unreachable and is locked until {1}"
+    },
+    "integration-unlocked": {
+      "title": "Integration unlocked",
+      "summary": "Client {0} is reachable again and has been unlocked"
+    },
+    "exception": {
+      "title": "An exception occurred!"
+    },
+    "provider-enabled": {
+      "title": "{0} Enabled",
+      "summary": "Provider {0} is now enabled"
+    },
+    "provider-disabled": {
+      "title": "{0} Disabled",
+      "summary": "Provider {0} is now disabled"
+    },
+    "chapters-bought": {
+      "title": "Chapters bought",
+      "summary": "Bought {0} new chapter(s) of {1}."
+    },
+    "chapters-not-bought": {
+      "title": "New chapters to buy",
+      "summary": "{0} new chapter(s) of {1} were not bought automatically."
+    },
+    "one-shot-download": {
+      "title": "One-Shot Download",
+      "summary": "All chapters in this series are One-Shots, but you've decided to not download one shots. Paused download, double check your decision!"
+    },
+    "missing-metadata": {
+      "title": "Missing upstream Metadata",
+      "summary": "This download is not automatically starting as all volumes were skipped because no match could be found. Update upstream (Hardcover: {0}, MangaBaka: {1}) metadata, and manually select volumes to download. Metadata will be reloading on cleanup."
+    },
+    "fields": {
+      "provider": "Provider",
+      "newly-downloaded": "Newly downloaded",
+      "total-available": "Total available",
+      "location": "Location",
+      "re-download": "Re-download",
+      "progress": "Progress",
+      "exception": "Exception",
+      "source": "Source",
+      "type": "Type",
+      "not-available": "N/A",
+      "until": "Until",
+      "total": "Total"
+    },
+    "buttons": {
+      "open-downloads": "Open Downloads",
+      "manage-integrations": "Manage Integrations",
+      "manage-monitored-series": "Manage Monitored Series",
+      "open-settings": "Open Settings"
+    }
+  },
+  "errors": {
+    "bad-request": "The request is not valid",
+    "not-found": "Not Found",
+    "forbidden": "Forbidden",
+    "internal": "Internal Server Error",
+    "invalid-auth-key": "Invalid auth key",
+    "file-not-found": "File not found: {0}",
+    "file-exists": "File already exists: {0}",
+    "path-traversal": "File paths must not contain ..",
+    "series-without-title": "Series has no title",
+    "two-chapters-required": "Select at least two chapters",
+    "chapters-not-found": "One or more chapters were not found",
+    "directory-name": {
+      "slashes": "A directory name can't contain slashes",
+      "relative": "A directory name can't be a relative path"
+    },
+    "kavita": {
+      "unreachable": "Could not reach Kavita, check the url",
+      "locked": "The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again",
+      "api-key-rejected": "Kavita rejected the API key",
+      "not-found": "Kavita was not found at this url",
+      "unknown-response": "Kavita sent a response Mnema does not understand",
+      "status": "Kavita responded with status {0}",
+      "invalid-url": "The Kavita url must start with http:// or https://",
+      "empty-series": "Kavita returned an empty series response",
+      "no-pagination": "Kavita did not return pagination information",
+      "not-configured": "Kavita has not been configured",
+      "library-required": "Select at least one library to import",
+      "unknown-libraries": "Unknown Kavita libraries: {0}",
+      "unselected-library": "Kavita returned a series of a library that was not selected",
+      "no-folder": "Kavita did not report a folder for this series",
+      "folder-outside-base": "The folder '{0}' is not inside Mnema's base directory. Check the path mappings of the Kavita integration",
+      "folder-invalid": "The folder '{0}' is not a valid path: {1}",
+      "folder-missing": "Could not find the folder '{0}' on disk (looked at '{1}'). Check the path mappings of the Kavita integration",
+      "folder-empty": "The folder '{0}' (at '{1}') does not contain any files"
+    },
+    "qbittorrent": {
+      "refused": "qBittorrent refused to add the torrent. It may already be present, or the integration rejected it.",
+      "add-failed": "qBittorrent failed to add the torrent",
+      "locked": "The qBittorrent integration is locked after a connection failure. Release the lock on the integrations page to try again",
+      "api-key-rejected": "qBittorrent rejected the API key. Check the key, and that qBittorrent is version 5.2.0 or newer.",
+      "unreachable": "Could not reach qBittorrent, check the url",
+      "unavailable": "qBittorrent client is not available.",
+      "no-files": "qBittorrent did not return any files for this torrent. Try again once it has parsed the torrent",
+      "no-files-unfiltered": "qBittorrent did not return any files for torrent {0}. Refusing to start an unfiltered download"
+    },
+    "downloads": {
+      "external-not-found": "Failed to find external download {0} linked to {1}",
+      "dropped-not-found": "Failed to find dropped content {0} linked to {1}",
+      "damaged-file": "{0} is empty or damaged, keeping the current file",
+      "dropped-cannot-start": "Dropped content is not started via the download method",
+      "dropped-no-messages": "Dropped content does not support messages",
+      "series-not-loaded": "Publication is downloading before series has loaded",
+      "chapter-skipped": "Skipped, too many chapters failed in a row",
+      "chapter-without-urls": "Chapter has no urls to download. Unexpected? Report this!",
+      "series-not-found": "No series found for id {0}",
+      "series-without-title": "No series title is set",
+      "unknown-message": "Unknown message type: {0}",
+      "cannot-filter": "Cannot filter content while in the {0} state",
+      "cannot-start": "Content cannot start while in the {0} state",
+      "already-exists": "Content already exists",
+      "add-failed": "Failed to add content",
+      "not-found": "Content not found",
+      "no-url": "No download url found, cannot start torrent download",
+      "markers-locked": "Markers can only be changed while the download is waiting",
+      "duplicate-paths": "Duplicate file paths: {0}",
+      "unknown-paths": "Unknown file paths: {0}",
+      "series-removed": "Monitored series {0} no longer exists",
+      "chapter-not-in-series": "Chapter {0} is not part of the monitored series",
+      "chapter-unavailable": "Chapter {0} is not available for assignment",
+      "replaces-other-chapters": "{0} also has other chapters, which would be lost",
+      "invalid-id": "{0} is not a valid guid",
+      "invalid-external": "{0} is not a valid external download",
+      "series-already-downloading": "A download for Hardcover({0}) or MangaBaka({1}) is already being downloaded. Cannot queue the same series",
+      "torrent-exists": "Torrent with hash {0} has already been added",
+      "metadata-required": "Grouped downloads must contain external metadata"
+    },
+    "providers": {
+      "unsupported": "Provider {0} is not supported",
+      "no-release-search": "This provider cannot be searched for releases",
+      "no-release-search-on": "Cannot search for releases on {0}",
+      "search-failed": "Failed to search: {0}",
+      "recently-updated-failed": "Failed to load recently updated: {0}",
+      "series-failed": "Failed to retrieve series info: {0}",
+      "series-id-failed": "Failed to retrieve series info {0}: {1}",
+      "series-page-failed": "Failed to get series info for {0} on page {1}: {2}",
+      "series-parse-failed": "Failed to parse series metadata for {0}",
+      "chapters-failed": "Failed to get chapters: {0}",
+      "chapters-offset-failed": "Failed to retrieve chapter information for manga {0} with offset {1}: {2}",
+      "chapter-urls-failed": "Failed to retrieve chapter urls for {0}: {1}",
+      "chapter-urls-unknown": "Failed to retrieve chapter urls",
+      "chapter-script-missing": "Failed to retrieve chapter urls for {0}, no matching script found",
+      "chapter-json-missing": "Failed to retrieve chapter urls for {0}, could not find json data",
+      "chapter-images-failed": "Failed to retrieve chapter images: {0}",
+      "chapter-contents-failed": "Failed to get chapter contents: {0}",
+      "chapter-url-missing": "Chapter URL is missing",
+      "chapter-series-missing": "No series id found for chapter {0}",
+      "data-failed": "Failed to retrieve data: {0}",
+      "covers-failed": "Failed to load covers: {0}",
+      "covers-status-failed": "Failed to load covers: {0} - {1}",
+      "covers-id-failed": "Failed to load cover images for {0}: {1}",
+      "image-failed": "Failed to get image from {0}",
+      "madokami-not-configured": "Madokami isn't configured",
+      "madokami-credentials-missing": "Madokami isn't configured (username or password missing)"
+    },
+    "tappytoon": {
+      "chapter-unavailable": "This chapter isn't available on TappyToon",
+      "not-configured": "TappyToon isn't configured, add your {0} cookie in the provider settings",
+      "token-missing": "Failed to find the TappyToon token, the website may have changed",
+      "login-expired": "Your TappyToon login has expired, add a new {0} cookie in the provider settings",
+      "token-invalid": "Failed to read the TappyToon token, the website may have changed"
+    },
+    "imports": {
+      "retry-generic": "Cannot retry generic exceptions",
+      "retry-directory-only": "Only errors of directory scans can be retried, start a new import instead",
+      "name-required": "Parsed series name is required",
+      "unsupported-source": "Cannot import from {0}"
+    },
+    "uploads": {
+      "no-files": "No files uploaded",
+      "already-running": "A dropped content import for this monitored series is already running. Please wait",
+      "missing-fields": "Files, an external id and a base directory are required",
+      "invalid-base-directory": "Invalid base directory",
+      "mangabaka-no-books": "Mangabaka has no standalone books",
+      "unsupported-metadata-provider": "Unsupported metadata provider",
+      "already-started": "This upload has already been started",
+      "unknown-file": "{0} is not part of this upload"
+    },
+    "calendar": {
+      "no-auth-key": "Failed to retrieve any authkey for user",
+      "no-host": "No host configured, cannot auto generate calendar url"
+    },
+    "combine": {
+      "archives-only": "Only archive chapters can be combined",
+      "volume-required": "Select chapters with a volume",
+      "single-volume": "Select chapters of a single volume",
+      "no-volume-files": "Select chapter files, not volume files",
+      "not-on-disk": "All selected chapters must be available on disk",
+      "duplicate-file": "Selection contains the same file more than once",
+      "unknown-directory": "Could not determine the directory for {0}",
+      "no-images": "The selected chapters contain no images",
+      "write-failed": "Could not write {0}.cbz: {1}",
+      "chapter-without-file": "Chapter has no file on disk: {0}",
+      "not-an-archive": "Not an archive: {0}"
+    },
+    "covers": {
+      "archives-only": "Covers can only be updated for archive files",
+      "no-chapters": "No chapters selected",
+      "single-volume": "Select chapters of a single volume to update covers in bulk",
+      "other-series": "The selected cover does not belong to this series",
+      "no-archive": "No archive found for chapter {0}",
+      "title-required": "A title is required to create a fallback cover",
+      "in-use": "Could not write the cover, {0} is in use",
+      "invalid-url": "The selected cover has an invalid URL",
+      "download-failed": "Failed to download the cover: {0}",
+      "too-large": "The selected cover is too large",
+      "not-an-image": "The selected cover is not an image",
+      "unsupported-image": "The selected cover is not a supported image"
+    },
+    "integrations": {
+      "not-configurable": "Integration with type {0} cannot be configured",
+      "already-configured": "Integration with type {0} has already been configured"
+    },
+    "series": {
+      "nyaa-files-only": "Only series that download from Nyaa, without an external id, can pick files from a release",
+      "nyaa-search-only": "Only series that download from Nyaa, without an external id, can be searched for",
+      "already-monitored": "You cannot monitor the same series twice (External Ids or Valid Titles)",
+      "unknown-release-profile": "The release profile does not exist",
+      "title-override-required": "Monitored series requires a title override to support metadata changes",
+      "unknown-directory": "Could not determine directory for file {0}",
+      "unknown-extension": "Could not determine file extension for file {0}",
+      "no-external-id": "Series has no external id",
+      "not-for-sale": "This chapter doesn't have to be bought",
+      "buying-unsupported": "Buying chapters is not supported for {0}"
+    },
+    "rules": {
+      "name-required": "Every rule needs a name",
+      "unknown-action": "{0}: Unknown action",
+      "condition-required": "{0}: A rule needs at least one condition",
+      "score-range": "{0}: The score has to be between {1} and {2}",
+      "invalid-operator": "{0}: {1} cannot be used with {2}",
+      "value-required": "{0}: Every condition needs a value, and none can be empty",
+      "invalid-regex": "{0}: '{1}' is not a valid regex",
+      "invalid-source": "{0}: '{1}' is not a valid source",
+      "size-required": "{0}: A file size needs a minimum, a maximum, or both",
+      "size-range": "{0}: The minimum file size is larger than the maximum",
+      "invalid-size": "{0}: '{1}' is not a valid file size"
+    },
+    "release-profiles": {
+      "name-required": "A profile needs a name",
+      "score-too-low": "The score to upgrade until cannot be lower than the minimum score"
+    },
+    "upgrades": {
+      "name-required": "A release name is required",
+      "torrents-only": "Only files from torrents can be upgraded",
+      "invalid-chapters": "Every chapter has to be part of the series, and have a file"
+    },
+    "settings": {
+      "providers-missing": "Not all providers are present",
+      "fallback-required": "At least one image fallback style is required",
+      "chapter-format": "Invalid chapter file format",
+      "one-shot-format": "Invalid one shot file format",
+      "book-format": "Invalid book file format",
+      "page-id-missing": "Missing id while ordering pages",
+      "releases-failed": "Failed to load releases"
+    }
+  }
+}

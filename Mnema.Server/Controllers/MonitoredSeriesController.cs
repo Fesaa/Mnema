@@ -228,7 +228,7 @@ public class MonitoredSeriesController(
 
         var handler = HttpContext.RequestServices.GetKeyedService<IManualReleaseHandler>(series.Provider);
         if (handler == null || !string.IsNullOrEmpty(series.ExternalId))
-            throw new BadRequestException("Only series that download from Nyaa, without an external id, can pick files from a release");
+            throw new BadRequestException("errors.series.nyaa-files-only");
 
         return (series, handler);
     }

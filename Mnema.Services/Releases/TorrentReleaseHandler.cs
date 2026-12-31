@@ -30,7 +30,8 @@ internal class TorrentReleaseHandler(
 {
     private sealed record PreparedProfile(Guid? Id, ReleaseEvaluator Evaluator);
 
-    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile, AcquisitionOrigin Origin)
+    private sealed record Candidate(MonitoredSeriesSlimDto Series, MetadataBag Metadata, HashSet<string> Titles, PreparedProfile Profile, AcquisitionOrigin Origin):
+        IHasMetadata
     {
         public HashSet<(string Volume, string Chapter)> Claimed { get; } = [];
     }
@@ -444,7 +445,13 @@ internal class TorrentReleaseHandler(
     {
         var series = candidate.Series;
 
-        if (parserService.IsChapter(parsed) && !candidate.Metadata.GetKey(RequestConstants.AllowChapterDownloads)) return "Chapter downloads are not allowed";
+        var skipReason = parserService.GetSkipReason(series.Chapters, parsed,
+            candidate.GetKey(RequestConstants.AllowChapterDownloads),
+            candidate.GetKey(RequestConstants.IgnoreNonMatchedVolumes));
+
+        var isUnmatchedVolume = skipReason == FileSkipReason.Unmatched
+                                && !string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker));
+        if (skipReason is { } reason && !isUnmatchedVolume) return reason.Describe();
 
         var chapter = parserService.FindMatch(series.Chapters, parsed);
 
@@ -458,13 +465,7 @@ internal class TorrentReleaseHandler(
         }
         else if (candidate.Origin == AcquisitionOrigin.Search && !IsMissing(chapter, parsed)) return "Not missing";
 
-        if (chapter?.Status == MonitoredChapterStatus.NotMonitored) return "Not monitored";
         if (chapter?.Status == MonitoredChapterStatus.Available && !CanUpgrade(candidate, chapter, parsed)) return "Cannot be upgraded";
-
-        // Unmatched volumes are kept, the download is added paused so the metadata can be corrected
-        if (chapter == null && series.Chapters.Count > 0
-            && string.IsNullOrEmpty(parserService.EmptyIfLooseLeafVolume(parsed.VolumeMarker))
-            && candidate.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes)) return "Does not match a known volume or chapter";
 
         return candidate.Claimed.Contains(ToClaim(candidate, parsed)) ? "Already downloading" : null;
     }

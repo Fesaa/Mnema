@@ -473,7 +473,7 @@ public class KavitaImporterTests(ITestOutputHelper testOutputHelper) : DatabaseT
     private static async IAsyncEnumerable<PagedList<SeriesDto>> Throwing()
     {
         await Task.CompletedTask;
-        throw new KavitaApiException("Could not reach Kavita");
+        throw new KavitaApiException("errors.kavita.unreachable");
 #pragma warning disable CS0162
         yield break;
 #pragma warning restore CS0162

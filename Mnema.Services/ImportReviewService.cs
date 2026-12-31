@@ -75,7 +75,7 @@ public class ImportReviewService(
 
         if (string.IsNullOrEmpty(dto.ParsedSeriesName))
         {
-            throw new BadRequestException("Parsed series name is required");
+            throw new BadRequestException("errors.imports.name-required");
         }
 
         result.ParsedSeriesName = dto.ParsedSeriesName;

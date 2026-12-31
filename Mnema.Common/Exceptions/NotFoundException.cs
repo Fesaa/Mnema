@@ -1,5 +1,3 @@
-using System;
-
 namespace Mnema.Common.Exceptions;
 
-public class NotFoundException() : Exception("Not Found");
+public class NotFoundException() : LocalizedException(null, "errors.not-found");

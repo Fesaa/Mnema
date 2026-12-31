@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -34,7 +35,7 @@ public class ManhwausRepository(IHttpClientFactory httpClientFactory, IDistribut
 
         var result = await HttpClient.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to load search results: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -80,7 +81,7 @@ public class ManhwausRepository(IHttpClientFactory httpClientFactory, IDistribut
 
         var result = await HttpClient.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve series info {request.Id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-id-failed", request.Id, result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -113,7 +114,7 @@ public class ManhwausRepository(IHttpClientFactory httpClientFactory, IDistribut
             Summary = metadata.ElementAtOrDefault(2)?.QuerySelector("div.entry-content")?.InnerText.Trim() ?? string.Empty,
             OriginalLanguage = string.Empty,
             CoverUrl = document.DocumentNode.QuerySelector("div.summary_image img")?.GetAttributeValue("src", string.Empty),
-            RefUrl = $"{HttpClient.BaseAddress}{request.Id}",
+            RefUrl = new Uri(HttpClient.BaseAddress!, request.Id).AbsoluteUri,
             Status = pubStatus,
             HighestVolumeNumber = pubStatus == PublicationStatus.Completed ? chapters.Last().VolumeNumber() : null,
             HighestChapterNumber = pubStatus == PublicationStatus.Completed ? chapters.Last().ChapterNumber() : null,
@@ -145,7 +146,7 @@ public class ManhwausRepository(IHttpClientFactory httpClientFactory, IDistribut
     {
         var result = await HttpClient.GetCachedStringAsync(chapter.Id, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve chapter urls for {chapter.Id}: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapter-urls-failed", chapter.Id, result.Error?.Message);
 
         return result.Unwrap().ToHtmlDocument()
             .DocumentNode

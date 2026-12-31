@@ -68,7 +68,7 @@ public class MonitoredSeriesService(
 
         if (await unitOfWork.MonitoredSeriesRepository.CheckDuplicateSeries(series.Id, dto, cancellationToken))
         {
-            throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
+            throw new BadRequestException("errors.series.already-monitored");
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
@@ -99,7 +99,7 @@ public class MonitoredSeriesService(
     {
         if (await unitOfWork.MonitoredSeriesRepository.CheckDuplicateSeries(null, dto, cancellationToken))
         {
-            throw new BadRequestException("You cannot monitor the same series twice (External Ids or Valid Titles)");
+            throw new BadRequestException("errors.series.already-monitored");
         }
 
         dto.Metadata.Validate(RequestConstants.DirectoryOverwrite);
@@ -119,7 +119,7 @@ public class MonitoredSeriesService(
     private async Task ValidateReleaseProfile(CreateOrUpdateMonitoredSeriesDto dto, CancellationToken cancellationToken)
     {
         if (dto.ReleaseProfileId is { } id && !await unitOfWork.ReleaseProfileRepository.Exists(id, cancellationToken))
-            throw new BadRequestException("The release profile does not exist");
+            throw new BadRequestException("errors.series.unknown-release-profile");
     }
 
     private static MonitoredSeries NewSeries(CreateOrUpdateMonitoredSeriesDto dto)
@@ -249,7 +249,7 @@ public class MonitoredSeriesService(
         if (series == null) throw new NotFoundException();
 
         if (string.IsNullOrEmpty(series.TitleOverride))
-            throw new BadRequestException("Monitored series requires a title override to support metadata changes");
+            throw new BadRequestException("errors.series.title-override-required");
 
         var preferences = await unitOfWork.SettingsRepository.GetPreferencesAsync(cancellationToken);
 
@@ -301,16 +301,16 @@ public class MonitoredSeriesService(
             var directory = fileSystem.Path.GetDirectoryName(path);
             var fileExtension = fileSystem.Path.GetExtension(path);
             if (string.IsNullOrEmpty(directory))
-                throw new MnemaException($"Could not determine directory for file {path}");
+                throw new MnemaException("errors.series.unknown-directory", path);
             if (string.IsNullOrEmpty(fileExtension))
-                throw new MnemaException($"Could not determine file extension for file {path}");
+                throw new MnemaException("errors.series.unknown-extension", path);
 
             var newPath = fileSystem.Path.Combine(directory, fileName) + fileExtension;
             // The generated name may match the current one even when ComicInfo differs
             if (!string.Equals(newPath, path, StringComparison.Ordinal))
             {
                 if (fileSystem.File.Exists(newPath))
-                    throw new BadRequestException($"File already exists: {newPath}");
+                    throw new BadRequestException("errors.file-exists", newPath);
 
                 fileSystem.File.Move(path, newPath);
                 await unitOfWork.AcquiredReleaseRepository.UpdateImportedPath(
@@ -330,7 +330,7 @@ public class MonitoredSeriesService(
         if (series == null) throw new NotFoundException();
 
         if (string.IsNullOrEmpty(series.TitleOverride))
-            throw new BadRequestException("Monitored series requires a title override to support metadata changes");
+            throw new BadRequestException("errors.series.title-override-required");
 
         var metadata = series.MetadataForDownloadRequest();
         var upstream = await metadataResolver.ResolveSeriesAsync(series.Provider, metadata, ct);
@@ -421,10 +421,10 @@ public class MonitoredSeriesService(
         if (series == null) throw new NotFoundException();
 
         var ids = chapterIds.Distinct().ToList();
-        if (ids.Count < 2) throw new BadRequestException("Select at least two chapters");
+        if (ids.Count < 2) throw new BadRequestException("errors.two-chapters-required");
 
         var chapters = series.Chapters.Where(c => ids.Contains(c.Id)).ToList();
-        if (chapters.Count != ids.Count) throw new BadRequestException("One or more chapters were not found");
+        if (chapters.Count != ids.Count) throw new BadRequestException("errors.chapters-not-found");
 
         var result = await chapterCombineService.Combine(series, chapters, ct);
 
@@ -599,7 +599,7 @@ public class MonitoredSeriesService(
     internal List<RenameFileDto> BuildRenamePlan(MonitoredSeries series, Preferences preferences)
     {
         var title = string.IsNullOrEmpty(series.TitleOverride) ? series.Title : series.TitleOverride;
-        if (string.IsNullOrWhiteSpace(title)) throw new BadRequestException("Series has no title");
+        if (string.IsNullOrWhiteSpace(title)) throw new BadRequestException("errors.series-without-title");
 
         var plan = new List<RenameFileDto>();
         // Names (without extension) already claimed per directory, used to keep one shots unique
@@ -697,7 +697,7 @@ public class MonitoredSeriesService(
         var series = await unitOfWork.MonitoredSeriesRepository.GetById(seriesId, ct: ct);
         if (series == null) throw new NotFoundException();
 
-        if (string.IsNullOrEmpty(series.ExternalId)) throw new BadRequestException("Series has no external id");
+        if (string.IsNullOrEmpty(series.ExternalId)) throw new BadRequestException("errors.series.no-external-id");
 
         var metadata = series.MetadataForDownloadRequest();
         metadata.SetKey(RequestConstants.FirstDownload, firstDownload);
@@ -722,10 +722,10 @@ public class MonitoredSeriesService(
         if (chapter == null) throw new NotFoundException();
 
         if (chapter.Status != MonitoredChapterStatus.Locked)
-            throw new BadRequestException("This chapter doesn't have to be bought");
+            throw new BadRequestException("errors.series.not-for-sale");
 
         if (serviceProvider.GetKeyedService<IRepository>(series.Provider) is not IChapterStore store)
-            throw new BadRequestException($"Buying chapters is not supported for {series.Provider}");
+            throw new BadRequestException("errors.series.buying-unsupported", series.Provider);
 
         var purchase = await store.BuyChapter(
             new ScheduledSeries(series.Id, series.Title, series.ExternalId, series.CoverUrl, series.Metadata),
@@ -739,7 +739,7 @@ public class MonitoredSeriesService(
         {
             // Shows the new price if it changed, or that it was bought after all
             backgroundJobClient.Enqueue<IMonitoredSeriesService>(s => s.RefreshMetadata(seriesId, CancellationToken.None));
-            throw new BadRequestException(purchase.FailureReason);
+            throw purchase.FailureReason is { } reason ? new BadRequestException(reason) : new BadRequestException();
         }
 
         chapter.Status = MonitoredChapterStatus.Missing;
@@ -753,7 +753,7 @@ public class MonitoredSeriesService(
         if (series == null) throw new NotFoundException();
 
         if (!CanSearchForMissing(series.Provider, series.ExternalId))
-            throw new BadRequestException("Only series that download from Nyaa, without an external id, can be searched for");
+            throw new BadRequestException("errors.series.nyaa-search-only");
 
         // Jobs are compared by their arguments, no options must always look the same
         metadata ??= [];
@@ -769,7 +769,7 @@ public class MonitoredSeriesService(
 
     private static bool CanSearchForMissing(Provider provider, string? externalId)
     {
-        return provider == Provider.Nyaa && string.IsNullOrEmpty(externalId);
+        return provider.IsTorrent() && string.IsNullOrEmpty(externalId);
     }
 
     public FormDefinition GetForm()

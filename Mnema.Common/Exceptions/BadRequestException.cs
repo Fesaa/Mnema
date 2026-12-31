@@ -1,12 +1,16 @@
 using System;
+using System.Collections.Generic;
+using Mnema.Common.Localization;
 
 namespace Mnema.Common.Exceptions;
 
-public class BadRequestException: Exception
+public class BadRequestException : LocalizedException
 {
-    public BadRequestException() {}
+    public BadRequestException() : this("errors.bad-request") {}
 
-    public BadRequestException(string? message) : base(message) {}
+    public BadRequestException(string key, params object?[] arguments) : base(null, key, arguments) {}
 
-    public BadRequestException(string? message, Exception? innerException) : base(message, innerException) {}
+    public BadRequestException(Exception? innerException, string key, params object?[] arguments) : base(innerException, key, arguments) {}
+
+    public BadRequestException(IReadOnlyList<LocalizedText> texts) : base(texts) {}
 }

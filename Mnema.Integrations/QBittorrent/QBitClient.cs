@@ -84,7 +84,7 @@ internal sealed class QBitClient : IQBitClient
             }
             catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
             {
-                throw new BadRequestException("qBittorrent refused to add the torrent. It may already be present, or the integration rejected it.");
+                throw new BadRequestException("errors.qbittorrent.refused");
             }
 
             ThrowIfAddFailed(body);
@@ -96,7 +96,7 @@ internal sealed class QBitClient : IQBitClient
         var trimmed = body.Trim();
         if (trimmed.Equals("Fails.", StringComparison.OrdinalIgnoreCase))
         {
-            throw new BadRequestException("qBittorrent failed to add the torrent");
+            throw new BadRequestException("errors.qbittorrent.add-failed");
         }
 
         // 4.X
@@ -120,7 +120,7 @@ internal sealed class QBitClient : IQBitClient
                 && failureCount.TryGetInt32(out var failures)
                 && failures > 0)
             {
-                throw new BadRequestException("qBittorrent failed to add the torrent");
+                throw new BadRequestException("errors.qbittorrent.add-failed");
             }
         }
     }
@@ -195,7 +195,7 @@ internal sealed class QBitClient : IQBitClient
 
     private async Task<T> ExecuteAsync<T>(Func<Task<T>> action)
     {
-        if (IsLocked) throw new MnemaException("The qBittorrent integration is locked after a connection failure. Release the lock on the integrations page to try again");
+        if (IsLocked) throw new MnemaException("errors.qbittorrent.locked");
 
         try
         {
@@ -203,17 +203,17 @@ internal sealed class QBitClient : IQBitClient
         }
         catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
-            throw await Lock("qBittorrent rejected the API key. Check the key, and that qBittorrent is version 5.2.0 or newer.", ex);
+            throw await Lock("errors.qbittorrent.api-key-rejected", ex);
         }
         catch (HttpRequestException ex) when (ex.StatusCode is null or >= HttpStatusCode.InternalServerError)
         {
-            throw await Lock("Could not reach qBittorrent, check the url", ex);
+            throw await Lock("errors.qbittorrent.unreachable", ex);
         }
     }
 
-    private async Task<MnemaException> Lock(string message, Exception inner)
+    private async Task<MnemaException> Lock(string key, Exception inner)
     {
-        var exception = new MnemaException(message, inner);
+        var exception = new MnemaException(inner, key);
         if (_lockIntegration == null) return exception;
 
         IsLocked = true;

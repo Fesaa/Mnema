@@ -175,7 +175,7 @@ public sealed class PublicationDownloadingTests : IDisposable
         return new RawFileCleanupService(Substitute.For<ILogger<RawFileCleanupService>>(),
             new NamingService(Substitute.For<ILogger<NamingService>>(), parser), parser, fileSystem,
             Substitute.For<IMetadataService>(), new ApplicationConfiguration { BaseDir = Path.Join(_root, "library") }, settings, unitOfWork,
-            [new ArchiveFormatHandler(fileSystem, Substitute.For<IImageService>(), parser, new HttpClient())],
+            [new ArchiveFormatHandler(Substitute.For<ILogger<ArchiveFormatHandler>>(), fileSystem, Substitute.For<IImageService>(), parser, new HttpClient())],
             Substitute.For<IMetadataResolver>(), Substitute.For<IMessageService>(), Substitute.For<IUpgradeService>());
     }
 

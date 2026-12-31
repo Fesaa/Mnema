@@ -76,14 +76,14 @@ public class IntegrationService(ILogger<IntegrationService> logger, IUnitOfWork 
     {
         var configurationProvider = serviceProvider.GetKeyedService<IConfigurationProvider>(dto.Type);
         if (configurationProvider == null)
-            throw new BadRequestException($"Integration with type {dto.Type} cannot be configured");
+            throw new BadRequestException("errors.integrations.not-configurable", dto.Type);
 
         var client = await unitOfWork.IntegrationRepository.GetById(dto.Id, cancellationToken);
         if (client == null)
         {
             var allowedTypes = await GetFreeTypesAsync(cancellationToken);
             if (!allowedTypes.Contains(dto.Type))
-                throw new BadRequestException($"Integration with type {dto.Type} has already been configured");
+                throw new BadRequestException("errors.integrations.already-configured", dto.Type);
 
             client = new Integration();
         }

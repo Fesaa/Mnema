@@ -2,7 +2,7 @@
   <div class="" *transloco="let t;prefix:'search.page'">
 
     <div class="mx-2">
-      <app-integration-warning [enabled]="page.provider === Provider.Nyaa" />
+      <app-integration-warning [enabled]="isTorrentProvider(page.provider)" />
       <app-integration-warning [enabled]="page.provider === Provider.MadoKami" [provider]="Provider.MadoKami" />
     </div>
 

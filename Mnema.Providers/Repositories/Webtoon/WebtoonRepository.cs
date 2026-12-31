@@ -56,7 +56,7 @@ internal partial class WebtoonRepository(
         var result = await Client.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
 
         if (result.IsErr)
-            throw new MnemaException($"Failed to search for webtoons: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var baseUrl = Client.BaseAddress!.ToString();
         var document = result.Unwrap().ToHtmlDocument();
@@ -119,7 +119,7 @@ internal partial class WebtoonRepository(
 
             var result = await Client.GetCachedStringAsync(pageUrl, cache, cancellationToken: cancellationToken);
             if (result.IsErr)
-                throw new MnemaException($"Failed to get series info for {request.Id} on page {pageUrl}: {result.Error?.Message}", result.Error);
+                throw new MnemaException(result.Error, "errors.providers.series-page-failed", request.Id, pageUrl, result.Error?.Message);
 
             var document = result.Unwrap().ToHtmlDocument();
 
@@ -148,7 +148,7 @@ internal partial class WebtoonRepository(
         }
 
         if (infoHeaderNode == null || detailNode == null)
-            throw new MnemaException($"Failed to parse series metadata for {request.Id}");
+            throw new MnemaException("errors.providers.series-parse-failed", request.Id);
 
         var noChapterMarkers = chapters.All(c => string.IsNullOrEmpty(c.ChapterMarker));
 
@@ -210,10 +210,10 @@ internal partial class WebtoonRepository(
     public async Task<IList<DownloadUrl>> ChapterUrls(MetadataBag metadata, Chapter chapter,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(chapter.RefUrl)) throw new MnemaException("Chapter URL is missing");
+        if (string.IsNullOrEmpty(chapter.RefUrl)) throw new MnemaException("errors.providers.chapter-url-missing");
 
         var result = await Client.GetCachedStringAsync(chapter.RefUrl, cache, cancellationToken: cancellationToken);
-        if (result.IsErr) throw new MnemaException("Failed to retrieve chapter urls", result.Error);
+        if (result.IsErr) throw new MnemaException(result.Error, "errors.providers.chapter-urls-unknown");
 
         var document = result.Unwrap().ToHtmlDocument();
 

@@ -1,5 +1,3 @@
-using System;
-
 namespace Mnema.Common.Exceptions;
 
-public class ForbiddenException() : Exception("Forbidden");
+public class ForbiddenException() : LocalizedException(null, "errors.forbidden");

@@ -94,7 +94,7 @@ internal class PageService(ILogger<PageService> logger, IUnitOfWork unitOfWork, 
         foreach (var page in pages)
         {
             var index = ids.IndexOf(page.Id);
-            if (index < 0) throw new BadRequestException("Missing id while ordering pages");
+            if (index < 0) throw new BadRequestException("errors.settings.page-id-missing");
 
             page.SortValue = index;
             unitOfWork.PagesRepository.Update(page);

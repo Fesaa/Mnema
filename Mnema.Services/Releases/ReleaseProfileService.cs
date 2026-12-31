@@ -17,9 +17,9 @@ internal class ReleaseProfileService(IUnitOfWork unitOfWork, IReleaseNameParser 
     public async Task<Guid> Save(ReleaseProfileDto dto, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
-            throw new BadRequestException("A profile needs a name");
+            throw new BadRequestException("errors.release-profiles.name-required");
         if (dto.UpgradesEnabled && dto.UpgradeUntilScore < dto.MinimumScore)
-            throw new BadRequestException("The score to upgrade until cannot be lower than the minimum score");
+            throw new BadRequestException("errors.release-profiles.score-too-low");
 
         var repository = unitOfWork.ReleaseProfileRepository;
 

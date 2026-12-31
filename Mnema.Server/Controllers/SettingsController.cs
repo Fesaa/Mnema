@@ -142,7 +142,7 @@ public class SettingsController(
                 continue;
             }
 
-            throw new BadRequestException("Not all providers are present");
+            throw new BadRequestException("errors.settings.providers-missing");
         }
 
         await unitOfWork.CommitAsync(HttpContext.RequestAborted);

@@ -44,7 +44,7 @@ internal class MadokamiBasicAuthHandler(IUnitOfWork unitOfWork, IDistributedCach
 
         if (settings == null)
         {
-            throw new BadRequestException("Madokami isn't configured");
+            throw new BadRequestException("errors.providers.madokami-not-configured");
         }
 
         var username = settings.Settings.GetKey(MadokamiRepository.BasicAuthUsername);
@@ -52,7 +52,7 @@ internal class MadokamiBasicAuthHandler(IUnitOfWork unitOfWork, IDistributedCach
 
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
         {
-            throw new BadRequestException("Madokami isn't configured (username or password missing)");
+            throw new BadRequestException("errors.providers.madokami-credentials-missing");
         }
 
         return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}"));

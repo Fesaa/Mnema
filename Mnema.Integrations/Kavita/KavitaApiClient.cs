@@ -14,11 +14,13 @@ using Mnema.Integrations.Kavita.Client;
 namespace Mnema.Integrations.Kavita;
 
 /// <summary>
-/// Kavita could not be used. The message is meant for the user, and is shown as is
+/// Kavita could not be used. The message is meant for the user
 /// </summary>
 /// <param name="isConnectionFailure">Kavita is unreachable, or rejected the connection itself (url or key), as opposed to a single request failing</param>
-public class KavitaApiException(string message, Exception? inner = null, bool isConnectionFailure = false) : BadRequestException(message, inner)
+public class KavitaApiException(Exception? inner, bool isConnectionFailure, string key, params object?[] arguments) : BadRequestException(inner, key, arguments)
 {
+    public KavitaApiException(string key, params object?[] arguments) : this(null, false, key, arguments) {}
+
     public bool IsConnectionFailure { get; } = isConnectionFailure;
 }
 
@@ -58,7 +60,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         }
         catch (HttpRequestException ex)
         {
-            throw new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
+            throw new KavitaApiException(ex, true, "errors.kavita.unreachable");
         }
     }
 
@@ -95,7 +97,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         int page = 1, int pageSize = 100, CancellationToken cancellationToken = default)
     {
         var response = await Wrap(() => _client.Series.PostV2Async(page, pageSize, SeriesFilter(libraryIds, excludeCompleted), cancellationToken))
-                       ?? throw new KavitaApiException("Kavita returned an empty series response");
+                       ?? throw new KavitaApiException("errors.kavita.empty-series");
 
         return new PagedList<SeriesDto>(response.Result, ReadTotalItems(response.Headers), page, pageSize);
     }
@@ -104,7 +106,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
     {
         var header = headers
             .FirstOrDefault(h => h.Key.Equals("Pagination", StringComparison.OrdinalIgnoreCase)).Value?.FirstOrDefault()
-            ?? throw new KavitaApiException("Kavita did not return pagination information");
+            ?? throw new KavitaApiException("errors.kavita.no-pagination");
 
         using var json = JsonDocument.Parse(header);
         return json.RootElement.GetProperty("totalItems").GetInt32();
@@ -144,7 +146,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     private async Task<T?> Wrap<T>(Func<Task<T>> request)
     {
-        if (_locked) throw new KavitaApiException("The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again");
+        if (_locked) throw new KavitaApiException("errors.kavita.locked");
 
         try
         {
@@ -163,7 +165,7 @@ internal sealed class KavitaApiClient : IKavitaApiClient
         }
         catch (HttpRequestException ex)
         {
-            var described = new KavitaApiException("Could not reach Kavita, check the url", ex, isConnectionFailure: true);
+            var described = new KavitaApiException(ex, true, "errors.kavita.unreachable");
             await LockIfUnusable(described);
             throw described;
         }
@@ -179,23 +181,23 @@ internal sealed class KavitaApiClient : IKavitaApiClient
 
     private static KavitaApiException Describe(ApiException ex)
     {
-        var message = ex.StatusCode switch
+        var key = ex.StatusCode switch
         {
-            401 or 403 => "Kavita rejected the API key",
-            404 => "Kavita was not found at this url",
-            >= 200 and < 300 => "Kavita sent a response Mnema does not understand",
-            _ => $"Kavita responded with status {ex.StatusCode}",
+            401 or 403 => "errors.kavita.api-key-rejected",
+            404 => "errors.kavita.not-found",
+            >= 200 and < 300 => "errors.kavita.unknown-response",
+            _ => "errors.kavita.status",
         };
 
         var isConnectionFailure = ex.StatusCode is 401 or 403 or 404 or >= 500;
-        return new KavitaApiException(message, ex, isConnectionFailure);
+        return new KavitaApiException(ex, isConnectionFailure, key, ex.StatusCode);
     }
 
     private static void EnsureHttpUrl(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
-            throw new KavitaApiException("The Kavita url must start with http:// or https://");
+            throw new KavitaApiException("errors.kavita.invalid-url");
         }
     }
 }

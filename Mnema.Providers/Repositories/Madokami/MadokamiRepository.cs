@@ -41,7 +41,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
 
         var result = await Client.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to search: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -69,7 +69,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
     {
         var result = await Client.GetCachedStringAsync("recent", cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve recently updated: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.recently-updated-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument();
 
@@ -116,7 +116,7 @@ internal class MadokamiRepository(IUnitOfWork unitOfWork, IParserService parserS
 
         var result = await Client.GetCachedStringAsync(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to retrieve series info: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-failed", result.Error?.Message);
 
         var document = result.Unwrap().ToHtmlDocument().DocumentNode;
 

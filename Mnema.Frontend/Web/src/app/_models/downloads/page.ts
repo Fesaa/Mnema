@@ -30,6 +30,15 @@ export enum Provider {
   TappyToon = 13,
 }
 
+/** Mirror server list **/
+export const TorrentProviders: Provider[] = [
+  Provider.Nyaa,
+]
+
+export function isTorrentProvider(provider: Provider) {
+  return TorrentProviders.includes(provider);
+}
+
 export const InUseProviders: Provider[] = [
   Provider.Nyaa,
   Provider.Mangadex,

@@ -281,6 +281,29 @@ public class MangabakaCollectionTests
         Assert.Equal(string.Empty, chapter.ChapterMarker);
     }
 
+    [Theory]
+    [InlineData("0", "")]
+    [InlineData("1", "1")]
+    public void ToChapters_DropsTheOnlyVolume_WhenNumberedZero(string sequence, string expected)
+    {
+        var collection = Collection("paperback", "volume", "paperback", "en", 1);
+
+        var chapter = Assert.Single(MangabakaMetadataService.ToChapters([Work("only", sequence)], collection));
+
+        Assert.Equal(expected, chapter.VolumeMarker);
+        Assert.Equal(string.Empty, chapter.ChapterMarker);
+    }
+
+    [Fact]
+    public void ToChapters_KeepsVolumeZero_WhenThereAreOtherVolumes()
+    {
+        var collection = Collection("paperback", "volume", "paperback", "en", 2);
+
+        var chapters = MangabakaMetadataService.ToChapters([Work("prequel", "0"), Work("first", "1")], collection);
+
+        Assert.Equal(["0", "1"], chapters.ConvertAll(c => c.VolumeMarker));
+    }
+
     [Fact]
     public void ToChapter_UsesWorkImageAsCover()
     {

@@ -92,13 +92,13 @@ internal sealed class ReleaseEvaluator
     private static PreparedRule Prepare(ReleaseRule rule)
     {
         if (string.IsNullOrWhiteSpace(rule.Name))
-            throw new BadRequestException("Every rule needs a name");
+            throw new BadRequestException("errors.rules.name-required");
         if (!Enum.IsDefined(rule.Action))
-            throw new BadRequestException($"{rule.Name}: Unknown action");
+            throw new BadRequestException("errors.rules.unknown-action", rule.Name);
         if (rule.Conditions.Count == 0)
-            throw new BadRequestException($"{rule.Name}: A rule needs at least one condition");
+            throw new BadRequestException("errors.rules.condition-required", rule.Name);
         if (rule.Score is < -MaxScore or > MaxScore)
-            throw new BadRequestException($"{rule.Name}: The score has to be between {-MaxScore} and {MaxScore}");
+            throw new BadRequestException("errors.rules.score-range", rule.Name, -MaxScore, MaxScore);
 
         // The most expensive ones last, the others may already rule the file out
         var conditions = rule.Conditions
@@ -125,7 +125,7 @@ internal sealed class ReleaseEvaluator
                 => MatchText(condition.Field, MatchContains(RequireValues(rule, condition.Values))),
             (RuleField.Name or RuleField.FileName or RuleField.ReleaseTitle, RuleOperator.Regex)
                 => MatchText(condition.Field, MatchRegex(rule, condition.Values)),
-            _ => throw new BadRequestException($"{rule}: {condition.Operator} cannot be used with {condition.Field}"),
+            _ => throw new BadRequestException("errors.rules.invalid-operator", rule, condition.Operator, condition.Field),
         };
     }
 
@@ -144,7 +144,7 @@ internal sealed class ReleaseEvaluator
     private static List<string> RequireValues(string rule, List<string> values)
     {
         if (values.Count == 0 || values.Any(string.IsNullOrWhiteSpace))
-            throw new BadRequestException($"{rule}: Every condition needs a value, and none can be empty");
+            throw new BadRequestException("errors.rules.value-required", rule);
 
         return values;
     }
@@ -180,7 +180,7 @@ internal sealed class ReleaseEvaluator
         }
         catch (ArgumentException ex)
         {
-            throw new BadRequestException($"{rule}: '{pattern}' is not a valid regex", ex);
+            throw new BadRequestException(ex, "errors.rules.invalid-regex", rule, pattern);
         }
     }
 
@@ -189,7 +189,7 @@ internal sealed class ReleaseEvaluator
         var sources = RequireValues(rule, values)
             .Select(v => Enum.TryParse<ReleaseSource>(v, true, out var source) && Enum.IsDefined(source)
                 ? source
-                : throw new BadRequestException($"{rule}: '{v}' is not a valid source"))
+                : throw new BadRequestException("errors.rules.invalid-source", rule, v))
             .ToHashSet();
 
         return s => sources.Contains(s.Attributes.Source);
@@ -198,12 +198,12 @@ internal sealed class ReleaseEvaluator
     private static Func<ReleaseSubject, bool> MatchSize(string rule, List<string> values)
     {
         if (values.Count != 2 || values.TrueForAll(string.IsNullOrWhiteSpace))
-            throw new BadRequestException($"{rule}: A file size needs a minimum, a maximum, or both");
+            throw new BadRequestException("errors.rules.size-required", rule);
 
         var minimum = ToBytes(rule, values[0]) ?? 0;
         var maximum = ToBytes(rule, values[1]) ?? double.MaxValue;
         if (minimum > maximum)
-            throw new BadRequestException($"{rule}: The minimum file size is larger than the maximum");
+            throw new BadRequestException("errors.rules.size-range", rule);
 
         return s => s.FileSize > 0 && s.FileSize >= minimum && s.FileSize <= maximum;
     }
@@ -213,7 +213,7 @@ internal sealed class ReleaseEvaluator
         if (string.IsNullOrWhiteSpace(value)) return null;
 
         if (!double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var megabytes))
-            throw new BadRequestException($"{rule}: '{value}' is not a valid file size");
+            throw new BadRequestException("errors.rules.invalid-size", rule, value);
 
         return megabytes * BytesPerMegabyte;
     }

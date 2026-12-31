@@ -10,12 +10,6 @@ public interface IParserService
     Regex FileExtensionsForFormat(Format format);
 
     string ParseSeries(string filename, ContentFormat type);
-    /// <summary>
-    /// To be used in conjugation with <see cref="ParseSeries"/> in case JA | EN is used
-    /// </summary>
-    /// <param name="series"></param>
-    /// <returns></returns>
-    List<string> ParseSeriesCollection(string series);
     string ParseVolume(string filename, ContentFormat type);
     string ParseChapter(string filename, ContentFormat type);
     bool IsDefaultChapter(string? chapterNumber);
@@ -29,13 +23,15 @@ public interface IParserService
     bool IsImage(string filePath);
     bool IsSupportedFile(string filePath);
     bool HasBlacklistedFolderInPath(string path);
-    float MinNumberFromRange(string range);
-    float MaxNumberFromRange(string range);
     ParseResult FullParse(string input, ContentFormat type);
     Format ParseFormat(string filePath);
 
     T? FindMatch<T>(IList<T> items, IHasPositionMarkers item, bool allowPartialVolumeMatch = true) where T : IHasPositionMarkers;
     IEnumerable<T> Sort<T>(IEnumerable<T> items) where T : IHasPositionMarkers;
+
+    FileSkipReason? GetSkipReason<T>(IList<T> chapters,
+        IHasPositionMarkers file, bool allowChapters, bool ignoreNonMatched)
+        where T : class, IHasMonitoredStatus;
 }
 
 public record NumberRange(string Value, float MinNumber, float MaxNumber);

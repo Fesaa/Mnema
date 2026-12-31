@@ -53,7 +53,7 @@ public class TappyToonRepository(
 
         var result = await HttpClient.GetCachedAsync<List<TappyToonComic>>(url, cache, cancellationToken: cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to search for series: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.search-failed", result.Error?.Message);
 
         var comics = result.Unwrap();
         var paginatedComics = comics
@@ -165,7 +165,7 @@ public class TappyToonRepository(
         var chapters = await LoadAllChapters(series.ExternalId, locale, cancellationToken);
         var chapter = chapters.FirstOrDefault(c => c.Id.ToString() == chapterId);
         if (chapter is not { IsAccessible: true })
-            throw new BadRequestException("This chapter isn't available on TappyToon");
+            throw new BadRequestException("errors.tappytoon.chapter-unavailable");
 
         var purchase = await purchaser.PurchaseChapter(series, chapter, price, locale, cancellationToken);
         await ClearCachedChapters(series.ExternalId, locale, chapters);
@@ -225,7 +225,7 @@ public class TappyToonRepository(
 
         var result = await HttpClient.GetCachedAsync<TappyToonComic>(url, cache, cancellationToken: cancellationToken, cacheKeyVersion: ComicCacheVersion);
         if (result.IsErr)
-            throw new MnemaException($"Failed to get series info: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.series-failed", result.Error?.Message);
 
         return result.Unwrap();
     }
@@ -240,7 +240,7 @@ public class TappyToonRepository(
             var result = await HttpClient.GetCachedAsync<List<TappyToonChapter>>(ChaptersUrl(seriesId, locale, cursor), cache,
                 cancellationToken: cancellationToken, cacheKeyVersion: ChapterCacheVersion);
             if (result.IsErr)
-                throw new MnemaException($"Failed to get chapters: {result.Error?.Message}", result.Error);
+                throw new MnemaException(result.Error, "errors.providers.chapters-failed", result.Error?.Message);
 
             var page = result.Unwrap();
             chapters.AddRange(page);
@@ -304,7 +304,7 @@ public class TappyToonRepository(
 
         var seriesId = metadata.GetKey(RequestConstants.ExternalIdKey);
         if (string.IsNullOrEmpty(seriesId))
-            throw new MnemaException($"No series id found for chapter {chapter.Id}");
+            throw new MnemaException("errors.providers.chapter-series-missing", chapter.Id);
 
         // Is cached
         var comic = await LoadComic(seriesId, locale, cancellationToken);
@@ -312,7 +312,7 @@ public class TappyToonRepository(
 
         var result = await LoadContents(chapter.Id, variant, locale, cancellationToken);
         if (result.IsErr)
-            throw new MnemaException($"Failed to get chapter contents: {result.Error?.Message}", result.Error);
+            throw new MnemaException(result.Error, "errors.providers.chapter-contents-failed", result.Error?.Message);
 
         return result.Unwrap().Media
             .OrderBy(media => media.SortKey)

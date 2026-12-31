@@ -110,7 +110,7 @@ internal class MetadataService(
     public ComicInfo? ParseComicInfoFromFile(string file)
     {
         if (!fileSystem.File.Exists(file))
-            throw new MnemaException($"File not found: {file}");
+            throw new MnemaException("errors.file-not-found", file);
 
         try
         {
@@ -138,7 +138,7 @@ internal class MetadataService(
     public async Task WriteComicInfo(ComicInfo comicInfo, string filePath, CancellationToken cancellationToken)
     {
         if (!fileSystem.File.Exists(filePath))
-            throw new MnemaException($"File not found: {filePath}");
+            throw new MnemaException("errors.file-not-found", filePath);
 
         switch (parserService.ParseFormat(filePath))
         {

@@ -55,7 +55,7 @@ public class KavitaImporter(
     public async Task<FormDefinition> GetImportForm(CancellationToken cancellationToken)
     {
         var client = await clientFactory.Create(cancellationToken)
-                     ?? throw new BadRequestException("Kavita has not been configured");
+                     ?? throw new BadRequestException("errors.kavita.not-configured");
 
         var libraries = await client.GetLibrariesAsync(cancellationToken);
 
@@ -86,18 +86,18 @@ public class KavitaImporter(
         var integration = await UnitOfWork.IntegrationRepository.GetIntegrationAsync(IntegrationType.Kavita, cancellationToken);
         var client = await clientFactory.Create(cancellationToken);
         if (integration == null || client == null)
-            throw new BadRequestException("Kavita has not been configured");
+            throw new BadRequestException("errors.kavita.not-configured");
 
         var libraryIds = metadata.GetKey(Libraries);
         if (libraryIds.Count == 0)
-            throw new BadRequestException("Select at least one library to import");
+            throw new BadRequestException("errors.kavita.library-required");
 
         var libraries = (await client.GetLibrariesAsync(cancellationToken))
             .ToDictionary(l => l.Id);
 
         var unknown = libraryIds.Where(id => !libraries.ContainsKey(id)).ToList();
         if (unknown.Count > 0)
-            throw new BadRequestException($"Unknown Kavita libraries: {string.Join(", ", unknown)}");
+            throw new BadRequestException("errors.kavita.unknown-libraries", string.Join(", ", unknown));
 
         return (integration, client, libraries);
     }
@@ -151,7 +151,7 @@ public class KavitaImporter(
     {
         if (!run.Libraries.TryGetValue(series.LibraryId, out var library))
         {
-            throw new BadRequestException("Kavita returned a series of a library that was not selected");
+            throw new BadRequestException("errors.kavita.unselected-library");
         }
 
         var mappings = run.Client.Metadata.GetKey(KavitaConfigurationProvider.PathMappings);
@@ -232,13 +232,12 @@ public class KavitaImporter(
     private void VerifySeriesFolder(string? kavitaFolder, IReadOnlyList<KavitaPathMapping> mappings)
     {
         if (string.IsNullOrWhiteSpace(kavitaFolder))
-            throw new BadRequestException("Kavita did not report a folder for this series");
+            throw new BadRequestException("errors.kavita.no-folder");
 
         var mnemaPath = KavitaPathMapper.ToMnema(kavitaFolder, mappings);
         if (!PathHelper.IsRootMode(configuration.BaseDir) && !PathHelper.IsUnder(mnemaPath, configuration.BaseDir))
         {
-            throw new BadRequestException(
-                $"The folder '{kavitaFolder}' is not inside Mnema's base directory. Check the path mappings of the Kavita integration");
+            throw new BadRequestException("errors.kavita.folder-outside-base", kavitaFolder);
         }
 
         string fullPath;
@@ -248,18 +247,17 @@ public class KavitaImporter(
         }
         catch (ArgumentException ex)
         {
-            throw new BadRequestException($"The folder '{kavitaFolder}' is not a valid path: {ex.Message}");
+            throw new BadRequestException("errors.kavita.folder-invalid", kavitaFolder, ex.Message);
         }
 
         if (!fileSystem.Directory.Exists(fullPath))
         {
-            throw new BadRequestException(
-                $"Could not find the folder '{kavitaFolder}' on disk (looked at '{fullPath}'). Check the path mappings of the Kavita integration");
+            throw new BadRequestException("errors.kavita.folder-missing", kavitaFolder, fullPath);
         }
 
         if (!fileSystem.Directory.EnumerateFiles(fullPath, "*", SearchOption.AllDirectories).Any())
         {
-            throw new BadRequestException($"The folder '{kavitaFolder}' (at '{fullPath}') does not contain any files");
+            throw new BadRequestException("errors.kavita.folder-empty", kavitaFolder, fullPath);
         }
     }
 

@@ -135,7 +135,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
         return ctx.AcquiredFiles
             .Where(f => f.State == AcquiredFileState.Imported
                 && f.ImportedPath == path
-                && f.AcquiredRelease.Provider == Provider.Nyaa)
+                && ProviderExtensions.TorrentProviders.Contains(f.AcquiredRelease.Provider))
             .OrderByDescending(f => f.AcquiredRelease.CreatedUtc)
             .Select(f => new CurrentFile
             {
@@ -158,7 +158,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
                 && f.AcquiredRelease.State == AcquisitionState.Pending
                 && f.AcquiredRelease.MonitoredSeriesId != null
                 && monitoredSeriesIds.Contains(f.AcquiredRelease.MonitoredSeriesId.Value)
-                && (f.AcquiredRelease.Provider != Provider.Nyaa
+                && (!ProviderExtensions.TorrentProviders.Contains(f.AcquiredRelease.Provider)
                     || f.AcquiredRelease.CreatedUtc > queuedAfter
                     || ctx.ExternalDownloads.Any(d => d.ExternalId == f.AcquiredRelease.ExternalId)))
             .Select(f => new PendingFile(f.AcquiredRelease.MonitoredSeriesId!.Value, f.VolumeMarker, f.ChapterMarker))
@@ -168,7 +168,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
     public Task<List<TorrentFileName>> GetTorrentFileNames(CancellationToken cancellationToken = default)
     {
         return ctx.AcquiredFiles
-            .Where(f => f.AcquiredRelease.Provider == Provider.Nyaa)
+            .Where(f => ProviderExtensions.TorrentProviders.Contains(f.AcquiredRelease.Provider))
             .Select(f => new TorrentFileName(f.FileName, f.AcquiredRelease.Title))
             .Distinct()
             .ToListAsync(cancellationToken);
@@ -221,7 +221,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
     public Task FailInterrupted(DateTime beforeUtc, string reason, CancellationToken cancellationToken = default)
     {
         return ctx.AcquiredReleases
-            .Where(r => r.State == AcquisitionState.Pending && r.Provider != Provider.Nyaa && r.CreatedUtc < beforeUtc)
+            .Where(r => r.State == AcquisitionState.Pending && !ProviderExtensions.TorrentProviders.Contains(r.Provider) && r.CreatedUtc < beforeUtc)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(r => r.State, AcquisitionState.Failed)
                 .SetProperty(r => r.FailureReason, reason)
@@ -231,7 +231,7 @@ public class AcquiredReleaseRepository(MnemaDataContext ctx, IMapper mapper): IA
     public Task<int> DeleteLostTorrents(CancellationToken cancellationToken = default)
     {
         return ctx.AcquiredReleases
-            .Where(r => r.State == AcquisitionState.Pending && r.Provider == Provider.Nyaa)
+            .Where(r => r.State == AcquisitionState.Pending && ProviderExtensions.TorrentProviders.Contains(r.Provider))
             .Where(r => !ctx.ExternalDownloads.Any(d => d.AcquiredReleaseId == r.Id
                 || (r.ReleaseId == r.ExternalId && d.ExternalId == r.ExternalId)))
             .ExecuteDeleteAsync(cancellationToken);

@@ -4,7 +4,7 @@ import {ActivatedRoute} from "@angular/router";
 import {map} from "rxjs";
 import {NavService} from "../_services/nav.service";
 import {PageService} from "../_services/page.service";
-import {Page, Provider} from "@mnema/_models/downloads/page";
+import {isTorrentProvider, Page, Provider} from "@mnema/_models/downloads/page";
 import {SearchRequest} from "@mnema/_models/downloads/search";
 import {SearchInfo} from "@mnema/_models/downloads/Info";
 import {SearchResultComponent} from "./_components/search-result/search-result.component";
@@ -33,6 +33,7 @@ import {LoadingSpinnerComponent} from "../shared/_component/loading-spinner/load
 export class PageComponent implements OnInit {
 
   protected readonly Provider = Provider;
+  protected readonly isTorrentProvider = isTorrentProvider;
 
   private readonly navService = inject(NavService);
   private readonly pageService = inject(PageService);

@@ -177,7 +177,7 @@ internal class RawFileCleanupService(
         {
             var externalDownload = await unitOfWork.ExternalDownloadRepository.GetById(externalDownloadId.Value);
             if (externalDownload == null)
-                throw new MnemaException($"Failed to find external download {externalDownloadId.Value} linked to {context.Title}");
+                throw new MnemaException("errors.downloads.external-not-found", externalDownloadId.Value, context.Title);
 
             context.ExternalDownload = externalDownload;
 
@@ -189,8 +189,7 @@ internal class RawFileCleanupService(
         {
             var droppedContent = await unitOfWork.DroppedContentRepository.GetById(droppedContentId.Value);
             if (droppedContent == null)
-                throw new MnemaException(
-                    $"Failed to find dropped content {droppedContentId.Value} linked to {context.Title}");
+                throw new MnemaException("errors.downloads.dropped-not-found", droppedContentId.Value, context.Title);
 
             context.DroppedContent = droppedContent;
 
@@ -231,8 +230,7 @@ internal class RawFileCleanupService(
 
         if (!fileSystem.File.Exists(sourceFile))
         {
-            logger.LogWarning("Cannot process missing file: {FileName}", sourceFile);
-            return;
+            throw new FileNotFoundException($"{fileSystem.Path.GetFileName(sourceFile)} is missing from the download directory", sourceFile);
         }
 
         var ignoreNonMatched = context.Request.Metadata.GetKey(RequestConstants.IgnoreNonMatchedVolumes);
@@ -371,7 +369,7 @@ internal class RawFileCleanupService(
             await handler.HandleAsync(handlerContext);
 
             if (replaces && !await handler.IsReadable(tempPath))
-                throw new MnemaException($"{fileSystem.Path.GetFileName(sourceFile)} is empty or damaged, keeping the current file");
+                throw new MnemaException("errors.downloads.damaged-file", fileSystem.Path.GetFileName(sourceFile));
 
             fileSystem.File.Move(tempPath, destPath, overwrite: true);
         }

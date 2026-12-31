@@ -15,8 +15,8 @@ public class GroupedReleaseDetector: IGroupedReleaseDetector
     private static readonly IReadOnlyList<Regex> NyaaGroupedReleasesRegex = [
         new(
             @"^(?:\(Partial\)\s*)?(?:Weekly|Monthly)\s+.+?\s+(?:Chapter|Volume)s?\s+Updates?\s*-\s*" +
-            @"(?:Weeks?\s+\d+(?:[+\-]\d+)*|[A-Za-z]+(?:\s*[-–]\s*[A-Za-z]+)*)\s+\d{4}" +
-            @"(?:\s*\(Digital\))?(?:\s*\([^)]+\))?$",
+            @"(?:Weeks?\s+\d+(?:\([a-z]\))?(?:[+\-]\d+(?:\([a-z]\))?)*|[A-Za-z]+(?:\s*[-–]\s*[A-Za-z]+)*)\s+\d{4}" +
+            @"(?:\s*\(Digital\))?(?:\s*\([^)]+\))?(?:\s*-\s*Addendum)?$",
             MatchOptions, RegexTimeout),
     ];
 

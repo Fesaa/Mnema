@@ -12,6 +12,7 @@ using Mnema.API.Localization;
 using Mnema.API.Settings;
 using Mnema.Common;
 using Mnema.Common.Extensions;
+using Mnema.Common.Localization;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.DTOs.UI;
 using Mnema.Models.Entities;

@@ -113,7 +113,11 @@ public static class HttpClientExtensions
 
         private string CacheKey(string url, string? version = null)
         {
-            return version + httpClient.BaseAddress + url;
+            var resolved = httpClient.BaseAddress is { } baseAddress
+                ? new Uri(baseAddress, url).AbsoluteUri
+                : url;
+
+            return version + resolved;
         }
 
         public async Task<Result<string, HttpRequestException>> GetAsStringAsync(string url,

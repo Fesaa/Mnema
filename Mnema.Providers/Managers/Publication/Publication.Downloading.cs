@@ -85,7 +85,7 @@ internal partial class Publication
     private async Task Download()
     {
         if (Series == null)
-            throw new MnemaException("Publication is downloading before series has loaded");
+            throw new MnemaException("errors.downloads.series-not-loaded");
 
         await _messageService.StateUpdate(Id, ContentState.Downloading);
 
@@ -203,7 +203,7 @@ internal partial class Publication
 
             if (failedInARow >= MaxFailedInARow)
             {
-                failed.Insert(skipped++, new FailedChapter(chapter, new MnemaException("Skipped, too many chapters failed in a row")));
+                failed.Insert(skipped++, new FailedChapter(chapter, new MnemaException("errors.downloads.chapter-skipped")));
                 continue;
             }
 
@@ -272,7 +272,7 @@ internal partial class Publication
         var urls = await _repository.ChapterUrls(Request.Metadata, chapter, _tokenSource.Token);
 
         if (urls.Count == 0)
-            throw new MnemaException("Chapter has no urls to download. Unexpected? Report this!");
+            throw new MnemaException("errors.downloads.chapter-without-urls");
 
         var chapterPath = ChapterPath(chapter);
         _fileSystem.Directory.CreateDirectory(chapterPath);

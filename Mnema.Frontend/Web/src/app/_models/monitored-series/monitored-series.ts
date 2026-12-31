@@ -1,4 +1,4 @@
-import {Provider} from "@mnema/_models/downloads/page";
+import {isTorrentProvider, Provider} from "@mnema/_models/downloads/page";
 import {ComicInfoAgeRating} from "@mnema/_models/settings/preferences";
 import {MetadataBag} from "@mnema/_models/downloads/search";
 import {PublicationStatus} from "@mnema/_models/monitored-series/series";
@@ -30,7 +30,7 @@ export type MonitoredSeries = {
 }
 
 export function canSearchForMissing(series: Pick<MonitoredSeries, 'provider' | 'externalId'>) {
-  return series.provider === Provider.Nyaa && !series.externalId;
+  return isTorrentProvider(series.provider) && !series.externalId;
 }
 
 export type MonitoredSeriesListItem = {

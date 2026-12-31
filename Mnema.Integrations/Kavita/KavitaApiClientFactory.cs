@@ -32,7 +32,7 @@ internal sealed class KavitaApiClientFactory(IHttpClientFactory httpClientFactor
 
         if (kavitaIntegration.IsFailed)
         {
-            throw new KavitaApiException("The Kavita integration is locked after a connection failure. Release the lock on the integrations page to try again");
+            throw new KavitaApiException("errors.kavita.locked");
         }
 
         return Create(kavitaIntegration.Metadata, IntegrationLocker.For(scopeFactory, kavitaIntegration.Id));

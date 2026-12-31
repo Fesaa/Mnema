@@ -13,6 +13,7 @@ using Mnema.Integrations.QBittorrent;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Providers.Extensions;
+using Mnema.Models.Enums;
 
 namespace Mnema.Providers.Managers.QBit;
 
@@ -25,8 +26,8 @@ internal partial class QBitContentManager
 
     public async Task<MessageDto> RelayMessage(MessageDto message, CancellationToken ct = default)
     {
-        if (!SupportedProviders.Contains(message.Provider))
-            throw new MnemaException($"Provider {message.Provider} is not supported");
+        if (!message.Provider.IsTorrent())
+            throw new MnemaException("errors.providers.unsupported", message.Provider);
 
         var data = message.Type switch {
             MessageType.ListContent => await ListContent(message, ct),
@@ -63,7 +64,7 @@ internal partial class QBitContentManager
 
         if (!applied)
         {
-            throw new BadRequestException("qBittorrent did not return any files for this torrent. Try again once it has parsed the torrent");
+            throw new BadRequestException("errors.qbittorrent.no-files");
         }
 
         using var scope = scopeFactory.CreateScope();
@@ -220,7 +221,7 @@ internal partial class QBitContentManager
     {
         if (!Guid.TryParse(id, out var guid))
         {
-            throw new BadRequestException($"{id} is not a valid guid");
+            throw new BadRequestException("errors.downloads.invalid-id", id);
         }
 
         using var scope = scopeFactory.CreateScope();
@@ -229,7 +230,7 @@ internal partial class QBitContentManager
         var externalDownload = await unitOfWork.ExternalDownloadRepository.GetById(guid, ct);
         if (externalDownload == null)
         {
-            throw new BadRequestException($"{id} is not a valid external download");
+            throw new BadRequestException("errors.downloads.invalid-external", id);
         }
 
         return externalDownload;

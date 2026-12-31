@@ -22,7 +22,7 @@ public partial class AuthKeyService(IUnitOfWork unitOfWork): IAuthKeyService
     public async Task CreateAuthKey(AuthKeyDto dto, CancellationToken cancellationToken)
     {
         if (!AuthKeyRegex.IsMatch(dto.Key))
-            throw new BadRequestException("Invalid auth key");
+            throw new BadRequestException("errors.invalid-auth-key");
 
         var authkey = new AuthKey
         {
@@ -41,7 +41,7 @@ public partial class AuthKeyService(IUnitOfWork unitOfWork): IAuthKeyService
         if (authKey == null) throw new NotFoundException();
 
         if (!MyRegex().IsMatch(dto.Key))
-            throw new BadRequestException("Invalid auth key");
+            throw new BadRequestException("errors.invalid-auth-key");
 
         authKey.Key = dto.Key;
         authKey.Name = dto.Name;

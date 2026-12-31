@@ -148,25 +148,25 @@ public class CoverService(
     {
         if (series.Format != Format.Archive)
         {
-            throw new BadRequestException("Covers can only be updated for archive files");
+            throw new BadRequestException("errors.covers.archives-only");
         }
 
         if (chapters.Count == 0)
         {
-            throw new BadRequestException("No chapters selected");
+            throw new BadRequestException("errors.covers.no-chapters");
         }
 
         var volume = chapters[0].Volume.NormalizeVolumeMarker();
         if (chapters.Any(c => c.Volume.NormalizeVolumeMarker() != volume))
         {
-            throw new BadRequestException("Select chapters of a single volume to update covers in bulk");
+            throw new BadRequestException("errors.covers.single-volume");
         }
 
         var covers = await GetCovers(series, cancellationToken);
         var cover = covers.FirstOrDefault(c => string.Equals(c.Url, coverUrl, StringComparison.Ordinal));
         if (cover == null)
         {
-            throw new BadRequestException("The selected cover does not belong to this series");
+            throw new BadRequestException("errors.covers.other-series");
         }
 
         var extension = GetCoverExtension(cover);
@@ -178,7 +178,7 @@ public class CoverService(
             var path = ResolveArchivePath(chapter);
             if (path == null)
             {
-                throw new BadRequestException($"No archive found for chapter {chapter.Title}");
+                throw new BadRequestException("errors.covers.no-archive", chapter.Title);
             }
 
             archives.Add((chapter, path));
@@ -202,7 +202,7 @@ public class CoverService(
         title = CleanFallbackTitle(title);
         if (title.Length == 0)
         {
-            throw new BadRequestException("A title is required to create a fallback cover");
+            throw new BadRequestException("errors.covers.title-required");
         }
 
         style ??= await PickFallbackStyle(title, cancellationToken);
@@ -274,7 +274,7 @@ public class CoverService(
         }
         catch (IOException ex)
         {
-            throw new BadRequestException($"Could not write the cover, {fileSystem.Path.GetFileName(path)} is in use", ex);
+            throw new BadRequestException(ex, "errors.covers.in-use", fileSystem.Path.GetFileName(path));
         }
     }
 
@@ -282,7 +282,7 @@ public class CoverService(
     {
         if (!Uri.TryCreate(cover.Url, UriKind.Absolute, out _))
         {
-            throw new BadRequestException("The selected cover has an invalid URL");
+            throw new BadRequestException("errors.covers.invalid-url");
         }
 
         var client = httpClientFactory.CreateClient(provider.ToString());
@@ -291,18 +291,18 @@ public class CoverService(
             await client.GetAsync(cover.Url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            throw new BadRequestException($"Failed to download the cover: {response.StatusCode}");
+            throw new BadRequestException("errors.covers.download-failed", response.StatusCode);
         }
 
         if (response.Content.Headers.ContentLength > MaxCoverSize)
         {
-            throw new BadRequestException("The selected cover is too large");
+            throw new BadRequestException("errors.covers.too-large");
         }
 
         var mediaType = response.Content.Headers.ContentType?.MediaType;
         if (mediaType != null && !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
         {
-            throw new BadRequestException("The selected cover is not an image");
+            throw new BadRequestException("errors.covers.not-an-image");
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -311,7 +311,7 @@ public class CoverService(
 
         if (memory.Length > MaxCoverSize)
         {
-            throw new BadRequestException("The selected cover is too large");
+            throw new BadRequestException("errors.covers.too-large");
         }
 
         return memory.ToArray();
@@ -331,7 +331,7 @@ public class CoverService(
 
         if (string.IsNullOrEmpty(extension) || !parserService.IsImage($"cover{extension}"))
         {
-            throw new BadRequestException("The selected cover is not a supported image");
+            throw new BadRequestException("errors.covers.unsupported-image");
         }
 
         return extension.ToLowerInvariant();

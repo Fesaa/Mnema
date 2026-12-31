@@ -6,11 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Mnema.API.Content.Parsing;
 using Mnema.API.Content.Scanning;
-using Mnema.API.Localization;
 using Mnema.API.Metadata;
 using Mnema.API.Monitoring;
 using Mnema.Common.Exceptions;
 using Mnema.Common.Extensions;
+using Mnema.Common.Localization;
 using Mnema.Models.DTOs.Content;
 using Mnema.Models.Entities.Content;
 using Mnema.Models.Enums;
@@ -110,7 +110,7 @@ internal partial class Publication
             .Select(c => c.Id)
             .ToHashSet();
 
-        if (sw.Elapsed.Seconds > 5)
+        if (sw.Elapsed.TotalSeconds > 5)
             _logger.LogWarning("[{Title}/{Id}] Checking for existing content took a long time: {Elapsed}", Title, Id, sw.Elapsed.ToReadableString());
     }
 
@@ -197,9 +197,9 @@ internal partial class Publication
         metadata.SetKey(RequestConstants.ExternalIdKey, Id);
 
         Series = await _metadataResolver.ResolveSeriesAsync(provider, metadata, cancellationToken);
-        if (Series == null) throw new MnemaException($"No series found for id {Id}");
+        if (Series == null) throw new MnemaException("errors.downloads.series-not-found", Id);
 
-        if (string.IsNullOrWhiteSpace(Series.Title)) throw new MnemaException("No series title is set");
+        if (string.IsNullOrWhiteSpace(Series.Title)) throw new MnemaException("errors.downloads.series-without-title");
 
         _logger.LogDebug("[{Title}/{Id}] Successfully loaded series information with {Chapters} chapters in {Elapsed}",
             Title, Id, Series.Chapters.Count, sw.Elapsed.ToReadableString());

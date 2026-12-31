@@ -256,9 +256,7 @@ internal class MangabakaMetadataService(
 
         var works = await GetWorks(collection.Id, cancellationToken);
 
-        return works
-            .Select(work => ToChapter(work, collection))
-            .ToList();
+        return ToChapters(works, collection);
     }
 
     private async Task<List<MangabakaCollection>> GetCollections(int seriesId, CancellationToken cancellationToken)
@@ -380,6 +378,19 @@ internal class MangabakaMetadataService(
             .FirstOrDefault();
     }
 
+    internal static List<Chapter> ToChapters(IEnumerable<MangabakaWork> works, MangabakaCollection collection)
+    {
+        var chapters = works
+            .Select(work => ToChapter(work, collection))
+            .ToList();
+
+        // Mangabaka can number the only volume 0, it's a standalone book and shouldn't be named Vol. 0
+        if (chapters is [{ VolumeMarker: "0", ChapterMarker: "" } onlyVolume])
+            onlyVolume.VolumeMarker = string.Empty;
+
+        return chapters;
+    }
+
     internal static Chapter ToChapter(MangabakaWork work, MangabakaCollection collection)
     {
         var volumeMarker = collection.Type switch
@@ -477,12 +488,12 @@ internal class MangabakaMetadataService(
                 cache, cancellationToken: cancellationToken);
 
             if (response.IsErr)
-                throw new MnemaException($"Failed to load covers: {response.Error?.Message}", response.Error);
+                throw new MnemaException(response.Error, "errors.providers.covers-failed", response.Error?.Message);
 
             var paginatedResponse = response.Unwrap();
 
             if (paginatedResponse.Status != 200)
-                throw new MnemaException($"Failed to load covers: {paginatedResponse.Status} - {paginatedResponse.Reason}");
+                throw new MnemaException("errors.providers.covers-status-failed", paginatedResponse.Status, paginatedResponse.Reason);
 
             pagination = paginatedResponse.Pagination;
 
