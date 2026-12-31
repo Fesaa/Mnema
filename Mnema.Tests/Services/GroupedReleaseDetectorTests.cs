@@ -15,6 +15,8 @@ public class GroupedReleaseDetectorTests
     [InlineData("Weekly Manga UP! Chapter Updates - Week 30 2026 (Digital) (Oak)", true)]
     [InlineData("Monthly Square Enix Manga Volumes Update - September-October 2026 (Digital) (Rillant)", true)]
     [InlineData("Weekly Viz, ShonenJump and MangaPlus Chapter Updates - Weeks 50-52 2026 (Digital) (Rillant)", true)]
+    [InlineData("Weekly Manga UP! Chapter Updates - Week 53(a) 2026 (Digital) (Oak)", true)]
+    [InlineData("Weekly Viz, ShonenJump and MangaPlus Chapter Updates - Weeks 50-52(a) 2026 (Digital) (Rillant)", true)]
     public void NyaaGroupedReleasesTest(string input, bool expected)
     {
         var detector = new GroupedReleaseDetector();
